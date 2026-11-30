@@ -144,6 +144,7 @@ const prompts = [
   // Fictional placeholder, visible only to the team address (onlyFor): not in
   // the public gallery or any count.
   { title: "GTA 6 — Vice Coast Teaser", category: "Hero Section", type: "Hero", file: "GTA_6_Vice_Teaser_Hero.md", pinned: true, onlyFor: "teammoventoino1@gmail.com", preview: "https://res.cloudinary.com/klc0oxsz/image/upload/v1795056214/Capture_d_e%CC%81cran_2026-11-19_a%CC%80_03.41.46.png", tags: ["Synthwave Sun", "Parallax", "Fan Concept"], gradient: "from-[#ff2e88] via-[#ff8a3d] to-[#0b0614]" },
+  { title: "Pearl Tea — Boba Cup Pour", category: "E-commerce", type: "Landing", file: "Pearl_Tea_Boba_Pour.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pearl-tea-v2.mp4", tags: ["Three.js Cup", "Liquid Wipe", "Topping Physics"], gradient: "from-[#D9A066] via-[#AF97CB] to-[#1B0B04]" },
   { title: "Halden — Glowing Stoneware Gallery", category: "E-commerce", type: "Landing", file: "Halden_Glowing_Stoneware_Gallery.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glow-object-gallery.mp4", tags: ["WebGL Turntable", "Drag Gallery", "Depth Parallax"], gradient: "from-[#e0a149] via-[#3a2a1f] to-[#0b0a09]" },
   { title: "LITHO — Particle Architecture Morph", category: "Agency", type: "Landing", file: "Litho_Particle_Architecture.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/litho-particle-scroll.mp4", tags: ["60k Particles", "Shape Morph", "GSAP SplitText"], gradient: "from-[#d9b892] via-[#c47a52] to-[#120f0b]" },
   { title: "Qasr — Lantern Arcade Hero", category: "Hero Section", type: "Hero", file: "Qasr_Lantern_Arcade_Hero.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/qasr-lantern-arcade.mp4", tags: ["Lantern Reveal", "Layer Parallax", "Cursor Mask"], gradient: "from-[#c98aa0] via-[#3b2a4a] to-[#0d0b14]" },
@@ -512,6 +513,7 @@ const AVAILABLE_FILES = new Set([
   "Deepfrost_Arctic_Cabin_Walkthrough.md",
   "Savarra_Safari_Lodge_Slat_Renderer.md",
   "Halden_Glowing_Stoneware_Gallery.md",
+  "Pearl_Tea_Boba_Pour.md",
   "Litho_Particle_Architecture.md",
   "Qasr_Lantern_Arcade_Hero.md",
   "Helio_Hot_Sauce_Glass_Bottle.md",
