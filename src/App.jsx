@@ -144,6 +144,11 @@ const prompts = [
   // Fictional placeholder, visible only to the team address (onlyFor): not in
   // the public gallery or any count.
   { title: "GTA 6 — Vice Coast Teaser", category: "Hero Section", type: "Hero", file: "GTA_6_Vice_Teaser_Hero.md", pinned: true, onlyFor: "teammoventoino1@gmail.com", preview: "https://res.cloudinary.com/klc0oxsz/image/upload/v1795056214/Capture_d_e%CC%81cran_2026-11-19_a%CC%80_03.41.46.png", tags: ["Synthwave Sun", "Parallax", "Fan Concept"], gradient: "from-[#ff2e88] via-[#ff8a3d] to-[#0b0614]" },
+  { title: "Halden — Glowing Stoneware Gallery", category: "E-commerce", type: "Landing", file: "Halden_Glowing_Stoneware_Gallery.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glow-object-gallery.mp4", tags: ["WebGL Turntable", "Drag Gallery", "Depth Parallax"], gradient: "from-[#e0a149] via-[#3a2a1f] to-[#0b0a09]" },
+  { title: "LITHO — Particle Architecture Morph", category: "Agency", type: "Landing", file: "Litho_Particle_Architecture.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/litho-particle-scroll.mp4", tags: ["60k Particles", "Shape Morph", "GSAP SplitText"], gradient: "from-[#d9b892] via-[#c47a52] to-[#120f0b]" },
+  { title: "Qasr — Lantern Arcade Hero", category: "Hero Section", type: "Hero", file: "Qasr_Lantern_Arcade_Hero.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/qasr-lantern-arcade.mp4", tags: ["Lantern Reveal", "Layer Parallax", "Cursor Mask"], gradient: "from-[#c98aa0] via-[#3b2a4a] to-[#0d0b14]" },
+  { title: "Helio & Co — Glass Hot Sauce Bottle", category: "E-commerce", type: "Landing", file: "Helio_Hot_Sauce_Glass_Bottle.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pinned-bottle-warp.mp4", tags: ["Three.js Glass", "Refraction", "Liquid Wipe"], gradient: "from-[#e6c254] via-[#f06414] to-[#14120b]" },
+  { title: "Lumen & Wick — Forming Candle", category: "E-commerce", type: "Landing", file: "Lumen_Wick_Forming_Candle.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/lumen-wick-forming.mp4", tags: ["Particle Video", "Rising Panel", "Lenis Scroll"], gradient: "from-[#f3e7d5] via-[#e3a04a] to-[#181616]" },
   { title: "Savarra — Safari Lodge Slat Renderer", category: "Landing Page", type: "Landing", file: "Savarra_Safari_Lodge_Slat_Renderer.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/line-scan-retreat.mp4", tags: ["WebGL Slats", "Scroll Dolly", "GSAP + Lenis"], gradient: "from-[#c09272] via-[#6d4638] to-[#120c07]" },
   { title: "Deepfrost — Arctic Cabin Walkthrough", category: "Landing Page", type: "Landing", file: "Deepfrost_Arctic_Cabin_Walkthrough.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/deepfrost-hero.mp4", tags: ["Frame Scrub", "Camera Walk", "Masked Title"], gradient: "from-[#a9bedb] via-[#2b3e62] to-[#0b1220]" },
   { title: "OMBRY — 3D Ring of Prints Portfolio", category: "Portfolio", type: "Landing", file: "Ombry_Print_Ring_Portfolio.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ombry-print-ring.mp4", tags: ["WebGL2 Ring", "Paper Physics", "Ink-Soak Transition"], gradient: "from-[#fcf7fc] via-[#8a6689] to-[#4a1448]" },
@@ -506,6 +511,11 @@ const AVAILABLE_FILES = new Set([
   "Ombry_Print_Ring_Portfolio.md",
   "Deepfrost_Arctic_Cabin_Walkthrough.md",
   "Savarra_Safari_Lodge_Slat_Renderer.md",
+  "Halden_Glowing_Stoneware_Gallery.md",
+  "Litho_Particle_Architecture.md",
+  "Qasr_Lantern_Arcade_Hero.md",
+  "Helio_Hot_Sauce_Glass_Bottle.md",
+  "Lumen_Wick_Forming_Candle.md",
   "Vaultline_Crystal_Cube_Scroll.md",
   "Keel_Chrome_Pear_Scroll_Film.md",
   "Uvra_Scroll_Harvest_Film.md",
