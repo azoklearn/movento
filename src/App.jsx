@@ -144,6 +144,9 @@ const prompts = [
   // Fictional placeholder, visible only to the team address (onlyFor): not in
   // the public gallery or any count.
   { title: "GTA 6 — Vice Coast Teaser", category: "Hero Section", type: "Hero", file: "GTA_6_Vice_Teaser_Hero.md", pinned: true, onlyFor: "teammoventoino1@gmail.com", preview: "https://res.cloudinary.com/klc0oxsz/image/upload/v1795056214/Capture_d_e%CC%81cran_2026-11-19_a%CC%80_03.41.46.png", tags: ["Synthwave Sun", "Parallax", "Fan Concept"], gradient: "from-[#ff2e88] via-[#ff8a3d] to-[#0b0614]" },
+  { title: "Record Wall — Pull-Out Vinyl Shelf", category: "Landing Page", type: "Landing", file: "Record_Wall_Vinyl_Shelf.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/record-wall.mp4", tags: ["Vinyl Shelf", "Unfolding Sleeve", "Web Audio"], gradient: "from-[#f2d312] via-[#e9e9ec] to-[#17181c]" },
+  { title: "Finance Hand — 3D Device Hero", category: "SaaS", type: "Landing", file: "Finance_Hand_3D_Hero.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/finance-hand.mp4", tags: ["Cursor-Turned Video", "Green-Screen Key", "Tilt Cards"], gradient: "from-[#e4e0d1] via-[#7b3237] to-[#2e1816]" },
+  { title: "Sky Tear — Torn Paper CRM", category: "SaaS", type: "Landing", file: "Sky_Tear_Torn_Paper_CRM.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-tear.mp4", tags: ["WebGL Paper Tear", "Cursor Rips", "Feature Tabs"], gradient: "from-[#2b8bf2] via-[#bdbdbd] to-[#14161c]" },
   { title: "Pearl Tea — Boba Cup Pour", category: "E-commerce", type: "Landing", file: "Pearl_Tea_Boba_Pour.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pearl-tea-v2.mp4", tags: ["Three.js Cup", "Liquid Wipe", "Topping Physics"], gradient: "from-[#D9A066] via-[#AF97CB] to-[#1B0B04]" },
   { title: "Halden — Glowing Stoneware Gallery", category: "E-commerce", type: "Landing", file: "Halden_Glowing_Stoneware_Gallery.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glow-object-gallery.mp4", tags: ["WebGL Turntable", "Drag Gallery", "Depth Parallax"], gradient: "from-[#e0a149] via-[#3a2a1f] to-[#0b0a09]" },
   { title: "LITHO — Particle Architecture Morph", category: "Agency", type: "Landing", file: "Litho_Particle_Architecture.md", pinned: true, preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/litho-particle-scroll.mp4", tags: ["60k Particles", "Shape Morph", "GSAP SplitText"], gradient: "from-[#d9b892] via-[#c47a52] to-[#120f0b]" },
@@ -514,6 +517,9 @@ const AVAILABLE_FILES = new Set([
   "Savarra_Safari_Lodge_Slat_Renderer.md",
   "Halden_Glowing_Stoneware_Gallery.md",
   "Pearl_Tea_Boba_Pour.md",
+  "Record_Wall_Vinyl_Shelf.md",
+  "Finance_Hand_3D_Hero.md",
+  "Sky_Tear_Torn_Paper_CRM.md",
   "Litho_Particle_Architecture.md",
   "Qasr_Lantern_Arcade_Hero.md",
   "Helio_Hot_Sauce_Glass_Bottle.md",
