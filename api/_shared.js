@@ -519,14 +519,12 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 // Lifetime is one payment.
 //
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
-//   m1                      29.00, every month (no environment variable, so
-//                           the page and the checkout cannot disagree;
-//                           subscriptions already running keep the amount
-//                           they were created with)
-//   lifetime                89.00 until 30 November, 129.00 from 1 December
-//                           (LIFETIME_PRICE_RISE below; no environment
-//                           variable, so the page and the checkout cannot
-//                           quote two different prices)
+//   lifetime                39.99, the one plan on sale (LIFETIME_PRICE_RISE
+//                           below; no environment variable, so the page and
+//                           the checkout cannot quote two different prices)
+//   m1                      29.00 a month, off sale: the subscriptions
+//                           already running renew at the amount they were
+//                           created with
 // (3 months, 109.00, and the year, 239.00, are off sale; MOLLIE_M3_PRICE and
 // MOLLIE_M12_PRICE stay for their renewals.)
 // The site switches to Mollie with CHECKOUT_PROVIDER=mollie.
@@ -539,7 +537,7 @@ export const mollieTestMode = () => String(process.env.MOLLIE_API_KEY || "").sta
 // JSON-LD offers in index.html.
 export const LIFETIME_PRICE_RISE = {
   at: Date.parse("2026-12-01T00:00:00+01:00"),
-  lifetime: { before: 89, after: 129 },
+  lifetime: { before: 39.99, after: 39.99 },
   lifetime_plus: { before: 149, after: 199 },
 };
 export const lifetimeRisen = (now = Date.now()) => now >= LIFETIME_PRICE_RISE.at;
@@ -725,7 +723,8 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // was itself the offer. A plan with no price here gets no offer; for the
 // month, the price is the price of every month, not of the first only.
 export const MOLLIE_WINBACK = {
-  prices: { m1: (24.99).toFixed(2), lifetime: (79).toFixed(2) },
+  // None while lifetime is sold at 39,99 €.
+  prices: {},
   windowHours: 48,
   minutes: 5,
 };
@@ -900,7 +899,7 @@ export function bestCheckoutUrl(plan) {
 // their renewals.
 // lifetime_plus (lifetime with every option) is off sale: the options are
 // offered after the lifetime payment instead; its buyers keep them.
-export const RETIRED_PLANS = new Set(["m3", "m12", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus"]);
+export const RETIRED_PLANS = new Set(["m1", "m3", "m12", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus"]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a
