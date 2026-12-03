@@ -38,15 +38,15 @@ const ICON = {
 };
 
 // The open straight razor, steel blade on a black handle, brass pins.
-const RAZOR = `<svg class="razor" viewBox="0 0 640 260" aria-hidden="true"><defs>
-<linearGradient id="lmSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfa"/><stop offset=".18" stop-color="#c9c9c6"/><stop offset=".46" stop-color="#7d7d7a"/><stop offset=".62" stop-color="#e7e7e4"/><stop offset="1" stop-color="#5b5b58"/></linearGradient>
-<linearGradient id="lmEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
-<linearGradient id="lmHandle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a38"/><stop offset=".35" stop-color="#151514"/><stop offset="1" stop-color="#050505"/></linearGradient>
+const RAZOR = `<svg class="razor" viewBox="0 0 720 260" aria-hidden="true"><defs>
+<linearGradient id="lmSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecece9"/><stop offset=".08" stop-color="#a3a3a0"/><stop offset=".15" stop-color="#6b6b68"/><stop offset=".165" stop-color="#3a3a38"/><stop offset=".5" stop-color="#858582"/><stop offset=".8" stop-color="#d6d6d3"/><stop offset=".86" stop-color="#fbfbf9"/><stop offset=".93" stop-color="#b3b3b0"/><stop offset="1" stop-color="#727270"/></linearGradient>
+<linearGradient id="lmEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
+<linearGradient id="lmHandle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c3c3a"/><stop offset=".3" stop-color="#161615"/><stop offset="1" stop-color="#040404"/></linearGradient>
 <radialGradient id="lmBrass" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--acc-deep)"/></radialGradient>
 <filter id="lmBlur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="9"/></filter></defs>
-<ellipse class="shadow" cx="330" cy="232" rx="250" ry="11" fill="#000" opacity=".75" filter="url(#lmBlur)"/>
-<g class="handle"><path d="M216 139C160 131 82 129 40 137c-19 4-19 23 0 27 42 8 120 7 176-1 12-2 12-22 0-24Z" fill="url(#lmHandle)" stroke="rgba(255,255,255,.16)"/><path d="M58 140c50-6 110-6 150 0" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.4" stroke-linecap="round"/><path d="M30 151h-8" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="151" r="5" fill="url(#lmBrass)"/></g>
-<g class="blade"><path d="M198 146c-2-10 8-14 20-12h82l290-8c26 0 34 24 22 46-8 14-22 18-38 18l-244 6c-18 0-30-12-34-26l-66-6c-16 0-30-6-32-18Z" fill="url(#lmSteel)" stroke="rgba(255,255,255,.35)"/><path d="M300 138l290-8" stroke="rgba(0,0,0,.28)" stroke-width="5"/><path d="M322 183 576 177c18 0 30-8 34-18" fill="none" stroke="url(#lmEdge)" stroke-width="1.6"/><path d="M332 164h170" stroke="rgba(0,0,0,.18)" stroke-width="1"/><g stroke="rgba(0,0,0,.35)" stroke-width="1.2"><path d="M234 135v-4M242 135v-4M250 135v-4M258 135v-4M266 135v-4"/></g><circle cx="210" cy="151" r="7" fill="url(#lmBrass)" stroke="rgba(0,0,0,.4)"/></g></svg>`;
+<ellipse class="shadow" cx="380" cy="232" rx="290" ry="11" fill="#000" opacity=".75" filter="url(#lmBlur)"/>
+<g class="handle"><path d="M306 139C230 129 110 128 50 136c-26 4-26 26 0 30 60 8 180 7 256-3 12-2 12-22 0-24Z" fill="url(#lmHandle)" stroke="rgba(255,255,255,.16)"/><path d="M70 140c80-7 170-7 226 0" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.4" stroke-linecap="round"/><path d="M36 151h-10" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/><circle cx="56" cy="151" r="5.5" fill="url(#lmBrass)"/></g>
+<g class="blade"><path d="M282 150c-2-10 8-12 18-11l76 1c4-18 10-30 24-31l256-3c10 0 14 6 14 16 0 38-10 74-40 77l-210-1c-20 0-34-12-40-35l-80-1c-10 0-17-4-18-12Z" fill="url(#lmSteel)" stroke="rgba(255,255,255,.3)"/><path d="M400 110l256-3" stroke="rgba(255,255,255,.7)" stroke-width="1.2"/><path d="M394 123l274-3" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><path d="M420 189l212 1c20-1 30-14 34-30" fill="none" stroke="url(#lmEdge)" stroke-width="1.8"/><g stroke="rgba(0,0,0,.4)" stroke-width="1.3"><path d="M318 140v-4M326 140v-4M334 140v-4M342 140v-4M350 140v-4"/></g><circle cx="300" cy="151" r="7.5" fill="url(#lmBrass)" stroke="rgba(0,0,0,.4)"/></g></svg>`;
 
 // Lamp hanging over the stage: cord, black shade, brass rim, warm bulb.
 const LAMP = `<svg class="lamp" viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="lmShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050505"/><stop offset=".45" stop-color="#2c2c2a"/><stop offset="1" stop-color="#050505"/></linearGradient></defs><path d="M60 0v16" stroke="#3a3a38" stroke-width="2"/><rect x="54" y="14" width="12" height="9" rx="2" fill="var(--acc)"/><path d="M52 22h16l34 34H18Z" fill="url(#lmShade)"/><path d="M17 56h86" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/><ellipse class="bulb" cx="60" cy="58" rx="18" ry="6" fill="#fff6e2"/></svg>`;
@@ -232,8 +232,8 @@ h2 em{font-family:var(--serif);font-weight:400;font-stretch:100%;text-transform:
 .dust{position:absolute;inset:0}
 .dust i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff6e2;opacity:0;animation:dust 9s linear infinite;box-shadow:0 0 6px rgba(255,246,226,.8)}
 @keyframes dust{0%{transform:translate(0,20px);opacity:0}20%{opacity:.7}80%{opacity:.5}100%{transform:translate(24px,-90px);opacity:0}}
-.razor{position:absolute;left:50%;top:60%;width:min(660px,92%);transform:translate(-50%,-50%) translateY(var(--py,0px)) rotate(-9deg);z-index:2;overflow:visible}
-.razor .blade{transform-box:view-box;transform-origin:210px 151px;transform:rotate(calc(var(--close,0) * 1deg));transition:transform 2s var(--ease) .35s}
+.razor{position:absolute;left:50%;top:60%;width:min(720px,96%);transform:translate(-50%,-50%) translateY(var(--py,0px)) rotate(-9deg);z-index:2;overflow:visible}
+.razor .blade{transform-box:view-box;transform-origin:300px 151px;transform:rotate(calc(5deg + var(--close,0) * 1deg));transition:transform 2s var(--ease) .35s}
 html.js:not(.ready) .razor .blade{transform:rotate(176deg)}
 .razor .shadow{transform:translateY(16px)}
 .hbot{display:grid;gap:30px;align-items:end}
@@ -378,7 +378,7 @@ dl{display:flex;flex-direction:column}
 .end h2 em{color:var(--acc)}
 .end-p{max-width:40ch;font-size:18px;color:var(--mute)}
 .end .acts{justify-content:center;margin-top:6px}
-.bigname{position:relative;margin-top:110px;padding:0 12px;font-weight:900;font-stretch:72%;text-transform:uppercase;font-size:var(--fm);line-height:.84;letter-spacing:-.01em;overflow-wrap:break-word;background:linear-gradient(180deg,rgba(245,244,241,.75),rgba(245,244,241,.04) 92%);-webkit-background-clip:text;background-clip:text;color:transparent;user-select:none;transform:translateY(.12em)}
+.bigname{position:relative;margin-top:110px;padding:0 12px;font-weight:900;font-stretch:72%;text-transform:uppercase;font-size:var(--fm);line-height:.84;letter-spacing:-.01em;overflow-wrap:break-word;background:linear-gradient(180deg,rgba(245,244,241,.75),rgba(245,244,241,.04) 92%);-webkit-background-clip:text;background-clip:text;color:transparent;user-select:none;padding-bottom:.06em}
 @media(min-width:700px){.bigname{font-size:var(--fd)}}
 /* footer */
 footer{border-top:1px solid var(--faint);padding:30px 0 36px;font-size:14px;color:var(--mute);position:relative;background:var(--bg)}

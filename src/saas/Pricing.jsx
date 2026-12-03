@@ -4,7 +4,48 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { SAAS_PLANS, PAID_PLANS } from "../../shared/saas-config.js";
 import { euro } from "./api.js";
-import { Button, Card, Logo, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
+import { Button, Card, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
+
+// ---------------------------------------------------------------- light tokens
+// The marketing pages are light: navy type on white, soft shadows, and the
+// brand gradient (coral → violet → periwinkle) as the only accent.
+export const NAVY = "#0B1530";
+export const BRAND = "bg-[linear-gradient(120deg,#F0566B,#B04BF0_50%,#5B6CFF)]";
+export const BRAND_TEXT = "bg-[linear-gradient(120deg,#F0566B,#B04BF0_50%,#5B6CFF)] bg-clip-text text-transparent";
+// A deeper cut of the same gradient for small text on white (readable, AA).
+export const BRAND_TEXT_DEEP = "bg-[linear-gradient(120deg,#D6334F,#9333D6_50%,#4352E8)] bg-clip-text text-transparent";
+export const LIGHT_CARD = "rounded-[22px] bg-white shadow-[0_20px_50px_-30px_rgba(11,21,48,0.25),0_0_0_1px_rgba(11,21,48,0.08)]";
+
+export const LightCard = ({ className = "", children, ...rest }) => (
+  <div className={`${LIGHT_CARD} ${className}`} {...rest}>{children}</div>
+);
+
+const LBTN_SIZES = { sm: "h-10 px-5 text-[14px]", md: "h-11 px-5 text-[14px]", lg: "h-[52px] px-7 text-[15px]" };
+const LBTN = {
+  primary: "bg-[#0B1530] text-white shadow-[0_12px_28px_-14px_rgba(11,21,48,0.55)] hover:bg-[#1B2750]",
+  accent: `${BRAND} text-white shadow-[0_16px_36px_-16px_rgba(176,75,240,0.65)] hover:brightness-[1.06]`,
+  ghost: "bg-white text-[#0B1530] shadow-[0_0_0_1px_rgba(11,21,48,0.15)] hover:shadow-[0_0_0_1px_rgba(11,21,48,0.32)]",
+};
+export function LightButton({ as = "button", variant = "primary", size = "md", className = "", children, ...rest }) {
+  const Tag = as;
+  return (
+    <Tag className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold tracking-[-0.01em] outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-[#5B6CFF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${LBTN_SIZES[size]} ${LBTN[variant]} ${className}`} {...rest}>
+      {children}
+    </Tag>
+  );
+}
+
+// The logo for light pages: a navy mark drawn inline, crisp at any size, and
+// the wordmark in navy.
+export const LightLogo = ({ className = "" }) => (
+  <a href="/" className={`flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#5B6CFF] ${className}`} aria-label="movento.dev">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" className="h-[30px] w-[30px] flex-none">
+      <rect width="32" height="32" rx="9" fill="#0B1530" />
+      <path d="M8 22.5c1.2-4.6 2.4-8.6 4.1-11.2.9-1.4 2.2-1.3 3 .2l1.9 3.6c.7 1.3 1.6 1.3 2.3 0l1-1.8c.9-1.6 2.5-1.4 3 .5.6 2.4.8 5.3.7 8.7" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+    <span className="text-[18px] font-semibold tracking-[-0.03em] text-[#0B1530]">movento.dev</span>
+  </a>
+);
 
 const PLAN_FEATURES = {
   starter: (p) => [`Hébergement de ${p.hosted} sites`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
@@ -22,7 +63,25 @@ export const Check = ({ className = "" }) => (
 
 // Three cards Starter / Pro / Agence. With onChoose the buttons call it with the
 // plan id; without, they lead to the onboarding with the plan preselected.
-export function PricingCards({ current, onChoose, busy }) {
+// tone "dark" (default) is the app's look; "light" is the marketing pages'.
+const TONES = {
+  dark: {
+    card: "", name: "text-white", current: "bg-white/[0.08] text-white/75", pitch: "text-white/50", price: "text-white", unit: "text-white/50",
+    perSite: GRADIENT_TEXT, stats: "bg-white/[0.035]", statN: "text-white", statL: "text-white/50", featStrong: "font-semibold text-white", feat: "text-white/75",
+    check: "text-[#C77DFF]", note: "text-white/55", noteStrong: "text-white/80", ring: GRADIENT, badge: GRADIENT,
+  },
+  light: {
+    card: "", name: "text-[#0B1530]", current: "bg-[#0B1530]/[0.06] text-[#0B1530]/75", pitch: "text-[#0B1530]/60", price: "text-[#0B1530]", unit: "text-[#0B1530]/60",
+    perSite: BRAND_TEXT_DEEP, stats: "bg-[#F3F5FA]", statN: "text-[#0B1530]", statL: "text-[#0B1530]/60", featStrong: "font-semibold text-[#0B1530]", feat: "text-[#0B1530]/75",
+    check: "text-[#8B3FD9]", note: "text-[#0B1530]/65", noteStrong: "text-[#0B1530]", ring: BRAND, badge: BRAND,
+  },
+};
+
+export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
+  const light = tone === "light";
+  const t = TONES[light ? "light" : "dark"];
+  const Btn = light ? LightButton : Button;
+  const Shell = light ? LightCard : Card;
   return (
     <div>
       <div className="grid gap-4 md:grid-cols-3 md:gap-5">
@@ -35,52 +94,52 @@ export function PricingCards({ current, onChoose, busy }) {
           const btnClass = "mt-6 w-full";
           const variant = featured ? "accent" : "primary";
           return (
-            <div key={id} className={`relative rounded-[22px] ${featured ? "p-px " + GRADIENT : ""}`}>
-              <Card className={`flex h-full flex-col p-6 sm:p-7 ${featured ? "shadow-none" : ""}`}>
+            <div key={id} className={`relative rounded-[22px] ${featured ? (light ? "p-[1.5px] shadow-[0_30px_70px_-34px_rgba(176,75,240,0.55)] " : "p-px ") + t.ring : ""}`}>
+              <Shell className={`flex h-full flex-col p-6 sm:p-7 ${featured ? (light ? "!rounded-[20.5px] !shadow-none" : "shadow-none") : ""}`}>
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[18px] font-semibold tracking-[-0.02em] text-white">{p.name}</h3>
-                  {featured && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold text-white ${GRADIENT}`}>Le plus choisi</span>}
-                  {isCurrent && !featured && <span className="rounded-full bg-white/[0.08] px-2.5 py-1 text-[12px] font-semibold text-white/75">Actuelle</span>}
+                  <h3 className={`text-[18px] font-semibold tracking-[-0.02em] ${t.name}`}>{p.name}</h3>
+                  {featured && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold text-white ${t.badge}`}>Le plus choisi</span>}
+                  {isCurrent && !featured && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${t.current}`}>Actuelle</span>}
                 </div>
-                {p.pitch && <p className="mt-1 text-[13px] leading-5 text-white/50">{p.pitch}</p>}
+                {p.pitch && <p className={`mt-1 text-[13px] leading-5 ${t.pitch}`}>{p.pitch}</p>}
                 <p className="mt-5 flex items-baseline gap-1.5">
-                  <span className="text-[40px] font-semibold leading-none tracking-[-0.04em] text-white">{euro(p.price)}</span>
-                  <span className="text-[13px] text-white/50">/ mois</span>
+                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{euro(p.price)}</span>
+                  <span className={`text-[13px] ${t.unit}`}>/ mois</span>
                 </p>
-                <p className={`mt-2 text-[13px] font-semibold ${GRADIENT_TEXT}`}>soit {perSite(p)} par site</p>
+                <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p)} par site</p>
 
-                <dl className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-white/[0.035] p-3 text-center">
+                <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
                   {[[p.sites, "sites / mois"], [p.searches, "recherches / mois"], [p.hosted, "sites hébergés"]].map(([n, l]) => (
                     <div key={l}>
                       <dt className="sr-only">{l}</dt>
-                      <dd className="text-[18px] font-semibold tracking-[-0.03em] text-white">{n}</dd>
-                      <dd className="text-[12px] leading-4 text-white/50">{l}</dd>
+                      <dd className={`text-[18px] font-semibold tracking-[-0.03em] ${t.statN}`}>{n}</dd>
+                      <dd className={`text-[12px] leading-4 ${t.statL}`}>{l}</dd>
                     </div>
                   ))}
                 </dl>
 
                 <ul className="mt-5 flex flex-1 flex-col gap-2.5">
                   {PLAN_FEATURES[id](p).map((f, i) => (
-                    <li key={f} className={`flex items-start gap-2.5 text-[14px] leading-5 ${i === 0 && id !== "starter" ? "font-semibold text-white" : "text-white/75"}`}>
-                      <Check className="mt-0.5 text-[#C77DFF]" />{f}
+                    <li key={f} className={`flex items-start gap-2.5 text-[14px] leading-5 ${i === 0 && id !== "starter" ? t.featStrong : t.feat}`}>
+                      <Check className={`mt-0.5 ${t.check}`} />{f}
                     </li>
                   ))}
                 </ul>
 
                 {onChoose ? (
-                  <Button type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id)} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
+                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id)} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
                     {isBusy && busy !== true ? <Spinner /> : null}{label}
-                  </Button>
+                  </Btn>
                 ) : (
-                  <Button as="a" href={`/onboarding?plan=${id}`} variant={variant} size="lg" className={btnClass}>{label}</Button>
+                  <Btn as="a" href={`/onboarding?plan=${id}`} variant={variant} size="lg" className={btnClass}>{label}</Btn>
                 )}
-              </Card>
+              </Shell>
             </div>
           );
         })}
       </div>
-      <p className="mt-5 text-center text-[13px] leading-5 text-white/55">
-        <span className="font-semibold text-white/80">Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches et 1 site en aperçu. Sans carte bancaire.
+      <p className={`mt-5 text-center text-[13px] leading-5 ${t.note}`}>
+        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches et 1 site en aperçu. Sans carte bancaire.
       </p>
     </div>
   );
@@ -101,6 +160,10 @@ const MenuIcon = ({ open }) => (
   </svg>
 );
 
+// The marketing pages' top bar: light in every state. Transparent over the
+// page (or the sky of the home page), then white and blurred with a hairline
+// once the page moves. `light` is kept for compatibility; it changes nothing.
+// eslint-disable-next-line no-unused-vars
 export function StudioHeader({ home = false, active, light = false }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -117,65 +180,67 @@ export function StudioHeader({ home = false, active, light = false }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   const links = navLinks(home);
-  // Over the sky of the home page, until the page moves: frosted white, dark type.
-  const onSky = light && !scrolled && !open;
+  const solid = scrolled || open;
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5">
-        <div className={`mx-auto flex h-[60px] max-w-[1200px] items-center gap-4 rounded-full pl-4 pr-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-5 ${onSky ? "bg-white/70 shadow-[0_18px_50px_-24px_rgba(11,21,48,0.45),inset_0_0_0_1px_rgba(255,255,255,0.75)]" : scrolled || open ? "bg-[#0c0c0e]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"}`}>
-          <Logo className={`min-h-[40px] flex-none ${onSky ? "[&_img]:invert [&_span]:text-[#0B1530]" : ""}`} />
-          <nav className="ml-2 hidden items-center gap-0.5 lg:flex" aria-label="Sections">
+      <header className={`fixed inset-x-0 top-0 z-30 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${solid ? "bg-white/85 shadow-[0_1px_0_rgba(11,21,48,0.08)] backdrop-blur-xl backdrop-saturate-150" : "bg-transparent"}`}>
+        <div className="mx-auto flex h-[72px] max-w-[1248px] items-center gap-8 px-4 sm:px-6">
+          <LightLogo className="min-h-[40px] flex-none" />
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Sections">
             {links.map((l) => (
-              <a key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className={`rounded-full px-3 py-2.5 text-[14px] font-medium transition ${onSky ? "text-[#0B1530]/70 hover:text-[#0B1530]" : active === l.href ? "text-white" : "text-white/55 hover:text-white"}`}>{l.label}</a>
+              <a key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className={`rounded-full px-3 py-2 text-[15px] font-medium outline-none transition hover:text-[#0B1530] focus-visible:ring-2 focus-visible:ring-[#5B6CFF] ${active === l.href ? "text-[#0B1530]" : "text-[#0B1530]/75"}`}>{l.label}</a>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-1.5">
-            <a href="/connexion" className={`hidden rounded-full px-3 py-2.5 text-[14px] font-medium transition sm:inline-flex ${onSky ? "text-[#0B1530]/70 hover:text-[#0B1530]" : "text-white/55 hover:text-white"}`}>Connexion</a>
-            <span className="hidden sm:block"><Button as="a" href="/onboarding" size="sm" className={`h-10 ${onSky ? "!bg-[#0B1530] !text-white hover:!bg-[#16224a]" : ""}`}>Commencer gratuitement</Button></span>
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className={`grid h-10 w-10 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition lg:hidden ${onSky ? "text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(11,21,48,0.18)]" : "text-white/75 hover:text-white"}`}>
+          <div className="ml-auto flex items-center gap-2">
+            <a href="/connexion" className="hidden h-10 items-center rounded-full px-5 text-[14px] font-semibold text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(11,21,48,0.15)] outline-none transition hover:bg-[#0B1530]/[0.04] hover:shadow-[inset_0_0_0_1px_rgba(11,21,48,0.3)] focus-visible:ring-2 focus-visible:ring-[#5B6CFF] sm:inline-flex">Connexion</a>
+            <span className="hidden sm:block"><LightButton as="a" href="/onboarding" size="sm">Commencer gratuitement</LightButton></span>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className="grid h-10 w-10 place-items-center rounded-full text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(11,21,48,0.15)] outline-none transition hover:bg-[#0B1530]/[0.04] focus-visible:ring-2 focus-visible:ring-[#5B6CFF] lg:hidden">
               <MenuIcon open={open} />
             </button>
           </div>
         </div>
         <AnimatePresence>
           {open && (
-            <motion.nav id="studio-menu" aria-label="Menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="mx-auto mt-2 max-w-[1200px] rounded-[22px] bg-[#0c0c0e]/95 p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] backdrop-blur-xl lg:hidden">
-              {[...links, { href: "/connexion", label: "Connexion" }].map((l) => (
-                <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[44px] items-center rounded-xl px-3 text-[15px] font-medium text-white/80 transition hover:bg-white/[0.05] hover:text-white">{l.label}</a>
-              ))}
-              <Button as="a" href="/onboarding" className="mt-2 w-full">Commencer gratuitement</Button>
+            <motion.nav id="studio-menu" aria-label="Menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="border-t border-[#0B1530]/[0.08] bg-white px-4 pb-5 pt-2 shadow-[0_24px_40px_-28px_rgba(11,21,48,0.35)] sm:px-6 lg:hidden">
+              <div className="mx-auto max-w-[1200px]">
+                {[...links, { href: "/connexion", label: "Connexion" }].map((l) => (
+                  <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center border-b border-[#0B1530]/[0.06] text-[16px] font-medium text-[#0B1530]/85 transition hover:text-[#0B1530]">{l.label}</a>
+                ))}
+                <LightButton as="a" href="/onboarding" size="lg" className="mt-4 w-full">Commencer gratuitement</LightButton>
+              </div>
             </motion.nav>
           )}
         </AnimatePresence>
       </header>
-      <div aria-hidden="true" className="h-[84px]" />
+      <div aria-hidden="true" className="h-[72px]" />
     </>
   );
 }
 
 // ---------------------------------------------------------------- FAQ
 
+// The accordion of the marketing pages (light).
 export function Faq({ items, id }) {
   const [open, setOpen] = useState(0);
   return (
-    <div className="divide-y divide-white/[0.08] rounded-[22px] bg-[#0c0c0e] px-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:px-4">
+    <div className={`divide-y divide-[#0B1530]/[0.07] px-2 sm:px-4 ${LIGHT_CARD}`}>
       {items.map(([q, a], i) => {
         const isOpen = open === i;
         const pid = `${id || "faq"}-${i}`;
         return (
           <div key={q}>
             <h3>
-              <button type="button" aria-expanded={isOpen} aria-controls={pid} onClick={() => setOpen(isOpen ? -1 : i)} className="flex min-h-[56px] w-full items-center justify-between gap-4 px-3 py-4 text-left text-[15px] font-semibold leading-6 text-white transition hover:text-white/85">
+              <button type="button" aria-expanded={isOpen} aria-controls={pid} onClick={() => setOpen(isOpen ? -1 : i)} className="flex min-h-[56px] w-full items-center justify-between gap-4 rounded-xl px-3 py-4 text-left text-[15px] font-semibold leading-6 text-[#0B1530] outline-none transition hover:text-[#0B1530]/80 focus-visible:ring-2 focus-visible:ring-[#5B6CFF]">
                 {q}
-                <span aria-hidden="true" className={`grid h-7 w-7 flex-none place-items-center rounded-full bg-white/[0.06] text-white/70 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}>
-                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+                <span aria-hidden="true" className={`grid h-8 w-8 flex-none place-items-center rounded-full transition duration-300 ${isOpen ? `rotate-45 text-white ${BRAND}` : "bg-[#F3F5FA] text-[#0B1530]/70"}`}>
+                  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
                 </span>
               </button>
             </h3>
             <AnimatePresence initial={false}>
               {isOpen && (
                 <motion.div id={pid} role="region" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                  <div className="px-3 pb-5 text-[14px] leading-6 text-white/60">{a}</div>
+                  <div className="px-3 pb-5 pr-12 text-[14px] leading-6 text-[#0B1530]/65">{a}</div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -191,26 +256,26 @@ export function Faq({ items, id }) {
 export function StudioFooter() {
   const links = [["/prompts", "Prompts"], ["/tarifs", "Tarifs"], ["/cgv", "CGV"], ["/confidentialite", "Confidentialité"], ["/mentions-legales", "Mentions légales"]];
   return (
-    <footer className="border-t border-white/[0.07] px-4 py-10 sm:px-6">
+    <footer className="border-t border-[#0B1530]/[0.08] bg-white px-4 py-10 sm:px-6">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Logo className="min-h-[40px]" />
-          <p className="mt-2 text-[13px] text-white/45">Trouve, crée et vends des sites aux commerces près de chez toi.</p>
+          <LightLogo className="min-h-[40px] w-fit" />
+          <p className="mt-2 text-[13px] text-[#0B1530]/60">Trouve, crée et vends des sites aux commerces près de chez toi.</p>
         </div>
-        <nav aria-label="Liens du pied de page" className="flex flex-wrap gap-x-1 gap-y-1">
+        <nav aria-label="Liens du pied de page" className="-mx-3 flex flex-wrap gap-x-1 gap-y-1 sm:mx-0">
           {links.map(([href, label]) => (
-            <a key={href} href={href} className="inline-flex min-h-[40px] items-center rounded-full px-3 text-[13px] text-white/55 transition hover:text-white">{label}</a>
+            <a key={href} href={href} className="inline-flex min-h-[40px] items-center rounded-full px-3 text-[13px] font-medium text-[#0B1530]/65 transition hover:text-[#0B1530]">{label}</a>
           ))}
         </nav>
       </div>
-      <p className="mx-auto mt-6 max-w-[1200px] text-[12px] text-white/35">© {new Date().getFullYear()} movento.dev</p>
+      <p className="mx-auto mt-6 max-w-[1200px] text-[12px] text-[#0B1530]/60">© {new Date().getFullYear()} movento.dev</p>
     </footer>
   );
 }
 
 // ---------------------------------------------------------------- page
 
-const yesNo = (v) => (v ? <Check className="mx-auto text-[#C77DFF]" /> : <span className="text-white/25">—</span>);
+const yesNo = (v) => (v ? <><Check className="mx-auto text-[#8B3FD9]" /><span className="sr-only">Oui</span></> : <><span aria-hidden="true" className="text-[#0B1530]/30">—</span><span className="sr-only">Non</span></>);
 
 const COMPARE = [
   ["Prix par mois", (p) => euro(p.price)],
@@ -236,74 +301,87 @@ const BILLING_FAQ = [
   ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches et 1 site en aperçu, sans carte bancaire.`],
 ];
 
+// A field of fine navy dots fading out, behind the top of the page.
+const DOTS = {
+  backgroundImage: "radial-gradient(rgba(11,21,48,0.10) 1px, transparent 1.2px)",
+  backgroundSize: "22px 22px",
+  WebkitMaskImage: "radial-gradient(ellipse 70% 100% at 50% 0%, #000 0%, transparent 72%)",
+  maskImage: "radial-gradient(ellipse 70% 100% at 50% 0%, #000 0%, transparent 72%)",
+};
+
+const H2 = "text-[clamp(1.6rem,4vw,2.4rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#0B1530] [text-wrap:balance]";
+const TAIL = "text-[#0B1530]/45";
+
 export default function Pricing() {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen overflow-x-clip bg-black font-sans text-white antialiased">
-        <StudioHeader active="/tarifs" />
+      <div className="min-h-screen overflow-x-clip bg-[#F7F8FB] font-sans text-[#0B1530] antialiased">
+        <StudioHeader active="/tarifs" light />
         <main>
-          <section className="relative px-4 pb-14 pt-10 sm:px-6 sm:pt-16">
-            <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[360px]" />
-            <div aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-0 h-[260px] w-[min(720px,90vw)] -translate-x-1/2 rounded-full opacity-[0.16] blur-[90px] ${GRADIENT}`} />
+          <section className="relative -mt-[72px] px-4 pb-16 pt-[112px] sm:px-6 sm:pb-20 sm:pt-[136px]">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[460px] bg-[linear-gradient(180deg,#EEF1FB,rgba(247,248,251,0))]" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[420px]" style={DOTS} />
+            <div aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-[40px] h-[240px] w-[min(720px,90vw)] -translate-x-1/2 rounded-full opacity-[0.14] blur-[90px] ${BRAND}`} />
             <div className="relative mx-auto max-w-[1100px]">
               <div className="mx-auto max-w-2xl text-center">
-                <p className="text-[13px] font-semibold text-white/55">Tarifs</p>
-                <h1 className="mt-3 text-[clamp(2.1rem,6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
-                  Un abonnement. <span className="text-white/40">Des sites à vendre chaque mois.</span>
+                <p className="text-[13px] font-semibold text-[#0B1530]/65">Tarifs</p>
+                <h1 className="mt-3 text-[clamp(2.1rem,6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.04em] [text-wrap:balance]">
+                  Un abonnement. <span className={TAIL}>Des sites à vendre chaque mois.</span>
                 </h1>
-                <p className="mx-auto mt-4 max-w-lg text-[15px] leading-6 text-white/55">Choisis le rythme qui te va. Sans engagement : tu changes d'avis, tu résilies depuis ton compte.</p>
+                <p className="mx-auto mt-4 max-w-lg text-[15px] leading-6 text-[#0B1530]/65 sm:text-[16px] sm:leading-7">Choisis le rythme qui te va. Sans engagement : tu changes d'avis, tu résilies depuis ton compte.</p>
               </div>
-              <div className="mt-10 sm:mt-14"><PricingCards /></div>
+              <div className="mt-10 sm:mt-14"><PricingCards tone="light" /></div>
             </div>
           </section>
 
-          <section className="px-4 py-14 sm:px-6" aria-labelledby="compare-title">
+          <section className="border-y border-[#0B1530]/[0.06] bg-white px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="compare-title">
             <div className="mx-auto max-w-[1100px]">
-              <h2 id="compare-title" className="text-[clamp(1.6rem,4vw,2.4rem)] font-semibold leading-[1.05] tracking-[-0.04em]">Compare les offres. <span className="text-white/40">Ligne par ligne.</span></h2>
-              <Card className="mt-8 overflow-x-auto">
+              <h2 id="compare-title" className={H2}>Compare les offres. <span className={TAIL}>Ligne par ligne.</span></h2>
+              <LightCard className="mt-8 overflow-x-auto">
                 <table className="w-full min-w-[340px] border-collapse text-[13px] sm:text-[14px]">
                   <caption className="sr-only">Comparaison des offres Starter, Pro et Agence</caption>
                   <thead>
-                    <tr className="border-b border-white/[0.08]">
-                      <th scope="col" className="px-3 py-4 text-left font-medium text-white/45 sm:px-6"><span className="sr-only">Critère</span></th>
+                    <tr className="border-b border-[#0B1530]/[0.08]">
+                      <th scope="col" className="px-3 py-4 text-left font-medium sm:px-6"><span className="sr-only">Critère</span></th>
                       {PAID_PLANS.map((id) => (
-                        <th key={id} scope="col" className={`px-2 py-4 text-center text-[14px] font-semibold sm:px-4 sm:text-[15px] ${SAAS_PLANS[id].featured ? GRADIENT_TEXT : "text-white"}`}>{SAAS_PLANS[id].name}</th>
+                        <th key={id} scope="col" className={`px-2 py-4 text-center text-[14px] font-semibold sm:px-4 sm:text-[15px] ${SAAS_PLANS[id].featured ? `bg-[#B04BF0]/[0.05] ${BRAND_TEXT_DEEP}` : "text-[#0B1530]"}`}>{SAAS_PLANS[id].name}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {COMPARE.map(([label, fn]) => (
-                      <tr key={label} className="border-b border-white/[0.06] last:border-0">
-                        <th scope="row" className="px-3 py-3.5 text-left font-normal leading-5 text-white/65 sm:px-6">{label}</th>
+                      <tr key={label} className="border-b border-[#0B1530]/[0.06] last:border-0">
+                        <th scope="row" className="px-3 py-3.5 text-left font-normal leading-5 text-[#0B1530]/70 sm:px-6">{label}</th>
                         {PAID_PLANS.map((id) => (
-                          <td key={id} className={`px-2 py-3.5 text-center font-semibold tabular-nums text-white sm:px-4 ${SAAS_PLANS[id].featured ? "bg-white/[0.025]" : ""}`}>{fn(SAAS_PLANS[id])}</td>
+                          <td key={id} className={`whitespace-nowrap px-2 py-3.5 text-center font-semibold tabular-nums text-[#0B1530] sm:px-4 ${SAAS_PLANS[id].featured ? "bg-[#B04BF0]/[0.05]" : ""}`}>{fn(SAAS_PLANS[id])}</td>
                         ))}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </Card>
+              </LightCard>
             </div>
           </section>
 
-          <section className="px-4 py-14 sm:px-6" aria-labelledby="billing-faq">
+          <section className="px-4 py-16 sm:px-6 sm:py-20" aria-labelledby="billing-faq">
             <div className="mx-auto grid max-w-[1100px] gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
               <div>
-                <h2 id="billing-faq" className="text-[clamp(1.6rem,4vw,2.4rem)] font-semibold leading-[1.05] tracking-[-0.04em]">Facturation. <span className="text-white/40">Sans surprise.</span></h2>
-                <p className="mt-3 max-w-sm text-[14px] leading-6 text-white/55">Une autre question ? Écris-nous à <a href="mailto:movento.dev@gmail.com" className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white">movento.dev@gmail.com</a>.</p>
+                <h2 id="billing-faq" className={H2}>Facturation. <span className={TAIL}>Sans surprise.</span></h2>
+                <p className="mt-3 max-w-sm text-[14px] leading-6 text-[#0B1530]/65">Une autre question ? Écris-nous à <a href="mailto:movento.dev@gmail.com" className="font-semibold text-[#0B1530] underline decoration-[#0B1530]/25 underline-offset-4 hover:decoration-[#0B1530]">movento.dev@gmail.com</a>.</p>
               </div>
               <Faq items={BILLING_FAQ} id="billing" />
             </div>
           </section>
 
-          <section className="px-4 pb-20 pt-6 sm:px-6">
-            <div className="mx-auto max-w-[1100px] text-center">
-              <h2 className="text-[clamp(1.6rem,4vw,2.4rem)] font-semibold leading-[1.05] tracking-[-0.04em]">Commence gratuitement. <span className="text-white/40">Passe à une offre quand tu vends.</span></h2>
-              <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Button as="a" href="/onboarding" variant="accent" size="lg" className="w-full sm:w-auto">Commencer gratuitement</Button>
-                <Button as="a" href="/" variant="ghost" size="lg" className="w-full sm:w-auto">Voir comment ça marche</Button>
+          <section className="px-4 pb-20 pt-4 sm:px-6 sm:pb-24">
+            <LightCard className="relative mx-auto max-w-[1100px] overflow-hidden px-5 py-12 text-center sm:px-10 sm:py-16">
+              <div aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-full h-[260px] w-[min(640px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.18] blur-[80px] ${BRAND}`} />
+              <h2 className={`relative mx-auto max-w-2xl ${H2}`}>Commence gratuitement. <span className={TAIL}>Passe à une offre quand tu vends.</span></h2>
+              <div className="relative mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <LightButton as="a" href="/onboarding" variant="accent" size="lg" className="w-full sm:w-auto">Commencer gratuitement</LightButton>
+                <LightButton as="a" href="/" variant="ghost" size="lg" className="w-full sm:w-auto">Voir comment ça marche</LightButton>
               </div>
-            </div>
+            </LightCard>
           </section>
         </main>
         <StudioFooter />
