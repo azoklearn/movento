@@ -11,6 +11,7 @@ import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
 import { PAID_PLANS, SAAS_PLANS, priceRange, templateForTrade } from "../shared/saas-config.js";
+import { readyTemplate } from "../shared/templates/index.js";
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
   getOwnSite, getProspect, hoursText, isStage, isTemplate, isTrade, line, listProspects, listSearches, listSites, newSiteId, prospectFromLead,
@@ -117,23 +118,43 @@ export default async function handler(req, res) {
       const cityPart = country === LEAD_COUNTRIES[0] ? cityKey(city) : `${cityKey(city)}@${cityKey(country)}`;
       const key = searchKey(email, parisMonth(), cityPart, trade.id);
       let entry = asObject(await redis().get(key));
-      const cached = Boolean(entry?.leads);
+      let cached = Boolean(entry?.leads);
+      // One run per search at a time: the same search sent twice (double
+      // click, two tabs) waits for the first one instead of paying again.
+      const lock = `${key}:lock`;
+      if (!cached && !(await redis().set(lock, 1, { nx: true, ex: 70 }))) {
+        for (let i = 0; i < 50 && !cached; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          entry = asObject(await redis().get(key));
+          cached = Boolean(entry?.leads);
+          if (!cached && !(await redis().get(lock))) break;
+        }
+        if (!cached) return fail(res, 409, "Cette recherche est déjà en cours. Réessaie dans un instant.");
+      }
       if (!cached) {
-        const plan = effectivePlan(await accountOf(email));
-        const quota = await consumeQuota(email, "searches", plan);
-        if (!quota.ok) return upgrade(res, quotaMessage("searches", plan, quota.limit));
         try {
-          entry = await osmSearch(trade, city, country);
-        } catch (error) {
-          console.error("Studio search failed:", error);
-          await refundQuota(email, "searches");
-          return fail(res, 503, "Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.");
+          const plan = effectivePlan(await accountOf(email));
+          const quota = await consumeQuota(email, "searches", plan);
+          if (!quota.ok) return upgrade(res, quotaMessage("searches", plan, quota.limit));
+          try {
+            entry = await osmSearch(trade, city, country);
+          } catch (error) {
+            console.error("Studio search failed:", error);
+            await refundQuota(email, "searches");
+            return fail(res, 503, "Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.");
+          }
+          if (entry.notFound) {
+            await refundQuota(email, "searches");
+            return fail(res, 404, `Ville introuvable : « ${city} ». Vérifie l'orthographe.`);
+          }
+          await redis().set(key, JSON.stringify(entry), { ex: 30 * 86400 });
+          // Also under the city's own name ("St Malo" -> "Saint-Malo"), which
+          // is what the page re-runs from its history.
+          const placePart = country === LEAD_COUNTRIES[0] ? cityKey(entry.place.name) : `${cityKey(entry.place.name)}@${cityKey(country)}`;
+          if (cityKey(entry.place.name).length >= 2 && placePart !== cityPart) await redis().set(searchKey(email, parisMonth(), placePart, trade.id), JSON.stringify(entry), { ex: 30 * 86400, nx: true });
+        } finally {
+          await redis().del(lock);
         }
-        if (entry.notFound) {
-          await refundQuota(email, "searches");
-          return fail(res, 404, `Ville introuvable : « ${city} ». Vérifie l'orthographe.`);
-        }
-        await redis().set(key, JSON.stringify(entry), { ex: 30 * 86400 });
       }
       const saved = await prospectIds(email);
       const item = { trade: trade.id, city: entry.place.name, at: new Date().toISOString(), count: entry.leads.length };
@@ -208,10 +229,15 @@ export default async function handler(req, res) {
         prospect = await getProspect(email, body.lead.id);
         if (!prospect) fromLead = true;
       }
+      // One site per prospect: asked again (from the explorer, a double
+      // click), its site is opened rather than made and paid a second time.
+      const existing = prospect?.siteId ? await getOwnSite(email, prospect.siteId) : null;
+      if (existing) return res.json({ site: publicSite(existing), existing: true });
       const trade = String(body.trade || prospect?.trade || "");
       if (!isTrade(trade)) return fail(res, 400, "Choisis le métier de ce commerce.");
       if (body.template !== undefined && body.template !== "" && !isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
-      const template = body.template || templateForTrade(trade);
+      // A trade whose template is being redone gets the fallback one.
+      const template = body.template || readyTemplate(templateForTrade(trade));
       if (fromLead) {
         prospect = prospectFromLead(body.lead, { trade, city: body.city });
         if (!prospect.name) return fail(res, 400, "Le nom du commerce manque.");
@@ -260,17 +286,29 @@ export default async function handler(req, res) {
 
       if (action === "site-publish") {
         const published = body.published === true;
-        if (published && !site.published) {
+        if (!published || site.published) {
+          site.published = published;
+          site.updatedAt = now;
+          await putSite(site);
+          return res.json({ site: publicSite(site) });
+        }
+        // One publication at a time per account: two at once could both
+        // take the last place online.
+        const lock = `saas:publock:${email}`;
+        if (!(await redis().set(lock, 1, { nx: true, ex: 15 }))) return fail(res, 409, "Une autre mise en ligne est en cours. Réessaie dans un instant.");
+        try {
           const [account, sites] = await Promise.all([getSaasAccount(email), listSites(email)]);
           const plan = effectivePlan(account);
           if (!plan.hosted) return upgrade(res, "La mise en ligne est incluse dans les formules payantes. Choisis-en une pour publier ce site.");
           if (countPublished(sites.filter((s) => s.id !== site.id)) >= plan.hosted) return upgrade(res, `Tu as déjà ${plan.hosted} sites en ligne, le maximum de la formule ${plan.name}. Dépublie-en un ou passe à la formule supérieure.`);
           site.publishedAt = now;
+          site.published = true;
+          site.updatedAt = now;
+          await putSite(site);
+          return res.json({ site: publicSite(site) });
+        } finally {
+          await redis().del(lock);
         }
-        site.published = published;
-        site.updatedAt = now;
-        await putSite(site);
-        return res.json({ site: publicSite(site) });
       }
 
       if (action === "site-delete") {

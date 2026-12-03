@@ -1,169 +1,103 @@
-// /onboarding: seven questions, a few screens that show the product, then the
-// sign-up. Answers live in localStorage until the account exists.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+// /onboarding: the studio's guided start, in the manner of the /commencer quiz
+// (src/App.jsx, StartQuiz): a thin progress line, the question in two tones,
+// big answers that move on by themselves, each screen arriving out of a blur.
+// Six questions (who for, level, trade, city, income goal, commitment), a
+// short loader, then the plan with the sign-up next to it. Answers live in
+// localStorage until the account exists, then go to `onboarding-save`.
+// Nothing is imported from App.jsx (it would pull the whole prompt library
+// into the studio's chunk): the pieces used here are copied.
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
-import { auth, euroRange, saas } from "./api.js";
-import { Badge, Button, Card, ErrorNote, Input, Label, Logo, Select, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
+import { auth, euro, euroRange, saas } from "./api.js";
+import { ErrorNote, Logo, Spinner } from "./ui.jsx";
 import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
 
-const STORE_KEY = "movento.onboarding.v1";
-const SCREENS = ["intent", "goal", "level", "how", "blocker", "demo", "contact", "time", "plan", "potential", "signup"];
-const STEP_OF = { intent: 1, goal: 2, level: 3, how: 3, blocker: 4, demo: 4, contact: 5, time: 6, plan: 6, potential: 7, signup: 7 };
-const TOTAL = 7;
-const DEFAULTS = { trade: "hairdresser", city: "Lyon", target: 1500, contact: [] };
+const STORE_KEY = "movento.onboarding.v2";
+const OLD_STORE_KEY = "movento.onboarding.v1";
 const EASE = [0.22, 1, 0.36, 1];
 // Reduced motion: no staggered delays (MotionConfig already drops the movement).
 const RM = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const dl = (x) => (RM ? 0 : x);
+const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
+const euros = (n) => `${fmt(n)}\u00a0€`;
+// Prices never break across lines: "600–1 200 €" stays whole, so does "19,99 € / mois".
+const nb = (str) => str.replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");
+const rangeOf = (trade) => nb(euroRange(priceRange(trade)));
+const perMonth = (price) => nb(`${euro(price)} / mois`);
 
 // ---------------------------------------------------------------- icons
 
-const PATHS = {
-  store: "M4 9l1.5-4.5h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5",
-  briefcase: "M4 8h16v11H4zM9 8V6a1 1 0 011-1h4a1 1 0 011 1v2M4 13h16",
-  users: "M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-3 2.7-5 6-5s6 2 6 5M16 5.5a3 3 0 010 5.5M18 14c2 .6 3 2.3 3 5",
-  sprout: "M12 20v-8M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 12c0-3 2.5-5 7-5 0 3.5-2.5 5-7 5z",
-  coins: "M12 4c4 0 7 1.3 7 3s-3 3-7 3-7-1.3-7-3 3-3 7-3zM5 7v5c0 1.7 3 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3 3 7 3s7-1.3 7-3v-5",
-  target: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01",
-  spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6",
-  build: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5",
-  trend: "M4 17l5-5 4 4 7-7M15 9h5v5",
-  search: "M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4",
-  code: "M9 8l-4 4 4 4M15 8l4 4-4 4",
-  chat: "M5 5h14v10H9l-4 4z",
-  phone: "M6 3h3l1.5 5-2 1.5a11 11 0 006 6l1.5-2 5 1.5v3a2 2 0 01-2 2A17 17 0 014 5a2 2 0 012-2z",
-  tag: "M3 12V4h8l9 9-8 8zM7.5 7.5h.01",
-  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
-  pin: "M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z",
-  question: "M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01",
-  moon: "M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z",
-  clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2",
-  bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
-  check: "M5 12.5l4.2 4.2L19 7",
-  arrow: "M5 12h14M13 6l6 6-6 6",
-  back: "M19 12H5M11 6l-6 6 6 6",
+const ICONS = {
+  arrow: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
+  close: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
+  zap: <path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z" />,
+  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+  coins: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6" /><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" /></>,
+  search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
+  gift: <><path d="M20 12v10H4V12" /><path d="M2 7h20v5H2z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></>,
+  layers: <><path d="m12 2 10 6-10 6L2 8l10-6z" /><path d="m2 17 10 6 10-6" /><path d="m2 12 10 6 10-6" /></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /><path d="M3 13h18" /></>,
+  sparkles: <><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" /></>,
+  utensils: <><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" /></>,
+  scissors: <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88" /><path d="M14.47 14.48 20 20" /><path d="M8.12 8.12 12 12" /></>,
+  bread: <><path d="M5 20h14a1 1 0 0 0 1-1v-7.5A3.5 3.5 0 0 0 18 5H6a3.5 3.5 0 0 0-2 6.5V19a1 1 0 0 0 1 1z" /><path d="m9.5 9-1.5 3" /><path d="m13.5 9-1.5 3" /><path d="m17 9-1.5 3" /></>,
+  coffee: <><path d="M10 2v2" /><path d="M14 2v2" /><path d="M6 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /></>,
+  wrench: <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />,
+  car: <><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" /></>,
+  flower: <><path d="M12 22v-9" /><path d="M12 13c-3 0-5-2-5-6l2.5 2L12 5l2.5 4L17 7c0 4-2 6-5 6z" /><path d="M12 19c-2.5 0-4.2-1.4-4.8-3.6 2.6 0 4.4 1.3 4.8 3.6z" /><path d="M12 19c2.5 0 4.2-1.4 4.8-3.6-2.6 0-4.4 1.3-4.8 3.6z" /></>,
+  store: <><path d="M4 9l1.5-4.5h13L20 9" /><path d="M4 9v11h16V9" /><path d="M4 9h16" /><path d="M9 20v-5h6v5" /></>,
+  pin: <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
 };
-const Icon = ({ name, className = "h-5 w-5" }) => (
-  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`flex-none ${className}`}>
-    <path d={PATHS[name]} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+function Icon({ name, className = "h-4 w-4" }) {
+  if (name === "tick") {
+    return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
+  }
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>{ICONS[name]}</svg>;
+}
 
 // ---------------------------------------------------------------- questions
 
-const QUESTIONS = {
-  intent: {
-    title: "Tu veux créer des sites", tail: "pour…",
-    options: [
-      { id: "sell", icon: "store", label: "Les vendre à des commerces", hint: "Trouver des clients près de chez toi" },
-      { id: "own", icon: "briefcase", label: "Ma propre entreprise", hint: "Un beau site pour ton activité" },
-      { id: "clients", icon: "users", label: "Mes clients", hint: "Je fais déjà des sites, je veux aller plus vite" },
-    ],
-  },
-  goal: {
-    title: "Ton objectif", tail: "avec tes sites ?",
-    options: [
-      { id: "first", icon: "sprout", label: "Lancer un premier business", hint: "Partir de zéro, à ton rythme" },
-      { id: "extra", icon: "coins", label: "Un revenu en plus", hint: "À côté de ton job ou de tes études" },
-      { id: "living", icon: "target", label: "En vivre", hint: "En faire ton activité principale" },
-    ],
-  },
-  level: {
-    title: "Où en es-tu", tail: "aujourd'hui ?",
-    options: [
-      { id: "never", icon: "spark", label: "Jamais créé ni vendu de site", hint: "Tout part de zéro, c'est très bien" },
-      { id: "built", icon: "build", label: "J'en ai déjà créé", hint: "Mais jamais vendu" },
-      { id: "selling", icon: "trend", label: "J'en vends déjà", hint: "Je veux en vendre plus" },
-    ],
-  },
-  blocker: {
-    title: "Qu'est-ce qui te bloque", tail: "le plus ?",
-    options: [
-      { id: "find", icon: "search", label: "Trouver des commerces", hint: "On te liste ceux qui n'ont pas de site" },
-      { id: "tech", icon: "code", label: "La technique", hint: "Le site se crée en un clic, sans coder" },
-      { id: "words", icon: "chat", label: "Quoi leur dire", hint: "L'email et le script sont déjà écrits" },
-      { id: "call", icon: "phone", label: "La peur d'appeler", hint: "Le script te guide phrase par phrase" },
-      { id: "price", icon: "tag", label: "Le prix à annoncer", hint: "Un prix estimé pour chaque métier" },
-    ],
-  },
-  contact: {
-    title: "Comment veux-tu contacter", tail: "tes clients ?", multi: true,
-    options: [
-      { id: "email", icon: "mail", label: "Par email" },
-      { id: "phone", icon: "phone", label: "Par téléphone" },
-      { id: "visit", icon: "pin", label: "En passant les voir" },
-      { id: "unsure", icon: "question", label: "Je ne sais pas encore" },
-    ],
-  },
-  time: {
-    title: "Combien de temps", tail: "par semaine ?",
-    options: [
-      { id: "lt3", icon: "moon", label: "Moins de 3 h", hint: "Quelques créneaux dans la semaine" },
-      { id: "mid", icon: "clock", label: "3 à 10 h", hint: "Un vrai projet à côté" },
-      { id: "gt10", icon: "bolt", label: "Plus de 10 h", hint: "Tu veux avancer vite" },
-    ],
-  },
-};
-const TIME_LABEL = { lt3: "moins de 3 h", mid: "3 à 10 h", gt10: "plus de 10 h" };
-
-// ---------------------------------------------------------------- examples (fictional)
-
-const EXAMPLES = {
-  restaurant: ["La Table du Marché", "Chez Léonie", "Le Comptoir des Halles"],
-  fastfood: ["Snack du Parc", "Wrap & Co", "Le Kiosque Gourmand"],
-  cafe: ["Le Petit Zinc", "Café des Arcades", "Bar du Quai"],
-  bakery: ["Au Pain Doré", "Maison Fournil", "La Mie d'Antan"],
-  food: ["L'Épicerie du Coin", "Fromagerie Lucien", "Boucherie des Tilleuls"],
-  caterer: ["Saveurs à Domicile", "Traiteur Marceau", "Les Buffets d'Anna"],
-  hairdresser: ["L'Atelier Mèches", "Barbier du Centre", "Salon Coupe & Style"],
-  beauty: ["Institut Belle Peau", "Spa Cocon", "L'Écrin Beauté"],
-  florist: ["Fleurs de Saison", "L'Atelier Floral", "Au Brin de Lilas"],
-  fashion: ["Boutique Lin & Laine", "Maison Odette", "Le Dressing"],
-  trades: ["Martin Plomberie", "Électricité Roux", "Menuiserie Dubois"],
-  garage: ["Garage du Pont", "Auto Service Lambert", "Carrosserie des Lilas"],
-  hotel: ["Hôtel des Voyageurs", "Gîte du Moulin", "Le Relais Fleuri"],
-  fitness: ["Club Énergie", "Studio Move", "La Salle du Canal"],
-  health: ["Cabinet Kiné Moreau", "Ostéo Bernard", "Cabinet des Écoles"],
-  optician: ["Optique Lumière", "Lunettes & Vous", "Optique du Marché"],
-  realestate: ["Immo Horizon", "Agence des Quais", "Maison & Clés"],
-  legal: ["Cabinet Durand", "Étude Lefèvre", "Compta Conseil Petit"],
-  photo: ["Studio Lumen", "Atelier Photo Claire", "Regard Photo"],
-  driving: ["Auto-École du Centre", "Permis Express", "Conduite Plus"],
-};
-const examplesFor = (trade) => EXAMPLES[trade] || EXAMPLES.hairdresser;
-const EXAMPLE_DETAILS = [
-  { where: "Centre-ville", found: "Téléphone trouvé", social: false },
-  { where: "Quartier gare", found: "Page Instagram seulement", social: true },
-  { where: "Rue commerçante", found: "Téléphone et email trouvés", social: false },
+const GOALS = [
+  { id: "freelance", icon: "zap", label: "Je me lance en freelance", hint: "Vendre des sites, c'est ton nouveau métier", plan: "vendre tes premiers sites" },
+  { id: "agency", icon: "users", label: "J'ai une agence", hint: "Tu veux plus de clients, sans prospecter à l'aveugle", plan: "trouver de nouveaux clients" },
+  { id: "extra", icon: "coins", label: "Un complément de revenu", hint: "À côté de ton job ou de tes études", plan: "te faire un complément de revenu" },
+  { id: "explore", icon: "search", label: "Je découvre", hint: "Tu veux voir comment ça marche", plan: "vendre un premier site, à ton rythme" },
 ];
-
-// ---------------------------------------------------------------- the week plan
-
-const TASK_COLORS = { find: "#FF8A9A", create: "#C77DFF", reach: "#8E9BFF", follow: "#7DD3FC", pitch: "#FDE68A" };
-const WEEK = [
-  ["L", "Lundi"], ["M", "Mardi"], ["M", "Mercredi"], ["J", "Jeudi"], ["V", "Vendredi"], ["S", "Samedi"], ["D", "Dimanche"],
+const LEVELS = [
+  { id: "never", icon: "gift", label: "Jamais", hint: "Tout le monde commence là" },
+  { id: "some", icon: "layers", label: "Quelques-uns", hint: "Tu veux en vendre plus, plus souvent" },
+  { id: "pro", icon: "briefcase", label: "C'est mon métier", hint: "Tu veux aller plus vite" },
 ];
-const PLANS = {
-  lt3: [[["find", 10], ["create", 20]], [["reach", 20]], [], [["follow", 25]], [["pitch", 30]], [], []],
-  mid: [[["find", 30], ["create", 60]], [["reach", 45]], [["create", 60]], [["follow", 30], ["reach", 30]], [["pitch", 60]], [["find", 30]], []],
-  gt10: [[["find", 45], ["create", 90]], [["reach", 60], ["follow", 30]], [["create", 90]], [["reach", 60], ["pitch", 45]], [["pitch", 60], ["follow", 30]], [["create", 60], ["find", 30]], []],
+// The trades offered first, among SAAS_TRADES; the rest is one search away in
+// the studio. "all" keeps every trade open.
+const TRADE_TILES = [
+  ["restaurant", "utensils"], ["hairdresser", "scissors"], ["bakery", "bread"], ["beauty", "sparkles"],
+  ["trades", "wrench"], ["garage", "car"], ["cafe", "coffee"], ["florist", "flower"],
+].filter(([id]) => SAAS_TRADES.some((t) => t.id === id));
+const ALL = "all";
+const CITY_IDEAS = ["Paris", "Lyon", "Marseille", "Toulouse", "Nantes", "Lille"];
+
+const INCOME_MIN = 500;
+const INCOME_MAX = 10000;
+const ALL_PRICE = 900;
+const DEFAULTS = { goal: "", level: "", trade: "", city: "", target: 2700 };
+const FALLBACK_CITY = "Lyon";
+// Six questions; the loader is the seventh step, the plan is not counted.
+const QUESTIONS = 6;
+const LOADER = 6;
+const PLAN = 7;
+
+// The site's price: the middle of the trade's range, rounded to 10 €.
+const sitePrice = (trade) => {
+  if (!trade || trade === ALL) return ALL_PRICE;
+  const [lo, hi] = priceRange(trade);
+  return Math.round((lo + hi) / 2 / 10) * 10;
 };
-function reachLabel(contact = []) {
-  if (contact.includes("email")) return "Envoyer les emails";
-  if (contact.includes("phone")) return "Appeler les commerces";
-  if (contact.includes("visit")) return "Passer les voir";
-  return "Envoyer les emails";
-}
-function buildPlan(time, contact) {
-  const labels = { find: "Trouver des commerces", create: "Créer un site", reach: reachLabel(contact), follow: "Relancer", pitch: "Présenter le site" };
-  return (PLANS[time] || PLANS.lt3).map((tasks, i) => ({
-    key: WEEK[i][0], name: WEEK[i][1],
-    tasks: tasks.map(([id, min]) => ({ id, min, label: labels[id], color: TASK_COLORS[id] })),
-    total: tasks.reduce((s, [, m]) => s + m, 0),
-  }));
-}
-const duration = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`);
+const sitesFor = (income, trade) => Math.max(1, Math.ceil(income / sitePrice(trade)));
+// The smallest paid plan whose monthly quota of created sites leaves room:
+// more sites are made than sold, about three for one.
+const recommendPlan = (sites) => PAID_PLANS.map((id) => SAAS_PLANS[id]).find((p) => p.sites >= sites * 3) || SAAS_PLANS[PAID_PLANS[PAID_PLANS.length - 1]];
 
 // ---------------------------------------------------------------- state
 
@@ -171,14 +105,18 @@ const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
 const validTrade = (id) => SAAS_TRADES.some((t) => t.id === id);
+const clampIncome = (n) => Math.min(INCOME_MAX, Math.max(INCOME_MIN, Math.round((Number(n) || DEFAULTS.target) / 100) * 100));
 
 function loadState() {
   let saved = {};
   try { saved = JSON.parse(window.localStorage.getItem(STORE_KEY) || "{}") || {}; } catch { saved = {}; }
   const q = readParams();
   const answers = { ...DEFAULTS, ...(saved.answers && typeof saved.answers === "object" ? saved.answers : {}) };
-  if (!Array.isArray(answers.contact)) answers.contact = [];
-  if (!validTrade(answers.trade)) answers.trade = DEFAULTS.trade;
+  if (!GOALS.some((g) => g.id === answers.goal)) answers.goal = "";
+  if (!LEVELS.some((l) => l.id === answers.level)) answers.level = "";
+  if (answers.trade !== ALL && !validTrade(answers.trade)) answers.trade = "";
+  answers.city = String(answers.city || "").slice(0, 60);
+  answers.target = clampIncome(answers.target);
   const qTrade = q.get("trade");
   const qCity = (q.get("city") || "").trim().slice(0, 60);
   // A link's ?trade= / ?city= win once; after that, what was typed here wins.
@@ -187,361 +125,244 @@ function loadState() {
   if (qCity && qCity !== seen.city) answers.city = qCity;
   const qPlan = q.get("plan");
   const plan = PAID_PLANS.includes(qPlan) ? qPlan : PAID_PLANS.includes(saved.plan) ? saved.plan : "";
-  const screen = Number.isInteger(saved.screen) ? Math.min(Math.max(saved.screen, 0), SCREENS.length - 1) : 0;
-  return { answers, plan, screen, seen: { trade: qTrade || seen.trade || "", city: qCity || seen.city || "" } };
+  // Back where it was left, but never past a question still unanswered.
+  const missing = [answers.goal, answers.level, answers.trade, answers.city.trim().length >= 2 ? "ok" : ""].findIndex((v) => !v);
+  let step = Number.isInteger(saved.step) ? Math.min(Math.max(saved.step, 0), PLAN) : 0;
+  if (missing >= 0) step = Math.min(step, missing);
+  return { answers, plan, step, seen: { trade: qTrade || seen.trade || "", city: qCity || seen.city || "" } };
 }
 const saveState = (s) => {
-  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* private mode */ }
+  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); window.localStorage.removeItem(OLD_STORE_KEY); } catch { /* private mode */ }
 };
 const clearState = () => {
-  try { window.localStorage.removeItem(STORE_KEY); } catch { /* private mode */ }
+  try { window.localStorage.removeItem(STORE_KEY); window.localStorage.removeItem(OLD_STORE_KEY); } catch { /* private mode */ }
 };
 
+const cityOf = (answers) => (answers.city || "").trim() || FALLBACK_CITY;
 function destination(answers, plan) {
   if (plan) return `/app/abonnement?plan=${plan}`;
-  return `/app/explorer?trade=${encodeURIComponent(answers.trade)}&city=${encodeURIComponent(answers.city || DEFAULTS.city)}`;
+  const trade = validTrade(answers.trade) ? `trade=${encodeURIComponent(answers.trade)}&` : "";
+  return `/app/explorer?${trade}city=${encodeURIComponent(cityOf(answers))}`;
+}
+// What `onboarding-save` keeps (api/_saas-sites.js sanitizeAnswers: flat
+// strings, numbers, booleans). `trade`, `city` and `target` are the names the
+// dashboard and the explorer read back.
+function payload(answers, plan) {
+  const sites = sitesFor(answers.target, answers.trade);
+  return {
+    goal: answers.goal,
+    level: answers.level,
+    ...(validTrade(answers.trade) ? { trade: answers.trade } : {}),
+    allTrades: answers.trade === ALL,
+    city: cityOf(answers),
+    target: answers.target,
+    sitePrice: sitePrice(answers.trade),
+    sitesPerMonth: sites,
+    recommendedPlan: recommendPlan(sites).id,
+    committed: true,
+    plan: plan || null,
+  };
 }
 
 // ---------------------------------------------------------------- pieces
 
-function Progress({ step }) {
-  return (
-    <div className="flex items-center gap-3" role="progressbar" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step} aria-label={`Étape ${step} sur ${TOTAL}`}>
-      <div className="grid flex-1 grid-cols-7 gap-1.5">
-        {Array.from({ length: TOTAL }, (_, i) => (
-          <span key={i} className="relative h-1.5 overflow-hidden rounded-full bg-white/[0.09]">
-            <motion.span className={`absolute inset-0 origin-left rounded-full ${GRADIENT}`} initial={false} animate={{ scaleX: i < step ? 1 : 0 }} transition={{ duration: 0.45, ease: EASE }} />
-          </span>
-        ))}
-      </div>
-      <span className="w-9 flex-none text-right text-[12px] font-semibold tabular-nums text-white/55">{step}/{TOTAL}</span>
-    </div>
-  );
-}
-
-function Heading({ title, tail, lede, headingRef }) {
+function Heading({ eyebrow, first, second, sub, focus }) {
+  const ref = useRef(null);
+  // Each new screen's question takes the focus, so a screen reader reads it.
+  useEffect(() => { if (focus) ref.current?.focus({ preventScroll: true }); }, [focus]);
   return (
     <div className="text-center">
-      <h1 ref={headingRef} tabIndex={-1} className="mx-auto max-w-[620px] text-[clamp(1.85rem,6.4vw,3rem)] font-semibold leading-[1.04] tracking-[-0.04em] text-white outline-none">
-        {title}{tail && <> <span className="text-white/40">{tail}</span></>}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">{eyebrow}</p>
+      <h1 ref={ref} tabIndex={-1} style={{ outline: "none" }} className="mt-5 text-[clamp(2rem,6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA] outline-none">
+        <span className="block">{first}</span>
+        <span className="block text-white/45">{second}</span>
       </h1>
-      {lede && <p className="mx-auto mt-3 max-w-[460px] text-[14px] leading-6 text-white/55 sm:text-[15px]">{lede}</p>}
+      {sub && <p className="mx-auto mt-4 max-w-sm text-[16px] leading-6 text-white/50">{sub}</p>}
     </div>
   );
 }
 
-function AnswerCard({ option, selected, multi, onClick, index }) {
+// The entrance is framer-motion's, which writes the transform frame by frame.
+// The CSS transition is therefore limited to the colours.
+function QuizOption({ selected, onClick, icon, label, hint, index }) {
   return (
     <motion.button
-      type="button" onClick={onClick} aria-pressed={selected}
-      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: dl(0.05 + index * 0.05), ease: EASE }}
-      whileTap={{ scale: 0.985 }}
-      className={`group flex min-h-[72px] w-full items-center gap-4 rounded-[22px] px-4 py-3.5 text-left transition duration-200 sm:px-5 ${selected
-        ? "bg-white/[0.06] shadow-[inset_0_0_0_1.5px_#C77DFF,0_18px_50px_-24px_rgba(194,91,245,0.8)]"
-        : "bg-[#0c0c0e] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] hover:bg-[#111114] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
+      type="button"
+      onClick={onClick}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: dl(0.08 + index * 0.05), ease: EASE }}
+      aria-pressed={selected}
+      className={`group flex w-full items-center gap-4 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] duration-200 ${selected ? "bg-white/[0.08] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
     >
-      <span className={`grid h-11 w-11 flex-none place-items-center rounded-2xl transition ${selected ? `${GRADIENT} text-white` : "bg-white/[0.06] text-white/75 group-hover:text-white"}`}>
-        <Icon name={option.icon} />
-      </span>
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name={icon} className="h-[18px] w-[18px]" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold leading-5 tracking-[-0.01em] text-white sm:text-[16px]">{option.label}</span>
-        {option.hint && <span className="mt-0.5 block text-[13px] leading-5 text-white/50">{option.hint}</span>}
+        <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#FAFAFA]">{label}</span>
+        {hint && <span className="mt-0.5 block text-[13px] text-white/45">{hint}</span>}
       </span>
-      {multi ? (
-        <span className={`grid h-6 w-6 flex-none place-items-center rounded-full transition ${selected ? "bg-white text-black" : "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.25)]"}`}>
-          {selected && <Icon name="check" className="h-4 w-4" />}
-        </span>
-      ) : (
-        <Icon name="arrow" className={`h-4 w-4 transition ${selected ? "text-white" : "text-white/30 group-hover:translate-x-0.5 group-hover:text-white/70"}`} />
-      )}
+      <span className={`grid h-6 w-6 flex-none place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>
     </motion.button>
   );
 }
 
-function Question({ id, answers, picked, onPick, headingRef }) {
-  const q = QUESTIONS[id];
-  const value = answers[id];
+// A trade as a tile: its icon, its name, its estimated price.
+function TradeTile({ id, icon, selected, onClick, index }) {
   return (
-    <div>
-      <Heading title={q.title} tail={q.tail} lede={q.multi ? "Plusieurs choix possibles." : null} headingRef={headingRef} />
-      <div className="mx-auto mt-8 grid max-w-[560px] gap-3">
-        {q.options.map((o, i) => {
-          const selected = q.multi ? (value || []).includes(o.id) : (picked ?? value) === o.id;
-          return <AnswerCard key={o.id} option={o} index={i} multi={q.multi} selected={selected} onClick={() => onPick(id, o.id)} />;
-        })}
-      </div>
-    </div>
+    <motion.button
+      type="button" onClick={onClick} aria-pressed={selected}
+      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: dl(0.08 + index * 0.04), ease: EASE }}
+      className={`relative flex min-h-[112px] flex-col items-start justify-between gap-3 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] duration-200 ${selected ? "bg-white/[0.09] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
+    >
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name={icon} className="h-[18px] w-[18px]" /></span>
+      <span className={`absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>
+      <span className="block min-w-0">
+        <span className="block text-[14.5px] font-semibold leading-tight tracking-[-0.01em] text-[#FAFAFA]">{tradeLabel(id)}</span>
+        <span className="mt-1 block text-[12.5px] leading-snug text-white/45">{rangeOf(id)} le site</span>
+      </span>
+    </motion.button>
   );
 }
 
-// ---------------------------------------------------------------- "Comment ça se passe"
-
-function MiniCard({ index, title, text, children }) {
+// The commitment at the end of the questions: a fingerprint to hold, like a
+// phone's Touch ID. Holding fills it from the bottom; letting go early
+// empties it again. Space or Enter held works the same way.
+const COMMIT_HOLD_MS = 1400;
+function QuizCommit({ onDone }) {
+  const [progress, setProgress] = useState(0);
+  const [done, setDone] = useState(false);
+  const holding = useRef(false);
+  const frame = useRef(0);
+  const value = useRef(0);
+  const last = useRef(0);
+  const reduced = RM;
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  const loop = (now) => {
+    const dt = last.current ? now - last.current : 16;
+    last.current = now;
+    // Fills at the hold's pace, drains three times faster when released.
+    value.current = Math.min(1, Math.max(0, value.current + (holding.current ? dt / COMMIT_HOLD_MS : -dt / (COMMIT_HOLD_MS / 3))));
+    setProgress(value.current);
+    if (value.current >= 1) {
+      holding.current = false;
+      setDone(true);
+      try { navigator.vibrate?.(40); } catch { /* no vibration here */ }
+      setTimeout(onDone, reduced ? 200 : 900);
+      return;
+    }
+    if (holding.current || value.current > 0) frame.current = requestAnimationFrame(loop);
+    else last.current = 0;
+  };
+  const press = (e) => {
+    if (done) return;
+    e?.preventDefault?.();
+    holding.current = true;
+    last.current = 0;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(loop);
+  };
+  const release = () => { holding.current = false; };
+  const r = 58;
+  const c = 2 * Math.PI * r;
+  const print = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[64px] w-[64px]">
+      <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /><path d="M14 13.12c0 2.38 0 6.38-1 8.88" /><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /><path d="M2 12a10 10 0 0 1 18-6" /><path d="M2 16h.01" /><path d="M21.8 16c.2-2 .131-5.354 0-6" /><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /><path d="M8.65 22c.21-.66.45-1.32.57-2" /><path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+    </svg>
+  );
   return (
-    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: dl(0.1 + index * 0.14), ease: EASE }}>
-      <Card className="flex h-full flex-col overflow-hidden">
-        <div aria-hidden="true" className="relative h-[150px] overflow-hidden bg-[#08080a] p-3">{children}</div>
-        <div className="p-4 sm:p-5">
-          <p className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-white">
-            <span className={`grid h-6 w-6 place-items-center rounded-full text-[12px] font-bold text-white ${GRADIENT}`}>{index + 1}</span>{title}
-          </p>
-          <p className="mt-1.5 text-[13px] leading-5 text-white/55">{text}</p>
-        </div>
-      </Card>
+    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: dl(0.18) }} className="mt-8 flex flex-col items-center text-center">
+      <button
+        type="button"
+        data-commit
+        aria-label="Maintiens pour t'engager à te donner à fond pour atteindre ton objectif"
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); press(e); }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onLostPointerCapture={release}
+        onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) press(e); }}
+        onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") release(); }}
+        onContextMenu={(e) => e.preventDefault()}
+        className={`relative grid h-[148px] w-[148px] touch-none select-none place-items-center rounded-full transition-transform duration-200 [-webkit-touch-callout:none] ${progress > 0 && !done ? "scale-[0.96]" : ""}`}
+        style={{ WebkitTapHighlightColor: "transparent" }}
+      >
+        <span aria-hidden="true" className={`absolute inset-3 rounded-full transition-colors duration-500 ${done ? "bg-emerald-400/15" : "bg-white/[0.04]"} shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]`} />
+        <span aria-hidden="true" className="absolute inset-0 rounded-full blur-2xl transition-opacity duration-300" style={{ opacity: done ? 0.55 : progress * 0.5, background: done ? "radial-gradient(closest-side,rgba(52,211,153,0.6),transparent)" : "radial-gradient(closest-side,rgba(194,91,245,0.6),transparent)" }} />
+        <svg viewBox="0 0 132 132" aria-hidden="true" className="absolute inset-0 h-full w-full -rotate-90">
+          <circle cx="66" cy="66" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+          <circle cx="66" cy="66" r={r} fill="none" stroke={done ? "#34d399" : "url(#ob-commit-ring)"} strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - progress)} />
+          <defs><linearGradient id="ob-commit-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF6A7D" /><stop offset="0.5" stopColor="#C25BF5" /><stop offset="1" stopColor="#7C8CFF" /></linearGradient></defs>
+        </svg>
+        <span aria-hidden="true" className="relative grid place-items-center">
+          <span className="text-white/25">{print}</span>
+          {/* The same print in colour, revealed from the bottom as it fills. */}
+          <span className={`absolute inset-0 grid place-items-center ${done ? "text-emerald-300" : "text-[#d9a6ff]"}`} style={{ clipPath: `inset(${(1 - progress) * 100}% 0 0 0)` }}>{print}</span>
+          {done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute -bottom-2 -right-3 grid h-8 w-8 place-items-center rounded-full bg-emerald-400 text-[#04150d] shadow-[0_8px_24px_-6px_rgba(52,211,153,0.8)]"><Icon name="tick" className="h-4 w-4" /></motion.span>}
+        </span>
+      </button>
+      <p className="mt-6 max-w-xs text-[15.5px] font-semibold leading-6 tracking-[-0.01em] text-white">
+        {done ? "Engagement pris. C'est parti." : "Je m'engage à me donner à fond pour atteindre mon objectif."}
+      </p>
+      <p className="mt-2 text-[13px] text-white/45" aria-live="polite">{done ? "" : progress > 0 ? "Garde le doigt…" : "Maintiens ton doigt sur l'empreinte"}</p>
     </motion.div>
   );
 }
 
-function MiniBrowser({ name, reduce }) {
-  const slug = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const pop = (d) => ({ initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.4, delay: dl(d), ease: EASE } });
-  return (
-    <div className="h-full overflow-hidden rounded-xl bg-[#0f0f12] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-      <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-2.5 py-1.5">
-        <span className="h-1.5 w-1.5 rounded-full bg-white/20" /><span className="h-1.5 w-1.5 rounded-full bg-white/20" /><span className="h-1.5 w-1.5 rounded-full bg-white/20" />
-        <span className="ml-1.5 truncate rounded-full bg-white/[0.05] px-2 py-0.5 text-[12px] leading-4 text-white/45">movento.dev/s/{slug}</span>
-      </div>
-      <div className="relative p-2.5">
-        <motion.div {...pop(0.35)} className="relative overflow-hidden rounded-lg bg-[linear-gradient(135deg,#2a1530,#141633)] p-2.5">
-          {!reduce && <motion.span className="absolute inset-y-0 -left-1/3 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent" animate={{ x: ["0%", "420%"] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.6, ease: "easeInOut" }} />}
-          <p className="truncate text-[12px] font-semibold leading-4 text-white">{name}</p>
-          <span className="mt-1 block h-1.5 w-3/4 rounded-full bg-white/25" />
-          <span className="mt-2 inline-block h-4 w-14 rounded-full bg-white" />
-        </motion.div>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {[0, 1, 2].map((i) => <motion.span key={i} {...pop(0.6 + i * 0.12)} className="h-7 rounded-md bg-white/[0.06]" />)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MiniEmail({ name, reduce }) {
-  const line = (w, d) => (
-    <motion.span className="block h-1.5 origin-left rounded-full bg-white/20" style={{ width: w }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.5, delay: dl(d), ease: EASE }} />
-  );
-  return (
-    <div className="h-full rounded-xl bg-[#0f0f12] p-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-      <p className="truncate text-[12px] leading-4 text-white/45">Objet : <span className="text-white/85">un site pour {name} ?</span></p>
-      <div className="mt-2.5 flex flex-col gap-1.5">
-        {line("92%", 0.4)}{line("80%", 0.55)}{line("86%", 0.7)}{line("54%", 0.85)}
-      </div>
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-[12px] leading-4 text-white/45">Prêt à envoyer</span>
-        <motion.span
-          className={`inline-flex h-6 items-center rounded-full px-2.5 text-[12px] font-semibold text-white ${GRADIENT}`}
-          initial={{ opacity: 0, scale: 0.9 }} animate={reduce ? { opacity: 1, scale: 1 } : { opacity: 1, scale: [1, 1.06, 1] }}
-          transition={reduce ? { delay: 0 } : { opacity: { delay: 1, duration: 0.3 }, scale: { delay: 1, duration: 1.4, repeat: Infinity, repeatDelay: 1.2 } }}
-        >Envoyer</motion.span>
-      </div>
-    </div>
-  );
-}
-
-function MiniScript() {
-  const bubbles = [
-    { me: true, text: "Bonjour, j'ai préparé un site pour vous." },
-    { me: false, text: "Ah ? Montrez-moi." },
-    { me: true, text: "Je vous envoie le lien." },
-  ];
-  return (
-    <div className="flex h-full flex-col justify-center gap-1.5 rounded-xl bg-[#0f0f12] p-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-      {bubbles.map((b, i) => (
-        <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: dl(0.4 + i * 0.35), ease: EASE }}
-          className={`max-w-[88%] rounded-2xl px-2.5 py-1 text-[12px] leading-4 ${b.me ? "self-end bg-white text-black" : "self-start bg-white/[0.08] text-white/80"}`}>
-          {b.text}
-        </motion.p>
-      ))}
-    </div>
-  );
-}
-
-function HowItWorks({ answers, headingRef }) {
-  const reduce = useReducedMotion();
-  const name = examplesFor(answers.trade)[0];
-  return (
-    <div>
-      <Heading title="Comment ça se passe" tail="en trois temps." lede="Tu choisis un commerce sans site. Le reste est préparé pour toi." headingRef={headingRef} />
-      <div className="mx-auto mt-8 grid max-w-[880px] gap-3 sm:grid-cols-3 sm:gap-4">
-        <MiniCard index={0} title="Le site du commerce" text="Créé en un clic depuis un modèle pensé pour son métier. Tu l'ajustes, tu as un lien à montrer.">
-          <MiniBrowser name={name} reduce={reduce} />
-        </MiniCard>
-        <MiniCard index={1} title="L'email déjà écrit" text="Personnalisé avec le nom du commerce, sa ville et le lien de son site.">
-          <MiniEmail name={name} reduce={reduce} />
-        </MiniCard>
-        <MiniCard index={2} title="Le script d'appel" text="Quoi dire, dans quel ordre, et quoi répondre aux objections.">
-          <MiniScript />
-        </MiniCard>
-      </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- mini demo
-
-function Demo({ answers, set, headingRef }) {
-  const [loading, setLoading] = useState(false);
-  const first = useRef(true);
+// The screen between the questions and the plan: a ring filling up while the
+// lines of the plan are ticked one by one, in about three seconds.
+const LOADER_LINES = ["Ton objectif", "Ton expérience", "Les commerces de ta ville", "Ton plan", "Ta formule"];
+function QuizLoader({ onDone }) {
+  const [pct, setPct] = useState(0);
   useEffect(() => {
-    if (first.current) { first.current = false; return undefined; }
-    setLoading(true);
-    const t = setTimeout(() => setLoading(false), 450);
-    return () => clearTimeout(t);
-  }, [answers.trade, answers.city]);
-  const city = (answers.city || "").trim() || "ta ville";
-  const names = examplesFor(answers.trade);
-  const price = euroRange(priceRange(answers.trade));
-
+    const started = performance.now();
+    const total = RM ? 600 : 3200;
+    let frame = 0;
+    let timer = 0;
+    const tick = (now) => {
+      const p = Math.min(1, (now - started) / total);
+      // Eased, so it starts briskly and settles at the end.
+      setPct(Math.round((1 - Math.pow(1 - p, 2.2)) * 100));
+      if (p < 1) frame = requestAnimationFrame(tick);
+      else timer = setTimeout(onDone, 350);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const share = 100 / LOADER_LINES.length;
   return (
-    <div>
-      <Heading title="Voilà ce que tu verras" tail="dans ta ville." lede="Un métier, une ville : le studio te montre les commerces qui n'ont pas de site." headingRef={headingRef} />
-      <div className="mx-auto mt-8 max-w-[600px]">
-        <Card className="p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <Label>Ville</Label>
-              <Input value={answers.city} maxLength={60} onChange={(e) => set({ city: e.target.value })} placeholder="Lyon" autoComplete="address-level2" className="h-12 text-[16px] sm:text-[14px]" />
-            </label>
-            <label className="block">
-              <Label>Métier</Label>
-              <Select value={answers.trade} onChange={(e) => set({ trade: e.target.value })} className="h-12 text-[16px] sm:text-[14px]">
-                {SAAS_TRADES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </Select>
-            </label>
-          </div>
-        </Card>
-
-        <div className="mt-4 flex items-center justify-between gap-3 px-1">
-          <p className="min-w-0 truncate text-[13px] text-white/55">{tradeLabel(answers.trade)} · {city}</p>
-          <Badge tone="amber">Exemple</Badge>
-        </div>
-
-        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2.5" aria-live="polite" aria-busy={loading}>
-          {names.map((n, i) => (
-            <Card key={i} className="flex items-center gap-3 p-3.5 sm:p-4">
-              {loading ? (
-                <>
-                  <span className="h-10 w-10 flex-none animate-pulse rounded-xl bg-white/[0.06]" />
-                  <span className="flex-1"><span className="block h-3 w-2/3 animate-pulse rounded-full bg-white/[0.08]" /><span className="mt-2 block h-2.5 w-1/3 animate-pulse rounded-full bg-white/[0.06]" /></span>
-                </>
-              ) : (
-                <motion.div className="flex min-w-0 flex-1 items-center gap-3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: dl(i * 0.07), ease: EASE }}>
-                  <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-[13px] font-bold text-white/80">{n.replace(/^(L'|Le |La |Les |Au |Chez )/, "").slice(0, 1)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold text-white">{n}</span>
-                    <span className="block truncate text-[12px] leading-5 text-white/50">{EXAMPLE_DETAILS[i].where}, {city} · {EXAMPLE_DETAILS[i].found}</span>
-                  </span>
-                  <span className="flex flex-none flex-col items-end gap-1">
-                    <Badge tone={EXAMPLE_DETAILS[i].social ? "violet" : "red"}>Pas de site</Badge>
-                    <span className="hidden text-[12px] text-white/45 sm:block">{price}</span>
-                  </span>
-                </motion.div>
-              )}
-            </Card>
-          ))}
-        </div>
-        <p className="mt-3 px-1 text-[12px] leading-5 text-white/45">
-          Commerces fictifs, pour te montrer le format. Avec ton compte, la recherche porte sur de vrais commerces (données OpenStreetMap), avec un prix de vente estimé : {price} pour ce métier.
-        </p>
+    <div className="mt-10 flex flex-col items-center">
+      <div className="relative grid h-36 w-36 place-items-center" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Préparation de ton plan">
+        <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 -rotate-90">
+          <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
+          <circle cx="60" cy="60" r={r} fill="none" stroke="url(#ob-quiz-ring)" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+          <defs><linearGradient id="ob-quiz-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF6A7D" /><stop offset="0.5" stopColor="#C25BF5" /><stop offset="1" stopColor="#7C8CFF" /></linearGradient></defs>
+        </svg>
+        <span className="text-[34px] font-semibold tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{pct}<span className="text-lg text-white/45">%</span></span>
       </div>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- the plan
-
-function WeekPlan({ answers, headingRef }) {
-  const days = useMemo(() => buildPlan(answers.time, answers.contact), [answers.time, answers.contact]);
-  const total = days.reduce((s, d) => s + d.total, 0);
-  const max = Math.max(...days.map((d) => d.total), 1);
-  return (
-    <div>
-      <Heading title="Ton plan" tail="pour la semaine." lede={`Une organisation suggérée pour ${TIME_LABEL[answers.time] || "ton temps"} par semaine. Tu l'adaptes à ton rythme.`} headingRef={headingRef} />
-      <Card className="mx-auto mt-8 max-w-[600px] p-4 sm:p-6">
-        <div className="grid grid-cols-7 items-end gap-1.5" aria-hidden="true">
-          {days.map((d, i) => (
-            <div key={i} className="flex flex-col items-center gap-1.5">
-              <div className="flex h-16 w-full items-end justify-center">
-                <motion.span className={`w-full max-w-[34px] origin-bottom rounded-lg ${d.total ? GRADIENT : "bg-white/[0.06]"}`}
-                  style={{ height: d.total ? `${Math.max(14, (d.total / max) * 100)}%` : "6px" }}
-                  initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.5, delay: dl(0.15 + i * 0.05), ease: EASE }} />
-              </div>
-              <span className={`text-[12px] font-semibold ${d.total ? "text-white" : "text-white/35"}`}>{d.key}</span>
-            </div>
-          ))}
-        </div>
-
-        <ul className="mt-5 divide-y divide-white/[0.06]">
-          {days.map((d, i) => (
-            <motion.li key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: dl(0.25 + i * 0.05), ease: EASE }} className="flex items-start gap-3 py-2.5">
-              <span className="w-[74px] flex-none pt-0.5 text-[13px] font-semibold text-white/80">{d.name}</span>
-              <span className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-                {d.tasks.length ? d.tasks.map((t, j) => (
-                  <span key={j} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 py-1 text-[12px] leading-4 text-white/80">
-                    <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: t.color }} />{t.label}<span className="text-white/45">{duration(t.min)}</span>
-                  </span>
-                )) : <span className="pt-0.5 text-[12px] text-white/35">Repos</span>}
+      <ul className="mt-9 space-y-3">
+        {LOADER_LINES.map((line, i) => {
+          const done = pct >= (i + 1) * share;
+          const active = !done && pct >= i * share;
+          return (
+            <li key={line} className={`flex items-center gap-3 text-[15px] transition-colors duration-300 ${done ? "text-white/85" : active ? "text-white/60" : "text-white/25"}`}>
+              <span className={`grid h-5 w-5 flex-none place-items-center rounded-full transition duration-300 ${done ? "bg-emerald-400 text-[#04150d]" : active ? "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.45)]" : "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.14)]"}`}>
+                {done ? <Icon name="tick" className="h-3 w-3" /> : active ? <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-white/20 border-t-white/80 motion-safe:animate-spin" /> : null}
               </span>
-            </motion.li>
-          ))}
-        </ul>
-
-        <div className="mt-3 flex items-center justify-between rounded-2xl bg-white/[0.04] px-4 py-3">
-          <span className="text-[13px] text-white/60">Total de la semaine</span>
-          <span className={`text-[18px] font-semibold tracking-[-0.03em] ${GRADIENT_TEXT}`}>{duration(total)}</span>
-        </div>
-      </Card>
+              {line}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- potential
-
-function Potential({ answers, set, headingRef }) {
-  const [lo, hi] = priceRange(answers.trade);
-  const price = Math.round((lo + hi) / 2 / 10) * 10;
-  const target = Number(answers.target) || DEFAULTS.target;
-  const sales = Math.max(1, Math.ceil(target / price));
-  const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
-  return (
-    <div>
-      <Heading title="Ton potentiel" tail="chaque mois." lede="Choisis un objectif. On te montre combien de sites il faudrait vendre pour l'atteindre." headingRef={headingRef} />
-      <Card className="mx-auto mt-8 max-w-[560px] p-5 sm:p-7">
-        <label className="block">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="text-[13px] font-medium text-white/55">Ton objectif</span>
-            <span className="text-[22px] font-semibold tracking-[-0.03em] text-white tabular-nums">{fmt(target)} €<span className="text-[13px] font-medium text-white/45"> / mois</span></span>
-          </span>
-          <input type="range" min={500} max={5000} step={100} value={target} onChange={(e) => set({ target: Number(e.target.value) })}
-            aria-valuetext={`${fmt(target)} euros par mois`}
-            className="mt-3 h-10 w-full cursor-pointer accent-[#C25BF5]" />
-          <span className="flex justify-between text-[12px] text-white/40"><span>500 €</span><span>5 000 €</span></span>
-        </label>
-
-        <div className="mt-6 rounded-2xl bg-white/[0.04] p-4 text-center sm:p-5">
-          <p className="text-[14px] text-white/60">soit</p>
-          <p className="mt-1 text-[clamp(2.4rem,10vw,3.4rem)] font-semibold leading-none tracking-[-0.05em]">
-            <span className={GRADIENT_TEXT}>{sales}</span> <span className="text-[0.45em] tracking-[-0.03em] text-white">{sales > 1 ? "ventes" : "vente"}</span>
-          </p>
-          <p className="mt-2 text-[14px] text-white/60">à ~{fmt(price)} € le site de {tradeLabel(answers.trade).toLowerCase()}</p>
-          <div className="mx-auto mt-4 flex max-w-[320px] flex-wrap justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: Math.min(sales, 12) }, (_, i) => (
-              <motion.span key={`${sales}-${i}`} className={`h-2.5 w-2.5 rounded-full ${GRADIENT}`} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ duration: 0.25, delay: dl(i * 0.03) }} />
-            ))}
-            {sales > 12 && <span className="text-[12px] leading-3 text-white/45">+{sales - 12}</span>}
-          </div>
-        </div>
-        <p className="mt-4 text-[12px] leading-5 text-white/45">
-          Exemple de calcul, pas une promesse de revenu : le prix moyen ({euroRange([lo, hi])}) est une estimation pour ce métier, et ce que tu vends dépend de toi et de tes clients.
-        </p>
-      </Card>
-    </div>
-  );
-}
+const bigButton = "group flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-white text-[16px] font-semibold tracking-[-0.005em] text-black shadow-[0_24px_60px_-22px_rgba(255,255,255,0.45)] transition duration-300 hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-40 motion-reduce:hover:translate-y-0";
 
 // ---------------------------------------------------------------- sign-up
 
-function Signup({ answers, plan, me, headingRef }) {
+function Signup({ answers, plan, me, recommended }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -551,7 +372,7 @@ function Signup({ answers, plan, me, headingRef }) {
   const planName = plan ? SAAS_PLANS[plan].name : "";
 
   async function finish() {
-    try { await saas("onboarding-save", { answers: { ...answers, plan: plan || null } }); } catch { /* the account exists, answers are a bonus */ }
+    try { await saas("onboarding-save", { answers: payload(answers, plan) }); } catch { /* the account exists, answers are a bonus */ }
     clearState();
     window.location.assign(dest);
   }
@@ -581,49 +402,62 @@ function Signup({ answers, plan, me, headingRef }) {
 
   const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(dest)}`;
   const recap = [
-    `${tradeLabel(answers.trade)} · ${(answers.city || "").trim() || DEFAULTS.city}`,
-    answers.time && `${TIME_LABEL[answers.time]} / semaine`,
-    `Objectif ${new Intl.NumberFormat("fr-FR").format(Number(answers.target) || DEFAULTS.target)} € / mois`,
-  ].filter(Boolean);
+    `${answers.trade === ALL ? "Tous les commerces" : tradeLabel(answers.trade)} · ${cityOf(answers)}`,
+    `Objectif ${euros(answers.target)} / mois`,
+  ];
+  const cta = (label) => (
+    <>
+      <span className="flex-1 text-center">{label}</span>
+      <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-black text-white">{busy ? <Spinner /> : <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" />}</span>
+    </>
+  );
+  const ctaClass = "group mt-2 flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white pl-6 pr-2 text-[16px] font-semibold text-black shadow-[0_24px_70px_-18px_rgba(194,91,245,0.7)] transition duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:translate-y-0";
 
   return (
-    <div>
-      <Heading title="Crée ton compte" tail="pour garder ton plan." lede={plan ? `Ensuite, tu actives l'offre ${planName}.` : "Gratuit, sans carte bancaire. Tu lances ta première vraie recherche juste après."} headingRef={headingRef} />
-      <div className="mx-auto mt-8 max-w-[420px]">
-        <div className="mb-4 flex flex-wrap justify-center gap-1.5">
+    <div className="relative">
+      <div aria-hidden="true" className="absolute inset-x-8 -bottom-8 h-24 rounded-full bg-[radial-gradient(closest-side,rgba(124,140,255,0.5),transparent)] blur-2xl" />
+      <div className="relative rounded-[28px] bg-[linear-gradient(160deg,#151a2e,#0a0b12_60%)] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-7">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12.5px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {plan ? `Puis l'offre ${planName}` : "Gratuit, sans carte bancaire"}
+        </span>
+        <h2 className="mt-4 text-[clamp(1.6rem,3.2vw,2rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-[#FAFAFA]">
+          Crée ton compte <span className="text-white/45">pour garder ton plan.</span>
+        </h2>
+        <div className="mt-4 flex flex-wrap gap-1.5">
           {recap.map((r) => <span key={r} className="rounded-full bg-white/[0.06] px-3 py-1.5 text-[12px] text-white/70">{r}</span>)}
         </div>
 
         {me ? (
-          <Card className="p-5 sm:p-7">
+          <div className="mt-6">
             <p className="text-[14px] leading-6 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{me}</span>.</p>
-            <Button type="button" size="lg" variant="accent" className="mt-5 w-full" disabled={busy} onClick={continueSignedIn}>
-              {busy && <Spinner />}Continuer avec ce compte
-            </Button>
-          </Card>
+            <button type="button" disabled={busy} onClick={continueSignedIn} className={`${ctaClass} mt-5`}>{cta("Continuer avec ce compte")}</button>
+          </div>
         ) : (
-          <Card className="p-5 sm:p-7">
-            <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-              <EmailField value={email} onChange={setEmail} required />
-              <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={`${PASSWORD_MIN} caractères minimum`} required minLength={PASSWORD_MIN} />
-              <ErrorNote>{error}</ErrorNote>
-              {taken && (
-                <p className="rounded-xl bg-amber-400/[0.07] px-4 py-3 text-[13px] leading-5 text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.25)]">
-                  Cet email a déjà un compte.{" "}
-                  <a href={loginHref(taken)} className="font-semibold text-white underline underline-offset-4">Connecte-toi</a> pour retrouver ton studio.
-                </p>
-              )}
-              <Button type="submit" size="lg" variant="accent" disabled={busy} className="mt-1 w-full">
-                {busy && <Spinner />}Créer mon compte
-              </Button>
-            </form>
-          </Card>
+          <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4">
+            <EmailField value={email} onChange={setEmail} required />
+            <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={`${PASSWORD_MIN} caractères minimum`} required minLength={PASSWORD_MIN} />
+            <ErrorNote>{error}</ErrorNote>
+            {taken && (
+              <p className="rounded-xl bg-amber-400/[0.07] px-4 py-3 text-[13px] leading-5 text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.25)]">
+                Cet email a déjà un compte.{" "}
+                <a href={loginHref(taken)} className="font-semibold text-white underline underline-offset-4">Connecte-toi</a> pour retrouver ton studio.
+              </p>
+            )}
+            <button type="submit" disabled={busy} className={ctaClass}>{cta(plan ? "Créer mon compte" : "Créer mon compte gratuit")}</button>
+          </form>
         )}
 
-        <p className="mt-5 text-center text-[14px] text-white/55">
-          Déjà un compte ?{" "}
-          <a href={loginHref(email.trim())} className="inline-flex min-h-[40px] items-center font-semibold text-white underline-offset-4 hover:underline">Connexion</a>
+        <p className="mt-4 text-center text-[13px] leading-5 text-white/45">
+          {plan
+            ? `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
+            : `Rien à payer aujourd'hui : le compte gratuit inclut ${SAAS_PLANS.free.searches} recherches par mois. La formule ${recommended.name} quand tu crées tes premiers sites.`}
         </p>
+        {!me && (
+          <p className="mt-2 text-center text-[14px] text-white/55">
+            Déjà un compte ?{" "}
+            <a href={loginHref(email.trim())} className="inline-flex min-h-[40px] items-center font-semibold text-white underline-offset-4 hover:underline">Connexion</a>
+          </p>
+        )}
       </div>
     </div>
   );
@@ -631,23 +465,13 @@ function Signup({ answers, plan, me, headingRef }) {
 
 // ---------------------------------------------------------------- page
 
-const variants = {
-  enter: (dir) => ({ opacity: 0, x: dir * 28 }),
-  center: { opacity: 1, x: 0 },
-  exit: (dir) => ({ opacity: 0, x: dir * -28 }),
-};
-
 export default function Onboarding() {
   const [state, setState] = useState(loadState);
-  const [dir, setDir] = useState(1);
-  const [picked, setPicked] = useState(null);
   const [me, setMe] = useState("");
-  const headingRef = useRef(null);
+  const reduce = useReducedMotion();
   const moved = useRef(false);
   const timer = useRef(null);
-
-  const { answers, plan, screen } = state;
-  const id = SCREENS[screen];
+  const { answers, plan, step } = state;
 
   useEffect(() => { saveState(state); }, [state]);
   useEffect(() => {
@@ -656,85 +480,223 @@ export default function Onboarding() {
     auth("me").then((d) => { if (live && d?.email) setMe(d.email); }).catch(() => {});
     return () => { live = false; clearTimeout(timer.current); };
   }, []);
-  useEffect(() => {
-    if (!moved.current) return;
-    window.scrollTo(0, 0);
-    const t = setTimeout(() => headingRef.current?.focus({ preventScroll: true }), 60);
-    return () => clearTimeout(t);
-  }, [screen]);
+  useEffect(() => { if (moved.current) window.scrollTo(0, 0); }, [step]);
 
   const set = (patch) => setState((s) => ({ ...s, answers: { ...s.answers, ...patch } }));
-  const go = (delta) => {
+  const go = (to) => {
     clearTimeout(timer.current);
     moved.current = true;
-    setPicked(null);
-    setDir(delta);
-    setState((s) => ({ ...s, screen: Math.min(Math.max(s.screen + delta, 0), SCREENS.length - 1) }));
+    setState((s) => ({ ...s, step: Math.min(Math.max(to, 0), PLAN) }));
+  };
+  const next = () => go(step + 1);
+  // An answer shows as chosen for a beat, then the next question comes.
+  const choose = (key, value) => {
+    set({ [key]: value });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { moved.current = true; setState((s) => ({ ...s, step: Math.min(s.step + 1, PLAN) })); }, 340);
   };
 
-  function pick(qid, value) {
-    if (QUESTIONS[qid].multi) {
-      const cur = answers.contact || [];
-      let next;
-      if (value === "unsure") next = cur.includes("unsure") ? [] : ["unsure"];
-      else next = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur.filter((v) => v !== "unsure"), value];
-      set({ contact: next });
-      return;
-    }
-    if (picked) return;
-    set({ [qid]: value });
-    setPicked(value);
-    timer.current = setTimeout(() => go(1), 260);
+  const city = cityOf(answers);
+  const cityOk = answers.city.trim().length >= 2;
+  const all = answers.trade === ALL;
+  const price = sitePrice(answers.trade);
+  const sites = sitesFor(answers.target, answers.trade);
+  const recommended = recommendPlan(sites);
+  const tradeName = all ? "" : tradeLabel(answers.trade);
+  const reaction = answers.target <= 1000 ? "Un bon début." : answers.target <= 3000 ? "Un vrai complément de revenu." : answers.target <= 6000 ? "Ambitieux, on aime." : "Un rythme d'agence.";
+  const focus = moved.current;
+  const heading = (eyebrow, first, second, sub) => <Heading eyebrow={eyebrow} first={first} second={second} sub={sub} focus={focus} />;
+
+  let screen;
+  if (step === 0) {
+    screen = (
+      <>
+        {heading("Faisons connaissance", "Pour qui veux-tu", "vendre des sites ?", "La suite s'adapte à ta réponse.")}
+        <div className="mt-9 space-y-2.5">{GOALS.map((o, i) => <QuizOption key={o.id} index={i} {...o} selected={answers.goal === o.id} onClick={() => choose("goal", o.id)} />)}</div>
+      </>
+    );
+  } else if (step === 1) {
+    screen = (
+      <>
+        {heading("Ton expérience", "As-tu déjà", "vendu un site ?", "Sois honnête : l'email et le script d'appel sont déjà écrits.")}
+        <div className="mt-9 space-y-2.5">{LEVELS.map((o, i) => <QuizOption key={o.id} index={i} {...o} selected={answers.level === o.id} onClick={() => choose("level", o.id)} />)}</div>
+      </>
+    );
+  } else if (step === 2) {
+    screen = (
+      <>
+        {heading("Tes premiers clients", "Quels commerces", "vises-tu en premier ?", "Le prix est une estimation de ce qu'un site se vend pour ce métier.")}
+        <div className="mt-9 grid grid-cols-2 gap-2.5">
+          {TRADE_TILES.map(([id, icon], i) => <TradeTile key={id} id={id} icon={icon} index={i} selected={answers.trade === id} onClick={() => choose("trade", id)} />)}
+        </div>
+        <div className="mt-5 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em] text-white/30"><span className="h-px flex-1 bg-white/[0.08]" />ou<span className="h-px flex-1 bg-white/[0.08]" /></div>
+        <div className="mt-5">
+          <QuizOption index={TRADE_TILES.length} icon="store" label="Tous les commerces" hint={`Les ${SAAS_TRADES.length} métiers du studio : tu choisiras en cherchant`} selected={all} onClick={() => choose("trade", ALL)} />
+        </div>
+      </>
+    );
+  } else if (step === 3) {
+    screen = (
+      <>
+        {heading("Ta ville", "Dans quelle ville", "veux-tu commencer ?", "Le studio y cherchera les commerces qui n'ont pas de site.")}
+        <form onSubmit={(e) => { e.preventDefault(); if (cityOk) next(); }} className="mt-9">
+          <motion.label initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: dl(0.08), ease: EASE }}
+            className="flex h-16 items-center gap-3 rounded-2xl bg-white/[0.03] px-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-[background-color,box-shadow] duration-200 focus-within:bg-white/[0.06] focus-within:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]">
+            <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name="pin" className="h-[18px] w-[18px]" /></span>
+            <span className="sr-only">Ta ville</span>
+            <input
+              value={answers.city} onChange={(e) => set({ city: e.target.value.slice(0, 60) })} maxLength={60}
+              placeholder="Lyon, Nantes, Lille…" autoComplete="address-level2" enterKeyHint="next" autoFocus={!answers.city}
+              style={{ outline: "none" }}
+              className="min-w-0 flex-1 bg-transparent text-[18px] font-semibold tracking-[-0.01em] text-[#FAFAFA] outline-none placeholder:font-medium placeholder:text-white/30"
+            />
+          </motion.label>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: dl(0.16) }} className="mt-4 flex flex-wrap justify-center gap-1.5">
+            {CITY_IDEAS.map((c) => (
+              <button key={c} type="button" onClick={() => set({ city: c })} aria-pressed={answers.city.trim() === c}
+                className={`h-9 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-200 ${answers.city.trim() === c ? "bg-white text-black" : "bg-white/[0.04] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}>
+                {c}
+              </button>
+            ))}
+          </motion.div>
+          <button type="submit" disabled={!cityOk} className={`${bigButton} mt-8`}>Continuer <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
+        </form>
+      </>
+    );
+  } else if (step === 4) {
+    screen = (
+      <>
+        {heading("Ton objectif", "Combien veux-tu", "gagner par mois ?", "Fais glisser le curseur. Vise haut, c'est toi qui décides.")}
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: dl(0.1) }} className="mt-9 rounded-[26px] bg-[#0a0a0c] px-6 pb-7 pt-8 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Chaque mois</p>
+          <p className="mt-3 text-[56px] font-semibold leading-none tracking-[-0.05em] tabular-nums text-[#FAFAFA] sm:text-[72px]">{euros(answers.target)}</p>
+          <p className="mt-4 text-[15px] font-semibold text-[#FFD98A]" aria-live="polite">{reaction}</p>
+          <input type="range" min={INCOME_MIN} max={INCOME_MAX} step="100" value={answers.target} onChange={(e) => set({ target: clampIncome(e.target.value) })}
+            aria-label="Revenu par mois" aria-valuetext={`${fmt(answers.target)} euros par mois`}
+            className="mv-range mt-8 w-full" style={{ "--fill": `${((answers.target - INCOME_MIN) / (INCOME_MAX - INCOME_MIN)) * 100}%` }} />
+          <div className="mt-2 flex justify-between text-xs text-white/35"><span>{euros(INCOME_MIN)}</span><span>{euros(INCOME_MAX)}</span></div>
+          {/* Then the same goal counted in sites: what it takes. */}
+          <div className="mt-6 flex items-center justify-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
+            <span className="text-[28px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white">{sites}</span>
+            <span className="text-left text-[13.5px] leading-5 text-white/60">{sites > 1 ? "sites par mois" : "site par mois"}<br /><span className="text-white/40">à {euros(price)} le site (estimation{tradeName ? `, ${tradeName.toLowerCase()}` : ""})</span></span>
+          </div>
+        </motion.div>
+        <p className="mx-auto mt-4 max-w-md text-center text-[12px] leading-5 text-white/35">Un exemple de calcul, pas une promesse de revenu : ce que tu vends dépend de toi et de tes clients.</p>
+        <button type="button" onClick={next} className={`${bigButton} mt-6`}>Continuer <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
+      </>
+    );
+  } else if (step === 5) {
+    screen = (
+      <>
+        {heading("Dernière étape", "Pour y arriver, tu vas vendre", sites > 1 ? `${sites} sites par mois.` : "un site par mois.", "C'est la seule règle. La régularité, c'est ce qui fait grandir ton activité.")}
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: dl(0.1) }} className="mt-8 rounded-[22px] bg-[#0a0a0c] px-5 py-4 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Ton objectif</p>
+          <p className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-white">{euros(answers.target)} par mois</p>
+          <p className="mt-1 text-[13.5px] text-white/50">{sites} site{sites > 1 ? "s" : ""} à {euros(price)} · {all ? "tous les commerces" : tradeName.toLowerCase()} · {city}</p>
+        </motion.div>
+        <QuizCommit onDone={next} />
+      </>
+    );
+  } else if (step === LOADER) {
+    screen = (
+      <>
+        {heading("Calcul en cours", "On prépare", `ton plan pour ${city}.`, "")}
+        <QuizLoader onDone={next} />
+      </>
+    );
+  } else {
+    const goal = GOALS.find((g) => g.id === answers.goal) || GOALS[0];
+    // A plan picked on the pricing page (?plan=) is the one shown; otherwise the one that fits.
+    const shownPlan = plan ? SAAS_PLANS[plan] : recommended;
+    const what = all ? "les commerces" : `les commerces « ${tradeName} »`;
+    const pitch = {
+      never: "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits : tu n'as pas à chercher tes mots.",
+      some: "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits, puis relance ceux qui hésitent.",
+      pro: "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits, que tu adaptes à ta façon de vendre.",
+    }[answers.level] || "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits.";
+    const planSteps = [
+      { title: `Trouve ${what} sans site à ${city}`, text: "Le studio liste ceux qui n'ont pas de site d'après OpenStreetMap, avec leur téléphone ou leur email quand ils y figurent." },
+      { title: "Crée leur site en un clic", text: `Depuis un modèle pensé pour ${all ? "chaque" : "leur"} métier. Tu ajustes le nom, les textes, les photos.` },
+      { title: "Envoie l'aperçu", text: pitch },
+      { title: "Mets-le en ligne et encaisse", text: all ? `Ton objectif : ${sites} vente${sites > 1 ? "s" : ""} par mois, à environ ${euros(price)} le site (estimation).` : `Ton objectif : ${sites} vente${sites > 1 ? "s" : ""} par mois, à ${rangeOf(answers.trade)} le site (estimation).` },
+    ];
+    screen = (
+      <div className="grid items-start gap-10 lg:grid-cols-[1fr_0.95fr] lg:gap-14">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Ton plan</span>
+          <PlanTitle focus={focus} />
+          <p className="mt-4 text-[16px] leading-7 text-white/55">Voici comment {goal.plan} à {city}, objectif {euros(answers.target)} par mois.</p>
+          <ol className="mt-7 space-y-2.5">
+            {planSteps.map((s, i) => (
+              <motion.li key={s.title} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, delay: dl(0.15 + i * 0.1) }} className="flex items-start gap-3.5 rounded-2xl bg-white/[0.03] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+                <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-white text-[12px] font-bold text-black">{i + 1}</span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-semibold leading-6 tracking-[-0.01em] text-[#FAFAFA]">{s.title}</span>
+                  <span className="mt-0.5 block text-[14px] leading-6 text-white/55">{s.text}</span>
+                </span>
+              </motion.li>
+            ))}
+          </ol>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, delay: dl(0.6) }} className="mt-5 flex items-start gap-3 rounded-2xl px-1 py-1">
+            <span className="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-white/10 text-white"><Icon name="tick" className="h-3 w-3" /></span>
+            <p className="text-[14px] leading-6 text-white/60">
+              {plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}, {perMonth(shownPlan.price)}</span>. {shownPlan.sites} sites créés par mois, de quoi en vendre {sites}.
+            </p>
+          </motion.div>
+        </div>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: dl(0.2), ease: EASE }} className="lg:sticky lg:top-8">
+          <Signup answers={answers} plan={plan} me={me} recommended={recommended} />
+        </motion.div>
+      </div>
+    );
   }
 
-  const isQuestion = !!QUESTIONS[id];
-  const canContinue = id === "contact" ? (answers.contact || []).length > 0 : isQuestion ? !!answers[id] : id !== "signup";
-  const showContinue = id !== "signup" && (!isQuestion || QUESTIONS[id].multi || !!answers[id]);
-
-  let body;
-  if (isQuestion) body = <Question id={id} answers={answers} picked={picked} onPick={pick} headingRef={headingRef} />;
-  else if (id === "how") body = <HowItWorks answers={answers} headingRef={headingRef} />;
-  else if (id === "demo") body = <Demo answers={answers} set={set} headingRef={headingRef} />;
-  else if (id === "plan") body = <WeekPlan answers={answers} headingRef={headingRef} />;
-  else if (id === "potential") body = <Potential answers={answers} set={set} headingRef={headingRef} />;
-  else body = <Signup answers={answers} plan={plan} me={me} headingRef={headingRef} />;
-
+  const isPlan = step >= PLAN;
+  const progress = Math.min(1, (step + 1) / (QUESTIONS + 1));
+  const enter = reduce ? { opacity: 0 } : { opacity: 0, y: 18, filter: "blur(10px)" };
+  const shown = reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" };
+  const leave = reduce ? { opacity: 0 } : { opacity: 0, y: -14, filter: "blur(8px)" };
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-black font-sans text-white antialiased">
-        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_60%_at_50%_0%,rgba(194,91,245,0.12),transparent_70%)]" />
-
-        <header className="relative z-10 mx-auto w-full max-w-[1100px] px-4 pt-4 sm:px-6">
-          <div className="flex items-center justify-between gap-3">
-            <Logo />
-            <a href="/connexion" className="inline-flex min-h-[40px] items-center rounded-full px-3 text-[13px] font-semibold text-white/60 transition hover:text-white">Connexion</a>
-          </div>
-          <div className="mx-auto mt-3 max-w-[560px]"><Progress step={STEP_OF[id]} /></div>
+      <main data-quiz className="relative min-h-[100dvh] overflow-x-clip bg-black font-sans text-[#FAFAFA] antialiased">
+        <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
+        <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
+          <Logo />
+          <a href="/" className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> Quitter</a>
         </header>
-
-        <main className="relative z-10 flex flex-1 flex-col px-4 pb-8 pt-8 sm:px-6 sm:pt-12">
-          <AnimatePresence mode="wait" custom={dir} initial={false}>
-            <motion.section key={id} custom={dir} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.32, ease: EASE }} className="my-auto w-full">
-              {body}
-            </motion.section>
+        <div className={`relative z-10 mx-auto px-5 pb-20 pt-4 sm:px-8 ${isPlan ? "max-w-5xl" : "max-w-[600px]"}`}>
+          {!isPlan && (
+            <>
+              <div className="h-[2px] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={QUESTIONS + 1} aria-valuenow={step + 1} aria-label={`Étape ${step + 1} sur ${QUESTIONS + 1}`}>
+                <div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
+              </div>
+              <div className="mt-4 flex h-6 items-center justify-between text-[13px] text-white/45">
+                {step > 0 && step < LOADER
+                  ? <button type="button" onClick={() => go(step - 1)} className="inline-flex min-h-[32px] items-center gap-1.5 transition hover:text-white"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> Question précédente</button>
+                  : <span />}
+                <span className="font-medium tabular-nums tracking-[0.08em]">{String(Math.min(step + 1, QUESTIONS + 1)).padStart(2, "0")} / {String(QUESTIONS + 1).padStart(2, "0")}</span>
+              </div>
+            </>
+          )}
+          {/* initial={false}: the first screen is in place when the page opens;
+              the move is kept for going from one question to the next. */}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={step} initial={enter} animate={shown} exit={leave} transition={{ duration: reduce ? 0.15 : 0.38, ease: EASE }} className={isPlan ? "mt-6" : "mt-10"}>
+              {screen}
+            </motion.div>
           </AnimatePresence>
-        </main>
-
-        <footer className="sticky bottom-0 z-20 border-t border-white/[0.06] bg-black/85 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:px-6">
-          <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-3">
-            {screen > 0 ? (
-              <Button type="button" variant="ghost" onClick={() => go(-1)} className="h-11">
-                <Icon name="back" className="h-4 w-4" />Retour
-              </Button>
-            ) : <span />}
-            {showContinue && (
-              <Button type="button" variant={id === "potential" ? "accent" : "primary"} disabled={!canContinue} onClick={() => go(1)} className="h-11">
-                Continuer<Icon name="arrow" className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </footer>
-      </div>
+        </div>
+      </main>
     </MotionConfig>
+  );
+}
+
+function PlanTitle({ focus }) {
+  const ref = useRef(null);
+  useEffect(() => { if (focus) ref.current?.focus({ preventScroll: true }); }, [focus]);
+  return (
+    <h1 ref={ref} tabIndex={-1} style={{ outline: "none" }} className="mt-5 text-[clamp(2.2rem,5.6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA] outline-none">
+      Ton plan <span className="text-white/45">est prêt.</span>
+    </h1>
   );
 }

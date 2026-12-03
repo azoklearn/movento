@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SAAS_TEMPLATES, SITE_LIMITS, templateForTrade, tradeLabel } from "../../shared/saas-config.js";
-import { renderSite } from "../../shared/templates/index.js";
+import { hasTemplate, readyTemplate, renderSite } from "../../shared/templates/index.js";
 import { saas } from "./api.js";
 import { Badge, Button, Card, ErrorNote, Input, Label, Spinner, Textarea, GRADIENT } from "./ui.jsx";
 import { CopyButton, Icon, useApp } from "./AppShell.jsx";
@@ -157,6 +157,9 @@ function DeviceToggle({ device, setDevice }) {
 
 // ---------------------------------------------------------------- form bits
 
+// The templates that can be picked (those being redone are left out).
+const READY_TEMPLATES = SAAS_TEMPLATES.filter((t) => hasTemplate(t.id));
+
 const ACCENTS = ["#C2410C", "#B45309", "#15803D", "#0F766E", "#1D4ED8", "#7C3AED", "#BE185D", "#111827"];
 const CTA_IDEAS = ["Réserver", "Appeler", "Prendre rendez-vous", "Demander un devis", "Nous écrire"];
 
@@ -235,15 +238,15 @@ function TemplatePicker({ site, data, template, onPick }) {
   const look = useDebounced(JSON.stringify({ name: data.name, tagline: data.tagline, accent: data.accent, photo: data.photos[0] || "", cta: data.cta }), 900);
   const htmls = useMemo(() => {
     const out = {};
-    for (const t of SAAS_TEMPLATES) {
+    for (const t of READY_TEMPLATES) {
       try { out[t.id] = renderSite({ ...site, template: t.id, data }); } catch { out[t.id] = ""; }
     }
     return out;
   }, [look]); // eslint-disable-line react-hooks/exhaustive-deps
-  const advised = templateForTrade(site.trade);
+  const advised = readyTemplate(templateForTrade(site.trade));
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {SAAS_TEMPLATES.map((t) => {
+      {READY_TEMPLATES.map((t) => {
         const on = t.id === template;
         return (
           <button key={t.id} type="button" onClick={() => onPick(t.id)} aria-pressed={on}
@@ -476,7 +479,7 @@ export default function SiteEditor({ id }) {
         if (!alive) return;
         setSite({ ...s, url: s.url || url });
         setDraft(normalize(s.data));
-        setTemplate(s.template);
+        setTemplate(readyTemplate(s.template));
       })
       .catch((e) => { if (alive && !onAuthError(e)) setLoadError(e.status === 404 ? "Ce site n'existe plus ou n'est pas à toi." : e.message); });
     return () => { alive = false; };
@@ -651,7 +654,7 @@ export default function SiteEditor({ id }) {
             )}
           </Card>
 
-          <Section id="template" title="Modèle" hint={`${SAAS_TEMPLATES.find((t) => t.id === template)?.name || ""} · 12 modèles, avec les infos de ce commerce`} open={!!open.template} onToggle={toggle}>
+          <Section id="template" title="Modèle" hint={`${SAAS_TEMPLATES.find((t) => t.id === template)?.name || ""} · ${READY_TEMPLATES.length} modèles, avec les infos de ce commerce`} open={!!open.template} onToggle={toggle}>
             <TemplatePicker site={site} data={draft} template={template} onPick={pickTemplate} />
           </Section>
 

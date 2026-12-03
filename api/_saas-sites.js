@@ -14,13 +14,15 @@ import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { SAAS_TEMPLATES, SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, priceRange, tradeLabel } from "../shared/saas-config.js";
 import { tradeById } from "./_leads.js";
+import { hasTemplate } from "../shared/templates/index.js";
 
 export const redis = () => Redis.fromEnv();
 export const SITE_ORIGIN = "https://movento.dev";
 export const siteUrl = (slug) => `${SITE_ORIGIN}/s/${slug}`;
 export const asObject = (value) => { if (typeof value !== "string") return value || null; try { return JSON.parse(value); } catch { return null; } };
 export const isTrade = (id) => SAAS_TRADES.some((t) => t.id === id);
-export const isTemplate = (id) => SAAS_TEMPLATES.some((t) => t.id === id);
+// A template that can be picked: listed, and its file there (shared/templates).
+export const isTemplate = (id) => SAAS_TEMPLATES.some((t) => t.id === id) && hasTemplate(id);
 export const isStage = (id) => PROSPECT_STAGES.some((s) => s.id === id);
 export const SITE_ID = /^[A-Za-z][A-Za-z0-9_-]{9}$/;
 export const PROSPECT_ID = /^[a-z]{2,12}\/[A-Za-z0-9_-]{1,40}$/;
