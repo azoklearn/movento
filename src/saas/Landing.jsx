@@ -19,9 +19,6 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[#2E7CF6] fo
 const SKY = (w, q = 85) => `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_093712_934889a1-5507-486a-85e0-31c87bb725b2.png&w=${w}&q=${q}`;
 const SKY_SRCSET = `${SKY(1280, 80)} 1280w, ${SKY(2400)} 2400w`;
 
-// One of our premium site previews, for the demo frame.
-const DEMO_VIDEO = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/deepfrost-hero.mp4";
-
 const Reveal = ({ children, delay = 0, className = "", y = 18 }) => (
   <motion.div initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, delay, ease: EASE }} className={className}>
     {children}
@@ -121,69 +118,188 @@ function Hero() {
   );
 }
 
-// ---------------------------------------------------------------- demo video
+// ---------------------------------------------------------------- demo
 
 const RoundCtl = ({ label, onClick, children }) => (
-  <button type="button" onClick={onClick} aria-label={label} className={`grid h-11 w-11 place-items-center rounded-full bg-white/20 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.55),0_8px_20px_-10px_rgba(0,0,0,0.5)] backdrop-blur-md transition hover:bg-white/35 ${FOCUS}`}>
+  <button type="button" onClick={onClick} aria-label={label} className={`grid h-11 w-11 place-items-center rounded-full bg-[#0B1530]/55 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35),0_8px_20px_-8px_rgba(11,21,48,0.55)] backdrop-blur-md transition hover:bg-[#0B1530]/70 ${FOCUS}`}>
     {children}
   </button>
 );
 
+// A looping, scripted film of the app, drawn live: the map of a town with its
+// shops dropping in as pins, one shop's card, then its site writing itself
+// and the preview going out. Everything here is a fictional example.
+const LOOP = 130; // tenths of a second
+const PINS = [[17, 40, 1], [26, 66, 0], [35, 31, 0], [44, 74, 1], [51, 47, 1], [60, 27, 0], [69, 62, 1], [78, 37, 0], [86, 70, 1], [31, 52, 1], [57, 82, 0], [91, 46, 1]];
+const SELECTED = 4;
+
+const MapArt = () => (
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" className="absolute inset-0 h-full w-full">
+    <rect width="1600" height="900" fill="#EEF2F7" />
+    {[[110, 520, 270, 210], [1170, 110, 250, 190], [690, 640, 230, 170], [1380, 600, 200, 220]].map(([x, y, w, h]) => <rect key={x} x={x} y={y} width={w} height={h} rx="28" fill="#DDEFD9" />)}
+    <path d="M-60 300C300 390 520 210 820 330S1300 530 1660 430" fill="none" stroke="#CFE1F7" strokeWidth="74" strokeLinecap="round" />
+    <g stroke="#E1E6EE" strokeWidth="30" strokeLinecap="round" fill="none">
+      <path d="M0 180H1600M0 470H1600M0 770H1600M260 0V900M620 0V900M980 0V900M1340 0V900M-40 880L900 100" />
+    </g>
+    <g stroke="#fff" strokeWidth="22" strokeLinecap="round" fill="none">
+      <path d="M0 180H1600M0 470H1600M0 770H1600M260 0V900M620 0V900M980 0V900M1340 0V900M-40 880L900 100" />
+    </g>
+    <g stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none" opacity="0.95">
+      <path d="M0 330H1600M0 620H1600M440 0V900M800 0V900M1160 0V900M1480 0V900" />
+    </g>
+  </svg>
+);
+
+const MapPin = ({ red }) => (
+  <svg viewBox="0 0 24 32" aria-hidden="true" className="h-7 w-[21px] drop-shadow-[0_4px_6px_rgba(11,21,48,0.3)] @2xl:h-9 @2xl:w-[27px]">
+    <path d="M12 31s10-9.6 10-18A10 10 0 002 13c0 8.4 10 18 10 18z" fill={red ? "#E5484D" : "#2E7CF6"} stroke="#fff" strokeWidth="2" />
+    <circle cx="12" cy="12.5" r="3.6" fill="#fff" />
+  </svg>
+);
+
+function DemoScene({ k }) {
+  const at = (s) => k >= s * 10;
+  const fade = (on, y = 10) => ({ initial: false, animate: { opacity: on ? 1 : 0, y: on ? 0 : y }, transition: { duration: 0.5, ease: EASE } });
+  // Where the pointer is, and when it clicks (desktop sizes only).
+  const cursor = k < 50 ? null : k < 62 ? { left: "81%", top: "51%", click: k >= 58 && k < 61 } : k >= 90 && k < 102 ? { left: "60%", top: "84%", click: k >= 97 && k < 100 } : null;
+  return (
+    <motion.div initial={false} animate={{ opacity: k >= 124 ? 0 : 1 }} transition={{ duration: 0.5 }} className="absolute inset-0">
+      {/* The map, a little blurred under the opening title. */}
+      <motion.div initial={false} animate={{ filter: at(1.8) ? "blur(0px)" : "blur(6px)", scale: at(1.8) ? 1 : 1.06 }} transition={{ duration: 0.9, ease: EASE }} className="absolute inset-0">
+        <MapArt />
+        {PINS.map(([x, y, red], i) => {
+          const on = at(2 + i * 0.15);
+          const sel = i === SELECTED && at(3.9);
+          return (
+            <div key={i} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
+              {sel && <span className="absolute left-0 top-0 h-10 w-10 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-[#E5484D]/25" />}
+              <motion.div initial={false} animate={{ opacity: on ? 1 : 0, y: on ? 0 : -22, scale: sel ? 1.3 : 1 }} transition={{ type: "spring", stiffness: 420, damping: 22 }} className="-translate-x-1/2 -translate-y-full" style={{ transformOrigin: "50% 100%" }}>
+                <MapPin red={red} />
+              </motion.div>
+            </div>
+          );
+        })}
+      </motion.div>
+
+      {/* The app's bar. */}
+      <div className="absolute inset-x-0 top-0 flex h-11 items-center gap-2.5 border-b border-[#0B1530]/[0.06] bg-white/90 px-3 backdrop-blur-md @2xl:h-14 @2xl:gap-3 @2xl:px-5">
+        <span className="grid h-6 w-6 flex-none place-items-center rounded-[7px] bg-[#0B1530] @2xl:h-7 @2xl:w-7">
+          <svg viewBox="0 0 32 32" className="h-4 w-4" aria-hidden="true"><path d="M8 22.5c1.2-4.6 2.4-8.6 4.1-11.2.9-1.4 2.2-1.3 3 .2l1.9 3.6c.7 1.3 1.6 1.3 2.3 0l1-1.8c.9-1.6 2.5-1.4 3 .5.6 2.4.8 5.3.7 8.7" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </span>
+        <span className="hidden text-[14px] font-semibold tracking-[-0.01em] text-[#0B1530] @2xl:block">Explorateur</span>
+        <span className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full bg-[#0B1530]/[0.05] px-3 text-[12px] font-medium text-[#0B1530] @2xl:ml-4 @2xl:h-9 @2xl:text-[13px]">
+          <Pin className="h-3.5 w-3.5 flex-none text-[#2E7CF6]" /><span className="truncate">Nantes · Boulangerie</span>
+        </span>
+        <span className="ml-auto hidden items-center gap-3 text-[13px] text-[#0B1530]/65 @2xl:flex">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#E5484D]" />Sans site</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#2E7CF6]" />Avec site</span>
+        </span>
+      </div>
+
+      {/* The shop's card. */}
+      <motion.div {...fade(at(4.1), 16)} className="absolute right-3 top-14 w-[60%] max-w-[300px] rounded-[16px] bg-white p-3 shadow-[0_24px_50px_-20px_rgba(11,21,48,0.45),0_0_0_1px_rgba(11,21,48,0.05)] @2xl:right-6 @2xl:top-[84px] @2xl:w-[300px] @2xl:p-5">
+        <p className="truncate text-[14px] font-semibold tracking-[-0.02em] text-[#0B1530] @2xl:text-[18px]">Fournil des Halles</p>
+        <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#C2364A] @2xl:text-[13px]"><span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />Pas de site web</p>
+        <p className="mt-3 hidden items-center gap-2 border-t border-[#0B1530]/[0.07] pt-3 text-[13px] text-[#0B1530]/65 @2xl:flex"><Pin className="h-4 w-4 text-[#0B1530]/40" />8 rue des Halles, Nantes</p>
+        <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0B1530]/50 @2xl:mt-3">Prix estimé</p>
+        <p className="text-[18px] font-semibold tracking-[-0.03em] text-[#0B1530] @2xl:text-[26px]">700 – 1 450 €</p>
+        <motion.div initial={false} animate={{ scale: cursor?.click && k < 62 ? 0.95 : 1 }} className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-[12px] font-semibold text-white shadow-[0_10px_20px_-10px_rgba(46,124,246,0.9)] @2xl:mt-4 @2xl:h-10 @2xl:text-[14px]">Créer son site</motion.div>
+      </motion.div>
+
+      {/* The site, writing itself. */}
+      <motion.div initial={false} animate={{ opacity: at(6.3) ? 1 : 0, scale: at(6.3) ? 1 : 0.94, y: at(6.3) ? 0 : 14 }} transition={{ duration: 0.6, ease: EASE }} className="absolute inset-x-[4%] bottom-[16%] top-[17%] flex flex-col overflow-hidden rounded-[12px] bg-white shadow-[0_40px_80px_-30px_rgba(11,21,48,0.6),0_0_0_1px_rgba(11,21,48,0.06)] @2xl:inset-x-[9%] @2xl:bottom-[7%] @2xl:top-[15%]">
+        <div className="flex h-7 flex-none items-center gap-1.5 border-b border-[#0B1530]/[0.06] bg-[#F5F7FB] px-3 @2xl:h-9">
+          <span className="h-2 w-2 rounded-full bg-[#FF5F57]" /><span className="h-2 w-2 rounded-full bg-[#FEBC2E]" /><span className="h-2 w-2 rounded-full bg-[#28C840]" />
+          <span className="mx-auto truncate rounded-full bg-white px-3 py-0.5 text-[12px] text-[#0B1530]/55 shadow-[inset_0_0_0_1px_rgba(11,21,48,0.06)]">movento.dev/s/fournil-des-halles</span>
+        </div>
+        <div className="relative flex-1 overflow-hidden bg-[#EEF1F6]">
+          <div className="absolute inset-0 space-y-3 p-5">
+            <div className="h-3 w-1/4 rounded-full bg-[#0B1530]/[0.08]" />
+            <div className="h-8 w-2/3 rounded-md bg-[#0B1530]/[0.08]" />
+            <div className="h-8 w-1/2 rounded-md bg-[#0B1530]/[0.08]" />
+          </div>
+          <motion.div {...fade(at(6.6), 0)} className="absolute inset-0 bg-[radial-gradient(120%_100%_at_85%_0%,#B4672C,#5A2E14_55%,#26150B)]">
+            <div className="absolute inset-0 opacity-30 [background-image:radial-gradient(rgba(255,230,200,0.35)_1px,transparent_1.4px)] [background-size:16px_16px]" />
+          </motion.div>
+          <motion.div {...fade(at(8.0), 0)} aria-hidden="true" className="absolute bottom-0 right-[7%] hidden h-[78%] w-[30%] rounded-t-full bg-[linear-gradient(180deg,#F4C27F,#C9752F_60%,#7A3A14)] shadow-[0_0_80px_-10px_rgba(244,194,127,0.6)] @2xl:block">
+            <div className="absolute inset-x-[18%] bottom-[14%] top-[30%] rounded-t-full border border-[#FFF1DD]/40" />
+          </motion.div>
+          <motion.div {...fade(at(7.0), -6)} className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3 @2xl:px-8 @2xl:py-5">
+            <span className="font-serif text-[14px] italic text-[#FBE9D4] @2xl:text-[19px]">Fournil des Halles</span>
+            <span className="hidden gap-6 text-[13px] text-[#FBE9D4]/80 @2xl:flex"><span>La boutique</span><span>Nos pains</span><span>Horaires</span></span>
+            <span className="rounded-full bg-[#FBE9D4] px-3 py-1 text-[12px] font-semibold text-[#5A2E14] @2xl:text-[13px]">Commander</span>
+          </motion.div>
+          <motion.p {...fade(at(7.4))} className="absolute left-4 top-[30%] max-w-[62%] font-serif text-[22px] leading-[1.02] text-[#FFF4E6] @2xl:left-8 @2xl:text-[52px]">Pain au levain,<br /><em className="text-[#F0B36B]">viennoiseries maison.</em></motion.p>
+          <motion.div {...fade(at(7.8))} className="absolute bottom-[14%] left-4 hidden gap-2 @xs:flex @2xl:left-8 @2xl:bottom-[16%] @2xl:gap-3">
+            <span className="rounded-full bg-[#F0B36B] px-3 py-1 text-[12px] font-semibold text-[#3B1E0C] @2xl:px-4 @2xl:py-2 @2xl:text-[14px]">Voir la carte</span>
+            <span className="rounded-full px-3 py-1 text-[12px] font-medium text-[#FBE9D4] shadow-[inset_0_0_0_1px_rgba(251,233,212,0.5)] @2xl:px-4 @2xl:py-2 @2xl:text-[14px]">Nous trouver</span>
+          </motion.div>
+          <motion.span key={at(8.4) ? "ready" : "gen"} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }} className={`absolute right-3 top-12 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold shadow-[0_6px_16px_-8px_rgba(0,0,0,0.5)] @2xl:right-6 @2xl:top-20 @2xl:text-[13px] ${at(8.4) ? "bg-white text-[#15803D]" : "bg-white/90 text-[#0B1530]/70"}`}>
+            {at(8.4) ? <><Tick className="h-3 w-3" />Site prêt</> : <><span className="h-2.5 w-2.5 animate-spin rounded-full border-[1.5px] border-[#2E7CF6] border-t-transparent" />Création du site…</>}
+          </motion.span>
+        </div>
+      </motion.div>
+
+      {/* Sending the preview. */}
+      <div className="absolute bottom-3 left-3 flex @2xl:inset-x-0 @2xl:bottom-[10%] @2xl:justify-center">
+        <motion.div {...fade(at(8.8), 12)} className="flex items-center gap-3 rounded-full bg-white p-1 shadow-[0_20px_40px_-16px_rgba(11,21,48,0.55)] @2xl:p-1.5 @2xl:pl-5">
+          <span className="hidden text-[14px] text-[#0B1530]/70 @2xl:block">Aperçu prêt pour <span className="font-semibold text-[#0B1530]">Fournil des Halles</span></span>
+          <motion.span initial={false} animate={{ scale: cursor?.click && k > 90 ? 0.94 : 1 }} className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors duration-300 @2xl:h-10 @2xl:px-5 @2xl:text-[14px] ${at(10) ? "bg-[#ECFDF3] text-[#15803D]" : "bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-white"}`}>
+            {at(10) ? <><Tick className="h-3 w-3" />Aperçu envoyé</> : <>
+              <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" aria-hidden="true"><path d="M17.5 2.5L9 11M17.5 2.5L12 17.5 9 11 2.5 8l15-5.5z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
+              Envoyer l'aperçu</>}
+          </motion.span>
+        </motion.div>
+      </div>
+
+      {/* The pointer. */}
+      <motion.svg viewBox="0 0 24 24" aria-hidden="true" initial={false} animate={cursor ? { left: cursor.left, top: cursor.top, opacity: 1, scale: cursor.click ? 0.82 : 1 } : { opacity: 0 }} transition={{ duration: 0.8, ease: EASE, scale: { duration: 0.15 } }} style={{ left: "62%", top: "92%" }} className="pointer-events-none absolute z-20 hidden h-7 w-7 drop-shadow-[0_3px_6px_rgba(11,21,48,0.35)] @2xl:block">
+        <path d="M5 3l14 7.5-6.2 1.6L9.6 18 5 3z" fill="#fff" stroke="#0B1530" strokeWidth="1.5" strokeLinejoin="round" />
+      </motion.svg>
+
+      {/* The opening title. */}
+      <motion.div initial={false} animate={{ opacity: at(1.8) ? 0 : 1 }} transition={{ duration: 0.7 }} className="pointer-events-none absolute inset-0 z-30 grid place-items-center bg-[#0B1530]/30">
+        <p className="flex items-center justify-center gap-[0.9em] px-4 text-center text-[12px] font-medium uppercase tracking-[0.42em] text-white [text-shadow:0_2px_18px_rgba(8,18,40,0.55)] @2xl:text-[26px]">
+          <span className="hidden h-1.5 w-1.5 flex-none rounded-full bg-white/90 @2xl:block" />
+          <span className="-mr-[0.42em] max-w-[260px] leading-[1.9] [text-wrap:balance] @2xl:max-w-none">Crée et vends des sites premium</span>
+          <span className="hidden h-1.5 w-1.5 flex-none rounded-full bg-white/90 @2xl:block" />
+        </p>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 function Demo() {
   const reduced = useReducedMotion();
-  const videoRef = useRef(null);
   const frameRef = useRef(null);
-  const inView = useInView(frameRef, { amount: 0.25 });
+  const inView = useInView(frameRef, { amount: 0.3 });
   const [choice, setChoice] = useState(null); // play or pause, once the visitor chose
-  const [muted, setMuted] = useState(true);
-  const [ready, setReady] = useState(false);
   const stopped = choice === null ? !!reduced : choice === "pause";
+  // Time in tenths of a second; with reduced motion it rests on a finished frame.
+  const [k, setK] = useState(reduced ? 105 : 0);
   useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (inView && !stopped) v.play().catch(() => {});
-    else v.pause();
+    if (!inView || stopped) return undefined;
+    const id = setInterval(() => setK((v) => (v + 1) % LOOP), 100);
+    return () => clearInterval(id);
   }, [inView, stopped]);
-  useEffect(() => { if (videoRef.current) videoRef.current.muted = muted; }, [muted]);
   return (
     <section id="demo" aria-labelledby="demo-title" className="scroll-mt-[72px] pb-20 pt-16 md:pb-28 md:pt-20">
       <div className={WRAP}>
         <Reveal><h2 id="demo-title" className={`${H2} text-center`}>Voici ce que tes clients vont recevoir</h2></Reveal>
         <Reveal delay={0.08} y={28} className="mt-8 md:mt-10">
           <div ref={frameRef} className="relative isolate rounded-[20px] bg-white p-1.5 shadow-[0_2px_6px_rgba(16,24,40,0.06),0_40px_80px_-36px_rgba(16,24,40,0.5),0_0_0_1px_rgba(11,21,48,0.07)] sm:rounded-[24px] sm:p-2.5">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] bg-[#DCE8F7] sm:aspect-video">
-              {/* The still behind the clip: what shows while it loads, or if it can't. */}
-              <img src={SKY(1280, 80)} alt="" aria-hidden="true" loading="lazy" className={`absolute inset-0 h-full w-full scale-[1.35] object-cover object-[30%_35%] transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`} />
-              <video
-                ref={videoRef}
-                src={DEMO_VIDEO}
-                muted
-                loop
-                playsInline
-                autoPlay={!reduced}
-                preload="metadata"
-                disablePictureInPicture
-                onPlaying={() => setReady(true)}
-                aria-label="Aperçu d'un site premium créé avec Movento"
-                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
-              />
-              <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_50%,rgba(8,18,40,0.28),transparent_75%)]" />
-              <p aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-1/2 flex -translate-y-1/2 items-center justify-center gap-[0.9em] text-center text-[12px] font-medium uppercase tracking-[0.42em] text-white [text-shadow:0_2px_18px_rgba(8,18,40,0.55)] sm:text-[clamp(14px,1.9vw,26px)]">
-                <span className="hidden h-1.5 w-1.5 flex-none rounded-full bg-white/90 sm:block" />
-                <span className="-mr-[0.42em] max-w-[260px] leading-[1.9] [text-wrap:balance] sm:max-w-none">Crée et vends des sites premium</span>
-                <span className="hidden h-1.5 w-1.5 flex-none rounded-full bg-white/90 sm:block" />
-              </p>
-              <div className="absolute bottom-3 right-3 flex gap-2 sm:bottom-5 sm:right-5">
-                <RoundCtl label={stopped ? "Lire la vidéo" : "Mettre la vidéo en pause"} onClick={() => setChoice(stopped ? "play" : "pause")}>
+            <div className="@container relative aspect-[5/6] overflow-hidden rounded-[14px] bg-[#EEF2F7] sm:aspect-video">
+              <p className="sr-only">Démonstration animée : la carte de Nantes avec ses boulangeries, la fiche d'un commerce sans site, puis son site qui se crée et l'aperçu envoyé au gérant. Commerce fictif.</p>
+              <div aria-hidden="true" className="absolute inset-0"><DemoScene k={k} /></div>
+              <span className="absolute bottom-3 left-3 z-40 hidden rounded-full bg-white/80 px-2.5 py-1 text-[12px] font-medium text-[#0B1530]/70 backdrop-blur-md sm:bottom-5 sm:left-5 @2xl:block">Exemple</span>
+              <div className="absolute bottom-3 right-3 z-40 flex gap-2 sm:bottom-5 sm:right-5">
+                <RoundCtl label={stopped ? "Lire la démo" : "Mettre la démo en pause"} onClick={() => setChoice(stopped ? "play" : "pause")}>
                   {stopped
                     ? <svg viewBox="0 0 16 16" className="ml-0.5 h-4 w-4" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 00.9.5l7.6-4.8a.6.6 0 000-1L5.9 2.7a.6.6 0 00-.9.5z" fill="currentColor" /></svg>
                     : <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1" fill="currentColor" /><rect x="9.5" y="2.5" width="3" height="11" rx="1" fill="currentColor" /></svg>}
                 </RoundCtl>
-                <RoundCtl label={muted ? "Activer le son" : "Couper le son"} onClick={() => setMuted((m) => !m)}>
-                  <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" aria-hidden="true">
-                    <path d="M3.5 8v4h3l4 3.5v-11L6.5 8h-3z" fill="currentColor" />
-                    {muted ? <path d="M13.5 7.5l4 5m0-5l-4 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /> : <path d="M13.5 7a4 4 0 010 6m2-8.2a7 7 0 010 10.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
-                  </svg>
+                <RoundCtl label="Revoir depuis le début" onClick={() => { setK(0); setChoice("play"); }}>
+                  <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 105.5-5.5H6.5m0 0L9 2M6.5 4.5L9 7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </RoundCtl>
               </div>
             </div>
@@ -701,7 +817,7 @@ function Domain() {
           <p className="mt-3 text-[13px] text-white/75">Ton client a déjà un domaine ? Tu le branches en deux minutes.</p>
         </Reveal>
       </div>
-      <div aria-hidden="true" className="h-40 w-full sm:h-64 md:h-[360px]" style={{ background: EDGE("100%") }} />
+      <div aria-hidden="true" className="h-28 w-full sm:h-44 md:h-[220px]" style={{ background: EDGE("100%") }} />
     </section>
   );
 }
@@ -722,7 +838,7 @@ const FAQ = [
 function FaqSection() {
   const [open, setOpen] = useState(-1);
   return (
-    <section aria-labelledby="faq-title" className="py-20 md:py-28">
+    <section aria-labelledby="faq-title" className="pb-20 pt-6 md:pb-28 md:pt-8">
       <div className={WRAP}>
         <Reveal><h2 id="faq-title" className={`${H2} text-center`}>Encore des questions ?</h2></Reveal>
         <div className="mt-8 space-y-3 md:mt-10">

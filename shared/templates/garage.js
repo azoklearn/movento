@@ -113,11 +113,11 @@ function gauge(driving) {
 // A rim that spins with the scroll (garage), a steering wheel (driving school).
 function bigWheel(driving) {
   if (driving) {
-    return `<svg class="bigw" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="pgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34363c"/><stop offset=".5" stop-color="#141518"/><stop offset="1" stop-color="#2b2d33"/></linearGradient></defs>
-<g class="spin"><circle cx="200" cy="200" r="168" fill="none" stroke="url(#pgRim)" stroke-width="34"/><circle cx="200" cy="200" r="185" fill="none" stroke="rgba(255,255,255,.12)"/><circle cx="200" cy="200" r="151" fill="none" stroke="rgba(255,255,255,.08)"/>
-<path d="M34 186c50-22 106-30 166-30s116 8 166 30" fill="none" stroke="#1c1d21" stroke-width="40"/><path d="M180 240 132 356M220 240l48 116" stroke="#1c1d21" stroke-width="36" stroke-linecap="round"/>
-<circle cx="200" cy="200" r="58" fill="#16171b" stroke="rgba(255,255,255,.12)"/><circle cx="200" cy="200" r="40" fill="none" stroke="var(--a)" stroke-width="3"/>
-<rect x="192" y="16" width="16" height="34" rx="3" fill="var(--a)"/></g></svg>`;
+    return `<svg class="bigw sw" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="pgRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4d54"/><stop offset=".5" stop-color="#17181c"/><stop offset="1" stop-color="#3a3c42"/></linearGradient><radialGradient id="pgHub" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#34363c"/><stop offset="1" stop-color="#111215"/></radialGradient></defs>
+<g class="spin"><circle cx="200" cy="200" r="160" fill="none" stroke="#08090a" stroke-width="44" opacity=".6"/><circle cx="200" cy="200" r="160" fill="none" stroke="url(#pgRim)" stroke-width="34"/><circle cx="200" cy="200" r="177" fill="none" stroke="rgba(255,255,255,.14)"/><circle cx="200" cy="200" r="143" fill="none" stroke="rgba(255,255,255,.07)"/>
+<path d="M150 214 52 206M250 214l98-8M200 254v94" stroke="#1e1f24" stroke-width="40" stroke-linecap="round"/><path d="M150 214 52 206M250 214l98-8M200 254v94" stroke="rgba(255,255,255,.07)" stroke-width="40" stroke-linecap="round" fill="none" stroke-dasharray="1 0" opacity=".5"/>
+<circle cx="200" cy="208" r="62" fill="url(#pgHub)" stroke="rgba(255,255,255,.14)"/><circle cx="200" cy="208" r="30" fill="none" stroke="var(--a)" stroke-width="3"/><circle cx="200" cy="208" r="6" fill="var(--a)"/>
+<rect x="192" y="24" width="16" height="32" rx="3" fill="var(--a)"/></g></svg>`;
   }
   const spokes = Array.from({ length: 5 }, (_, i) => `<path d="M188 150 L176 54 Q200 46 224 54 L212 150 Z" transform="rotate(${i * 72} 200 200)" class="spk"/>`).join("");
   const holes = Array.from({ length: 5 }, (_, i) => { const [x, y] = P(200, 200, 22, i * 72 - 90); return `<circle cx="${x}" cy="${y}" r="4" class="nut"/>`; }).join("");
@@ -281,12 +281,12 @@ h2 .dim{color:rgba(243,241,236,.36)}
 .top{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,box-shadow .3s,transform .3s}
 .top.on{background:rgba(11,12,14,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
 .top .wrap{display:flex;align-items:center;gap:20px;height:68px}
-.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1;font:800 22px/1 var(--fd);text-transform:uppercase;letter-spacing:.02em}
+.brand{display:flex;align-items:center;gap:12px;min-height:44px;min-width:0;flex:1;font:800 22px/1 var(--fd);text-transform:uppercase;letter-spacing:.02em}
 .brand .mk{flex:none;width:34px;height:34px;display:grid;place-items:center;background:var(--a);clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
 .brand .mk svg{width:20px;height:20px;fill:none;stroke:var(--on);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top nav{display:none;gap:28px;font:600 12px/1 var(--fb);letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
-.top nav a{position:relative;padding:14px 0}
+.top nav a{position:relative;padding:14px 4px}
 .top nav a::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:2px;background:var(--a);transform:scaleX(0);transform-origin:left;transition:transform .3s}
 .top nav a:hover{color:var(--tx)}.top nav a:hover::after{transform:scaleX(1)}
 .call{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;min-width:44px;justify-content:center;font:600 14px/1 var(--fb);letter-spacing:.04em;border-radius:2px;box-shadow:inset 0 0 0 1px var(--line2);padding:0 12px}
@@ -315,7 +315,7 @@ h2 .dim{color:rgba(243,241,236,.36)}
 .tag .led{flex:none;width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 0 4px rgba(var(--ar),.18),0 0 14px rgba(var(--ar),.9);animation:blink 2.4s ease-in-out infinite}
 .tag span{overflow-wrap:anywhere}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
-h1{font:900 ${h1m}vw/.84 var(--fd);text-transform:uppercase;letter-spacing:-.005em;overflow-wrap:anywhere;hyphens:manual}
+h1{font:900 ${h1m}vw/${L > 22 ? ".98" : ".9"} var(--fd);text-transform:uppercase;letter-spacing:-.005em;overflow-wrap:anywhere;hyphens:manual}
 h1 .w1,h1 .w2{display:inline}
 h1 .w2{color:transparent;-webkit-text-stroke:1.5px var(--tx)}
 @supports not (-webkit-text-stroke:1px #000){h1 .w2{color:var(--mu)}}
@@ -334,7 +334,7 @@ h1.solo .w1{color:var(--tx)}
 .gauge .rd{stroke:var(--a)}
 .gauge .nums text{font:700 25px/1 var(--fd);fill:rgba(243,241,236,.78);text-anchor:middle;dominant-baseline:central}
 .gauge .nums text.rd{fill:var(--a);stroke:none}
-.gauge .unit{font:600 11px/1 var(--fb);fill:var(--mu2);letter-spacing:.2em;text-anchor:middle;text-transform:uppercase}
+.gauge .unit{font:600 14px/1 var(--fb);fill:var(--mu2);letter-spacing:.2em;text-anchor:middle;text-transform:uppercase}
 .gauge .needle{transform-origin:200px 200px;transform:rotate(var(--idle))}
 .gauge .nd{fill:var(--a)}
 .gauge .tail{fill:#2a2c31}
@@ -348,12 +348,13 @@ h1.solo .w1{color:var(--tx)}
 @keyframes revarc{0%{stroke-dashoffset:var(--o0)}38%{stroke-dashoffset:var(--op)}52%{stroke-dashoffset:var(--op)}100%{stroke-dashoffset:var(--oi)}}
 @keyframes idle{0%,100%{transform:rotate(0)}30%{transform:rotate(1.6deg)}60%{transform:rotate(-.8deg)}}
 .has-photo .hr-side{display:none}
+.nodash .wrap{padding-bottom:clamp(48px,6vw,88px)}
 .dash{position:relative;z-index:2;display:grid;grid-template-columns:1fr;border-top:1px solid var(--line);margin-top:44px}
 .cell{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);min-width:0}
 .cell .k{flex:none;font:600 12px/1 var(--fb);letter-spacing:.2em;text-transform:uppercase;color:var(--mu2)}
 .cell .v{font:700 20px/1.2 var(--fd);letter-spacing:.04em;text-transform:uppercase;text-align:right;min-width:0;overflow-wrap:anywhere}
-.cell a.v{color:var(--a)}
-@media(min-width:720px){.dash{grid-template-columns:repeat(auto-fit,minmax(0,1fr));border-bottom:1px solid var(--line)}.cell{display:block;padding:20px 24px 22px 0;border-bottom:0}.cell+.cell{padding-left:24px;border-left:1px solid var(--line)}.cell .v{display:block;text-align:left;margin-top:10px;font-size:24px}}
+.cell a.v{color:var(--a);display:inline-flex;align-items:center;min-height:40px}
+@media(min-width:720px){.dash{grid-template-columns:repeat(auto-fit,minmax(0,1fr));border-bottom:1px solid var(--line)}.cell{display:block;padding:20px 24px 22px 0;border-bottom:0}.cell+.cell{padding-left:24px;border-left:1px solid var(--line)}.cell .v{display:block;text-align:left;margin-top:10px;font-size:24px}.cell a.v{display:flex;margin-top:0}}
 @media(min-width:960px){
 .hero .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,.9fr)}
 .has-photo .wrap{grid-template-columns:minmax(0,1fr)}
@@ -399,7 +400,7 @@ section{position:relative}
 .about .rest{margin-top:22px;max-width:56ch;color:var(--mu);font-size:17px;overflow-wrap:anywhere}
 .about .rest p+p{margin-top:12px}
 .side{min-width:0}
-.frame{position:relative;aspect-ratio:1;max-width:520px;margin:0 auto;display:grid;place-items:center;background:radial-gradient(closest-side,rgba(var(--ar),.12),transparent 72%)}
+.frame{position:relative;overflow:hidden;aspect-ratio:1;max-width:520px;margin:0 auto;display:grid;place-items:center;background:radial-gradient(closest-side,rgba(var(--ar),.12),transparent 72%)}
 .cr{position:absolute;width:22px;height:22px;border:0 solid var(--a)}
 .cr.tl{top:0;left:0;border-top-width:2px;border-left-width:2px}.cr.tr{top:0;right:0;border-top-width:2px;border-right-width:2px}.cr.bl{bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}.cr.br{bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
 .xh{position:absolute;inset:0;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat}
@@ -572,7 +573,7 @@ setTimeout(function(){h.classList.add('ready');[].forEach.call(d.querySelectorAl
 <body>
 <header class="top" id="top"><div class="wrap"><a class="brand" href="#hero" aria-label="${esc(name)}, haut de page"><span class="mk">${driving ? ICON.wheel : ICON.wrench}</span><span>${esc(name)}</span></a>${nav ? `<nav aria-label="Navigation">${nav}</nav>` : ""}${tel ? `<a class="call" href="${tel}" aria-label="Appeler le ${esc(phone)}">${ICON.phone}<span class="t">${esc(phone)}</span></a>` : ""}${ctaHref && ctaHref !== tel ? btn() : ""}</div></header>
 <main>
-<section class="hero${hasPhoto ? " has-photo" : ""}" id="hero">${heroMedia}<div class="grid-bg" aria-hidden="true"></div><div class="streaks" aria-hidden="true">${streaks}</div><div class="wrap"><div class="hl"><p class="tag ld"><span class="led" aria-hidden="true"></span><span>${esc(label)}${city ? ` · ${esc(city)}` : ""}</span></p><h1 class="ld${nameWords.length > 1 ? "" : " solo"}">${h1}</h1>${tagline ? `<p class="tagline ld d2">${esc(tagline)}</p>` : ""}${ctaHref || tel ? `<div class="acts ld d3">${btn()}${phoneBtn()}</div>` : ""}</div>${hasPhoto ? "" : `<div class="hr-side ld d2">${gauge(driving)}</div>`}${dash ? `<div class="dash ld d4">${dash}</div>` : ""}</div></section>
+<section class="hero${hasPhoto ? " has-photo" : ""}${dash ? "" : " nodash"}" id="hero">${heroMedia}<div class="grid-bg" aria-hidden="true"></div><div class="streaks" aria-hidden="true">${streaks}</div><div class="wrap"><div class="hl"><p class="tag ld"><span class="led" aria-hidden="true"></span><span>${esc(label)}${city ? ` · ${esc(city)}` : ""}</span></p><h1 class="ld${nameWords.length > 1 ? "" : " solo"}">${h1}</h1>${tagline ? `<p class="tagline ld d2">${esc(tagline)}</p>` : ""}${ctaHref || tel ? `<div class="acts ld d3">${btn()}${phoneBtn()}</div>` : ""}</div><div class="hr-side ld d2">${gauge(driving)}</div>${dash ? `<div class="dash ld d4">${dash}</div>` : ""}</div></section>
 <div class="band" aria-hidden="true"><div class="haz"></div><div class="row row1">${bandRow}${bandRow}</div><div class="row row2">${bandRow}${bandRow}</div></div>
 ${aboutHtml}${svcHtml}${galleryHtml}${reviewsHtml}${infosHtml}${endHtml}
 </main>

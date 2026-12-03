@@ -364,7 +364,8 @@ h2 .mu{color:var(--wh-s)}
 .kicker{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--wh-m);margin-bottom:26px}
 .kicker:before{content:"";width:9px;height:9px;background:var(--acc);box-shadow:0 0 0 4px var(--acc-a)}
 .kicker .sep{width:22px;height:1px;background:var(--wh-s)}
-.nm{font-size:var(--mfs);line-height:.92;letter-spacing:-.028em;font-weight:800;font-stretch:80%;font-variation-settings:"opsz" 96;overflow-wrap:anywhere;hyphens:manual;max-width:100%}
+.nm{--k:.8;font-size:calc(var(--mfs) * var(--k));line-height:.92;letter-spacing:-.028em;font-weight:800;font-stretch:80%;font-variation-settings:"opsz" 96;overflow-wrap:anywhere;hyphens:manual;max-width:100%}
+.fl .nm{--k:1}
 .nm .ol{display:block;color:var(--wh-s)}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){.nm .ol{color:transparent;background:repeating-linear-gradient(-45deg,var(--wh) 0 2px,rgba(243,241,236,.16) 2px 5px);-webkit-background-clip:text;background-clip:text}}
 .tag{margin-top:26px;font-size:clamp(18px,1.6vw,22px);line-height:1.45;color:var(--wh-m);max-width:34em;font-weight:400}
@@ -378,7 +379,7 @@ h2 .mu{color:var(--wh-s)}
 @media(min-width:1080px){
 .hero{display:flex;align-items:center;padding:120px 0 64px}
 .hin{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:64px}
-.nm.xl{font-size:clamp(84px,9.4vw,150px)}.nm.l{font-size:clamp(72px,7.6vw,124px)}.nm.m{font-size:clamp(58px,5.8vw,94px)}.nm.s{font-size:clamp(46px,4.5vw,72px)}.nm.xs{font-size:clamp(38px,3.6vw,56px)}
+.nm.xl{font-size:calc(clamp(84px,9.4vw,150px) * var(--k))}.nm.l{font-size:calc(clamp(72px,7.6vw,124px) * var(--k))}.nm.m{font-size:calc(clamp(58px,5.8vw,94px) * var(--k))}.nm.s{font-size:calc(clamp(46px,4.5vw,72px) * var(--k))}.nm.xs{font-size:calc(clamp(38px,3.6vw,56px) * var(--k))}
 }
 /* drawing sheet */
 .hart{position:relative;min-width:0}
@@ -647,6 +648,7 @@ if(b&&!rm&&w.matchMedia&&matchMedia('(pointer:fine)').matches){var r=b.querySele
 var f=d.getElementById('qf');if(f){f.addEventListener('submit',function(e){e.preventDefault();var v=function(k){var el=f.elements[k];return el&&el.value?String(el.value).trim():''};
 var body=['Bonjour,','','Je souhaite un devis pour : '+(v('travaux')||'des travaux')+'.',v('projet')?'\\n'+v('projet'):'','','Nom : '+v('nom'),v('telephone')?'Téléphone : '+v('telephone'):'',v('commune')?'Commune : '+v('commune'):'','','Merci !'].filter(function(l,i,a){return l!==''||a[i-1]!==''}).join('\\n');
 w.location.href='mailto:'+f.getAttribute('data-to')+'?subject='+encodeURIComponent('Demande de devis'+(v('travaux')?' : '+v('travaux'):''))+'&body='+encodeURIComponent(body);});}
+if(d.fonts&&d.fonts.load){d.fonts.load('800 40px "Bricolage Grotesque"').then(function(f){if(f&&f.length)h.classList.add('fl')},function(){})}
 function start(){frame();requestAnimationFrame(function(){requestAnimationFrame(function(){h.classList.add('ready')})});
 var els=[].slice.call(d.querySelectorAll('.rv'));
 if(rm||!('IntersectionObserver' in w)){els.forEach(function(e){e.classList.add('in')});return;}

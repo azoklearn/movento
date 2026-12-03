@@ -215,7 +215,7 @@ export function StudioHeader({ home = false, active, light = false }) {
         </div>
         <AnimatePresence>
           {open && (
-            <motion.nav id="studio-menu" aria-label="Menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} className="fixed inset-x-0 bottom-0 top-[72px] overflow-y-auto border-t border-[#0B1530]/[0.07] bg-white px-4 pb-8 pt-3 sm:px-6 lg:hidden">
+            <motion.nav id="studio-menu" aria-label="Menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} className="absolute inset-x-0 top-full h-[calc(100dvh-72px)] overflow-y-auto border-t border-[#0B1530]/[0.07] bg-white px-4 pb-8 pt-3 sm:px-6 lg:hidden">
               <div className="mx-auto flex min-h-full max-w-[640px] flex-col">
                 {links.map((l) => (
                   <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[56px] items-center justify-between border-b border-[#0B1530]/[0.07] text-[18px] font-medium tracking-[-0.01em] text-[#0B1530] outline-none focus-visible:bg-[#0B1530]/[0.04]">
