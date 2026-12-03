@@ -6,7 +6,9 @@
 // searches per month, `hosted` = sites online at the same time. Prices are
 // what Mollie charges (api/_saas-billing.js reads them from here).
 export const SAAS_PLANS = {
-  free: { id: "free", name: "Gratuit", price: 0, sites: 1, searches: 2, hosted: 0, domains: false, priority: false },
+  // Free like the competitor: sign up, explore and keep prospects; creating a
+  // site opens the plans.
+  free: { id: "free", name: "Gratuit", price: 0, sites: 0, searches: 2, hosted: 0, domains: false, priority: false },
   starter: { id: "starter", name: "Starter", price: 19.99, sites: 35, searches: 12, hosted: 30, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
   pro: { id: "pro", name: "Pro", price: 29.99, sites: 85, searches: 20, hosted: 100, domains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
   agence: { id: "agence", name: "Agence", price: 49.99, sites: 140, searches: 40, hosted: 250, domains: true, priority: true, pitch: "Pour multiplier tes opportunités" },
