@@ -1,0 +1,26 @@
+// Calls to the studio's functions (api/saas.js, api/auth.js, api/mollie-checkout.js).
+// Every call sends the session cookie; a 401 means the visitor is signed out.
+export const API = "";
+
+export class ApiError extends Error {
+  constructor(message, status, data) { super(message); this.status = status; this.data = data; }
+}
+
+export async function call(path, body) {
+  let r;
+  try {
+    r = await fetch(`${API}${path}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  } catch {
+    throw new ApiError("Connexion impossible. Vérifie ton réseau et réessaie.", 0, null);
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(data.error || "Impossible pour le moment. Réessaie dans un instant.", r.status, data);
+  return data;
+}
+
+// api/saas.js, one action per call: saas("me"), saas("search", { trade, city }) …
+export const saas = (action, body) => call("/api/saas", { action, ...(body || {}) });
+export const auth = (action, body) => call("/api/auth", { action, ...(body || {}) });
+
+export const euro = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")} €`;
+export const euroRange = ([a, b]) => `${new Intl.NumberFormat("fr-FR").format(a)}–${new Intl.NumberFormat("fr-FR").format(b)} €`;
