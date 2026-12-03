@@ -148,7 +148,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
 // ---------------------------------------------------------------- top bar
 
 const navLinks = (home) => [
-  { href: home ? "#fonctionnement" : "/#fonctionnement", label: "Fonctionnalités" },
+  { href: home ? "#comment" : "/#comment", label: "Fonctionnalités" },
   { href: home ? "#modeles" : "/#modeles", label: "Modèles" },
   { href: "/tarifs", label: "Tarifs" },
   { href: "/prompts", label: "Prompts" },
@@ -160,9 +160,15 @@ const MenuIcon = ({ open }) => (
   </svg>
 );
 
-// The marketing pages' top bar: light in every state. Transparent over the
-// page (or the sky of the home page), then white and blurred with a hairline
-// once the page moves. `light` is kept for compatibility; it changes nothing.
+// The blue of the marketing pages' calls to action.
+export const BLUE = "#2E7CF6";
+const PILL = "inline-flex h-10 items-center justify-center rounded-full px-[18px] text-[14px] outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-[#2E7CF6] focus-visible:ring-offset-2";
+const PILL_BLUE = `${PILL} bg-[#2E7CF6] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] hover:bg-[#1F67E0]`;
+
+// The marketing pages' top bar: logo left, links centred, Connexion and
+// S'inscrire right. Transparent over the top of the page (the sky of the home
+// page), then white with a hairline once the page moves. On phones, a menu
+// button opens a white sheet. `light` is kept for compatibility.
 // eslint-disable-next-line no-unused-vars
 export function StudioHeader({ home = false, active, light = false }) {
   const [open, setOpen] = useState(false);
@@ -176,37 +182,51 @@ export function StudioHeader({ home = false, active, light = false }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
+    const onResize = () => { if (window.innerWidth >= 1024) setOpen(false); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
   }, [open]);
   const links = navLinks(home);
   const solid = scrolled || open;
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-30 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${solid ? "bg-white/85 shadow-[0_1px_0_rgba(11,21,48,0.08)] backdrop-blur-xl backdrop-saturate-150" : "bg-transparent"}`}>
-        <div className="mx-auto flex h-[72px] max-w-[1248px] items-center gap-8 px-4 sm:px-6">
-          <LightLogo className="min-h-[40px] flex-none" />
+      <header className={`fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-300 ${solid ? "bg-white/90 shadow-[0_1px_0_rgba(11,21,48,0.08),0_10px_30px_-24px_rgba(11,21,48,0.35)] backdrop-blur-xl backdrop-saturate-150" : "bg-transparent"}`}>
+        <div className="mx-auto grid h-[72px] max-w-[1112px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
+          <LightLogo className="min-h-[40px] w-fit" />
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Sections">
             {links.map((l) => (
-              <a key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className={`rounded-full px-3 py-2 text-[15px] font-medium outline-none transition hover:text-[#0B1530] focus-visible:ring-2 focus-visible:ring-[#5B6CFF] ${active === l.href ? "text-[#0B1530]" : "text-[#0B1530]/75"}`}>{l.label}</a>
+              <a key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className={`inline-flex h-10 items-center rounded-full px-3.5 text-[14px] font-medium outline-none transition hover:bg-[#0B1530]/[0.05] focus-visible:ring-2 focus-visible:ring-[#2E7CF6] ${active === l.href ? "text-[#0B1530]" : "text-[#0B1530]/80 hover:text-[#0B1530]"}`}>{l.label}</a>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <a href="/connexion" className="hidden h-10 items-center rounded-full px-5 text-[14px] font-semibold text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(11,21,48,0.15)] outline-none transition hover:bg-[#0B1530]/[0.04] hover:shadow-[inset_0_0_0_1px_rgba(11,21,48,0.3)] focus-visible:ring-2 focus-visible:ring-[#5B6CFF] sm:inline-flex">Connexion</a>
-            <span className="hidden sm:block"><LightButton as="a" href="/onboarding" size="sm">Commencer gratuitement</LightButton></span>
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className="grid h-10 w-10 place-items-center rounded-full text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(11,21,48,0.15)] outline-none transition hover:bg-[#0B1530]/[0.04] focus-visible:ring-2 focus-visible:ring-[#5B6CFF] lg:hidden">
+          <div className="flex items-center justify-end gap-2">
+            <a href="/connexion" className={`${PILL} hidden font-medium text-[#0B1530] lg:inline-flex ${solid ? "bg-[#0B1530]/[0.06] hover:bg-[#0B1530]/[0.1]" : "bg-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8),0_6px_16px_-10px_rgba(11,21,48,0.35)] backdrop-blur-md hover:bg-white/80"}`}>Connexion</a>
+            <a href="/onboarding" className={`${PILL_BLUE} hidden lg:inline-flex`}>S'inscrire</a>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className={`grid h-10 w-10 place-items-center rounded-full text-[#0B1530] outline-none transition focus-visible:ring-2 focus-visible:ring-[#2E7CF6] lg:hidden ${solid ? "bg-[#0B1530]/[0.06]" : "bg-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur-md"}`}>
               <MenuIcon open={open} />
             </button>
           </div>
         </div>
         <AnimatePresence>
           {open && (
-            <motion.nav id="studio-menu" aria-label="Menu" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="border-t border-[#0B1530]/[0.08] bg-white px-4 pb-5 pt-2 shadow-[0_24px_40px_-28px_rgba(11,21,48,0.35)] sm:px-6 lg:hidden">
-              <div className="mx-auto max-w-[1200px]">
-                {[...links, { href: "/connexion", label: "Connexion" }].map((l) => (
-                  <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center border-b border-[#0B1530]/[0.06] text-[16px] font-medium text-[#0B1530]/85 transition hover:text-[#0B1530]">{l.label}</a>
+            <motion.nav id="studio-menu" aria-label="Menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }} className="fixed inset-x-0 bottom-0 top-[72px] overflow-y-auto border-t border-[#0B1530]/[0.07] bg-white px-4 pb-8 pt-3 sm:px-6 lg:hidden">
+              <div className="mx-auto flex min-h-full max-w-[640px] flex-col">
+                {links.map((l) => (
+                  <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[56px] items-center justify-between border-b border-[#0B1530]/[0.07] text-[18px] font-medium tracking-[-0.01em] text-[#0B1530] outline-none focus-visible:bg-[#0B1530]/[0.04]">
+                    {l.label}
+                    <svg viewBox="0 0 16 16" className="h-4 w-4 text-[#0B1530]/40" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </a>
                 ))}
-                <LightButton as="a" href="/onboarding" size="lg" className="mt-4 w-full">Commencer gratuitement</LightButton>
+                <div className="mt-auto grid gap-2.5 pt-8">
+                  <a href="/connexion" className={`${PILL} h-12 bg-[#0B1530]/[0.06] text-[15px] font-medium text-[#0B1530]`}>Connexion</a>
+                  <a href="/onboarding" className={`${PILL_BLUE} h-12 text-[15px]`}>S'inscrire</a>
+                </div>
               </div>
             </motion.nav>
           )}
@@ -253,22 +273,36 @@ export function Faq({ items, id }) {
 
 // ---------------------------------------------------------------- footer
 
+const FOOTER_COLUMNS = [
+  ["Produit", [["/onboarding", "Explorateur"], ["/#modeles", "Modèles"], ["/tarifs", "Tarifs"]]],
+  ["Ressources", [["/prompts", "Prompts"], ["/backgrounds", "Backgrounds"]]],
+  ["Légal", [["/cgv", "CGV"], ["/confidentialite", "Confidentialité"], ["/mentions-legales", "Mentions légales"]]],
+];
+
+// The marketing pages' footer: light, the logo and the copyright on one line,
+// then three columns of links, and the wordmark very large and very faint.
 export function StudioFooter() {
-  const links = [["/prompts", "Prompts"], ["/tarifs", "Tarifs"], ["/cgv", "CGV"], ["/confidentialite", "Confidentialité"], ["/mentions-legales", "Mentions légales"]];
   return (
-    <footer className="border-t border-[#0B1530]/[0.08] bg-white px-4 py-10 sm:px-6">
-      <div className="mx-auto flex max-w-[1200px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+    <footer className="relative overflow-hidden border-t border-[#0B1530]/[0.07] bg-white">
+      <div className="mx-auto max-w-[1112px] px-4 pt-12 sm:px-6 sm:pt-14">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <LightLogo className="min-h-[40px] w-fit" />
-          <p className="mt-2 text-[13px] text-[#0B1530]/60">Trouve, crée et vends des sites aux commerces près de chez toi.</p>
+          <p className="text-[13px] text-[#0B1530]/60">© {new Date().getFullYear()} movento.dev · Tous droits réservés.</p>
         </div>
-        <nav aria-label="Liens du pied de page" className="-mx-3 flex flex-wrap gap-x-1 gap-y-1 sm:mx-0">
-          {links.map(([href, label]) => (
-            <a key={href} href={href} className="inline-flex min-h-[40px] items-center rounded-full px-3 text-[13px] font-medium text-[#0B1530]/65 transition hover:text-[#0B1530]">{label}</a>
+        <div className="mt-8 grid grid-cols-2 gap-x-6 gap-y-8 border-t border-[#0B1530]/[0.07] pt-10 sm:grid-cols-3">
+          {FOOTER_COLUMNS.map(([title, links]) => (
+            <nav key={title} aria-label={title}>
+              <h2 className="text-[14px] font-semibold text-[#0B1530]">{title}</h2>
+              <ul className="mt-3">
+                {links.map(([href, label]) => (
+                  <li key={href}><a href={href} className="-mx-1 inline-flex min-h-[40px] items-center rounded-md px-1 text-[14px] text-[#0B1530]/60 outline-none transition hover:text-[#0B1530] focus-visible:ring-2 focus-visible:ring-[#2E7CF6]">{label}</a></li>
+                ))}
+              </ul>
+            </nav>
           ))}
-        </nav>
+        </div>
       </div>
-      <p className="mx-auto mt-6 max-w-[1200px] text-[12px] text-[#0B1530]/60">© {new Date().getFullYear()} movento.dev</p>
+      <p aria-hidden="true" className="pointer-events-none mx-auto mt-6 max-w-[1112px] select-none px-2 text-center text-[clamp(72px,19vw,232px)] font-semibold leading-[0.78] tracking-[-0.07em] bg-[linear-gradient(180deg,rgba(11,21,48,0.09),rgba(11,21,48,0.012)_85%)] bg-clip-text text-transparent">movento</p>
     </footer>
   );
 }
