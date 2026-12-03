@@ -1,0 +1,330 @@
+// The studio's API. POST { action, … } with the session cookie; every action
+// but "me" needs a signed-in user. Errors are { error } in French; 401 = signed
+// out, 402 = a quota or a plan limit ({ error, upgrade: true }).
+//
+//   me, onboarding-save, search, searches, prospects, prospect-save,
+//   prospect-remove, outreach, sites, site-create, site-get, site-save,
+//   site-publish, site-delete, site-domain, checkout, billing, cancel
+import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads, tradeById } from "./_leads.js";
+import { sessionEmail } from "./_auth.js";
+import { methodNotAllowed } from "./_shared.js";
+import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
+import { saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
+import { PAID_PLANS, SAAS_PLANS, priceRange, templateForTrade } from "../shared/saas-config.js";
+import {
+  PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
+  getOwnSite, getProspect, hoursText, isStage, isTemplate, isTrade, line, listProspects, listSearches, listSites, newSiteId, prospectFromLead,
+  prospectIds, publicSite, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
+  searchKey, siteSummary, siteUrl, text,
+} from "./_saas-sites.js";
+
+const fail = (res, status, error, extra = {}) => res.status(status).json({ error, ...extra });
+const upgrade = (res, error) => fail(res, 402, error, { upgrade: true });
+const median = (xs) => { const s = xs.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+
+async function accountOf(email) {
+  return (await getSaasAccount(email)) || (await createSaasAccount(email));
+}
+
+function quotaMessage(kind, plan, limit) {
+  if (!limit) return kind === "searches" ? "La recherche de commerces est incluse dans les formules payantes. Choisis-en une pour continuer." : "La création de sites est incluse dans les formules payantes. Choisis-en une pour générer ce site.";
+  if (plan.id === "free") {
+    return kind === "searches"
+      ? `Tu as utilisé ${limit > 1 ? `tes ${limit} recherches gratuites` : "ta recherche gratuite"} du mois. Choisis une formule pour continuer.`
+      : `Tu as déjà créé ${limit > 1 ? `tes ${limit} sites gratuits` : "ton site gratuit"} ce mois-ci. Choisis une formule pour en créer d'autres.`;
+  }
+  return `Tu as utilisé tes ${limit} ${kind === "searches" ? "recherches" : "sites"} du mois avec la formule ${plan.name}. Passe à la formule supérieure pour continuer.`;
+}
+
+// The businesses of a trade in a city that have no site, from OpenStreetMap,
+// shared between users for 3 days. { notFound: true } for an unknown city.
+async function osmSearch(trade, city, country) {
+  const key = `saas:osm:${cityKey(country)}:${cityKey(city)}:${trade.id}`;
+  const cached = asObject(await redis().get(key));
+  if (cached?.leads) return cached;
+  const place = await findPlace(city, country);
+  if (!place) return { notFound: true };
+  const all = await searchLeads(trade, place);
+  const kept = all.filter((l) => l.status === "none" || l.status === "social");
+  const entry = {
+    place: { name: place.name, lat: place.lat ?? median(all.map((l) => l.lat)), lon: place.lon ?? median(all.map((l) => l.lon)) },
+    counts: { total: all.length, none: kept.filter((l) => l.status === "none").length, social: kept.filter((l) => l.status === "social").length },
+    leads: kept.slice(0, LEADS_MAX).map((l) => ({ id: l.id, name: l.name, status: l.status, phone: l.phone, email: l.email, address: l.address, lat: l.lat ?? null, lon: l.lon ?? null, hours: hoursText(l.hours), social: l.social, map: l.map, city: l.city || place.name })),
+    at: new Date().toISOString(),
+  };
+  await redis().set(key, JSON.stringify(entry), { ex: 3 * 86400 });
+  return entry;
+}
+
+// Vercel: adds the domain to the project when the keys are set. Null when not
+// set or when Vercel refused; the domain is stored either way.
+async function addVercelDomain(host) {
+  const token = process.env.VERCEL_TOKEN;
+  const project = process.env.VERCEL_PROJECT_ID;
+  if (!token || !project) return null;
+  const team = process.env.VERCEL_TEAM_ID ? `?teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID)}` : "";
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const base = `https://api.vercel.com`;
+  try {
+    let r = await fetch(`${base}/v10/projects/${encodeURIComponent(project)}/domains${team}`, { method: "POST", headers, body: JSON.stringify({ name: host }), signal: AbortSignal.timeout(10000) });
+    let data = await r.json().catch(() => ({}));
+    if (r.status === 409) {
+      r = await fetch(`${base}/v9/projects/${encodeURIComponent(project)}/domains/${encodeURIComponent(host)}${team}`, { headers, signal: AbortSignal.timeout(10000) });
+      data = await r.json().catch(() => ({}));
+    }
+    if (!r.ok) {
+      console.error("Vercel domain refused:", host, r.status, data?.error?.code);
+      return null;
+    }
+    return { verified: Boolean(data.verified), verification: Array.isArray(data.verification) ? data.verification : [] };
+  } catch (error) {
+    console.error("Vercel domain failed:", host, error);
+    return null;
+  }
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return methodNotAllowed(res);
+  res.setHeader("Cache-Control", "no-store");
+  let body = req.body;
+  if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+  body = body && typeof body === "object" ? body : {};
+  const action = String(body.action || "me");
+
+  try {
+    const email = await sessionEmail(req);
+
+    if (action === "me") {
+      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0 }, hosted: 0, onboarding: null });
+      const [account, usage, sites, onboarding] = await Promise.all([getSaasAccount(email), getUsage(email), listSites(email), getOnboarding(email)]);
+      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null });
+    }
+
+    if (!email) return fail(res, 401, "Connecte-toi pour continuer.", { auth: "login" });
+
+    if (action === "onboarding-save") {
+      await accountOf(email);
+      await saveOnboarding(email, sanitizeAnswers(body.answers));
+      return res.json({ ok: true });
+    }
+
+    if (action === "search") {
+      const trade = tradeById(String(body.trade || ""));
+      if (!trade || !isTrade(trade.id)) return fail(res, 400, "Choisis un métier.");
+      const city = line(body.city, 80);
+      if (cityKey(city).length < 2) return fail(res, 400, "Entre le nom d'une ville.");
+      const country = LEAD_COUNTRIES.includes(body.country) ? body.country : LEAD_COUNTRIES[0];
+      const cityPart = country === LEAD_COUNTRIES[0] ? cityKey(city) : `${cityKey(city)}@${cityKey(country)}`;
+      const key = searchKey(email, parisMonth(), cityPart, trade.id);
+      let entry = asObject(await redis().get(key));
+      const cached = Boolean(entry?.leads);
+      if (!cached) {
+        const plan = effectivePlan(await accountOf(email));
+        const quota = await consumeQuota(email, "searches", plan);
+        if (!quota.ok) return upgrade(res, quotaMessage("searches", plan, quota.limit));
+        try {
+          entry = await osmSearch(trade, city, country);
+        } catch (error) {
+          console.error("Studio search failed:", error);
+          await refundQuota(email, "searches");
+          return fail(res, 503, "Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.");
+        }
+        if (entry.notFound) {
+          await refundQuota(email, "searches");
+          return fail(res, 404, `Ville introuvable : « ${city} ». Vérifie l'orthographe.`);
+        }
+        await redis().set(key, JSON.stringify(entry), { ex: 30 * 86400 });
+      }
+      const saved = await prospectIds(email);
+      const item = { trade: trade.id, city: entry.place.name, at: new Date().toISOString(), count: entry.leads.length };
+      if (country !== LEAD_COUNTRIES[0]) item.country = country;
+      await pushSearch(email, item);
+      return res.json({
+        place: entry.place,
+        trade: trade.id,
+        city: entry.place.name,
+        leads: entry.leads.map((l) => ({ ...l, price: priceRange(trade.id), saved: saved.has(l.id) })),
+        counts: entry.counts,
+        usage: await getUsage(email),
+        cached,
+      });
+    }
+
+    if (action === "searches") return res.json({ searches: await listSearches(email) });
+
+    if (action === "prospects") return res.json({ prospects: await listProspects(email) });
+
+    if (action === "prospect-save") {
+      const now = new Date().toISOString();
+      const id = body.lead?.id || body.id;
+      let prospect = await getProspect(email, id);
+      if (!prospect) {
+        if (!body.lead || typeof body.lead !== "object") return fail(res, 404, "Prospect introuvable.");
+        const trade = String(body.trade || body.lead.trade || "");
+        if (!isTrade(trade)) return fail(res, 400, "Choisis le métier de ce commerce.");
+        prospect = prospectFromLead(body.lead, { trade, city: body.city }, now);
+        if (!prospect.name) return fail(res, 400, "Le nom du commerce manque.");
+        if ((await countProspects(email)) >= PROSPECTS_MAX) return fail(res, 400, `Tu as atteint ${PROSPECTS_MAX} prospects. Supprime ceux qui ne servent plus.`);
+      }
+      if (body.stage !== undefined) {
+        if (!isStage(body.stage)) return fail(res, 400, "Étape inconnue.");
+        prospect.stage = body.stage;
+      }
+      if (body.note !== undefined) prospect.note = text(body.note, 2000);
+      if (body.id && body.trade !== undefined && isTrade(body.trade)) { prospect.trade = body.trade; prospect.price = priceRange(body.trade); }
+      if (body.id && body.city !== undefined) prospect.city = line(body.city, 80);
+      prospect.updatedAt = now;
+      await putProspect(email, prospect);
+      return res.json({ prospect });
+    }
+
+    if (action === "prospect-remove") {
+      if (!(await getProspect(email, body.id))) return fail(res, 404, "Prospect introuvable.");
+      await removeProspect(email, body.id);
+      return res.json({ ok: true });
+    }
+
+    if (action === "outreach") {
+      const prospect = await getProspect(email, body.id);
+      if (!prospect) return fail(res, 404, "Prospect introuvable.");
+      const site = prospect.siteId ? await getOwnSite(email, prospect.siteId) : null;
+      const onboarding = (await getOnboarding(email)) || {};
+      const sender = line(onboarding.firstName || onboarding.prenom || onboarding.name || "", 40);
+      return res.json(buildOutreach(prospect, { url: site ? siteUrl(site.slug) : "", sender }));
+    }
+
+    if (action === "sites") {
+      const [account, sites] = await Promise.all([getSaasAccount(email), listSites(email)]);
+      return res.json({ sites: sites.map(siteSummary), hosted: countPublished(sites), plan: effectivePlan(account) });
+    }
+
+    if (action === "site-create") {
+      let prospect = null;
+      let fromLead = false;
+      if (body.prospectId) {
+        prospect = await getProspect(email, body.prospectId);
+        if (!prospect) return fail(res, 404, "Prospect introuvable.");
+      } else if (body.lead && typeof body.lead === "object") {
+        prospect = await getProspect(email, body.lead.id);
+        if (!prospect) fromLead = true;
+      }
+      const trade = String(body.trade || prospect?.trade || "");
+      if (!isTrade(trade)) return fail(res, 400, "Choisis le métier de ce commerce.");
+      if (body.template !== undefined && body.template !== "" && !isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
+      const template = body.template || templateForTrade(trade);
+      if (fromLead) {
+        prospect = prospectFromLead(body.lead, { trade, city: body.city });
+        if (!prospect.name) return fail(res, 400, "Le nom du commerce manque.");
+      }
+
+      const plan = effectivePlan(await accountOf(email));
+      const quota = await consumeQuota(email, "sites", plan);
+      if (!quota.ok) return upgrade(res, quotaMessage("sites", plan, quota.limit));
+      try {
+        const now = new Date().toISOString();
+        const id = newSiteId();
+        const data = defaultSiteData(prospect || { name: body.name, city: body.city }, trade);
+        const slug = await claimSlug(data.name, data.city, id);
+        const site = { id, slug, owner: email, template, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
+        if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }
+        await putSite(site);
+        await redis().sadd(`saas:sites:${email}`, id);
+        if (prospect) await putProspect(email, { ...prospect, siteId: id, updatedAt: now });
+        return res.json({ site: publicSite(site) });
+      } catch (error) {
+        await refundQuota(email, "sites");
+        throw error;
+      }
+    }
+
+    if (action === "site-get" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
+      const site = await getOwnSite(email, body.id);
+      if (!site) return fail(res, 404, "Site introuvable.");
+      const now = new Date().toISOString();
+
+      if (action === "site-get") return res.json({ site: publicSite(site), url: siteUrl(site.slug) });
+
+      if (action === "site-save") {
+        if (body.template !== undefined && body.template !== "") {
+          if (!isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
+          site.template = body.template;
+        }
+        if (body.data !== undefined) {
+          if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) return fail(res, 400, "Contenu du site invalide.");
+          site.data = sanitizeSiteData({ ...site.data, ...body.data }, site.data);
+        }
+        site.updatedAt = now;
+        await putSite(site);
+        return res.json({ site: publicSite(site) });
+      }
+
+      if (action === "site-publish") {
+        const published = body.published === true;
+        if (published && !site.published) {
+          const [account, sites] = await Promise.all([getSaasAccount(email), listSites(email)]);
+          const plan = effectivePlan(account);
+          if (!plan.hosted) return upgrade(res, "La mise en ligne est incluse dans les formules payantes. Choisis-en une pour publier ce site.");
+          if (countPublished(sites.filter((s) => s.id !== site.id)) >= plan.hosted) return upgrade(res, `Tu as déjà ${plan.hosted} sites en ligne, le maximum de la formule ${plan.name}. Dépublie-en un ou passe à la formule supérieure.`);
+          site.publishedAt = now;
+        }
+        site.published = published;
+        site.updatedAt = now;
+        await putSite(site);
+        return res.json({ site: publicSite(site) });
+      }
+
+      if (action === "site-delete") {
+        await deleteSite(site);
+        const prospectId = site.prospectId || site.leadId;
+        const prospect = prospectId ? await getProspect(email, prospectId) : null;
+        if (prospect?.siteId === site.id) await putProspect(email, { ...prospect, siteId: null, updatedAt: now });
+        return res.json({ ok: true });
+      }
+
+      // site-domain
+      const plan = effectivePlan(await getSaasAccount(email));
+      if (!plan.domains) return upgrade(res, "Les noms de domaine personnalisés sont inclus dans les formules Pro et Agence.");
+      const r = redis();
+      const removeOld = async () => {
+        if (site.domain && String(await r.get(`site:domain:${site.domain}`)) === site.id) await r.del(`site:domain:${site.domain}`);
+      };
+      if (!line(body.domain, 300)) {
+        await removeOld();
+        site.domain = "";
+        site.updatedAt = now;
+        await putSite(site);
+        return res.json({ domain: "", status: "pending", dns: [] });
+      }
+      const host = cleanHost(body.domain);
+      if (!host) return fail(res, 400, "Ce nom de domaine n'est pas valide. Exemple : www.mon-commerce.fr");
+      if (host !== site.domain) {
+        const taken = await r.set(`site:domain:${host}`, site.id, { nx: true });
+        if (!taken && String(await r.get(`site:domain:${host}`)) !== site.id) return fail(res, 409, "Ce domaine est déjà relié à un autre site.");
+        await removeOld();
+        site.domain = host;
+      }
+      const vercel = await addVercelDomain(host);
+      const status = vercel?.verified ? "active" : "pending";
+      site.domainStatus = status;
+      site.updatedAt = now;
+      await putSite(site);
+      const dns = [{ type: "CNAME", name: "www", value: "cname.vercel-dns.com" }, { type: "A", name: "@", value: "76.76.21.21" }];
+      for (const v of vercel?.verification || []) if (v?.type && v?.value) dns.push({ type: String(v.type), name: String(v.domain || host), value: String(v.value) });
+      return res.json({ domain: host, status, dns });
+    }
+
+    if (action === "checkout") {
+      const plan = String(body.plan || "");
+      if (!PAID_PLANS.includes(plan)) return fail(res, 400, "Formule inconnue.");
+      await accountOf(email);
+      return saasCheckout(req, res, email, plan);
+    }
+    if (action === "billing") return res.json(await saasBillingInfo(email));
+    if (action === "cancel") return res.json(await saasCancel(email));
+
+    return fail(res, 400, "Action inconnue.");
+  } catch (error) {
+    console.error("Studio request failed:", action, error);
+    return fail(res, 500, "Impossible pour le moment. Réessaie dans un instant.");
+  }
+}

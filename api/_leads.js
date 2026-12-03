@@ -124,6 +124,10 @@ export function toLead(element) {
     social,
     address: [street, town].filter(Boolean).join(", "),
     map: Number.isFinite(lat) && Number.isFinite(lon) ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=19/${lat}/${lon}` : "",
+    lat: Number.isFinite(lat) ? lat : null,
+    lon: Number.isFinite(lon) ? lon : null,
+    hours: String(tags.opening_hours || "").trim(),
+    city: String(tags["addr:city"] || "").trim(),
   };
 }
 

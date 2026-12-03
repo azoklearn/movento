@@ -31,6 +31,8 @@ import {
   redisGetAccessRecord,
   redisSetAccess,
 } from "./_shared.js";
+import { isSaasMolliePlan } from "../shared/saas-config.js";
+import { grantSaasPayment, saasMolliePlanFromDescription } from "./_saas-billing.js";
 
 const redis = () => Redis.fromEnv();
 
@@ -53,11 +55,14 @@ export async function planOfPayment(payment) {
   if (!payment.subscriptionId) return "";
   const known = await redis().get(`mollie:subplan:${payment.subscriptionId}`).catch(() => null);
   if (known) return String(known);
+  // A studio renewal carries its subscription's description.
+  const studio = saasMolliePlanFromDescription(payment.description);
+  if (studio) return studio;
   if (payment.customerId) {
     try {
       const sub = await mollieApi(`/customers/${encodeURIComponent(payment.customerId)}/subscriptions/${encodeURIComponent(payment.subscriptionId)}`);
       const fromInterval = { "1 month": "m1", "3 months": "m3", "12 months": "m12", "1 year": "m12" }[String(sub.interval || "").trim()];
-      const plan = sub.metadata?.plan || fromInterval;
+      const plan = sub.metadata?.plan || saasMolliePlanFromDescription(sub.description) || (sub.metadata?.studio ? "" : fromInterval);
       if (plan) {
         await redis().set(`mollie:subplan:${payment.subscriptionId}`, plan).catch(() => {});
         return plan;
@@ -139,6 +144,11 @@ export async function ensureSubscription(payment, email) {
 // for the same payment it writes the same record.
 export async function grantPaid(payment, email) {
   const plan = await planOfPayment(payment);
+  // Studio plans (api/_saas-billing.js): no library access.
+  if (isSaasMolliePlan(plan)) {
+    const studio = await grantSaasPayment(payment, email);
+    return { plan, renewal: studio.renewal, subscriptionId: null, studio: true };
+  }
   const previous = await redisGetAccessRecord(email);
   const renewal = payment.sequenceType === "recurring" || Boolean(payment.subscriptionId);
   // Remembered for the customer, so the monthly charges that follow find

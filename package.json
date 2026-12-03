@@ -19,6 +19,7 @@
     "dotenv": "latest",
     "express": "latest",
     "framer-motion": "latest",
+    "leaflet": "^1.9.4",
     "posthog-js": "^1.418.10",
     "react": "latest",
     "react-dom": "latest"
