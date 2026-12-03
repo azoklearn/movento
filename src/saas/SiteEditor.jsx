@@ -592,7 +592,7 @@ export default function SiteEditor({ id }) {
           </a>
           {saveBadge}
         </div>
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+        <div className="flex flex-col gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-[clamp(1.5rem,3vw,2.1rem)] font-semibold leading-[1.1] tracking-[-0.04em] text-white">
               {draft.name || "Sans nom"} <span className="text-white/40">{tradeLabel(site.trade)}{draft.city ? `, ${draft.city}` : ""}</span>

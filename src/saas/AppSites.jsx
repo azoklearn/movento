@@ -74,7 +74,7 @@ function SiteCard({ site, onDelete }) {
       <a href={edit} className="group relative block overflow-hidden border-b border-white/[0.06]" aria-label={`Modifier ${site.name || "ce site"}`}>
         <Thumb site={site} />
         <span className="pointer-events-none absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
-        <span className="absolute left-3 top-3">{siteStatus(site.published)}</span>
+        <span className="absolute left-3 top-3 rounded-full bg-black/85 shadow-[0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur">{siteStatus(site.published)}</span>
       </a>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="min-w-0">

@@ -112,9 +112,11 @@ export default function Billing() {
   useEffect(() => {
     const box = cardsRef.current;
     if (!wanted || !box) return undefined;
-    const t = setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
-    const card = plansRef.current?.firstElementChild?.children?.[PAID_PLANS.indexOf(wanted)];
+    const card = plansRef.current?.firstElementChild?.firstElementChild?.children?.[PAID_PLANS.indexOf(wanted)];
+    const stacked = !window.matchMedia?.("(min-width: 768px)").matches;
+    const t = setTimeout(() => (stacked && card ? card : box).scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     if (card) {
+      card.style.scrollMarginTop = "80px";
       card.style.outline = "2px solid #C77DFF";
       card.style.outlineOffset = "4px";
       card.style.borderRadius = "22px";
