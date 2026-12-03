@@ -88,7 +88,8 @@ export function render(site) {
   const phoneBtn = tel ? `<a class="btn ghost" href="${tel}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 2.5 3 2.8c-.6.1-1 .6-.9 1.2.6 5 4.7 9.1 9.7 9.7.6.1 1.1-.3 1.2-.9l.3-2.2-2.9-1.3-1.2 1.2a7 7 0 0 1-3.6-3.6L6.8 5.6z"/></svg><span>${esc(phone)}</span></a>` : "";
 
   const sparks = Array.from({ length: 9 }, (_, i) => `<i style="left:${12 + ((i * 37) % 76)}%;animation-delay:${(i * 0.7).toFixed(1)}s;animation-duration:${(4.5 + (i % 4)).toFixed(1)}s"></i>`).join("");
-  const ring = `${kind.label}${city ? ` · ${city}` : ""} · ${kind.menu} · `;
+  const ring1 = `${kind.label} · ${city && city.length < 22 ? city : kind.menu} · `;
+  const ring = ring1.length < 24 ? ring1 + ring1 : ring1;
   const badge = `<svg class="badge" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="rg" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#rg" textLength="288" lengthAdjust="${ring.length > 40 ? "spacingAndGlyphs" : "spacing"}">${esc(ring)}</textPath></text><path class="flame" d="M60 40c6 8 12 13 12 22a12 12 0 0 1-24 0c0-5 3-8 5-11 1 4 3 6 5 6-2-6-1-11 2-17z"/></svg>`;
 
   const art = photos[0]
@@ -199,7 +200,7 @@ h1.s{font-size:clamp(34px,6.4vw,72px);line-height:1}
 @media(min-width:560px){.meta{grid-template-columns:1fr 1fr}}
 .meta div{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
 .meta .k{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);font-weight:600}
-.arch-wrap{position:relative;width:100%;max-width:460px;justify-self:center}
+.arch-wrap{position:relative;width:100%;max-width:500px;justify-self:center}
 @media(min-width:960px){.arch-wrap{justify-self:end}}
 .arch{position:relative;aspect-ratio:4/5;border-radius:999px 999px 26px 26px;overflow:hidden;background:linear-gradient(180deg,#1E1612,#120D0A 70%);box-shadow:inset 0 0 0 1px rgba(243,233,220,.12)}
 .arch:after{content:"";position:absolute;inset:10px;border-radius:999px 999px 18px 18px;box-shadow:inset 0 0 0 1px rgba(243,233,220,.14);pointer-events:none;z-index:3}
@@ -207,16 +208,16 @@ h1.s{font-size:clamp(34px,6.4vw,72px);line-height:1}
 .has-photo:before{content:"";position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,transparent 55%,rgba(18,13,10,.55));pointer-events:none}
 .ember{position:absolute;inset:0}
 .sun{position:absolute;left:50%;top:58%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 50% 40%,#FFE7C2 0,var(--acc) 34%,${alpha(light, 0.5)} 58%,transparent 72%);filter:saturate(1.1);animation:breathe 7s ease-in-out infinite}
-.grate{position:absolute;left:0;right:0;top:62%;bottom:0;background:repeating-linear-gradient(180deg,#120D0A 0 9px,transparent 9px 20px);-webkit-mask:linear-gradient(180deg,#000,rgba(0,0,0,.6));mask:linear-gradient(180deg,#000,rgba(0,0,0,.6))}
+.grate{position:absolute;left:10px;right:10px;top:62%;bottom:0;background:repeating-linear-gradient(180deg,#120D0A 0 9px,transparent 9px 20px);-webkit-mask:linear-gradient(180deg,#000,rgba(0,0,0,.6));mask:linear-gradient(180deg,#000,rgba(0,0,0,.6))}
 .grate:before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:rgba(243,233,220,.5)}
 .smoke{position:absolute;left:50%;top:6%;width:56%;transform:translateX(-50%);stroke:rgba(243,233,220,.35);stroke-width:1.4;stroke-linecap:round}
 .smoke path{stroke-dasharray:260;stroke-dashoffset:260;animation:draw 6s var(--ease) infinite}
 .smoke path:nth-child(2){animation-delay:1.2s}.smoke path:nth-child(3){animation-delay:2.4s}
 .ember i{position:absolute;bottom:30%;width:4px;height:4px;border-radius:50%;background:#FFE1B0;box-shadow:0 0 10px 2px var(--glow);opacity:0;animation:rise 5s linear infinite}
-.badge{position:absolute;width:132px;height:132px;left:-22px;bottom:12%;z-index:4;fill:var(--cream);font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;background:var(--bg);border-radius:50%;box-shadow:0 0 0 1px var(--faint),0 20px 40px rgba(0,0,0,.4);padding:6px}
+.badge{position:absolute;width:132px;height:132px;left:-22px;bottom:12%;z-index:4;fill:var(--cream);font:600 12.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;background:var(--bg);border-radius:50%;box-shadow:0 0 0 1px var(--faint),0 20px 40px rgba(0,0,0,.4);padding:6px}
 .badge text{animation:spin 26s linear infinite;transform-origin:60px 60px}
 .badge .flame{fill:var(--acc)}
-@media(max-width:560px){.badge{width:104px;height:104px;left:-6px}}
+@media(max-width:560px){.arch{aspect-ratio:1/1.08}.badge{width:116px;height:116px;left:-6px}}
 @keyframes breathe{50%{transform:translate(-50%,-52%) scale(1.04)}}
 @keyframes draw{40%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-260;opacity:0}}
 @keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-260px) translateX(20px);opacity:0}}
@@ -239,7 +240,7 @@ section{position:relative}
 .lead.long{font-size:clamp(22px,2.8vw,34px);line-height:1.3}
 .lead:first-letter{color:var(--acc);font-style:italic}
 .rest{margin-top:34px;max-width:56ch;font-size:17px;color:var(--mute);overflow-wrap:anywhere}
-@media(min-width:900px){.rest{margin-left:auto;margin-right:8%}}
+@media(min-width:900px){.rest{padding-left:clamp(0px,4vw,64px)}}
 /* menu */
 .menu{padding-bottom:140px}
 .menu-head{display:flex;flex-direction:column;gap:22px;margin-bottom:48px}
@@ -368,7 +369,7 @@ setTimeout(function(){h.classList.add('ready');d.querySelectorAll('.rv').forEach
 <div class="band" aria-hidden="true"><div class="track"><div>${mq}</div><div>${mq}</div></div></div>
 ${aboutHtml}${menuHtml}${galleryHtml}${reviewsHtml}${infosHtml}${endHtml}
 </main>
-<footer><div class="wrap"><strong>${esc(name)}</strong><div class="fl">${city ? `<span style="display:inline-flex;align-items:center;min-height:40px">${esc(city)}</span>` : ""}${tel ? `<a href="${tel}">${esc(phone)}</a>` : ""}${mail ? `<a href="${mail}">E-mail</a>` : ""}${social ? `<a href="${social}" target="_blank" rel="noopener">${socialLabel(data.social)}</a>` : ""}</div><span>© ${year} ${esc(name)}</span></div></footer>
+<footer><div class="wrap"><strong>${esc(name)}</strong><div class="fl">${city ? `<span style="display:inline-flex;align-items:center;min-height:40px">${esc(city)}</span>` : ""}${tel ? `<a href="${tel}">${esc(phone)}</a>` : ""}${mail ? `<a href="${mail}">E-mail</a>` : ""}${social ? `<a href="${social}" target="_blank" rel="noopener">${socialLabel(data.social)}</a>` : ""}</div><span>© ${year}</span></div></footer>
 ${dock}
 <script>${script}</script>
 </body></html>`;

@@ -101,7 +101,7 @@ const MenuIcon = ({ open }) => (
   </svg>
 );
 
-export function StudioHeader({ home = false, active }) {
+export function StudioHeader({ home = false, active, light = false }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -117,20 +117,22 @@ export function StudioHeader({ home = false, active }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   const links = navLinks(home);
+  // Over the sky of the home page, until the page moves: frosted white, dark type.
+  const onSky = light && !scrolled && !open;
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5">
-        <div className={`mx-auto flex h-[60px] max-w-[1200px] items-center gap-4 rounded-full pl-4 pr-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-5 ${scrolled || open ? "bg-[#0c0c0e]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"}`}>
-          <Logo className="min-h-[40px] flex-none" />
+        <div className={`mx-auto flex h-[60px] max-w-[1200px] items-center gap-4 rounded-full pl-4 pr-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-5 ${onSky ? "bg-white/70 shadow-[0_18px_50px_-24px_rgba(11,21,48,0.45),inset_0_0_0_1px_rgba(255,255,255,0.75)]" : scrolled || open ? "bg-[#0c0c0e]/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"}`}>
+          <Logo className={`min-h-[40px] flex-none ${onSky ? "[&_img]:invert [&_span]:text-[#0B1530]" : ""}`} />
           <nav className="ml-2 hidden items-center gap-0.5 lg:flex" aria-label="Sections">
             {links.map((l) => (
-              <a key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className={`rounded-full px-3 py-2.5 text-[14px] font-medium transition ${active === l.href ? "text-white" : "text-white/55 hover:text-white"}`}>{l.label}</a>
+              <a key={l.href} href={l.href} aria-current={active === l.href ? "page" : undefined} className={`rounded-full px-3 py-2.5 text-[14px] font-medium transition ${onSky ? "text-[#0B1530]/70 hover:text-[#0B1530]" : active === l.href ? "text-white" : "text-white/55 hover:text-white"}`}>{l.label}</a>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
-            <a href="/connexion" className="hidden rounded-full px-3 py-2.5 text-[14px] font-medium text-white/55 transition hover:text-white sm:inline-flex">Connexion</a>
-            <span className="hidden sm:block"><Button as="a" href="/onboarding" size="sm" className="h-10">Commencer gratuitement</Button></span>
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className="grid h-10 w-10 place-items-center rounded-full text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:text-white lg:hidden">
+            <a href="/connexion" className={`hidden rounded-full px-3 py-2.5 text-[14px] font-medium transition sm:inline-flex ${onSky ? "text-[#0B1530]/70 hover:text-[#0B1530]" : "text-white/55 hover:text-white"}`}>Connexion</a>
+            <span className="hidden sm:block"><Button as="a" href="/onboarding" size="sm" className={`h-10 ${onSky ? "!bg-[#0B1530] !text-white hover:!bg-[#16224a]" : ""}`}>Commencer gratuitement</Button></span>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className={`grid h-10 w-10 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition lg:hidden ${onSky ? "text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(11,21,48,0.18)]" : "text-white/75 hover:text-white"}`}>
               <MenuIcon open={open} />
             </button>
           </div>

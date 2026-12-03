@@ -34,10 +34,16 @@ const EXAMPLES = [
   { city: "Lille", trade: "bakery", short: "Boulangerie" },
 ];
 
+// The sky photo of the Sky Tear prompt (movento.dev catalogue): blue sky
+// packed with white cumulus. It drifts very slowly behind the hero.
+const SKY = (w, q = 85) => `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_093712_934889a1-5507-486a-85e0-31c87bb725b2.png&w=${w}&q=${q}`;
+const INK = "text-[#0B1530]";
+
 function Hero() {
   const [trade, setTrade] = useState("restaurant");
   const [city, setCity] = useState("");
   const cityRef = useRef(null);
+  const reduced = useReducedMotion();
   const submit = (e) => {
     e.preventDefault();
     const q = new URLSearchParams({ trade });
@@ -46,48 +52,62 @@ function Hero() {
   };
   const prefill = (ex) => { setTrade(ex.trade); setCity(ex.city); cityRef.current?.focus(); };
   return (
-    <section className="relative px-4 pb-16 pt-8 sm:px-6 sm:pb-24 sm:pt-16">
-      <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[440px]" />
-      <div aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-10 h-[300px] w-[min(760px,92vw)] -translate-x-1/2 rounded-full opacity-[0.17] blur-[100px] ${GRADIENT}`} />
-      <div className="relative mx-auto max-w-[980px] text-center">
+    <section className="relative -mt-[84px] flex min-h-[100svh] items-center overflow-hidden px-4 pb-32 pt-32 sm:px-6 sm:pb-40 sm:pt-36">
+      <div aria-hidden="true" className="absolute inset-0 bg-[#7fb3e8]">
+        <motion.img
+          src={SKY(2400)}
+          srcSet={`${SKY(1280, 80)} 1280w, ${SKY(2400)} 2400w`}
+          sizes="100vw"
+          alt=""
+          fetchpriority="high"
+          initial={{ scale: 1.08 }}
+          animate={reduced ? { scale: 1.08 } : { scale: [1.08, 1.16], x: ["0%", "-2%"] }}
+          transition={reduced ? { duration: 0 } : { duration: 48, repeat: Infinity, repeatType: "mirror", ease: "linear" }}
+          className="h-full w-full object-cover object-center"
+        />
+        {/* Light veil behind the text, and the sky going down into the page. */}
+        <div className="absolute inset-0 bg-[radial-gradient(62%_55%_at_50%_50%,rgba(255,255,255,0.5),transparent_74%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-[20%] bg-gradient-to-b from-transparent via-black/50 to-black" />
+      </div>
+      <div className="relative mx-auto w-full max-w-[980px] text-center">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.05] px-3.5 py-1.5 text-[12px] font-semibold text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
+          <span className={`inline-flex items-center gap-2 rounded-full bg-white/70 px-3.5 py-1.5 text-[12px] font-semibold ${INK} shadow-[0_8px_30px_-12px_rgba(11,21,48,0.35)] backdrop-blur`}>
             <span className={`h-1.5 w-1.5 rounded-full ${GRADIENT}`} />Movento Studio
           </span>
         </motion.div>
-        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.05, ease: EASE }} className="mt-6 text-[clamp(2.3rem,7.4vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-white">
+        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.05, ease: EASE }} className={`mt-6 text-[clamp(2.3rem,7.4vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] ${INK}`}>
           Trouve les commerces sans site.{" "}
-          <span className="text-white/40">Crée leur site. </span>
-          <span className={GRADIENT_TEXT}>Vends-le.</span>
+          <span className="text-[#0B1530]/45">Crée leur site. </span>
+          <span className="bg-[linear-gradient(120deg,#F0566B,#B04BF0_50%,#5B6CFF)] bg-clip-text text-transparent">Vends-le.</span>
         </motion.h1>
-        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: EASE }} className="mx-auto mt-5 max-w-[560px] text-[15px] leading-6 text-white/60 sm:text-[17px] sm:leading-7">
+        <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.12, ease: EASE }} className="mx-auto mt-5 max-w-[560px] text-[15px] font-medium leading-6 text-[#0B1530]/70 sm:text-[17px] sm:leading-7">
           Choisis une ville et un métier. On te montre les commerces qui n'ont pas de site, tu génères le leur en un clic, et tu leur envoies l'aperçu avec un email déjà écrit.
         </motion.p>
 
-        <motion.form onSubmit={submit} action="/onboarding" method="get" role="search" aria-label="Trouver des commerces sans site" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }} className="mx-auto mt-9 flex max-w-[720px] flex-col gap-2 rounded-[24px] bg-[#0c0c0e]/90 p-2 text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_30px_80px_-30px_rgba(194,91,245,0.45)] backdrop-blur sm:flex-row sm:items-center sm:rounded-full">
+        <motion.form onSubmit={submit} action="/onboarding" method="get" role="search" aria-label="Trouver des commerces sans site" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2, ease: EASE }} className="mx-auto mt-9 flex max-w-[720px] flex-col gap-2 rounded-[24px] bg-white/80 p-2 text-left shadow-[0_30px_80px_-28px_rgba(11,21,48,0.45),inset_0_0_0_1px_rgba(255,255,255,0.7)] backdrop-blur-xl sm:flex-row sm:items-center sm:rounded-full">
           <label className="relative flex-1 sm:max-w-[250px]">
             <span className="sr-only">Métier</span>
-            <select name="trade" value={trade} onChange={(e) => setTrade(e.target.value)} className="h-12 w-full appearance-none rounded-2xl bg-white/[0.04] pl-4 pr-10 text-[15px] text-white outline-none transition focus:bg-white/[0.07] sm:rounded-full">
-              {SAAS_TRADES.map((t) => <option key={t.id} value={t.id} className="bg-[#0c0c0e]">{t.label}</option>)}
+            <select name="trade" value={trade} onChange={(e) => setTrade(e.target.value)} className={`h-12 w-full appearance-none rounded-2xl bg-[#0B1530]/[0.05] pl-4 pr-10 text-[15px] font-medium ${INK} outline-none transition focus:bg-[#0B1530]/[0.08] sm:rounded-full`}>
+              {SAAS_TRADES.map((t) => <option key={t.id} value={t.id} className="bg-white text-[#0B1530]">{t.label}</option>)}
             </select>
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0B1530]/50" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </label>
           <label className="flex-1">
             <span className="sr-only">Ville</span>
-            <input ref={cityRef} name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ville, ex. Nantes" autoComplete="address-level2" className="h-12 w-full rounded-2xl bg-white/[0.04] px-4 text-[15px] text-white outline-none transition placeholder:text-white/35 focus:bg-white/[0.07] sm:rounded-full" />
+            <input ref={cityRef} name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ville, ex. Nantes" autoComplete="address-level2" className={`h-12 w-full rounded-2xl bg-[#0B1530]/[0.05] px-4 text-[15px] font-medium ${INK} outline-none transition placeholder:text-[#0B1530]/40 focus:bg-[#0B1530]/[0.08] sm:rounded-full`} />
           </label>
           <Button type="submit" variant="accent" size="lg" className="h-12 w-full flex-none sm:w-auto">Trouver des commerces</Button>
         </motion.form>
 
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.32 }} className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[13px] text-white/45">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.32 }} className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[13px] font-semibold text-[#0B1530]/75">
           <span>Essaie :</span>
           {EXAMPLES.map((ex) => (
-            <button key={ex.city} type="button" onClick={() => prefill(ex)} className="inline-flex min-h-[40px] items-center rounded-full px-3.5 text-[13px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.3)]">
+            <button key={ex.city} type="button" onClick={() => prefill(ex)} className={`inline-flex min-h-[40px] items-center rounded-full bg-white/60 px-3.5 text-[13px] font-semibold ${INK} shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur transition hover:bg-white/85`}>
               {ex.city} · {ex.short}
             </button>
           ))}
         </motion.div>
-        <p className="mt-6 text-[12px] text-white/40">{SAAS_TRADES.length} métiers · {SAAS_TEMPLATES.length} modèles · commerces issus d'OpenStreetMap · gratuit pour essayer</p>
+        <p className="mt-6 inline-block rounded-full bg-white/55 px-3 py-1 text-[12px] font-medium text-[#0B1530]/70 backdrop-blur">{SAAS_TRADES.length} métiers · {SAAS_TEMPLATES.length} modèles · commerces issus d'OpenStreetMap · recherche gratuite</p>
       </div>
     </section>
   );
@@ -485,7 +505,7 @@ export default function Landing() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-clip bg-black font-sans text-white antialiased">
-        <StudioHeader home />
+        <StudioHeader home light />
         <main>
           <Hero />
           <HowItWorks />
