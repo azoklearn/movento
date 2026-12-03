@@ -159,7 +159,7 @@ function EmptyState() {
 function LeadCard({ lead, trade, active, busy, onSelect, onSave, onCreate, cardRef }) {
   return (
     <li ref={cardRef}>
-      <Card className={`p-4 transition sm:p-5 ${active ? "shadow-[inset_0_0_0_1.5px_rgba(194,91,245,0.85)]" : ""}`}>
+      <Card className={`p-4 transition sm:p-5 ${active ? "ring-2 ring-[#C25BF5]/80" : ""}`}>
         <button type="button" onClick={() => onSelect(lead.id, "list")} className="block w-full text-left" aria-pressed={active}>
           <span className="flex items-start gap-2.5">
             <span className="mt-[7px] h-2.5 w-2.5 flex-none rounded-full" style={{ background: tradeColor(trade) }} title={tradeLabel(trade)} />
@@ -191,7 +191,7 @@ function LeadCard({ lead, trade, active, busy, onSelect, onSave, onCreate, cardR
           )}
         </div>
         <div className="mt-2 flex flex-col gap-3 border-t border-white/[0.06] pt-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[12px] leading-5 text-white/45">Prix de vente estimé <span className="block text-[14px] font-semibold text-white/85 sm:inline sm:pl-1 sm:text-[13px]">{euroRange(lead.price || [0, 0])}</span></p>
+          <p className="text-[12px] leading-5 text-white/45">Prix de vente estimé <span className="block whitespace-nowrap text-[14px] font-semibold text-white/85 sm:inline sm:pl-1 sm:text-[13px]">{euroRange(lead.price || [0, 0])}</span></p>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" className="h-10 flex-1 sm:flex-none" onClick={() => onSave(lead)} disabled={lead.saved || !!busy}>
               {busy === "save" ? <Spinner /> : <Icon name={lead.saved ? "check" : "bookmark"} className="h-4 w-4" />}{lead.saved ? "Enregistré" : "Enregistrer"}
@@ -207,7 +207,7 @@ function LeadCard({ lead, trade, active, busy, onSelect, onSave, onCreate, cardR
 }
 
 export default function Explorer() {
-  const { me, patchMe, refreshMe, navigate, location, signIn } = useApp();
+  const { me, patchMe, refreshMe, navigate, location, signIn, openPlans } = useApp();
   const initial = useMemo(() => {
     const q = new URLSearchParams(location.search || "");
     const t = q.get("trade") || me.onboarding?.trade || "";
@@ -306,16 +306,16 @@ export default function Explorer() {
   }
 
   async function create(lead) {
-    setLeadBusy(lead.id, "create"); setError(""); setUpgrade("");
+    setLeadBusy(lead.id, "create"); setError("");
     try {
       const { site } = await saas("site-create", { lead, trade: result.trade, city: result.city });
       refreshMe();
       navigate(`/app/sites/${encodeURIComponent(site.id)}`);
     } catch (e) {
-      if (e.status === 401) return signIn();
-      if (e.status === 402) setUpgrade(e.message);
-      else setError(e.message);
       setLeadBusy(lead.id, null);
+      if (e.status === 401) return signIn();
+      if (e.status === 402) openPlans(e.message);
+      else setError(e.message);
     }
   }
 

@@ -108,7 +108,70 @@ export function UpgradeCard({ message, className = "" }) {
   );
 }
 
-export const usageLine = (me) => `Recherches ${me?.usage?.searches ?? 0}/${me?.plan?.searches ?? 0} · Sites ${me?.usage?.sites ?? 0}/${me?.plan?.sites ?? 0} ce mois`;
+const PricingCards = lazy(() => import("./Pricing.jsx").then((m) => ({ default: m.PricingCards })));
+
+// Opened on a 402 when creating a site: the three plans, straight to checkout.
+export function PlansModal({ message, current, onClose }) {
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState("");
+  const panel = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  useEffect(() => {
+    const prev = document.activeElement;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panel.current?.focus();
+    const onKey = (e) => { if (e.key === "Escape") close.current(); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", onKey);
+      if (prev && prev.focus) prev.focus();
+    };
+  }, []);
+
+  async function choose(plan) {
+    if (busy) return;
+    setBusy(plan); setError("");
+    try {
+      const { checkoutUrl } = await saas("checkout", { plan });
+      if (!checkoutUrl) throw new Error("Paiement indisponible pour le moment. Réessaie dans un instant.");
+      window.location.assign(checkoutUrl);
+    } catch (e) {
+      setError(e.message);
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="plans-title">
+      <button type="button" aria-label="Fermer" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-black/75 backdrop-blur-[3px]" />
+      <div ref={panel} tabIndex={-1}
+        className="relative flex max-h-[94dvh] w-full max-w-[1040px] flex-col overflow-hidden rounded-t-[26px] bg-[#0A0A0B] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_30px_90px_-20px_rgba(0,0,0,0.95)] outline-none sm:rounded-[26px]">
+        <div aria-hidden="true" className={`pointer-events-none absolute -right-24 -top-24 h-60 w-60 rounded-full opacity-20 blur-3xl ${GRADIENT}`} />
+        <div className="relative flex items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-7 sm:pt-7">
+          <div className="min-w-0">
+            <h2 id="plans-title" className="text-[clamp(1.4rem,3vw,2rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-white">Crée ce site <span className="text-white/40">avec une formule.</span></h2>
+            <p className="mt-2 max-w-xl text-[13px] leading-5 text-white/55">{message || "La création de sites est incluse dans les formules payantes."} Sans engagement, tu peux arrêter quand tu veux.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/[0.1] hover:text-white">
+            <Icon name="close" className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 sm:px-7 sm:pb-7">
+          {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
+          <Suspense fallback={<div className="grid h-60 place-items-center"><Spinner className="h-6 w-6" /></div>}>
+            <PricingCards current={current} onChoose={choose} busy={busy} />
+          </Suspense>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const usageLine =(me) => `Recherches ${me?.usage?.searches ?? 0}/${me?.plan?.searches ?? 0} · Sites ${me?.usage?.sites ?? 0}/${me?.plan?.sites ?? 0} ce mois`;
 const TOP_PLANS = ["pro", "agence"];
 
 // ---------------------------------------------------------------- routes
@@ -232,6 +295,8 @@ export default function AppShell({ path }) {
   const [me, setMe] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [plans, setPlans] = useState(null);
+  const openPlans = useCallback((message) => setPlans({ message: message || "" }), []);
   const route = useMemo(() => routeOf(loc.path), [loc.path]);
 
   const signIn = useCallback(() => {
@@ -299,7 +364,7 @@ export default function AppShell({ path }) {
     window.location.assign("/");
   }
 
-  const ctx = useMemo(() => ({ me, refreshMe, patchMe, navigate, location: loc, route, signIn }), [me, refreshMe, patchMe, navigate, loc, route, signIn]);
+  const ctx = useMemo(() => ({ me, refreshMe, patchMe, navigate, location: loc, route, signIn, openPlans }), [me, refreshMe, patchMe, navigate, loc, route, signIn, openPlans]);
 
   if (!me) {
     return (
@@ -378,6 +443,8 @@ export default function AppShell({ path }) {
             })}
           </ul>
         </nav>
+
+        {plans && <PlansModal message={plans.message} current={me.plan?.id} onClose={() => setPlans(null)} />}
       </div>
     </AppContext.Provider>
   );

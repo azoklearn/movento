@@ -90,7 +90,7 @@ function ProspectCard({ p, busy, onStage, onNote, onMessage, onSite, onRemove })
 }
 
 export default function Prospects({ openId = null }) {
-  const { navigate, refreshMe, signIn } = useApp();
+  const { navigate, refreshMe, signIn, openPlans } = useApp();
   const [prospects, setProspects] = useState(null);
   const [error, setError] = useState("");
   const [upgrade, setUpgrade] = useState("");
@@ -164,8 +164,9 @@ export default function Prospects({ openId = null }) {
       refreshMe();
       navigate(`/app/sites/${encodeURIComponent(d.site.id)}`);
     } catch (e) {
-      fail(e);
       setItemBusy(p.id, null);
+      if (e.status === 402) openPlans(e.message);
+      else fail(e);
     }
   }
 
