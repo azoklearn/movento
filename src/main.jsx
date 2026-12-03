@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
 import { initAnalytics, track } from "./analytics.js";
 import App from "./App.jsx";
+import { saasPage } from "./saas/SaasRoutes.jsx";
 import { captureRef, isFirstRefVisitOfSession } from "./affiliate.js";
 import "./index.css";
 
@@ -39,9 +40,13 @@ function dropPromptPageviews(event) {
   }
 }
 
+// The studio owns its own paths ("/", /tarifs, /onboarding, /connexion, /app/…);
+// the prompt gallery lives on /prompts and keeps every other path.
+const studio = typeof window !== "undefined" ? saasPage(window.location.pathname) : null;
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    {studio || <App />}
     <Analytics beforeSend={dropPromptPageviews} />
   </React.StrictMode>
 );

@@ -139,7 +139,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
         })}
       </div>
       <p className={`mt-5 text-center text-[13px] leading-5 ${t.note}`}>
-        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches et 1 site en aperçu. Sans carte bancaire.
+        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches par mois pour repérer tes clients. La création de sites commence avec Starter. Sans carte bancaire.
       </p>
     </div>
   );
@@ -332,7 +332,7 @@ const BILLING_FAQ = [
   ["Comment se fait le paiement ?", "Par Mollie, un prestataire de paiement européen. Tes coordonnées bancaires ne passent pas par nos serveurs."],
   ["Les prix sont TTC ?", "Oui, tous les prix sont en euros, toutes taxes comprises. TVA non applicable, article 293 B du CGI."],
   ["Comment se comptent les quotas ?", "Par mois calendaire. Un site compte quand tu le crées. Une recherche compte la première fois que tu lances un métier dans une ville ce mois-ci : la relancer ensuite ne coûte rien."],
-  ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches et 1 site en aperçu, sans carte bancaire.`],
+  ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches par mois, sans carte bancaire : tu vois les commerces sans site de ta ville et tu les gardes dans tes prospects. Pour créer leurs sites, il faut une offre payante.`],
 ];
 
 // A field of fine navy dots fading out, behind the top of the page.
