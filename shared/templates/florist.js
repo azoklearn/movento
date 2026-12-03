@@ -126,9 +126,9 @@ const ICON = {
 const flowerMark = (fill) => `<svg viewBox="-20 -20 40 40" aria-hidden="true">${ring(5, 17, 9, fill)}<circle r="4.5" fill="${BUTTER}"/></svg>`;
 
 const TRADE_COPY = {
-  florist: { kicker: "Fleuriste", services: ["Nos", "compositions"], end: ["Une envie", "de fleurs ?"], words: ["Fleurs fraîches", "Bouquets", "Compositions"], visit: ["Passer à la", "boutique"] },
+  florist: { kicker: "Fleuriste", services: ["Nos", "compositions"], see: "Voir compositions", end: ["Une envie", "de fleurs ?"], words: ["Fleurs fraîches", "Bouquets", "Compositions"], visit: ["Passer à la", "boutique"] },
 };
-const DEFAULT_COPY = { services: ["Ce qu'on", "propose"], end: ["On en", "parle ?"], words: [], visit: ["Nous", "trouver"] };
+const DEFAULT_COPY = { services: ["Ce qu'on", "propose"], see: "Voir les prestations", end: ["On en", "parle ?"], words: [], visit: ["Nous", "trouver"] };
 
 const twoTone = ([a, b]) => `${esc(a)} <em>${esc(b)}</em>`;
 const nameHtml = (name) => { const w = name.split(/\s+/); return w.length < 2 ? esc(name) : `${esc(w.slice(0, -1).join(" "))} <em>${esc(w[w.length - 1])}</em>`; };
@@ -197,7 +197,7 @@ export function render(site) {
       <p class="kicker" data-r><i>${ICON.sprout}</i><span>${esc(copy.kicker)}${city ? ` · ${esc(city)}` : ""}</span></p>
       <h1 class="serif h1 ${size}" data-r style="--d:1">${nameHtml(name)}</h1>
       ${tagline ? `<p class="lede" data-r style="--d:2">${esc(tagline)}</p>` : ""}
-      ${ctaHref || services.length ? `<div class="actions" data-r style="--d:3">${btn()}${services.length ? `<a class="btn ghost" href="#services"><span>Voir ${esc(copy.services[1])}</span></a>` : ""}</div>` : ""}
+      ${ctaHref || services.length ? `<div class="actions" data-r style="--d:3">${btn()}${services.length ? `<a class="btn ghost" href="#services"><span>${esc(copy.see)}</span></a>` : ""}</div>` : ""}
       ${(tel && ctaHref === tel) || address ? `<ul class="facts" data-r style="--d:4">${tel ? `<li>${ICON.phone}<a href="${tel}">${esc(phone)}</a></li>` : ""}${address ? `<li>${ICON.pin}${map ? `<a href="${map}" target="_blank" rel="noopener">${esc(fullAddress)}</a>` : `<span>${esc(fullAddress)}</span>`}</li>` : ""}</ul>` : ""}
     </div>
     <div class="hero-art${photos[0] ? " ph" : ""}"${photos[0] ? "" : ' aria-hidden="true"'}>

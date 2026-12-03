@@ -104,7 +104,9 @@ function LeadMap({ leads, place, fitKey, selected, onSelect, className = "" }) {
     }
   }, [selected, leads]);
 
-  return <div ref={box} className={`mv-map isolate overflow-hidden rounded-[22px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] ${className}`} role="region" aria-label="Carte des commerces" />;
+  // `relative` of its own: Leaflet only adds it when the box is static at
+  // load, and the box is sticky on desktop, static below.
+  return <div ref={box} className={`mv-map relative isolate overflow-hidden rounded-[22px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] ${className}`} role="region" aria-label="Carte des commerces" />;
 }
 
 function Scanning({ city, trade }) {
