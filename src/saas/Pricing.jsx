@@ -162,7 +162,7 @@ const MenuIcon = ({ open }) => (
 
 // The blue of the marketing pages' calls to action.
 export const BLUE = "#2E7CF6";
-const PILL = "inline-flex h-10 items-center justify-center rounded-full px-[18px] text-[14px] outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-[#2E7CF6] focus-visible:ring-offset-2";
+const PILL = "h-10 items-center justify-center rounded-full px-[18px] text-[14px] outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-[#2E7CF6] focus-visible:ring-offset-2";
 const PILL_BLUE = `${PILL} bg-[#2E7CF6] font-semibold text-white shadow-[0_8px_20px_-10px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.25)] hover:bg-[#1F67E0]`;
 
 // The marketing pages' top bar: logo left, links centred, Connexion and
@@ -224,8 +224,8 @@ export function StudioHeader({ home = false, active, light = false }) {
                   </a>
                 ))}
                 <div className="mt-auto grid gap-2.5 pt-8">
-                  <a href="/connexion" className={`${PILL} h-12 bg-[#0B1530]/[0.06] text-[15px] font-medium text-[#0B1530]`}>Connexion</a>
-                  <a href="/onboarding" className={`${PILL_BLUE} h-12 text-[15px]`}>S'inscrire</a>
+                  <a href="/connexion" className={`${PILL} flex h-12 bg-[#0B1530]/[0.06] text-[15px] font-medium text-[#0B1530]`}>Connexion</a>
+                  <a href="/onboarding" className={`${PILL_BLUE} flex h-12 text-[15px]`}>S'inscrire</a>
                 </div>
               </div>
             </motion.nav>
@@ -295,7 +295,7 @@ export function StudioFooter() {
               <h2 className="text-[14px] font-semibold text-[#0B1530]">{title}</h2>
               <ul className="mt-3">
                 {links.map(([href, label]) => (
-                  <li key={href}><a href={href} className="-mx-1 inline-flex min-h-[40px] items-center rounded-md px-1 text-[14px] text-[#0B1530]/60 outline-none transition hover:text-[#0B1530] focus-visible:ring-2 focus-visible:ring-[#2E7CF6]">{label}</a></li>
+                  <li key={href}><a href={href} className="-mx-1 inline-flex min-h-[40px] min-w-[44px] items-center rounded-md px-1 text-[14px] text-[#0B1530]/60 outline-none transition hover:text-[#0B1530] focus-visible:ring-2 focus-visible:ring-[#2E7CF6]">{label}</a></li>
                 ))}
               </ul>
             </nav>

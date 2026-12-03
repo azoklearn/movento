@@ -1,121 +1,194 @@
 // The studio's home page at "/": find businesses without a website, build
-// their site in one click, sell it.
+// their site in one click, sell it. A sticky sky hero, then a white sheet that
+// scrolls over it: the demo video, how it works, the templates, the domain
+// band, the questions and the footer.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion } from "framer-motion";
-import { SAAS_TEMPLATES, SAAS_TRADES, tradeLabel, priceRange } from "../../shared/saas-config.js";
+import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { SAAS_TEMPLATES, tradeLabel } from "../../shared/saas-config.js";
 import { sampleFor } from "../../shared/templates/_sample.js";
-import { euroRange } from "./api.js";
-import { PricingCards, StudioHeader, StudioFooter, Faq, Check, LightCard, LightButton, BRAND, BRAND_TEXT, BRAND_TEXT_DEEP, LIGHT_CARD } from "./Pricing.jsx";
+import { StudioHeader, StudioFooter } from "./Pricing.jsx";
 
 const EASE = [0.16, 1, 0.3, 1];
+const INK = "text-[#0B1530]";
+const H2_BASE = "text-[30px] font-semibold leading-[1.1] tracking-[-0.035em] md:text-[40px] [text-wrap:balance]";
+const H2 = `${H2_BASE} text-[#0B1530]`;
+const WRAP = "mx-auto w-full max-w-[1112px] px-4 sm:px-6";
+const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-[#2E7CF6] focus-visible:ring-offset-2";
 
-const Reveal = ({ children, delay = 0, className = "" }) => (
-  <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.6, delay, ease: EASE }} className={className}>
+// The sky photo (blue sky packed with white cumulus) of the Sky Tear prompt.
+const SKY = (w, q = 85) => `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_093712_934889a1-5507-486a-85e0-31c87bb725b2.png&w=${w}&q=${q}`;
+const SKY_SRCSET = `${SKY(1280, 80)} 1280w, ${SKY(2400)} 2400w`;
+
+// One of our premium site previews, for the demo frame.
+const DEMO_VIDEO = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/deepfrost-hero.mp4";
+
+const Reveal = ({ children, delay = 0, className = "", y = 18 }) => (
+  <motion.div initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.7, delay, ease: EASE }} className={className}>
     {children}
   </motion.div>
 );
 
-const SectionTitle = ({ id, kicker, title, tail, lede, center }) => (
-  <div className={center ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-    {kicker && (
-      <p className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#0B1530]/70">
-        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${BRAND}`} />{kicker}
-      </p>
-    )}
-    <h2 id={id} className="mt-3 text-[clamp(1.75rem,4.4vw,2.9rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-[#0B1530] [text-wrap:balance]">
-      {title} {tail && <span className="text-[#0B1530]/45">{tail}</span>}
-    </h2>
-    {lede && <p className={`mt-4 text-[15px] leading-7 text-[#0B1530]/65 sm:text-[16px] ${center ? "mx-auto max-w-xl" : "max-w-xl"}`}>{lede}</p>}
-  </div>
+const Arrow = ({ className = "h-5 w-5" }) => (
+  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+);
+const Chevron = ({ dir = "down", className = "h-4 w-4" }) => {
+  const d = { down: "M4 6l4 4 4-4", left: "M10 3L5 8l5 5", right: "M6 3l5 5-5 5" }[dir];
+  return <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}><path d={d} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+};
+const Pin = ({ className = "h-4 w-4" }) => (
+  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}><path d="M10 17.5s5.5-4.9 5.5-9.3a5.5 5.5 0 10-11 0c0 4.4 5.5 9.3 5.5 9.3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /><circle cx="10" cy="8.2" r="2" stroke="currentColor" strokeWidth="1.6" /></svg>
+);
+const Tick = ({ className = "h-3 w-3" }) => (
+  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
 
-// A small light chip, for the illustrations.
-const Chip = ({ tone = "neutral", children }) => (
-  <span className={`inline-flex flex-none items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ${tone === "violet" ? "bg-[#B04BF0]/10 text-[#7B2FB8]" : "bg-[#0B1530]/[0.06] text-[#0B1530]/70"}`}>{children}</span>
+// A laurel branch, drawn inline (mirrored for the right side).
+const Laurel = ({ flip }) => (
+  <svg viewBox="0 0 16 34" aria-hidden="true" className="h-[30px] w-[14px] flex-none text-[#0B1530]/75" style={flip ? { transform: "scaleX(-1)" } : undefined}>
+    <path d="M12 32C6 27 3.5 21 3.5 15S6 5 10 2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    {[[9.6, 4.4, -40], [6.6, 9, -20], [4.9, 14.4, 0], [4.9, 20, 18], [6.6, 25.4, 36]].map(([x, y, r]) => (
+      <ellipse key={y} cx={x + 2.2} cy={y} rx="2.6" ry="1.25" transform={`rotate(${r} ${x + 2.2} ${y})`} fill="currentColor" />
+    ))}
+    {[[3.6, 7.6, -70], [1.9, 12.6, -95], [1.6, 18.2, -110], [2.9, 23.4, -125]].map(([x, y, r]) => (
+      <ellipse key={y} cx={x} cy={y} rx="2.4" ry="1.15" transform={`rotate(${r} ${x} ${y})`} fill="currentColor" />
+    ))}
+  </svg>
 );
 
 // ---------------------------------------------------------------- hero
 
-const EXAMPLES = [
-  { city: "Lyon", trade: "hairdresser", short: "Barbier" },
-  { city: "Bordeaux", trade: "florist", short: "Fleuriste" },
-  { city: "Lille", trade: "bakery", short: "Boulangerie" },
-];
-
-// The sky photo of the Sky Tear prompt (movento.dev catalogue): blue sky
-// packed with white cumulus. It drifts very slowly behind the hero.
-const SKY = (w, q = 85) => `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_093712_934889a1-5507-486a-85e0-31c87bb725b2.png&w=${w}&q=${q}`;
-const INK = "text-[#0B1530]";
-
 function Hero() {
-  const [trade, setTrade] = useState("restaurant");
-  const [city, setCity] = useState("");
-  const cityRef = useRef(null);
   const reduced = useReducedMotion();
-  const submit = (e) => {
-    e.preventDefault();
-    const q = new URLSearchParams({ trade });
-    if (city.trim()) q.set("city", city.trim());
-    window.location.assign(`/onboarding?${q}`);
-  };
-  const prefill = (ex) => { setTrade(ex.trade); setCity(ex.city); cityRef.current?.focus(); };
-  const up = (delay, y = 14) => ({ initial: { opacity: 0, y }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay, ease: EASE } });
+  const { scrollY } = useScroll();
+  // As the white sheet comes up, the hero text drifts up and fades a little.
+  const y = useTransform(scrollY, [0, 900], [0, reduced ? 0 : -70]);
+  const opacity = useTransform(scrollY, [0, 650], [1, reduced ? 1 : 0.2]);
+  const up = (delay) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay, ease: EASE } });
+  const toDemo = () => document.getElementById("demo")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   return (
-    <section className="relative -mt-[72px] flex min-h-[100svh] items-center overflow-hidden px-4 pb-28 pt-[120px] sm:px-6 sm:pb-36 sm:pt-[150px]">
+    <section aria-labelledby="hero-title" className="sticky top-0 z-0 -mt-[72px] h-[100svh] min-h-[620px] overflow-hidden">
       <div aria-hidden="true" className="absolute inset-0 bg-[#8DBBEA]">
         <motion.img
           src={SKY(2400)}
-          srcSet={`${SKY(1280, 80)} 1280w, ${SKY(2400)} 2400w`}
+          srcSet={SKY_SRCSET}
           sizes="100vw"
           alt=""
           fetchpriority="high"
-          initial={{ scale: 1.08 }}
-          animate={reduced ? { scale: 1.08 } : { scale: [1.08, 1.16], x: ["0%", "-2%"] }}
-          transition={reduced ? { duration: 0 } : { duration: 48, repeat: Infinity, repeatType: "mirror", ease: "linear" }}
-          className="h-full w-full object-cover object-center"
+          initial={{ scale: 1.12, opacity: 0 }}
+          animate={reduced ? { scale: 1.04, opacity: 1 } : { scale: [1.12, 1.04], opacity: 1 }}
+          transition={{ scale: { duration: 2.4, ease: EASE }, opacity: { duration: 0.8 } }}
+          className="h-full w-full object-cover object-[50%_40%]"
         />
-        {/* A soft white veil behind the text, and the sky going down into the page. */}
-        <div className="absolute inset-0 bg-[radial-gradient(58%_52%_at_50%_46%,rgba(255,255,255,0.72),rgba(255,255,255,0.28)_60%,transparent_82%)]" />
-        <div className="absolute inset-x-0 top-0 h-[160px] bg-gradient-to-b from-white/60 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-[30%] bg-gradient-to-b from-transparent via-white/70 to-white" />
+        <div className="absolute inset-0 bg-[radial-gradient(62%_46%_at_50%_44%,rgba(255,255,255,0.55),rgba(255,255,255,0.18)_62%,transparent_85%)]" />
+        <div className="absolute inset-x-0 top-0 h-[140px] bg-gradient-to-b from-white/35 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-b from-transparent to-white/70" />
       </div>
-      <div className="relative mx-auto w-full max-w-[980px] text-center">
-        <motion.h1 {...up(0, 16)} className={`mx-auto max-w-[1000px] text-[clamp(2.3rem,6.4vw,4.2rem)] font-semibold leading-[1.03] tracking-[-0.045em] ${INK} [text-wrap:balance]`}>
-          Trouve les commerces sans site.<br className="hidden md:block" />{" "}
-          <span className="text-[#0B1530]/50">Crée leur site. </span>
-          <span className={BRAND_TEXT}>Vends-le.</span>
-        </motion.h1>
-        <motion.p {...up(0.08, 12)} className="mx-auto mt-6 max-w-[560px] text-[16px] font-medium leading-7 text-[#0B1530]/70 sm:text-[18px] sm:leading-8 [text-wrap:pretty]">
-          Choisis une ville et un métier. On te montre les commerces qui n'ont pas de site, tu génères le leur en un clic, et tu leur envoies l'aperçu avec un email déjà écrit.
+
+      <motion.div style={{ y, opacity }} className="relative flex h-full flex-col items-center justify-center px-4 pb-[9vh] pt-[72px] text-center sm:px-6">
+        <motion.div {...up(0.05)} className="inline-flex items-center gap-2.5">
+          <span className="hidden sm:block"><Laurel /></span>
+          <p className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/45 px-3.5 py-1.5 text-[13px] font-semibold tracking-[-0.01em] text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.75),0_6px_18px_-12px_rgba(11,21,48,0.4)] backdrop-blur-md sm:text-[15px]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2E7CF6] shadow-[0_0_0_3px_rgba(46,124,246,0.2)]" />
+            270+ designs premium · un nouveau chaque jour
+          </p>
+          <span className="hidden sm:block"><Laurel flip /></span>
+        </motion.div>
+
+        <h1 id="hero-title" className={`mt-6 font-semibold ${INK} [text-wrap:balance]`}>
+          <motion.span {...up(0.12)} className="block text-[clamp(2.6rem,5.3vw,4.75rem)] leading-[1.02] tracking-[-0.045em]">Trouve les commerces sans site</motion.span>
+          <motion.span {...up(0.2)} className="mt-2 block text-[clamp(2rem,4vw,3.6rem)] leading-[1.08] tracking-[-0.04em] text-[#0B1530]/90">
+            Crée et vends leur <span className="bg-[linear-gradient(90deg,#1A62E0,#2E7CF6_50%,#5EA3FF)] bg-clip-text pb-1 text-transparent">site web</span>.
+          </motion.span>
+        </h1>
+
+        <motion.p {...up(0.28)} className="mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.55] text-[#0B1530]/75 sm:text-[20px] md:max-w-none [text-wrap:balance]">
+          Repère-les sur la carte, génère leur site en un clic, envoie-leur l'aperçu.
         </motion.p>
 
-        <motion.form onSubmit={submit} action="/onboarding" method="get" role="search" aria-label="Trouver des commerces sans site" {...up(0.16, 12)} className="mx-auto mt-10 flex max-w-[760px] flex-col rounded-[20px] bg-white p-2 text-left shadow-[0_40px_90px_-36px_rgba(11,21,48,0.5),0_0_0_1px_rgba(11,21,48,0.06)] sm:flex-row sm:items-center">
-          <label className="relative block cursor-pointer rounded-[14px] px-4 py-2.5 transition focus-within:bg-[#F3F5FA] hover:bg-[#F7F8FB] sm:w-[260px] sm:flex-none">
-            <span className="block text-[12px] font-semibold text-[#0B1530]/60">Métier</span>
-            <select name="trade" value={trade} onChange={(e) => setTrade(e.target.value)} className={`mt-0.5 h-7 w-full cursor-pointer appearance-none bg-transparent pr-7 text-[15px] font-semibold ${INK} outline-none`}>
-              {SAAS_TRADES.map((t) => <option key={t.id} value={t.id} className="bg-white text-[#0B1530]">{t.label}</option>)}
-            </select>
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 h-4 w-4 text-[#0B1530]/50" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </label>
-          <span aria-hidden="true" className="mx-4 h-px bg-[#0B1530]/[0.08] sm:mx-0 sm:h-9 sm:w-px" />
-          <label className="block flex-1 cursor-text rounded-[14px] px-4 py-2.5 transition focus-within:bg-[#F3F5FA] hover:bg-[#F7F8FB]">
-            <span className="block text-[12px] font-semibold text-[#0B1530]/60">Ville</span>
-            <input ref={cityRef} name="city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="ex. Nantes" autoComplete="address-level2" className={`mt-0.5 h-7 w-full bg-transparent text-[15px] font-semibold ${INK} outline-none placeholder:font-medium placeholder:text-[#0B1530]/45`} />
-          </label>
-          <LightButton type="submit" variant="accent" size="lg" className="mt-2 h-[54px] w-full flex-none !rounded-[14px] sm:mt-0 sm:w-auto">
-            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.8" /><path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-            Trouver des commerces
-          </LightButton>
-        </motion.form>
-
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }} className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[13px] font-semibold text-[#0B1530]/70">
-          <span>Essaie :</span>
-          {EXAMPLES.map((ex) => (
-            <button key={ex.city} type="button" onClick={() => prefill(ex)} className={`inline-flex min-h-[40px] items-center rounded-full bg-white px-3.5 text-[13px] font-semibold ${INK} shadow-[0_6px_18px_-10px_rgba(11,21,48,0.35),0_0_0_1px_rgba(11,21,48,0.07)] outline-none transition hover:-translate-y-px hover:shadow-[0_10px_22px_-10px_rgba(11,21,48,0.4),0_0_0_1px_rgba(11,21,48,0.12)] focus-visible:ring-2 focus-visible:ring-[#5B6CFF]`}>
-              {ex.city} · {ex.short}
-            </button>
-          ))}
+        <motion.div {...up(0.36)} className="mt-10 w-full sm:w-auto">
+          <a href="/onboarding" className={`group relative inline-flex h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] px-12 text-[18px] font-semibold tracking-[-0.01em] text-white shadow-[0_22px_44px_-18px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition duration-300 hover:bg-[linear-gradient(180deg,#3B86F5,#1F67E0)] hover:shadow-[0_26px_50px_-18px_rgba(31,103,224,0.95),inset_0_1px_0_rgba(255,255,255,0.3)] sm:h-[72px] sm:w-auto sm:px-14 sm:text-[20px] ${FOCUS}`}>
+            Trouver mes clients
+            <Arrow className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+          </a>
         </motion.div>
+      </motion.div>
+
+      <motion.button type="button" onClick={toDemo} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9, duration: 0.6 }} className={`absolute bottom-5 left-1/2 inline-flex h-10 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/75 pl-4 pr-3 text-[13px] font-medium text-[#24344F] shadow-[0_6px_18px_-8px_rgba(16,24,40,0.35),inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur-md transition hover:bg-white ${FOCUS}`}>
+        Découvre Movento en action
+        <motion.span animate={reduced ? undefined : { y: [0, 2.5, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}><Chevron className="h-3.5 w-3.5" /></motion.span>
+      </motion.button>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- demo video
+
+const RoundCtl = ({ label, onClick, children }) => (
+  <button type="button" onClick={onClick} aria-label={label} className={`grid h-11 w-11 place-items-center rounded-full bg-white/20 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.55),0_8px_20px_-10px_rgba(0,0,0,0.5)] backdrop-blur-md transition hover:bg-white/35 ${FOCUS}`}>
+    {children}
+  </button>
+);
+
+function Demo() {
+  const reduced = useReducedMotion();
+  const videoRef = useRef(null);
+  const frameRef = useRef(null);
+  const inView = useInView(frameRef, { amount: 0.25 });
+  const [choice, setChoice] = useState(null); // play or pause, once the visitor chose
+  const [muted, setMuted] = useState(true);
+  const [ready, setReady] = useState(false);
+  const stopped = choice === null ? !!reduced : choice === "pause";
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (inView && !stopped) v.play().catch(() => {});
+    else v.pause();
+  }, [inView, stopped]);
+  useEffect(() => { if (videoRef.current) videoRef.current.muted = muted; }, [muted]);
+  return (
+    <section id="demo" aria-labelledby="demo-title" className="scroll-mt-[72px] pb-20 pt-16 md:pb-28 md:pt-20">
+      <div className={WRAP}>
+        <Reveal><h2 id="demo-title" className={`${H2} text-center`}>Voici ce que tes clients vont recevoir</h2></Reveal>
+        <Reveal delay={0.08} y={28} className="mt-8 md:mt-10">
+          <div ref={frameRef} className="relative isolate rounded-[20px] bg-white p-1.5 shadow-[0_2px_6px_rgba(16,24,40,0.06),0_40px_80px_-36px_rgba(16,24,40,0.5),0_0_0_1px_rgba(11,21,48,0.07)] sm:rounded-[24px] sm:p-2.5">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-[14px] bg-[#DCE8F7] sm:aspect-video">
+              {/* The still behind the clip: what shows while it loads, or if it can't. */}
+              <img src={SKY(1280, 80)} alt="" aria-hidden="true" loading="lazy" className={`absolute inset-0 h-full w-full scale-[1.35] object-cover object-[30%_35%] transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`} />
+              <video
+                ref={videoRef}
+                src={DEMO_VIDEO}
+                muted
+                loop
+                playsInline
+                autoPlay={!reduced}
+                preload="metadata"
+                disablePictureInPicture
+                onPlaying={() => setReady(true)}
+                aria-label="Aperçu d'un site premium créé avec Movento"
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
+              />
+              <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_50%,rgba(8,18,40,0.28),transparent_75%)]" />
+              <p aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-1/2 flex -translate-y-1/2 items-center justify-center gap-[0.9em] text-center text-[12px] font-medium uppercase tracking-[0.42em] text-white [text-shadow:0_2px_18px_rgba(8,18,40,0.55)] sm:text-[clamp(14px,1.9vw,26px)]">
+                <span className="hidden h-1.5 w-1.5 flex-none rounded-full bg-white/90 sm:block" />
+                <span className="-mr-[0.42em] max-w-[260px] leading-[1.9] [text-wrap:balance] sm:max-w-none">Crée et vends des sites premium</span>
+                <span className="hidden h-1.5 w-1.5 flex-none rounded-full bg-white/90 sm:block" />
+              </p>
+              <div className="absolute bottom-3 right-3 flex gap-2 sm:bottom-5 sm:right-5">
+                <RoundCtl label={stopped ? "Lire la vidéo" : "Mettre la vidéo en pause"} onClick={() => setChoice(stopped ? "play" : "pause")}>
+                  {stopped
+                    ? <svg viewBox="0 0 16 16" className="ml-0.5 h-4 w-4" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 00.9.5l7.6-4.8a.6.6 0 000-1L5.9 2.7a.6.6 0 00-.9.5z" fill="currentColor" /></svg>
+                    : <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1" fill="currentColor" /><rect x="9.5" y="2.5" width="3" height="11" rx="1" fill="currentColor" /></svg>}
+                </RoundCtl>
+                <RoundCtl label={muted ? "Activer le son" : "Couper le son"} onClick={() => setMuted((m) => !m)}>
+                  <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="none" aria-hidden="true">
+                    <path d="M3.5 8v4h3l4 3.5v-11L6.5 8h-3z" fill="currentColor" />
+                    {muted ? <path d="M13.5 7.5l4 5m0-5l-4 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /> : <path d="M13.5 7a4 4 0 010 6m2-8.2a7 7 0 010 10.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
+                  </svg>
+                </RoundCtl>
+              </div>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -123,142 +196,271 @@ function Hero() {
 
 // ---------------------------------------------------------------- how it works
 
-// A step counter that loops while the mockup is on screen; with reduced
-// motion it rests on the finished state.
-function useLoop(ref, frames, ms, last) {
+const STEP_MS = 4200;
+
+// Phases of a small scripted animation: phase i+1 starts at times[i] ms after
+// mount. With reduced motion, it rests on the last phase.
+function usePhases(times) {
   const reduced = useReducedMotion();
-  const inView = useInView(ref, { amount: 0.35 });
-  const [step, setStep] = useState(0);
+  const [p, setP] = useState(reduced ? times.length : 0);
   useEffect(() => {
-    if (reduced || !inView) return undefined;
-    const t = setInterval(() => setStep((s) => (s + 1) % frames), ms);
-    return () => clearInterval(t);
-  }, [reduced, inView, frames, ms]);
-  return reduced ? last : Math.min(step, last);
+    if (reduced) { setP(times.length); return undefined; }
+    const ids = times.map((t, i) => setTimeout(() => setP(i + 1), t));
+    return () => ids.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
+  return p;
 }
 
-const Mock = ({ children, mref }) => (
-  <div className="flex h-[320px] flex-col rounded-[16px] bg-[#F3F5FA] p-4 shadow-[inset_0_0_0_1px_rgba(11,21,48,0.05)]">
-    <div ref={mref} aria-hidden="true" className="relative min-h-0 flex-1 overflow-hidden">{children}</div>
-    <p className="mt-3 text-[12px] text-[#0B1530]/60">Illustration, commerces fictifs</p>
-  </div>
+function useTyped(text, start, ms = 95) {
+  const reduced = useReducedMotion();
+  const [n, setN] = useState(reduced ? text.length : 0);
+  useEffect(() => {
+    if (reduced || !start) return undefined;
+    const id = setInterval(() => setN((k) => (k >= text.length ? k : k + 1)), ms);
+    return () => clearInterval(id);
+  }, [reduced, start, text, ms]);
+  return text.slice(0, reduced ? text.length : n);
+}
+
+const GLASS = "bg-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8),0_10px_30px_-16px_rgba(16,24,40,0.4)] backdrop-blur-md";
+const SHOWN = (on, y = 10) => ({ initial: false, animate: { opacity: on ? 1 : 0, y: on ? 0 : y }, transition: { duration: 0.45, ease: EASE } });
+
+// The pointer that moves to a button and clicks it.
+const Cursor = ({ at, click, from = { x: -120, y: 70 } }) => (
+  <motion.svg viewBox="0 0 24 24" aria-hidden="true" initial={false} animate={{ x: at ? 0 : from.x, y: at ? 0 : from.y, opacity: at ? 1 : 0, scale: click ? 0.86 : 1 }} transition={{ duration: at && !click ? 0.9 : 0.18, ease: EASE }} className="pointer-events-none absolute z-10 h-6 w-6 drop-shadow-[0_3px_6px_rgba(11,21,48,0.35)]">
+    <path d="M5 3l14 7.5-6.2 1.6L9.6 18 5 3z" fill="#fff" stroke="#0B1530" strokeWidth="1.5" strokeLinejoin="round" />
+  </motion.svg>
 );
 
-const PANEL = "bg-white shadow-[0_8px_24px_-16px_rgba(11,21,48,0.3),0_0_0_1px_rgba(11,21,48,0.06)]";
+function MockZone() {
+  const p = usePhases([250, 1350, 1700, 2600, 2850]);
+  const city = useTyped("Nantes", p >= 1);
+  return (
+    <div className="absolute inset-0 flex flex-col items-center px-[6%] pt-[10%] @md:pt-[11%]">
+      <p className="text-center text-[22px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#0B1530] @md:text-[29px]">Où cherches-tu<br />tes prochains clients ?</p>
+      <div className={`mt-4 inline-flex rounded-full p-1 ${GLASS}`}>
+        <span className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#0B1530] shadow-[0_2px_8px_-3px_rgba(16,24,40,0.3)]">Par ville</span>
+        <span className="px-3.5 py-1.5 text-[13px] font-medium text-[#0B1530]/60">Par métier</span>
+      </div>
+      <div className={`relative mt-4 w-full max-w-[420px] rounded-[22px] p-2 ${GLASS}`}>
+        <div className="rounded-[16px] bg-white px-4 shadow-[0_2px_10px_-4px_rgba(16,24,40,0.15)]">
+          <div className="flex h-[52px] items-center gap-3 border-b border-[#0B1530]/[0.07] @md:h-[62px]">
+            <Pin className="h-[18px] w-[18px] flex-none text-[#2E7CF6]" />
+            <span className="min-w-0 flex-1 truncate text-[16px] text-[#0B1530] @md:text-[19px]">
+              {city || <span className="text-[#0B1530]/40">Ville</span>}
+              {p < 2 && <span className="ml-px inline-block h-[1.05em] w-[1.5px] translate-y-[0.15em] animate-pulse bg-[#2E7CF6]" />}
+            </span>
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-[#2E7CF6]/10 text-[#2E7CF6]">
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="4.5" stroke="currentColor" strokeWidth="1.6" /><path d="M10 2v3m0 10v3M2 10h3m10 0h3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            </span>
+          </div>
+          <div className="flex h-[54px] items-center gap-3 @md:h-[64px]">
+            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] flex-none text-[#0B1530]/40" fill="none" aria-hidden="true"><rect x="2.5" y="6" width="15" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M7 6V4.5A1.5 1.5 0 018.5 3h3A1.5 1.5 0 0113 4.5V6" stroke="currentColor" strokeWidth="1.5" /></svg>
+            <span className={`min-w-0 flex-1 truncate text-[16px] transition-colors duration-300 @md:text-[19px] ${p >= 2 ? "text-[#0B1530]" : "text-[#0B1530]/40"}`}>{p >= 2 ? "Boulangerie" : "Tous les métiers"}</span>
+            <Chevron className="h-4 w-4 flex-none text-[#0B1530]/35" />
+            <span className="relative flex-none">
+              <motion.span initial={false} animate={{ scale: p === 4 ? 0.86 : 1 }} transition={{ duration: 0.15 }} className="grid h-11 w-11 place-items-center rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-white shadow-[0_10px_20px_-8px_rgba(46,124,246,0.9)]">
+                <Arrow className="h-[18px] w-[18px] -rotate-45" />
+              </motion.span>
+              <span className="absolute left-[22px] top-[20px]"><Cursor at={p >= 3} click={p === 4} /></span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <motion.div {...SHOWN(p >= 5)} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/85 py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium text-[#0B1530] shadow-[0_10px_24px_-12px_rgba(16,24,40,0.45)] backdrop-blur-md @md:text-[14px]">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#22C55E] text-white"><Tick /></span>
+        Recherche lancée sur Nantes
+      </motion.div>
+    </div>
+  );
+}
 
-const FAKE_SHOPS = [
-  { name: "Fournil des Halles", street: "rue des Halles", status: "none" },
-  { name: "L'Épi de la Gare", street: "bd de la Gare", status: "social" },
-  { name: "Maison Perrin", street: "place du Marché", status: "none" },
+const SHOPS = [
+  { name: "Fournil des Halles", street: "rue des Halles", tone: "from-[#F5C27A] to-[#C9792F]" },
+  { name: "Maison Perrin", street: "place du Bouffay", tone: "from-[#F3A8A0] to-[#C8584E]" },
+  { name: "L'Épi de la Gare", street: "bd de Stalingrad", tone: "from-[#E9D38A] to-[#B48A2A]" },
 ];
 
-function MockExplore() {
-  const ref = useRef(null);
-  const step = useLoop(ref, 8, 700, 4);
+function MockSpot() {
+  const p = usePhases([250, 700, 1000, 1450, 1750, 2200]);
   return (
-    <Mock mref={ref}>
-      <div className={`flex h-9 items-center gap-2 rounded-full px-3.5 text-[12px] font-medium text-[#0B1530]/75 ${PANEL}`}>
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-[#0B1530]/50" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.5" /><path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-        Boulangerie · Nantes
+    <div className="absolute inset-0 flex flex-col items-center px-[6%] pt-[11%] @md:pt-[13%]">
+      <div className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium text-[#0B1530] @md:text-[14px] ${GLASS}`}>
+        <Pin className="h-4 w-4 text-[#2E7CF6]" />Nantes
+        <span aria-hidden="true" className="h-3.5 w-px bg-[#0B1530]/15" />
+        <span className="h-2 w-2 rounded-full bg-[#2E7CF6]" />Boulangerie
       </div>
-      <div className="mt-3 flex flex-col gap-2">
-        {FAKE_SHOPS.map((s, i) => (
-          <motion.div key={s.name} initial={false} animate={{ opacity: step > i ? 1 : 0, y: step > i ? 0 : 8 }} transition={{ duration: 0.35, ease: EASE }} className={`flex items-center gap-3 rounded-xl px-3 py-2 ${PANEL}`}>
-            <span className="grid h-7 w-7 flex-none place-items-center rounded-lg bg-[#F3F5FA] text-[12px] font-semibold text-[#0B1530]/65">{s.name.replace(/^(L'|Le |La |Maison )/, "")[0]}</span>
+      <div className="mt-5 flex w-full max-w-[420px] flex-col gap-2.5 @md:mt-7 @md:gap-3">
+        {SHOPS.map((s, i) => (
+          <motion.div key={s.name} {...SHOWN(p >= i * 2 + 1, 16)} className="flex items-center gap-3 rounded-[16px] bg-white/95 p-2.5 pr-3 shadow-[0_14px_30px_-18px_rgba(16,24,40,0.5),0_0_0_1px_rgba(255,255,255,0.9)] @md:p-3">
+            <span className={`grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-gradient-to-br text-[15px] font-semibold text-white ${s.tone} @md:h-11 @md:w-11`}>{s.name.replace(/^(L'|Maison )/, "")[0]}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12px] font-semibold text-[#0B1530]">{s.name}</span>
-              <span className="block truncate text-[12px] text-[#0B1530]/55">{s.street}</span>
+              <span className="block truncate text-[14px] font-semibold tracking-[-0.01em] text-[#0B1530] @md:text-[15px]">{s.name}</span>
+              <span className="block truncate text-[12px] text-[#0B1530]/55 @md:text-[13px]">{s.street}, Nantes</span>
             </span>
-            {s.status === "none" ? <Chip tone="violet">Pas de site</Chip> : <Chip>Réseaux seulement</Chip>}
+            <motion.span initial={false} animate={{ opacity: p >= i * 2 + 2 ? 1 : 0, scale: p >= i * 2 + 2 ? 1 : 0.7 }} transition={{ duration: 0.35, ease: EASE }} className="inline-flex flex-none items-center gap-1.5 rounded-full bg-[#FDECEE] px-2.5 py-1 text-[12px] font-semibold text-[#C2364A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />Pas de site
+            </motion.span>
           </motion.div>
         ))}
       </div>
-    </Mock>
+    </div>
   );
 }
 
-function MockBuild() {
-  const ref = useRef(null);
-  const step = useLoop(ref, 9, 650, 5);
-  const on = (n) => ({ initial: false, animate: { opacity: step >= n ? 1 : 0.15 }, transition: { duration: 0.4 } });
+function MockCard() {
+  const p = usePhases([150, 900, 1600, 2400]);
   return (
-    <Mock mref={ref}>
-      <div className={`flex h-full flex-col overflow-hidden rounded-xl ${PANEL}`}>
-        <div className="flex items-center gap-1.5 border-b border-[#0B1530]/[0.06] px-3 py-2">
-          <span className="h-2 w-2 rounded-full bg-[#F0566B]/60" /><span className="h-2 w-2 rounded-full bg-[#F5B83D]/70" /><span className="h-2 w-2 rounded-full bg-[#3CC37A]/60" />
-          <span className="ml-2 truncate rounded-full bg-[#F3F5FA] px-2.5 py-0.5 text-[12px] text-[#0B1530]/60">movento.dev/s/fournil-des-halles</span>
-        </div>
-        <div className="relative flex-1 p-3.5">
-          <motion.div {...on(1)} className="h-16 rounded-lg bg-[linear-gradient(135deg,#7c2d12,#c2410c)] p-2.5">
-            <p className="text-[13px] font-semibold leading-4 text-white">Fournil des Halles</p>
-            <motion.p {...on(2)} className="mt-1 text-[12px] leading-4 text-white/80">Pain au levain et viennoiseries maison</motion.p>
-          </motion.div>
-          <div className="mt-2.5 grid grid-cols-3 gap-1.5">
-            {["Pains", "Viennoiseries", "Gâteaux"].map((s) => (
-              <motion.div key={s} {...on(3)} className="truncate rounded-md bg-[#F3F5FA] px-1.5 py-2 text-center text-[12px] text-[#0B1530]/70">{s}</motion.div>
-            ))}
+    <div className="absolute inset-0 grid place-items-center px-[6%]">
+      <motion.div {...SHOWN(p >= 1, 22)} className="relative w-full max-w-[380px] rounded-[22px] bg-white/95 p-5 shadow-[0_34px_70px_-28px_rgba(16,24,40,0.55),0_0_0_1px_rgba(255,255,255,0.9)] backdrop-blur @md:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[19px] font-semibold tracking-[-0.025em] text-[#0B1530] @md:text-[21px]">Fournil des Halles</p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#0B1530]/60">
+              Boulangerie, pâtisserie
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#C2364A]"><span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />Pas de site web</span>
+            </p>
           </div>
-          <motion.div {...on(4)} className="mt-2.5 inline-flex rounded-full bg-[#c2410c] px-3 py-1 text-[12px] font-semibold text-white">Commander</motion.div>
-          <motion.div initial={false} animate={{ opacity: step >= 5 ? 1 : 0, scale: step >= 5 ? 1 : 0.9 }} transition={{ duration: 0.3 }} className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-700 shadow-[0_0_0_1px_rgba(16,185,129,0.25)]">
-            <Check className="!h-3.5 !w-3.5" />Site prêt
-          </motion.div>
+          <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-[#2E7CF6]/10 text-[#2E7CF6]"><Pin className="h-5 w-5" /></span>
         </div>
-      </div>
-    </Mock>
+        <div className="mt-4 space-y-2 border-t border-[#0B1530]/[0.07] pt-4 text-[13px] text-[#0B1530]/70 @md:text-[14px]">
+          <p className="flex items-center gap-2.5"><Pin className="h-4 w-4 flex-none text-[#0B1530]/40" />8 rue des Halles, Nantes</p>
+          <p className="flex items-center gap-2.5">
+            <svg viewBox="0 0 20 20" className="h-4 w-4 flex-none text-[#0B1530]/40" fill="none" aria-hidden="true"><path d="M5 3h2.5l1.3 3.5-1.8 1.2a9 9 0 004.3 4.3l1.2-1.8L16 11.5V14a2 2 0 01-2 2A11 11 0 013 5a2 2 0 012-2z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+            02 40 •• •• ••
+          </p>
+        </div>
+        <div className="mt-4 border-t border-[#0B1530]/[0.07] pt-4">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0B1530]/50">Prix de vente estimé</p>
+          <motion.p {...SHOWN(p >= 2, 8)} className="mt-1 flex items-baseline gap-1.5 text-[28px] font-semibold tracking-[-0.04em] text-[#0B1530] @md:text-[32px]">
+            700 <span className="text-[#0B1530]/30">–</span> 1 450 <span className="text-[18px] text-[#0B1530]/45">€</span>
+          </motion.p>
+        </div>
+        <motion.div initial={false} animate={{ boxShadow: p >= 3 ? "0 16px 30px -12px rgba(46,124,246,0.85)" : "0 6px 14px -10px rgba(46,124,246,0.6)" }} className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-[14px] font-semibold text-white">
+          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true"><path d="M10 2.5l1.6 4.1 4.4.3-3.4 2.8 1.1 4.3L10 11.6 6.3 14l1.1-4.3L4 6.9l4.4-.3L10 2.5z" fill="currentColor" /></svg>
+          Créer son site
+        </motion.div>
+      </motion.div>
+    </div>
   );
 }
 
-function MockSend() {
-  const ref = useRef(null);
-  const step = useLoop(ref, 8, 750, 3);
+function MockSite() {
+  const p = usePhases([350, 800, 1250, 1700, 2350, 2650]);
+  const on = (n) => ({ initial: false, animate: { opacity: p >= n ? 1 : 0, y: p >= n ? 0 : 6 }, transition: { duration: 0.45, ease: EASE } });
   return (
-    <Mock mref={ref}>
-      <div className={`rounded-xl p-3.5 ${PANEL}`}>
-        <p className="text-[12px] text-[#0B1530]/55">À : <span className="font-medium text-[#0B1530]/85">Fournil des Halles</span></p>
-        <p className="mt-1 text-[12px] text-[#0B1530]/55">Objet : <span className="font-medium text-[#0B1530]">Votre site est prêt à voir</span></p>
-        <div className="mt-2.5 border-t border-[#0B1530]/[0.07] pt-2.5 text-[12px] leading-[1.45] text-[#0B1530]/70">
-          Bonjour, j'ai préparé un site pour votre boulangerie. Vous pouvez le voir ici :
+    <div className="absolute inset-0 flex flex-col items-center px-[6%] pt-[11%] @md:pt-[12%]">
+      <div className="w-full max-w-[430px] overflow-hidden rounded-[14px] bg-white shadow-[0_30px_60px_-26px_rgba(16,24,40,0.6),0_0_0_1px_rgba(255,255,255,0.9)]">
+        <div className="flex h-8 items-center gap-1.5 border-b border-[#0B1530]/[0.06] bg-[#F5F7FB] px-3">
+          <span className="h-2 w-2 rounded-full bg-[#FF5F57]" /><span className="h-2 w-2 rounded-full bg-[#FEBC2E]" /><span className="h-2 w-2 rounded-full bg-[#28C840]" />
+          <span className="mx-auto truncate rounded-full bg-white px-3 py-0.5 text-[12px] text-[#0B1530]/55 shadow-[inset_0_0_0_1px_rgba(11,21,48,0.06)]">movento.dev/s/fournil-des-halles</span>
         </div>
-        <span className={`mt-2 inline-flex max-w-full truncate rounded-full px-2.5 py-1 text-[12px] font-semibold text-white ${BRAND}`}>movento.dev/s/fournil-des-halles</span>
-        <div className="mt-3 flex justify-end">
-          <motion.span initial={false} animate={{ scale: step === 1 ? 0.94 : 1 }} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${step >= 2 ? "bg-emerald-50 text-emerald-700 shadow-[0_0_0_1px_rgba(16,185,129,0.25)]" : "bg-[#0B1530] text-white"}`}>
-            {step >= 2 ? "Envoyé" : "Envoyer"}
+        <div className="relative aspect-[16/11] overflow-hidden bg-[#EEF1F6] @md:aspect-[16/10]">
+          {/* The skeleton while the site is written… */}
+          <div className="absolute inset-0 space-y-2.5 p-4">
+            <div className="h-3 w-1/3 rounded-full bg-[#0B1530]/[0.08]" />
+            <div className="h-6 w-3/4 rounded-md bg-[#0B1530]/[0.08]" />
+            <div className="h-6 w-1/2 rounded-md bg-[#0B1530]/[0.08]" />
+            <div className="h-7 w-24 rounded-full bg-[#0B1530]/[0.08]" />
+          </div>
+          {/* …then the site itself, block after block. */}
+          <motion.div {...on(1)} className="absolute inset-0 bg-[radial-gradient(120%_90%_at_80%_10%,#B4672C,#5A2E14_55%,#26150B)]">
+            <div className="absolute inset-0 opacity-30 [background-image:radial-gradient(rgba(255,230,200,0.35)_1px,transparent_1.4px)] [background-size:14px_14px]" />
+          </motion.div>
+          <motion.div {...on(2)} className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">
+            <span className="font-serif text-[13px] italic text-[#FBE9D4]">Fournil des Halles</span>
+            <span className="rounded-full bg-[#FBE9D4] px-2.5 py-0.5 text-[12px] font-semibold text-[#5A2E14]">Commander</span>
+          </motion.div>
+          <motion.p {...on(3)} className="absolute bottom-[34%] left-4 right-4 font-serif text-[22px] leading-[1.05] text-[#FFF4E6] @md:text-[27px]">Pain au levain,<br /><em>viennoiseries maison.</em></motion.p>
+          <motion.div {...on(4)} className="absolute bottom-[12%] left-4 flex gap-2">
+            <span className="rounded-full bg-[#F0B36B] px-3 py-1 text-[12px] font-semibold text-[#3B1E0C]">Voir la carte</span>
+            <span className="rounded-full px-3 py-1 text-[12px] font-medium text-[#FBE9D4] shadow-[inset_0_0_0_1px_rgba(251,233,212,0.5)]">Nous trouver</span>
+          </motion.div>
+          <motion.span key={p >= 4 ? "ready" : "gen"} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }} className={`absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold shadow-[0_6px_16px_-8px_rgba(0,0,0,0.5)] ${p >= 4 ? "bg-white text-[#15803D]" : "bg-white/90 text-[#0B1530]/70"}`}>
+            {p >= 4 ? <><Tick className="h-3 w-3" />Site prêt</> : <><span className="h-2.5 w-2.5 animate-spin rounded-full border-[1.5px] border-[#2E7CF6] border-t-transparent" />Création…</>}
           </motion.span>
         </div>
       </div>
-      <motion.div initial={false} animate={{ opacity: step >= 3 ? 1 : 0, y: step >= 3 ? 0 : 8 }} transition={{ duration: 0.4, ease: EASE }} className={`mt-3 flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 ${PANEL}`}>
-        <span className="text-[12px] text-[#0B1530]/60">Prix de vente estimé</span>
-        <span className={`text-[13px] font-semibold ${BRAND_TEXT_DEEP}`}>{euroRange(priceRange("bakery"))}</span>
-      </motion.div>
-    </Mock>
+      <div className="relative mt-4 @md:mt-6">
+        <motion.span initial={false} animate={{ scale: p === 5 ? 0.94 : 1 }} transition={{ duration: 0.15 }} className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-colors duration-300 ${p >= 6 ? "bg-white text-[#15803D] shadow-[0_12px_26px_-14px_rgba(16,24,40,0.5)]" : "bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-white shadow-[0_14px_28px_-12px_rgba(46,124,246,0.9)]"}`}>
+          {p >= 6 ? <><span className="grid h-5 w-5 place-items-center rounded-full bg-[#22C55E] text-white"><Tick className="h-3 w-3" /></span>Aperçu envoyé</> : <>
+            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true"><path d="M17.5 2.5L9 11M17.5 2.5L12 17.5 9 11 2.5 8l15-5.5z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
+            Envoyer l'aperçu</>}
+        </motion.span>
+        <span className="absolute left-[70%] top-[55%]"><Cursor at={p >= 4 && p < 6} click={p === 5} from={{ x: 90, y: -60 }} /></span>
+      </div>
+    </div>
   );
 }
 
 const STEPS = [
-  { n: "1", title: "Choisis une ville et un métier", text: "Tu vois la liste des commerces qui n'ont pas de site, ou seulement une page sur les réseaux. Garde ceux qui t'intéressent.", Mock: MockExplore },
-  { n: "2", title: "Crée son site en un clic", text: "Le site se remplit avec le nom, l'adresse, les horaires et des textes faits pour son métier. Tu ajustes ce que tu veux.", Mock: MockBuild },
-  { n: "3", title: "Envoie l'aperçu et vends-le", text: "Un lien d'aperçu, un email et un script d'appel prêts. Le gérant voit son futur site avant de dire oui.", Mock: MockSend },
+  { title: "Choisis ta zone", text: "Une ville, un métier : la recherche couvre toute la France, de la grande ville au bourg.", Mock: MockZone, alt: "Exemple : on choisit Nantes et le métier boulangerie, puis on lance la recherche." },
+  { title: "Repère les commerces sans site", text: "La liste te montre d'un coup d'œil qui n'a pas encore de site, ou seulement une page sur les réseaux.", Mock: MockSpot, alt: "Exemple : trois boulangeries fictives de Nantes, chacune marquée « Pas de site »." },
+  { title: "Découvre leur fiche", text: "Adresse, téléphone et un prix de vente estimé selon le métier, pour préparer ta proposition.", Mock: MockCard, alt: "Exemple : la fiche d'une boulangerie fictive, avec son adresse et un prix de vente estimé de 700 à 1 450 €." },
+  { title: "Crée leur site et propose-le", text: "Le site se remplit avec les infos du commerce. Tu envoies l'aperçu, le gérant voit son futur site.", Mock: MockSite, alt: "Exemple : le site de la boulangerie se crée, puis on envoie l'aperçu au gérant." },
 ];
 
 function HowItWorks() {
+  const reduced = useReducedMotion();
+  const ref = useRef(null);
+  const inView = useInView(ref, { amount: 0.35 });
+  const [active, setActive] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  const running = inView && !reduced;
+  const select = (i) => { setActive(i); setCycle((c) => c + 1); };
+  const next = () => select((active + 1) % STEPS.length);
+  const { Mock } = STEPS[active];
   return (
-    <section id="fonctionnement" className="scroll-mt-20 bg-white px-4 pb-20 pt-10 sm:px-6 sm:pb-28 sm:pt-14" aria-labelledby="how-title">
-      <div className="mx-auto max-w-[1200px]">
-        <SectionTitle id="how-title" kicker="Comment ça marche" title="Trois étapes." tail="Du commerce repéré au site vendu." />
-        <div className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
-          {STEPS.map(({ n, title, text, Mock: M }, i) => (
-            <Reveal key={n} delay={i * 0.08}>
-              <LightCard className="h-full p-2.5">
-                <M />
-                <div className="px-3 pb-4 pt-5">
-                  <span className={`text-[12px] font-semibold uppercase tracking-[0.08em] ${BRAND_TEXT_DEEP}`}>Étape {n}</span>
-                  <h3 className="mt-1.5 text-[18px] font-semibold tracking-[-0.02em] text-[#0B1530]">{title}</h3>
-                  <p className="mt-2 text-[14px] leading-6 text-[#0B1530]/65">{text}</p>
-                </div>
-              </LightCard>
-            </Reveal>
-          ))}
+    <section id="comment" aria-labelledby="how-title" className="scroll-mt-[72px] py-20 md:py-28">
+      <div ref={ref} className={`${WRAP} grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-14`}>
+        <div>
+          <Reveal><h2 id="how-title" className={H2}>Trouve, crée et vends<br />en quelques clics</h2></Reveal>
+          <ul className="mt-8 max-w-[490px] md:mt-12">
+            {STEPS.map((s, i) => {
+              const on = i === active;
+              return (
+                <li key={s.title} className="relative border-b border-[#0B1530]/[0.08]">
+                  <button type="button" onClick={() => select(i)} aria-expanded={on} aria-controls={`step-${i}`} className={`block w-full py-4 text-left outline-none focus-visible:bg-[#0B1530]/[0.03] ${on ? "cursor-default" : ""}`}>
+                    <span className={`block text-[18px] tracking-[-0.015em] transition-colors duration-300 md:text-[20px] ${on ? "font-medium text-[#0B1530]" : "text-[#0B1530]/50 hover:text-[#0B1530]/80"}`}>{s.title}</span>
+                    <AnimatePresence initial={false}>
+                      {on && (
+                        <motion.span id={`step-${i}`} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.4, ease: EASE }} className="block overflow-hidden">
+                          <span className="block max-w-[400px] pt-2 text-[15px] leading-[1.6] text-[#0B1530]/65">{s.text}</span>
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </button>
+                  {on && (
+                    <motion.span
+                      key={`${i}-${cycle}-${running}`}
+                      aria-hidden="true"
+                      initial={{ width: running ? "0%" : "100%" }}
+                      animate={{ width: "100%" }}
+                      transition={running ? { duration: STEP_MS / 1000, ease: "linear" } : { duration: 0 }}
+                      onAnimationComplete={() => { if (running) next(); }}
+                      className="absolute -bottom-px left-0 h-[2px] bg-[#0B1530]"
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
+
+        <Reveal delay={0.1} y={28} className="mx-auto w-full max-w-[520px]">
+          <div className="@container relative aspect-[10/11] overflow-hidden rounded-[28px] bg-[#9CC4EE] shadow-[0_40px_80px_-40px_rgba(16,24,40,0.55),0_0_0_1px_rgba(11,21,48,0.06)] sm:aspect-[520/500]">
+            <img src={SKY(1280, 80)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-[1.6] object-cover object-[78%_70%]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.32),rgba(255,255,255,0)_45%,rgba(255,255,255,0.18))]" />
+            <span className="absolute left-3.5 top-3.5 z-20 rounded-full bg-white/70 px-2.5 py-1 text-[12px] font-medium text-[#0B1530]/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur-md">Exemple</span>
+            <p className="sr-only" aria-live="polite">{STEPS[active].alt}</p>
+            <AnimatePresence mode="wait">
+              <motion.div key={`${active}-${cycle}`} aria-hidden="true" initial={{ opacity: 0, scale: 0.97, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: -8 }} transition={{ duration: 0.4, ease: EASE }} className="absolute inset-0">
+                <Mock />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -266,60 +468,79 @@ function HowItWorks() {
 
 // ---------------------------------------------------------------- templates
 
-const FRAME_W = 1280;
-const FRAME_H = 1600;
-const CARD_W = 280;
-const FRAME_PAD = 8; // the white frame around each preview
+const FRAME_W = 1280; // the width each template is rendered at, then scaled
+const N = SAAS_TEMPLATES.length;
+const offsetOf = (i, active) => { let d = (i - active) % N; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return d; };
 
-function renderTemplate(mod, tpl) {
+function renderTemplate(mod, id) {
   try {
-    return mod.TEMPLATES[tpl.id].render({ template: tpl.id, trade: tpl.trades[0], data: sampleFor(tpl.id) });
+    return mod.TEMPLATES[id].render({ template: id, data: sampleFor(id) });
   } catch {
     return "";
   }
 }
 
-function TemplateCard({ tpl, mod, root, onOpen }) {
-  const ref = useRef(null);
-  const [near, setNear] = useState(false);
+function useCardWidth() {
+  const pick = () => (typeof window === "undefined" ? 440 : window.innerWidth >= 1024 ? 440 : window.innerWidth >= 640 ? 380 : Math.min(300, window.innerWidth - 90));
+  const [w, setW] = useState(pick);
   useEffect(() => {
-    if (near || !ref.current) return undefined;
-    if (typeof IntersectionObserver === "undefined") { setNear(true); return undefined; }
-    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) setNear(true); }, { root: root.current, rootMargin: "0px 600px 0px 600px" });
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [near, root]);
-  const html = useMemo(() => (near && mod ? renderTemplate(mod, tpl) : ""), [near, mod, tpl]);
-  const scale = (CARD_W - FRAME_PAD * 2) / FRAME_W;
-  const trades = tpl.trades.map(tradeLabel);
+    const onResize = () => setW(pick());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return w;
+}
+
+const shortTrade = (tpl) => tradeLabel(tpl.trades[0]).split(",")[0];
+
+function CoverCard({ tpl, d, w, h, html, onSelect, onOpen }) {
+  const abs = Math.abs(d);
+  const isActive = d === 0;
+  const inner = w - 16;
+  const scale = inner / FRAME_W;
   return (
-    <div ref={ref} className="w-[280px] flex-none snap-start">
-      <button type="button" onClick={() => onOpen(tpl)} aria-label={`Voir le modèle ${tpl.name} en grand`} className="group block w-full rounded-[22px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[#5B6CFF] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F3F5FA]">
-        <div className={`p-2 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-[0_30px_60px_-30px_rgba(11,21,48,0.4),0_0_0_1px_rgba(11,21,48,0.1)] ${LIGHT_CARD}`}>
-        <div className="relative overflow-hidden rounded-[15px] bg-[#EEF1F7]" style={{ height: Math.round(FRAME_H * scale) }}>
+    <motion.div
+      initial={false}
+      animate={{ x: d * w * 0.66, z: -abs * w * 0.36, rotateY: -Math.sign(d) * Math.min(abs, 2) * 38, scale: 1 - Math.min(abs, 3) * 0.09, opacity: abs > 2 ? 0 : 1 }}
+      transition={{ duration: 0.7, ease: EASE }}
+      style={{ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, zIndex: 50 - abs, pointerEvents: abs > 2 ? "none" : "auto" }}
+      className="absolute left-1/2 top-1/2"
+      aria-hidden={abs > 2 ? "true" : undefined}
+    >
+      <div className={`h-full rounded-[22px] bg-white p-2 transition-shadow duration-500 ${isActive ? "shadow-[0_2px_6px_rgba(16,24,40,0.06),0_40px_70px_-30px_rgba(16,24,40,0.55),0_0_0_1px_rgba(11,21,48,0.08)]" : "shadow-[0_24px_50px_-30px_rgba(16,24,40,0.5),0_0_0_1px_rgba(11,21,48,0.07)]"}`}>
+        <div className="relative h-full overflow-hidden rounded-[15px] bg-[#1A1F2E] [transform:translateZ(0)]">
           {html ? (
-            <iframe title={`Aperçu du modèle ${tpl.name}`} srcDoc={html} sandbox="allow-scripts" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-white" style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${scale})` }} />
+            <iframe title={`Aperçu du modèle ${tpl.name}`} srcDoc={html} sandbox="allow-scripts" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-white" style={{ width: FRAME_W, height: (h - 16) / scale, transform: `scale(${scale})` }} />
           ) : (
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="text-[28px] font-semibold tracking-[-0.04em] text-[#0B1530]/15">{tpl.name}</span>
+            <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_90%_at_30%_10%,#2B3550,#121626)]">
+              <span className="text-[34px] font-semibold tracking-[-0.04em] text-white/20">{tpl.name}</span>
             </div>
           )}
-          <span className="absolute bottom-3 right-3 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-[#0B1530] opacity-0 shadow-[0_8px_20px_-10px_rgba(11,21,48,0.5)] transition group-hover:opacity-100 group-focus-visible:opacity-100">Voir en grand</span>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+          <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 sm:bottom-5 sm:left-5 sm:right-5">
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-medium uppercase tracking-[0.08em] text-white/75">{shortTrade(tpl)}</p>
+              <p className="truncate text-[17px] font-semibold tracking-[-0.01em] text-white sm:text-[19px]">{tpl.name}</p>
+            </div>
+          </div>
+          {isActive ? (
+            <button type="button" onClick={() => onOpen(tpl)} className={`absolute bottom-3.5 right-3.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-white/95 px-4 text-[13px] font-semibold text-[#0B1530] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)] transition hover:bg-white sm:bottom-4 sm:right-4 ${FOCUS}`}>
+              <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true"><path d="M1.8 10S4.8 4.5 10 4.5 18.2 10 18.2 10 15.2 15.5 10 15.5 1.8 10 1.8 10z" stroke="currentColor" strokeWidth="1.6" /><circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" /></svg>
+              Voir le modèle
+            </button>
+          ) : (
+            <button type="button" onClick={onSelect} tabIndex={-1} aria-label={`Afficher le modèle ${tpl.name}`} className="absolute inset-0 cursor-pointer outline-none" />
+          )}
         </div>
-        <div className="px-2.5 pb-2 pt-3">
-          <p className="text-[15px] font-semibold tracking-[-0.02em] text-[#0B1530]">{tpl.name}</p>
-          <p className="mt-0.5 truncate text-[13px] text-[#0B1530]/60">{trades.slice(0, 2).join(" · ")}{trades.length > 2 ? ` · +${trades.length - 2}` : ""}</p>
-        </div>
-        </div>
-      </button>
-    </div>
+      </div>
+    </motion.div>
   );
 }
 
 function PreviewModal({ tpl, mod, onClose }) {
   const closeRef = useRef(null);
   const [device, setDevice] = useState("desktop");
-  const html = useMemo(() => (tpl && mod ? renderTemplate(mod, tpl) : ""), [tpl, mod]);
+  const html = useMemo(() => (tpl && mod ? renderTemplate(mod, tpl.id) : ""), [tpl, mod]);
   useEffect(() => {
     if (!tpl) return undefined;
     const prev = document.activeElement;
@@ -337,136 +558,155 @@ function PreviewModal({ tpl, mod, onClose }) {
   return (
     <AnimatePresence>
       {tpl && (
-        <motion.div key="preview" role="dialog" aria-modal="true" aria-label={`Modèle ${tpl.name}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-50 flex flex-col bg-[#0B1530]/55 p-2 backdrop-blur-sm sm:p-5" onClick={onClose}>
-          <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }} onClick={(e) => e.stopPropagation()} className="mx-auto flex h-full w-full max-w-[1280px] flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_40px_100px_-30px_rgba(11,21,48,0.6)]">
-            <div className="flex items-center gap-2 border-b border-[#0B1530]/[0.08] px-3 py-2 sm:px-4">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold text-[#0B1530]">{tpl.name}</p>
-                <p className="truncate text-[12px] text-[#0B1530]/60">{tpl.trades.map(tradeLabel).join(" · ")}</p>
-              </div>
-              <div className="hidden rounded-full bg-[#F3F5FA] p-1 sm:flex" role="group" aria-label="Taille de l'aperçu">
-                {[["desktop", "Ordinateur"], ["mobile", "Mobile"]].map(([d, l]) => (
-                  <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`h-8 rounded-full px-3 text-[12px] font-semibold transition ${device === d ? "bg-white text-[#0B1530] shadow-[0_2px_8px_-3px_rgba(11,21,48,0.3)]" : "text-[#0B1530]/60 hover:text-[#0B1530]"}`}>{l}</button>
-                ))}
-              </div>
-              <span className="hidden md:block"><LightButton as="a" href={`/onboarding?trade=${tpl.trades[0]}`} size="sm" variant="accent">Utiliser ce modèle</LightButton></span>
-              <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer l'aperçu" className="grid h-10 w-10 flex-none place-items-center rounded-full text-[#0B1530]/75 shadow-[inset_0_0_0_1px_rgba(11,21,48,0.15)] transition hover:text-[#0B1530]">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
-              </button>
+        <motion.div key="preview" role="dialog" aria-modal="true" aria-label={`Modèle ${tpl.name}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 14 }} transition={{ duration: 0.3, ease: EASE }} className="fixed inset-0 z-[60] flex flex-col bg-white">
+          <div className="flex h-16 flex-none items-center gap-3 border-b border-[#0B1530]/[0.08] px-3 sm:px-5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#0B1530]">{tpl.name}</p>
+              <p className="truncate text-[12px] text-[#0B1530]/60">{tpl.trades.map(tradeLabel).join(" · ")}</p>
             </div>
-            <div className="flex flex-1 justify-center overflow-hidden bg-[#EEF1F7]">
-              {html ? (
-                <iframe title={`Modèle ${tpl.name}, en grand`} srcDoc={html} sandbox="allow-scripts" className={`h-full border-0 bg-white transition-[width] duration-300 ${device === "mobile" ? "w-[390px] max-w-full" : "w-full"}`} />
-              ) : (
-                <p className="self-center text-[14px] text-[#0B1530]/60">Chargement de l'aperçu…</p>
-              )}
+            <div className="hidden rounded-full bg-[#0B1530]/[0.05] p-1 sm:flex" role="group" aria-label="Taille de l'aperçu">
+              {[["desktop", "Ordinateur"], ["mobile", "Mobile"]].map(([d, l]) => (
+                <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`h-8 rounded-full px-3.5 text-[13px] font-medium transition ${FOCUS} ${device === d ? "bg-white text-[#0B1530] shadow-[0_2px_8px_-3px_rgba(11,21,48,0.3)]" : "text-[#0B1530]/60 hover:text-[#0B1530]"}`}>{l}</button>
+              ))}
             </div>
-          </motion.div>
+            <a href={`/onboarding?trade=${tpl.trades[0]}`} className={`hidden h-10 items-center rounded-full bg-[#2E7CF6] px-[18px] text-[14px] font-semibold text-white transition hover:bg-[#1F67E0] md:inline-flex ${FOCUS}`}>Utiliser ce modèle</a>
+            <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer l'aperçu" className={`grid h-10 w-10 flex-none place-items-center rounded-full bg-[#0B1530]/[0.06] text-[#0B1530] transition hover:bg-[#0B1530]/[0.1] ${FOCUS}`}>
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 justify-center bg-[#F3F5F9]">
+            {html ? (
+              <iframe title={`Modèle ${tpl.name}, en grand`} srcDoc={html} sandbox="allow-scripts" className={`h-full border-0 bg-white transition-[width] duration-300 ${device === "mobile" ? "w-[390px] max-w-full shadow-[0_0_0_1px_rgba(11,21,48,0.08)]" : "w-full"}`} />
+            ) : (
+              <p className="self-center text-[14px] text-[#0B1530]/60">Chargement de l'aperçu…</p>
+            )}
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
   );
 }
 
+const RoundArrow = ({ dir, onClick, label }) => (
+  <button type="button" onClick={onClick} aria-label={label} className={`pointer-events-auto grid h-12 w-12 place-items-center rounded-full bg-white text-[#0B1530] shadow-[0_10px_24px_-10px_rgba(16,24,40,0.45),0_0_0_1px_rgba(11,21,48,0.06)] transition hover:scale-105 hover:shadow-[0_14px_30px_-10px_rgba(16,24,40,0.5),0_0_0_1px_rgba(11,21,48,0.1)] ${FOCUS}`}>
+    <Chevron dir={dir} className="h-[18px] w-[18px]" />
+  </button>
+);
+
 function Templates() {
   const sectionRef = useRef(null);
-  const scrollerRef = useRef(null);
+  const w = useCardWidth();
+  const h = Math.round((w * 340) / 440);
+  const [active, setActive] = useState(0);
   const [mod, setMod] = useState(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(null);
-  const near = useInView(sectionRef, { once: true, margin: "400px 0px" });
+  const [mounted, setMounted] = useState(() => new Set());
+  const near = useInView(sectionRef, { once: true, margin: "500px 0px" });
   useEffect(() => {
-    if (!near || mod) return;
+    if (!near || mod) return undefined;
     let alive = true;
     import("../../shared/templates/index.js").then((m) => { if (alive) setMod(m); }).catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [near, mod]);
-  const scrollBy = (dir) => scrollerRef.current?.scrollBy({ left: dir * (CARD_W + 16) * 2, behavior: "smooth" });
+  // Mount the previews around the centre once, and keep them.
+  useEffect(() => {
+    if (!mod) return;
+    setMounted((prev) => {
+      const next = new Set(prev);
+      SAAS_TEMPLATES.forEach((_, i) => { if (Math.abs(offsetOf(i, active)) <= 2) next.add(i); });
+      return next.size === prev.size ? prev : next;
+    });
+  }, [mod, active]);
+  const htmlCache = useRef({});
+  const htmlFor = (i) => {
+    if (!mod || !mounted.has(i)) return "";
+    const id = SAAS_TEMPLATES[i].id;
+    if (!(id in htmlCache.current)) htmlCache.current[id] = renderTemplate(mod, id);
+    return htmlCache.current[id];
+  };
+  const go = (dir) => setActive((a) => (a + dir + N) % N);
   const close = useCallback(() => setOpen(null), []);
+  const onKey = (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
+  };
   return (
-    <section id="modeles" ref={sectionRef} className="scroll-mt-20 border-y border-[#0B1530]/[0.05] bg-[#F3F5FA] py-20 sm:py-28" aria-labelledby="tpl-title">
-      <div className="mx-auto flex max-w-[1248px] flex-col gap-6 px-4 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-        <SectionTitle id="tpl-title" kicker="Modèles" title={`${SAAS_TEMPLATES.length} modèles, un par famille de métiers.`} tail="Des sites qu'on a envie de payer." lede="Nos designs viennent de notre bibliothèque de plus de 270 prompts premium : typographies soignées, belles mises en page, rien de générique. Chaque aperçu ci-dessous est le vrai modèle, rempli avec un commerce d'exemple." />
-        <div className="hidden flex-none gap-2 sm:flex">
-          <button type="button" onClick={() => scrollBy(-1)} aria-label="Modèles précédents" className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0B1530]/80 shadow-[0_8px_20px_-12px_rgba(11,21,48,0.4),0_0_0_1px_rgba(11,21,48,0.08)] transition hover:text-[#0B1530] hover:shadow-[0_10px_24px_-12px_rgba(11,21,48,0.45),0_0_0_1px_rgba(11,21,48,0.16)]"><svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-          <button type="button" onClick={() => scrollBy(1)} aria-label="Modèles suivants" className="grid h-11 w-11 place-items-center rounded-full bg-white text-[#0B1530]/80 shadow-[0_8px_20px_-12px_rgba(11,21,48,0.4),0_0_0_1px_rgba(11,21,48,0.08)] transition hover:text-[#0B1530] hover:shadow-[0_10px_24px_-12px_rgba(11,21,48,0.45),0_0_0_1px_rgba(11,21,48,0.16)]"><svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+    <section id="modeles" ref={sectionRef} aria-labelledby="tpl-title" className="scroll-mt-[72px] overflow-hidden py-20 md:py-28">
+      <div className={`${WRAP} text-center`}>
+        <Reveal>
+          <h2 id="tpl-title" className={H2}>Le bon site pour chaque commerce</h2>
+          <p className="mx-auto mt-3 max-w-[540px] text-[16px] leading-[1.55] text-[#0B1530]/60 md:text-[17px]">Boulangerie, coiffeur, garage… Un modèle pensé pour chaque métier, rempli tout seul avec les infos du commerce.</p>
+        </Reveal>
+      </div>
+      <div role="region" aria-roledescription="carrousel" aria-label="Modèles de sites" onKeyDown={onKey} className="relative mt-10 md:mt-14">
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[min(1100px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(46,124,246,0.10),rgba(139,92,246,0.05)_55%,transparent)]" />
+        <motion.div onPanEnd={(_, info) => { if (info.offset.x < -40) go(1); else if (info.offset.x > 40) go(-1); }} className="relative mx-auto" style={{ height: h + 60, perspective: 1600, touchAction: "pan-y" }}>
+          {SAAS_TEMPLATES.map((tpl, i) => (
+            <CoverCard key={tpl.id} tpl={tpl} d={offsetOf(i, active)} w={w} h={h} html={htmlFor(i)} onSelect={() => setActive(i)} onOpen={setOpen} />
+          ))}
+        </motion.div>
+        <div className={`${WRAP} pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between`}>
+          <RoundArrow dir="left" onClick={() => go(-1)} label="Modèle précédent" />
+          <RoundArrow dir="right" onClick={() => go(1)} label="Modèle suivant" />
         </div>
       </div>
-      <div ref={scrollerRef} className="mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-8 pt-2 [scrollbar-width:thin] sm:scroll-px-6 sm:px-6 xl:scroll-px-[max(1.5rem,calc((100vw_-_1200px)/2))] xl:px-[max(1.5rem,calc((100vw_-_1200px)/2))]" role="list" aria-label="Modèles de sites">
-        {SAAS_TEMPLATES.map((tpl) => (
-          <div role="listitem" key={tpl.id} className="contents">
-            <TemplateCard tpl={tpl} mod={mod} root={scrollerRef} onOpen={setOpen} />
-          </div>
-        ))}
+      <div className="mt-6 flex flex-col items-center gap-3 md:mt-8">
+        <div aria-hidden="true" className="flex items-center gap-1.5">
+          {SAAS_TEMPLATES.map((t, i) => (
+            <span key={t.id} className={`h-1.5 rounded-full transition-all duration-500 ${i === active ? "w-6 bg-[#2E7CF6]" : "w-1.5 bg-[#0B1530]/15"}`} />
+          ))}
+        </div>
+        <p aria-live="polite" className="text-[13px] text-[#0B1530]/55">Modèle {active + 1} sur {N} : <span className="font-medium text-[#0B1530]/80">{SAAS_TEMPLATES[active].name}</span></p>
+        {failed && <p className="text-[13px] text-[#0B1530]/60">Les aperçus n'ont pas pu se charger. Recharge la page pour réessayer.</p>}
       </div>
-      {failed && <p className="mx-auto mt-2 max-w-[1248px] px-4 text-[13px] text-[#0B1530]/60 sm:px-6">Les aperçus n'ont pas pu se charger. Recharge la page pour réessayer.</p>}
       <PreviewModal tpl={open} mod={mod} onClose={close} />
     </section>
   );
 }
 
-// ---------------------------------------------------------------- features
+// ---------------------------------------------------------------- domain
 
-const ICONS = {
-  map: "M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zm0 0v13m6-10.5v13",
-  bolt: "M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z",
-  pen: "M4 20h4L19 9l-4-4L4 16v4zm9-13l4 4",
-  link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
-  mail: "M4 6h16v12H4V6zm0 0l8 7 8-7",
-  list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
-  globe: "M12 21a9 9 0 100-18 9 9 0 000 18zm-9-9h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z",
-  tag: "M3 12V4h8l10 10-8 8L3 12zm5-4.5h.01",
-};
+// Edges of the dark band: white, then a glow of our blue and violet, then night.
+const EDGE = (at) => `radial-gradient(120% 100% at 50% ${at}, #fff 35%, #fff 45%, #E5E9FF 55%, #AFC2FF 62%, #4F86F7 69%, #7653EE 76%, #2B1C6E 85%, #0E0B28 93%, #05060F 100%)`;
 
-const FEATURES = [
-  ["map", "Explorateur", "Une carte et une liste des commerces de ta ville sans site, et de ceux qui n'ont qu'une page sur les réseaux."],
-  ["bolt", "Générateur en un clic", "Un site complet, rempli avec les infos du commerce et des textes adaptés à son métier."],
-  ["pen", "Éditeur simple", "Textes, services, horaires, couleur, photos : tu changes tout sans une ligne de code."],
-  ["link", "Aperçu à envoyer", "Un lien à partager au gérant pour qu'il voie son futur site avant d'acheter."],
-  ["mail", "Emails et scripts d'appel", "Un email, un SMS et un script d'appel prêts, personnalisés pour chaque commerce."],
-  ["list", "Suivi des prospects", "À contacter, contacté, intéressé, vendu : tu sais où tu en es avec chacun."],
-  ["globe", "Mise en ligne et domaine", "On héberge le site. Avec Pro et Agence, tu branches le nom de domaine du commerce."],
-  ["tag", "Prix de vente estimé", "Une fourchette indicative pour chaque commerce, selon son métier. Ton prix, c'est toi qui le fixes."],
-];
-
-function Features() {
+function Domain() {
+  const inputRef = useRef(null);
+  const submit = (e) => {
+    e.preventDefault();
+    const v = (inputRef.current?.value || "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "");
+    if (!v) { inputRef.current?.focus(); return; }
+    window.location.assign(`/onboarding?domain=${encodeURIComponent(v)}`);
+  };
   return (
-    <section className="bg-white px-4 py-20 sm:px-6 sm:py-28" aria-labelledby="feat-title">
-      <div className="mx-auto max-w-[1200px]">
-        <SectionTitle id="feat-title" kicker="Fonctionnalités" title="Tout ce qu'il faut pour vendre un site." tail="Rien de plus." />
-        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-          {FEATURES.map(([icon, title, text], i) => (
-            <Reveal key={title} delay={(i % 4) * 0.05}>
-              <LightCard className="h-full p-5 sm:p-6">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[linear-gradient(135deg,rgba(240,86,107,0.12),rgba(176,75,240,0.12)_50%,rgba(91,108,255,0.14))] text-[#7A35D0] shadow-[inset_0_0_0_1px_rgba(176,75,240,0.14)]">
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true"><path d={ICONS[icon]} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </span>
-                <h3 className="mt-4 text-[16px] font-semibold tracking-[-0.02em] text-[#0B1530]">{title}</h3>
-                <p className="mt-1.5 text-[14px] leading-6 text-[#0B1530]/65">{text}</p>
-              </LightCard>
-            </Reveal>
-          ))}
-        </div>
+    <section aria-labelledby="domain-title">
+      <style>{`
+        @property --mv-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+        @keyframes mv-spin { to { --mv-a: 360deg; } }
+        .mv-ring { background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--mv-a), #2E7CF6, #8B5CF6, #F0566B, #B04BF0, #5B6CFF, #2E7CF6) border-box; animation: mv-spin 6s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .mv-ring { animation: none; } }
+      `}</style>
+      <div aria-hidden="true" className="h-40 w-full sm:h-64 md:h-[360px]" style={{ background: EDGE("0%") }} />
+      <div className="bg-[#05060F] px-4 py-6 sm:px-6">
+        <Reveal className="mx-auto flex max-w-[900px] flex-col items-center text-center">
+          <h2 id="domain-title" className={`${H2_BASE} text-white`}>Mets son site sur son propre nom de domaine</h2>
+          <form onSubmit={submit} action="/onboarding" method="get" role="search" aria-label="Chercher un nom de domaine" className="mv-ring mt-8 flex h-14 w-full max-w-[640px] items-center gap-3 rounded-[14px] border-2 border-transparent pl-4 pr-1.5 shadow-[0_0_44px_-8px_rgba(110,98,246,0.7)]">
+            <svg viewBox="0 0 16 16" className="h-4 w-4 flex-none text-[#0B1530]/45" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            <label htmlFor="domain-input" className="sr-only">Nom de domaine</label>
+            <input ref={inputRef} id="domain-input" name="domain" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="boulangerie-dupont.fr" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#0B1530] outline-none placeholder:text-[#0B1530]/40" />
+            <button type="submit" aria-label="Chercher ce domaine" className={`grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-[#2E7CF6] text-white transition hover:bg-[#1F67E0] ${FOCUS}`}>
+              <Arrow className="h-[18px] w-[18px]" />
+            </button>
+          </form>
+          <p className="mt-3 text-[13px] text-white/75">Ton client a déjà un domaine ? Tu le branches en deux minutes.</p>
+        </Reveal>
       </div>
+      <div aria-hidden="true" className="h-40 w-full sm:h-64 md:h-[360px]" style={{ background: EDGE("100%") }} />
     </section>
   );
 }
 
-// ---------------------------------------------------------------- pricing, FAQ, CTA
-
-function PricesTeaser() {
-  return (
-    <section className="border-y border-[#0B1530]/[0.05] bg-[#F3F5FA] px-4 py-20 sm:px-6 sm:py-28" aria-labelledby="price-title">
-      <div className="mx-auto max-w-[1100px]">
-        <SectionTitle id="price-title" center kicker="Tarifs" title="Des offres simples." tail="Sans engagement." lede="Exemple : un seul site vendu 600 € paie plus de deux ans d'offre Starter." />
-        <div className="mt-12"><PricingCards tone="light" /></div>
-        <p className="mt-6 text-center">
-          <a href="/tarifs" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-2 text-[14px] font-semibold text-[#0B1530] underline decoration-[#0B1530]/20 underline-offset-4 transition hover:decoration-[#0B1530]">Comparer les offres en détail <span aria-hidden="true">→</span></a>
-        </p>
-      </div>
-    </section>
-  );
-}
+// ---------------------------------------------------------------- FAQ
 
 const FAQ = [
   ["C'est quoi, Movento Studio ?", "Un outil pour vendre des sites aux commerces près de chez toi. Tu repères ceux qui n'ont pas de site, tu crées le leur en un clic à partir d'un modèle fait pour leur métier, tu leur envoies un aperçu, et tu le mets en ligne quand ils disent oui."],
@@ -480,55 +720,65 @@ const FAQ = [
 ];
 
 function FaqSection() {
+  const [open, setOpen] = useState(-1);
   return (
-    <section className="bg-white px-4 py-20 sm:px-6 sm:py-28" aria-labelledby="faq-title">
-      <div className="mx-auto grid max-w-[1100px] gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
-        <SectionTitle id="faq-title" kicker="Questions" title="Tu te demandes sûrement…" tail="Voilà les réponses." />
-        <Faq items={FAQ} id="faq" />
+    <section aria-labelledby="faq-title" className="py-20 md:py-28">
+      <div className={WRAP}>
+        <Reveal><h2 id="faq-title" className={`${H2} text-center`}>Encore des questions ?</h2></Reveal>
+        <div className="mt-8 space-y-3 md:mt-10">
+          {FAQ.map(([q, a], i) => {
+            const isOpen = open === i;
+            return (
+              <div key={q} className="rounded-[16px] bg-[#F3F4F6] shadow-[0_1px_2px_rgba(16,24,40,0.05),inset_0_0_0_1px_rgba(11,21,48,0.04)]">
+                <h3>
+                  <button type="button" aria-expanded={isOpen} aria-controls={`faq-${i}`} onClick={() => setOpen(isOpen ? -1 : i)} className="flex min-h-[64px] w-full items-center justify-between gap-4 rounded-[16px] px-4 py-3 text-left text-[16px] leading-[1.4] tracking-[-0.015em] text-[#0B1530] outline-none focus-visible:ring-2 focus-visible:ring-[#2E7CF6] md:px-5 md:text-[19px]">
+                    {q}
+                    <span aria-hidden="true" className={`grid h-9 w-9 flex-none place-items-center rounded-full bg-white text-[#0B1530] shadow-[0_2px_6px_-2px_rgba(16,24,40,0.2),0_0_0_1px_rgba(11,21,48,0.06)] transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}>
+                      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
+                    </span>
+                  </button>
+                </h3>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div id={`faq-${i}`} role="region" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.32, ease: EASE }} className="overflow-hidden">
+                      <p className="max-w-[820px] px-4 pb-5 text-[15px] leading-[1.65] text-[#0B1530]/65 md:px-5">{a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
 }
 
-function FinalCta() {
-  return (
-    <section className="bg-white px-4 pb-20 sm:px-6 sm:pb-28">
-      <Reveal className="mx-auto max-w-[1100px]">
-        <div className="relative overflow-hidden rounded-[28px] bg-[#8DBBEA] px-5 py-14 text-center shadow-[0_30px_80px_-40px_rgba(11,21,48,0.45)] sm:px-10 sm:py-20">
-          <img src={SKY(1280, 75)} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
-          <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(70%_70%_at_50%_50%,rgba(255,255,255,0.82),rgba(255,255,255,0.45)_70%,rgba(255,255,255,0.25))]" />
-          <h2 className="relative mx-auto max-w-2xl text-[clamp(1.9rem,5vw,3.2rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#0B1530] [text-wrap:balance]">
-            Ton prochain client n'a pas encore de site. <span className="text-[#0B1530]/50">Va le trouver.</span>
-          </h2>
-          <p className="relative mx-auto mt-4 max-w-md text-[15px] font-medium leading-6 text-[#0B1530]/75">Crée ton compte, lance ta première recherche, regarde ce que donne un site.</p>
-          <div className="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LightButton as="a" href="/onboarding" variant="accent" size="lg" className="w-full sm:w-auto">Commencer gratuitement</LightButton>
-            <LightButton as="a" href="/tarifs" variant="ghost" size="lg" className="w-full sm:w-auto">Voir les tarifs</LightButton>
-          </div>
-          <ul className="relative mt-7 flex flex-wrap justify-center gap-2 text-[13px] font-semibold text-[#0B1530]/80">
-            {["Sans carte bancaire", "Sans engagement", "Sans coder"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 backdrop-blur"><Check className="text-[#8B3FD9]" />{t}</li>
-            ))}
-          </ul>
-        </div>
-      </Reveal>
-    </section>
-  );
-}
+// ---------------------------------------------------------------- page
 
 export default function Landing() {
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return undefined;
+    const el = document.documentElement;
+    const prev = el.style.scrollBehavior;
+    el.style.scrollBehavior = "smooth";
+    return () => { el.style.scrollBehavior = prev; };
+  }, [reduced]);
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-clip bg-white font-sans text-[#0B1530] antialiased">
         <StudioHeader home light />
         <main>
           <Hero />
-          <HowItWorks />
-          <Templates />
-          <Features />
-          <PricesTeaser />
-          <FaqSection />
-          <FinalCta />
+          {/* The white sheet that scrolls up over the sky. */}
+          <div className="relative z-10 overflow-clip rounded-t-[28px] bg-white shadow-[0_-24px_60px_-28px_rgba(15,23,42,0.45)] md:rounded-t-[32px]">
+            <Demo />
+            <HowItWorks />
+            <Templates />
+            <Domain />
+            <FaqSection />
+          </div>
         </main>
         <StudioFooter />
       </div>

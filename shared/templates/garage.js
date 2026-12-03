@@ -105,7 +105,7 @@ function gauge(driving) {
 <path d="${arc(176, 135, 405)}" class="sweep"/>
 <g class="ticks">${ticks}</g><g class="nums">${nums}</g>
 <text x="200" y="262" class="unit">${g.unit}</text>
-<g class="needle"><g class="wob"><path d="M200 196.5 L58 200 L200 203.5 Z" transform="rotate(135 200 200)" class="nd"/><path d="M200 197.6 L226 200 L200 202.4Z" transform="rotate(135 200 200)" class="tail"/></g></g>
+<g class="needle"><g class="wob"><path d="M200 196.5 L58 200 L200 203.5 Z" transform="rotate(-45 200 200)" class="nd"/><path d="M200 197.6 L226 200 L200 202.4Z" transform="rotate(-45 200 200)" class="tail"/></g></g>
 <circle cx="200" cy="200" r="17" class="hub"/><circle cx="200" cy="200" r="6" class="cap"/>
 </svg>`;
 }
@@ -193,7 +193,7 @@ export function render(site) {
   const dash = [
     city ? `<div class="cell"><span class="k">Ville</span><span class="v">${esc(city)}</span></div>` : "",
     hours[0] ? `<div class="cell"><span class="k">Horaires</span><span class="v">${esc(hours[0])}</span></div>` : "",
-    tel ? `<div class="cell"><span class="k">Téléphone</span><a class="v" href="${tel}">${esc(phone)}</a></div>` : address ? `<div class="cell"><span class="k">Adresse</span><span class="v">${esc(address)}</span></div>` : "",
+    address ? `<div class="cell"><span class="k">Adresse</span>${map ? `<a class="v" href="${map}" target="_blank" rel="noopener">${esc(address)}</a>` : `<span class="v">${esc(address)}</span>`}</div>` : tel ? `<div class="cell"><span class="k">Téléphone</span><a class="v" href="${tel}">${esc(phone)}</a></div>` : "",
   ].filter(Boolean).join("");
 
   const heroMedia = hasPhoto
@@ -211,7 +211,7 @@ export function render(site) {
     const m = about.match(/^(.{20,240}?[.!?…])\s+(.+)$/s);
     const lead = m ? m[1] : about;
     const rest = m ? m[2] : "";
-    const spec = [["Activité", label], city ? ["Ville", city] : null, hours[0] ? ["Horaires", hours[0]] : null, services.length ? ["Prestations", String(services.length)] : null].filter(Boolean);
+    const spec = [["Activité", label], city ? ["Ville", city] : null, hours[0] ? ["Horaires", hours[0]] : null].filter(Boolean);
     aboutHtml = `<section class="about" id="atelier"><div class="wrap grid"><div class="txt"><p class="eyebrow rv"><i>${num()}</i>${driving ? "L'école" : "L'atelier"}</p><h2 class="rv">${driving ? "Apprendre" : "Le métier,"}<br><span class="dim">${driving ? "à conduire." : "sans détour."}</span></h2><p class="lead rv${lead.length > 180 ? " long" : ""}">${esc(lead)}</p>${rest ? `<div class="rest rv">${rest.split(/\n+/).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join("")}</div>` : ""}</div><div class="side rv"><div class="frame"><span class="cr tl"></span><span class="cr tr"></span><span class="cr bl"></span><span class="cr br"></span><div class="xh" aria-hidden="true"></div>${bigWheel(driving)}</div><dl class="spec">${spec.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div></div></section>`;
   }
 
@@ -241,7 +241,7 @@ export function render(site) {
     : "";
 
   const endHtml = ctaHref
-    ? `<section class="end" id="contact"><div class="haz" aria-hidden="true"></div><div class="lines" aria-hidden="true">${endLines}</div><div class="wrap"><p class="eyebrow">${esc(label)}${city ? ` · ${esc(city)}` : ""}</p><h2 class="rv">${driving ? "Votre permis<br>commence ici." : "On s'occupe<br>du reste."}</h2><div class="acts rv">${ctaHref !== tel || !tel ? `<a class="btn inv" href="${ctaHref}"><span>${esc(ctaLabel)}</span>${ICON.arrow}</a>` : ""}${tel ? `<a class="bigtel" href="${tel}">${ICON.phone}<span>${esc(phone)}</span></a>` : ""}</div></div></section>`
+    ? `<section class="end" id="contact"><div class="haz" aria-hidden="true"></div><div class="lines" aria-hidden="true">${endLines}</div><svg class="chev" viewBox="0 0 300 200" aria-hidden="true"><path d="M20 20l70 80-70 80"/><path d="M115 20l70 80-70 80"/><path d="M210 20l70 80-70 80"/></svg><div class="wrap"><p class="eyebrow">${esc(label)}${city ? ` · ${esc(city)}` : ""}</p><h2 class="rv">${driving ? "Votre permis<br>commence ici." : "On s'occupe<br>du reste."}</h2><div class="acts rv">${ctaHref !== tel || !tel ? `<a class="btn inv" href="${ctaHref}"><span>${esc(ctaLabel)}</span>${ICON.arrow}</a>` : ""}${tel ? `<a class="bigtel" href="${tel}">${ICON.phone}<span>${esc(phone)}</span></a>` : ""}</div></div></section>`
     : "";
 
   const dock = ctaHref ? `<div class="dock" id="dock">${tel ? `<a class="dk-tel" href="${tel}" aria-label="Appeler le ${esc(phone)}">${ICON.phone}</a>` : ""}<a class="dk-cta" href="${ctaHref === tel ? tel : ctaHref}">${esc(ctaHref === tel && !str(data.cta) ? "Appeler" : ctaLabel)}</a></div>` : "";
@@ -263,7 +263,7 @@ img{display:block;max-width:100%}
 .eyebrow{display:flex;align-items:center;gap:12px;font:600 12px/1 var(--fb);letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
 .eyebrow i{font-style:normal;color:var(--a);font-variant-numeric:tabular-nums}
 .eyebrow i::after{content:"";display:inline-block;width:28px;height:1px;background:var(--a);vertical-align:middle;margin-left:12px;opacity:.7}
-h2{font:800 clamp(46px,7.4vw,112px)/.86 var(--fd);text-transform:uppercase;letter-spacing:-.01em;margin-top:22px;overflow-wrap:anywhere}
+h2{font:800 clamp(46px,7.4vw,112px)/.92 var(--fd);text-transform:uppercase;letter-spacing:-.01em;margin-top:22px;overflow-wrap:anywhere}
 h2 .dim{color:rgba(243,241,236,.36)}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 24px;background:var(--a);color:var(--on);font:700 14px/1.15 var(--fb);letter-spacing:.08em;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));overflow:hidden;transition:transform .25s,background .25s;max-width:100%}
 .btn span{overflow-wrap:anywhere;text-align:left}
@@ -324,7 +324,7 @@ h1.solo .w1{color:var(--tx)}
 .tagline b{color:var(--tx);font-weight:600}
 .acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .hr-side{position:relative;display:flex;justify-content:center;align-items:center;min-width:0}
-.gauge{width:min(78vw,340px);height:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6));transform:translate3d(0,var(--gy,0px),0)}
+.gauge{width:min(64vw,300px);height:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6));transform:translate3d(0,var(--gy,0px),0)}
 .gauge .trk{fill:none;stroke:rgba(255,255,255,.06);stroke-width:5}
 .gauge .redz{fill:none;stroke:rgba(var(--ar),.42);stroke-width:5}
 .gauge .sweep{fill:none;stroke:var(--a);stroke-width:5;stroke-linecap:butt;stroke-dasharray:var(--len) 9999;stroke-dashoffset:var(--oi)}
@@ -341,9 +341,9 @@ h1.solo .w1{color:var(--tx)}
 .gauge .hub{fill:#1d1e23;stroke:rgba(255,255,255,.14)}
 .gauge .cap{fill:var(--a)}
 .gauge .wob{transform-origin:200px 200px}
-.js.go .gauge .needle{animation:rev 2.6s cubic-bezier(.3,.1,.25,1) .35s both}
-.js.go .gauge .sweep{animation:revarc 2.6s cubic-bezier(.3,.1,.25,1) .35s both}
-.js.go .gauge .wob{animation:idle 1.8s ease-in-out 3s infinite}
+.js.pgo .gauge .needle{animation:rev 2.6s cubic-bezier(.3,.1,.25,1) .35s both}
+.js.pgo .gauge .sweep{animation:revarc 2.6s cubic-bezier(.3,.1,.25,1) .35s both}
+.js.pgo .gauge .wob{animation:idle 1.8s ease-in-out 3s infinite}
 @keyframes rev{0%{transform:rotate(0deg)}38%{transform:rotate(var(--peak))}52%{transform:rotate(var(--peak))}100%{transform:rotate(var(--idle))}}
 @keyframes revarc{0%{stroke-dashoffset:var(--o0)}38%{stroke-dashoffset:var(--op)}52%{stroke-dashoffset:var(--op)}100%{stroke-dashoffset:var(--oi)}}
 @keyframes idle{0%,100%{transform:rotate(0)}30%{transform:rotate(1.6deg)}60%{transform:rotate(-.8deg)}}
@@ -386,8 +386,8 @@ html:not(.js) .ld{opacity:1;transform:none;clip-path:none}
 /* reveal */
 .js .rv{opacity:0;transform:translate3d(0,34px,0);transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms),transform .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
 .js .rv.in{opacity:1;transform:none}
-.js h2.rv{clip-path:inset(0 0 100% 0);transform:translate3d(0,40px,0);transition:clip-path 1s cubic-bezier(.7,0,.2,1),transform 1s cubic-bezier(.2,.7,.2,1),opacity .4s}
-.js h2.rv.in{clip-path:inset(-10% -5% -10% -5%);transform:none}
+.js h2.rv{transform:translate3d(-48px,0,0) skewX(-8deg);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.16,1,.3,1)}
+.js h2.rv.in{transform:none}
 
 section{position:relative}
 .about,.svc,.rev,.infos,.gal{padding:clamp(84px,11vw,160px) 0}
@@ -428,7 +428,7 @@ section{position:relative}
 .card::before{content:"";position:absolute;top:0;right:0;width:26px;height:26px;background:linear-gradient(45deg,transparent calc(50% - 1px),var(--line2) calc(50% - 1px),var(--line2) calc(50% + .5px),transparent calc(50% + .5px));transition:background .35s}
 .card:hover::before{background:linear-gradient(45deg,transparent calc(50% - 1px),var(--a) calc(50% - 1px),var(--a) calc(50% + 1px),transparent calc(50% + 1px))}
 .card:hover{transform:translateY(-4px);background:linear-gradient(180deg,#1b1c21,#141519)}
-.ctop{display:flex;align-items:center;justify-content:space-between;margin-bottom:auto;padding-bottom:36px}
+.ctop{display:flex;align-items:center;justify-content:space-between;padding-bottom:36px}
 .no{font:800 15px/1 var(--fd);letter-spacing:.12em;color:var(--mu2)}
 .ic{width:46px;height:46px;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line2);transition:background .35s,box-shadow .35s;margin-right:10px}
 .ic svg{width:22px;height:22px;fill:none;stroke:var(--a);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .35s,transform .5s}
@@ -436,7 +436,8 @@ section{position:relative}
 .card:hover .ic svg{stroke:var(--on);transform:rotate(-12deg)}
 .card h3{font:800 clamp(28px,2.6vw,36px)/.95 var(--fd);text-transform:uppercase;letter-spacing:.005em;overflow-wrap:anywhere}
 .card p{margin-top:12px;color:var(--mu);font-size:15px;line-height:1.55;overflow-wrap:anywhere}
-.price{margin-top:24px;padding-top:18px;border-top:1px dashed var(--line2);font:800 40px/1 var(--fd);color:var(--a);letter-spacing:.01em;overflow-wrap:anywhere}
+.card h3,.card p{margin-bottom:24px}.card h3:has(+p){margin-bottom:0}
+.price{margin-top:auto;padding-top:18px;border-top:1px dashed var(--line2);font:800 40px/1 var(--fd);color:var(--a);letter-spacing:.01em;overflow-wrap:anywhere}
 .price.sm{font:700 15px/1.3 var(--fb);letter-spacing:.08em;text-transform:uppercase}
 .bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--a);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.7,0,.2,1)}
 .card:hover .bar{transform:scaleX(1)}
@@ -512,6 +513,10 @@ section{position:relative}
 .end .haz{background:repeating-linear-gradient(-45deg,var(--on) 0 14px,transparent 14px 28px);opacity:.9;height:12px;margin-bottom:clamp(70px,9vw,130px)}
 .end .lines{position:absolute;inset:-20% -10%;z-index:-1;transform:rotate(-9deg);opacity:.5}
 .end .lines i{position:absolute;left:0;height:2px;background:linear-gradient(90deg,transparent,var(--on));opacity:.25;animation:zoom 2.4s linear infinite}
+.chev{position:absolute;right:var(--pad);top:50%;width:min(34vw,520px);height:auto;transform:translateY(-36%);fill:none;stroke:var(--on);stroke-width:26;stroke-linecap:square;stroke-linejoin:miter;display:none}
+.chev path{opacity:.14;animation:seq 1.6s steps(1) infinite}.chev path:nth-child(2){animation-delay:.2s}.chev path:nth-child(3){animation-delay:.4s}
+@keyframes seq{0%{opacity:.14}20%{opacity:.9}70%{opacity:.14}}
+@media(min-width:1100px){.chev{display:block}}
 .end .eyebrow{color:var(--on);opacity:.75}
 .end h2{font-size:clamp(56px,10.5vw,184px);color:var(--on)}
 .end .acts{align-items:center;gap:18px 28px;margin-top:40px}
@@ -554,7 +559,7 @@ if(wh){var r=wh.getBoundingClientRect();if(r.bottom>-200&&r.top<vh+200)wh.style.
 if(band&&r1){var b=band.getBoundingClientRect();if(b.bottom>0&&b.top<vh){var p=(vh-b.top)/(vh+b.height);r1.style.setProperty('--bx',(-p*38).toFixed(2)+'%');if(r2)r2.style.setProperty('--bx2',(-30+p*26).toFixed(2)+'%');}}}
 function on(){if(!tick){tick=true;requestAnimationFrame(frame);}}
 w.addEventListener('scroll',on,{passive:true});w.addEventListener('resize',on);
-function start(){if(dock)d.body.classList.add('hasdock');frame();requestAnimationFrame(function(){requestAnimationFrame(function(){h.classList.add('ready','go')})});
+function start(){if(dock)d.body.classList.add('hasdock');frame();requestAnimationFrame(function(){requestAnimationFrame(function(){h.classList.add('ready','pgo')})});
 var els=[].slice.call(d.querySelectorAll('.rv'));
 if(rm||!('IntersectionObserver' in w)){els.forEach(function(e){e.classList.add('in')});return;}
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}})},{rootMargin:'0px 0px -6% 0px',threshold:.05});

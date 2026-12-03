@@ -70,6 +70,9 @@ function hoursRows(list) {
   }).join("");
 }
 
+// Times like "8h–18h" never split across lines.
+const nowrapTimes = (v) => { const m = String(v).match(/^(.*?:\s+)(.+)$/); return m ? `${esc(m[1])}<span class="nw">${esc(m[2])}</span>` : esc(v); };
+
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 // The house in section. Every stroke is drawn on load; the trade's part (roof,
@@ -84,7 +87,7 @@ function drawing(part) {
   let step = "M150 430";
   for (let i = 0; i < 8; i++) step += "h14v-11.25";
   const posts = [0, 2, 4, 6, 8].map((i) => `<path d="M${157 + i * 14} ${430 - i * 11.25 - 11.25}v-34"/>`).join("");
-  return `<svg class="dw" viewBox="0 0 560 520" role="img" aria-label="Coupe de principe d'une maison">
+  return `<svg class="dw" viewBox="0 78 560 442" role="img" aria-label="Coupe de principe d'une maison">
 <defs><pattern id="etH" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" stroke="currentColor" stroke-width="1"/></pattern></defs>
 <g class="soft"><rect x="40" y="440" width="480" height="34" fill="url(#etH)" class="fillin" stroke="none"/></g>
 <g class="ln">
@@ -142,9 +145,9 @@ function drawing(part) {
 </g>
 <g class="call">
 <g class="${part === "roof" ? "on" : ""}"><path d="M300 130l34-30h28"/><circle cx="374" cy="100" r="12"/><text x="374" y="104.5" text-anchor="middle">1</text></g>
-<g class="${part === "stair" ? "on" : ""}"><path d="M200 386l-40-58h-46"/><circle cx="102" cy="328" r="12"/><text x="102" y="332.5" text-anchor="middle">2</text></g>
+<g class="${part === "stair" ? "on" : ""}"><path d="M192 398l-36-18H72"/><circle cx="60" cy="380" r="12"/><text x="60" y="384.5" text-anchor="middle">2</text></g>
 <g class="${part === "pipe" ? "on" : ""}"><path d="M420 380l46-30"/><circle cx="478" cy="342" r="12"/><text x="478" y="346.5" text-anchor="middle">3</text></g>
-<g class="${part === "elec" ? "on" : ""}"><path d="M300 377l-40 30h-22"/><circle cx="226" cy="407" r="12"/><text x="226" y="411.5" text-anchor="middle">4</text></g>
+<g class="${part === "elec" ? "on" : ""}"><path d="M280 262H332"/><circle cx="344" cy="262" r="12"/><text x="344" y="266.5" text-anchor="middle">4</text></g>
 </g>
 </svg>`;
 }
@@ -222,7 +225,7 @@ export function render(site) {
   const words = name.split(/\s+/).filter(Boolean);
   const longest = Math.max(...words.map((w) => w.length), 1);
   const size = name.length <= 12 ? "xl" : name.length <= 20 ? "l" : name.length <= 32 ? "m" : name.length <= 48 ? "s" : "xs";
-  const mfs = Math.max(30, Math.min({ xl: 76, l: 64, m: 50, s: 40, xs: 34 }[size], 330 / (longest * 0.56))).toFixed(1);
+  const mfs = Math.max(30, Math.min({ xl: 88, l: 78, m: 58, s: 44, xs: 36 }[size], 330 / (longest * 0.46))).toFixed(1);
   const outline = words.length >= 2 && name.length <= 34;
   const h1 = outline ? `${esc(words.slice(0, -1).join(" "))} <span class="ol">${esc(words[words.length - 1])}</span>` : esc(name);
 
@@ -232,9 +235,9 @@ export function render(site) {
   const nav = [about ? `<a href="#entreprise">L'entreprise</a>` : "", services.length ? `<a href="#prestations">Prestations</a>` : "", reviews.length ? `<a href="#avis">Avis</a>` : "", hasInfo ? `<a href="#contact">Contact</a>` : ""].join("");
 
   const specs = [["Secteur", city ? `${city} et alentours` : ""], ["Depuis", since], ["Horaires", hours[0] || ""]].filter(([, v]) => v).slice(0, 3);
-  const specsHtml = specs.length ? `<dl class="specs ld d4">${specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : "";
+  const specsHtml = specs.length ? `<dl class="specs ld d4">${specs.map(([k, v]) => `<div><dt>${k}</dt><dd>${nowrapTimes(v)}</dd></div>`).join("")}</dl>` : "";
 
-  const sheet = `<div class="sheet"><div class="sh-top"><span>Fig. 01 — Coupe de principe</span><span>Éch. 1:50</span></div><div class="svgbox" id="board">${drawing(trade.part)}<span class="xh" aria-hidden="true"><i class="xv"></i><i class="xhz"></i><b class="xr"></b></span></div><ol class="legend">${LEGEND.map(([p, l], i) => `<li class="${p === trade.part ? "on" : ""}"><b>${i + 1}</b>${l}</li>`).join("")}</ol><div class="cart"><div class="c1"><span>Entreprise</span><strong>${esc(name)}</strong></div><div><span>Lieu</span><strong>${esc(city || "—")}</strong></div><div><span>Feuille</span><strong>01 / 01</strong></div></div></div>`;
+  const sheet = `<div class="sheet"><div class="sh-top"><span>Fig. 01 — Coupe de principe</span><span>Éch. 1:50</span></div><div class="svgbox" id="board">${drawing(trade.part)}<span class="xh" aria-hidden="true"><i class="xv"></i><i class="xhz"></i><b class="xr"></b></span></div><ol class="legend">${LEGEND.map(([p, l], i) => `<li class="${p === trade.part ? "on" : ""}"><b>${i + 1}</b>${l}</li>`).join("")}</ol><div class="cart"><div class="c1"><span>Entreprise</span><strong>${esc(name)}</strong></div><div><span>${city ? "Lieu" : "Métier"}</span><strong>${esc(city || trade.label)}</strong></div><div><span>Feuille</span><strong>01 / 01</strong></div></div></div>`;
   const plate = hasPhoto ? `<figure class="plate"><span class="dimh" aria-hidden="true"><i></i><em>Réalisation</em><i></i></span><div class="pimg"><img src="${photos[0]}" alt="${esc(name)}" fetchpriority="high" decoding="async" onerror="var h=document.getElementById('accueil');if(h)h.classList.remove('has-photo');this.closest('.plate').remove()"></div><figcaption><span>Fig. 01</span><span>${esc(name)}</span></figcaption></figure>` : "";
 
   const kicker = `${esc(trade.label)}${city ? `<span class="sep" aria-hidden="true"></span>${esc(city)}` : ""}`;
@@ -249,11 +252,11 @@ export function render(site) {
     const lead = m ? m[1] : about;
     const rest = m ? m[2] : "";
     const fiche = [["Métier", trade.label], ["Ville", city], ["Depuis", since], ["Adresse", address], ["Téléphone", phone]].filter(([, v]) => v);
-    aboutHtml = `<section class="about paper" id="entreprise"><div class="wrap ab"><div class="ab-side"><p class="eyebrow rv"><i>${num()}</i>L'entreprise</p>${since ? `<div class="since rv" aria-label="Depuis ${esc(since)}"><span class="sn">${esc(since)}</span><span class="sd" aria-hidden="true"><i></i><em>année de création</em><i></i></span></div>` : ""}${fiche.length ? `<dl class="fiche rv"><div class="fh"><span>Fiche</span><span>${esc(initials(name) || "—")}</span></div>${fiche.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div><div class="ab-body"><p class="lead rv${lead.length > 180 ? " long" : ""}">${esc(lead)}</p>${rest ? `<p class="rest rv">${esc(rest)}</p>` : ""}</div></div></section>`;
+    aboutHtml = `<section class="about paper" id="entreprise"><div class="wrap ab"><div class="ab-side"><p class="eyebrow rv"><i>${num()}</i>L'entreprise</p>${since ? `<div class="since rv" aria-label="Depuis ${esc(since)}"><span class="sn">${esc(since)}</span><span class="sd" aria-hidden="true"><i></i><em>année de création</em><i></i></span></div>` : ""}</div><div class="ab-body"><p class="lead rv${lead.length > 180 ? " long" : ""}">${esc(lead)}</p>${rest ? `<p class="rest rv">${esc(rest)}</p>` : ""}${fiche.length ? `<dl class="fiche rv"><div class="fh"><span>Fiche</span><span>${esc(initials(name) || "—")}</span></div>${fiche.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div></div></section>`;
   }
 
   const svcHtml = services.length
-    ? `<section class="svc paper" id="prestations"><div class="wrap"><div class="sec-head"><p class="eyebrow rv"><i>${num()}</i>Prestations</p><h2 class="rv">Nos travaux,<br><span class="mu">dans le détail.</span></h2></div><ol class="cards c${Math.min(services.length, 3)}">${services.map((s, i) => `<li class="card rv" style="--d:${(i % 3) * 80}ms"><span class="cm tl" aria-hidden="true"></span><span class="cm br" aria-hidden="true"></span><div class="ct"><span class="ref">A·${String(i + 1).padStart(2, "0")}</span><span class="ic">${iconFor(`${s.title} ${s.text}`)}</span></div><h3>${esc(s.title || s.text)}</h3>${s.title && s.text ? `<p>${esc(s.text)}</p>` : ""}<div class="cf">${s.price ? `<span class="lbl">Tarif</span><span class="pr">${esc(s.price)}</span>` : ctaHref ? `<a class="ask" href="${ctaHref}">Demander un devis<span>${ICON.arrow}</span></a>` : `<span class="lbl">Sur demande</span>`}</div></li>`).join("")}</ol></div></section>`
+    ? `<section class="svc paper" id="prestations"><div class="wrap"><div class="sec-head"><p class="eyebrow rv"><i>${num()}</i>Prestations</p><h2 class="rv">Nos travaux,<br><span class="mu">dans le détail.</span></h2></div><ol class="cards c${services.length === 4 ? 4 : Math.min(services.length, 3)}">${services.map((s, i) => `<li class="card rv" style="--d:${(i % 3) * 80}ms"><span class="cm tl" aria-hidden="true"></span><span class="cm br" aria-hidden="true"></span><div class="ct"><span class="ref">A·${String(i + 1).padStart(2, "0")}</span><span class="ic">${iconFor(`${s.title} ${s.text}`)}</span></div><h3>${esc(s.title || s.text)}</h3>${s.title && s.text ? `<p>${esc(s.text)}</p>` : ""}<div class="cf">${s.price ? `<span class="lbl">Tarif</span><span class="pr">${esc(s.price)}</span>` : ctaHref ? `<a class="ask" href="${ctaHref}">Demander un devis<span>${ICON.arrow}</span></a>` : `<span class="lbl">Sur demande</span>`}</div></li>`).join("")}</ol></div></section>`
     : "";
 
   const gallery = photos.slice(1);
@@ -284,9 +287,9 @@ export function render(site) {
     : "";
 
   const opts = services.map((s) => s.title).filter(Boolean).slice(0, 12);
-  const form = mail ? `<form class="qf rv" id="qf" data-to="${esc(email)}" data-name="${esc(name)}" action="${mail}" method="post" enctype="text/plain"><div class="qf-top"><span>Demande de devis</span><span>N° ${String(hash(name) % 9000 + 1000)}</span></div><div class="fr two"><label><span>Nom</span><input name="nom" autocomplete="name" required></label><label><span>Téléphone</span><input name="telephone" type="tel" autocomplete="tel"></label></div><div class="fr two"><label><span>Commune</span><input name="commune" autocomplete="address-level2"${city ? ` placeholder="${esc(city)}"` : ""}></label><label><span>Travaux</span><select name="travaux">${opts.map((o) => `<option>${esc(o)}</option>`).join("")}<option>Autre</option></select></label></div><div class="fr"><label><span>Votre projet</span><textarea name="projet" rows="4" placeholder="Nature des travaux, dimensions, délais…"></textarea></label></div><button class="btn wide" type="submit"><span class="t">Envoyer ma demande</span><span class="ar">${ICON.arrow}</span></button><p class="qf-note">Votre messagerie s'ouvre avec la demande prête à envoyer.</p></form>` : "";
+  const form = mail ? `<form class="qf rv" id="qf" data-to="${esc(email)}" data-name="${esc(name)}" action="${mail}" method="post" enctype="text/plain"><div class="qf-top"><span>Demande de devis</span>${city ? `<span>${esc(city)}</span>` : ""}</div><div class="fr two"><label><span>Nom</span><input name="nom" autocomplete="name" required></label><label><span>Téléphone</span><input name="telephone" type="tel" autocomplete="tel"></label></div><div class="fr two"><label><span>Commune</span><input name="commune" autocomplete="address-level2"${city ? ` placeholder="${esc(city)}"` : ""}></label><label><span>Travaux</span><select name="travaux">${opts.map((o) => `<option>${esc(o)}</option>`).join("")}<option>Autre</option></select></label></div><div class="fr"><label><span>Votre projet</span><textarea name="projet" rows="4" placeholder="Nature des travaux, dimensions, délais…"></textarea></label></div><button class="btn wide" type="submit"><span class="t">Envoyer ma demande</span><span class="ar">${ICON.arrow}</span></button><p class="qf-note">Votre messagerie s'ouvre avec la demande prête à envoyer.</p></form>` : "";
   const endHtml = tel || mail || place
-    ? `<section class="end blue" id="devis"><div class="bgrid" aria-hidden="true"></div><div class="wrap eg${form ? "" : " solo"}"><div class="ec"><p class="eyebrow rv"><i>${num()}</i>${mail ? "Devis" : "Contact"}</p><h2 class="rv">Un projet de travaux ?<br><span class="mu">${mail || tel ? "Parlons-en." : "Passez nous voir."}</span></h2><p class="ep rv">${mail ? "Décrivez votre projet en quelques lignes, nous revenons vers vous avec un devis détaillé." : tel ? "Un appel pour décrire vos travaux, et on organise la suite ensemble." : esc(place)}</p>${tel ? `<a class="bigtel rv" href="${tel}"><span>${mail ? "Ou appelez directement" : "Appelez-nous"}</span><strong>${esc(phone)}</strong></a>` : !mail && map ? `<div class="acts rv"><a class="btn" href="${map}" target="_blank" rel="noopener"><span class="t">Itinéraire</span><span class="ar">${ICON.out}</span></a></div>` : ""}</div>${form}</div></section>`
+    ? `<section class="end blue" id="devis"><div class="bgrid" aria-hidden="true"></div><div class="wrap eg${form ? "" : " solo"}"><div class="ec"><p class="eyebrow rv"><i>${num()}</i>${mail ? "Devis" : "Contact"}</p><h2 class="rv">Un projet de travaux&nbsp;?<br><span class="mu">${mail || tel ? "Parlons-en." : "Passez nous voir."}</span></h2><p class="ep rv">${mail ? "Décrivez votre projet en quelques lignes, nous revenons vers vous avec un devis détaillé." : tel ? "Un appel pour décrire vos travaux, et on organise la suite ensemble." : esc(place)}</p>${tel ? `<a class="bigtel rv" href="${tel}"><span>${mail ? "Ou appelez directement" : "Appelez-nous"}</span><strong>${esc(phone)}</strong></a>` : !mail && map ? `<div class="acts rv"><a class="btn" href="${map}" target="_blank" rel="noopener"><span class="t">Itinéraire</span><span class="ar">${ICON.out}</span></a></div>` : ""}</div>${form}</div></section>`
     : "";
 
   const dock = ctaHref ? `<div class="dock" id="dock">${tel && ctaHref !== tel ? `<a class="dk-tel" href="${tel}" aria-label="Appeler le ${esc(phone)}">${ICON.phone}</a>` : ""}<a class="dk-cta" href="${ctaHref}">${esc(ctaLabel)}${ICON.arrow}</a></div>` : "";
@@ -312,7 +315,7 @@ section{position:relative}
 .paper .eyebrow{color:var(--tx-m)}
 .eyebrow i{font-style:normal;display:inline-grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border:1px solid currentColor;color:var(--acc);letter-spacing:.06em}
 .paper .eyebrow i{color:var(--accp)}
-h2{font-size:clamp(38px,5.6vw,84px);line-height:.95;letter-spacing:-.04em;font-weight:750;font-stretch:82%;font-variation-settings:"opsz" 96}
+h2{font-size:clamp(40px,5.6vw,84px);line-height:.98;letter-spacing:-.03em;font-weight:750;font-stretch:86%;font-variation-settings:"opsz" 96}
 h2 .mu{color:var(--wh-s)}
 .paper h2 .mu{color:var(--tx-s)}
 .sec-head{display:grid;gap:22px;margin-bottom:clamp(40px,6vw,72px)}
@@ -361,14 +364,16 @@ h2 .mu{color:var(--wh-s)}
 .kicker{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--wh-m);margin-bottom:26px}
 .kicker:before{content:"";width:9px;height:9px;background:var(--acc);box-shadow:0 0 0 4px var(--acc-a)}
 .kicker .sep{width:22px;height:1px;background:var(--wh-s)}
-.nm{font-size:var(--mfs);line-height:.9;letter-spacing:-.045em;font-weight:800;font-stretch:76%;font-variation-settings:"opsz" 96;overflow-wrap:anywhere;hyphens:manual;max-width:100%}
-.nm .ol{color:transparent;-webkit-text-stroke:1.5px var(--wh);paint-order:stroke}
+.nm{font-size:var(--mfs);line-height:.92;letter-spacing:-.028em;font-weight:800;font-stretch:80%;font-variation-settings:"opsz" 96;overflow-wrap:anywhere;hyphens:manual;max-width:100%}
+.nm .ol{display:block;color:var(--wh-s)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){.nm .ol{color:transparent;background:repeating-linear-gradient(-45deg,var(--wh) 0 2px,rgba(243,241,236,.16) 2px 5px);-webkit-background-clip:text;background-clip:text}}
 .tag{margin-top:26px;font-size:clamp(18px,1.6vw,22px);line-height:1.45;color:var(--wh-m);max-width:34em;font-weight:400}
 .hcopy .acts{margin-top:34px}
 .specs{display:grid;grid-template-columns:1fr;margin-top:44px;border-top:1px solid var(--wh-f)}
 .specs div{padding:14px 0;border-bottom:1px solid var(--wh-f);display:flex;gap:16px;align-items:baseline}
 .specs dt{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--wh-s);flex:none;width:92px}
 .specs dd{font-size:15px;min-width:0;overflow-wrap:anywhere}
+.nw{white-space:nowrap}
 @media(min-width:640px){.specs{grid-template-columns:repeat(var(--sc,3),minmax(0,1fr));border-bottom:1px solid var(--wh-f)}.specs div{display:block;border-bottom:0;padding:16px 18px 4px 0}.specs div+div{border-left:1px solid var(--wh-f);padding-left:18px}.specs dt{width:auto;margin-bottom:6px}}
 @media(min-width:1080px){
 .hero{display:flex;align-items:center;padding:120px 0 64px}
@@ -377,7 +382,7 @@ h2 .mu{color:var(--wh-s)}
 }
 /* drawing sheet */
 .hart{position:relative;min-width:0}
-.sheet{position:relative;border:1px solid var(--wh-f);background:linear-gradient(180deg,rgba(20,27,32,.7),rgba(13,17,20,.6));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sheet{position:relative;border:1px solid var(--wh-f);background:linear-gradient(180deg,rgba(20,27,32,.7),rgba(13,17,20,.6))}
 .sheet:before{content:"";position:absolute;inset:6px;border:1px solid rgba(243,241,236,.06);pointer-events:none}
 .sh-top{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--wh-f);font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--wh-s)}
 .sh-top span:last-child{flex:none}
@@ -444,13 +449,15 @@ h2 .mu{color:var(--wh-s)}
 .ab{display:grid;gap:44px}
 .ab-side{display:grid;gap:34px;align-content:start}
 .since{display:grid;gap:8px;max-width:340px}
-.since .sn{font-size:clamp(76px,9vw,128px);line-height:.85;font-weight:800;font-stretch:76%;letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.4px var(--tx)}
+.since .sn{font-size:clamp(76px,9vw,128px);line-height:.85;font-weight:800;font-stretch:76%;letter-spacing:-.01em;color:var(--tx-s)}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){.since .sn{color:transparent;background:repeating-linear-gradient(-45deg,var(--tx) 0 2px,rgba(17,20,23,.12) 2px 5px);-webkit-background-clip:text;background-clip:text}}
 .since .sd{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx-m)}
 .since .sd i{flex:1;height:1px;background:var(--tx-s);position:relative}
 .since .sd i:first-child:before,.since .sd i:last-child:after{content:"";position:absolute;top:-5px;width:1px;height:11px;background:var(--tx-m)}
 .since .sd i:first-child:before{left:0}.since .sd i:last-child:after{right:0}
 .since .sd em{font-style:normal}
-.fiche{border:1px solid var(--tx-f);background:var(--card);max-width:420px}
+.fiche{display:grid;grid-template-columns:1fr;margin-top:44px;border:1px solid var(--tx-f);background:var(--card)}
+@media(min-width:700px){.fiche{grid-template-columns:1fr 1fr}.fiche .fh{grid-column:1/-1}.fiche div:not(.fh):nth-child(odd){border-left:1px solid var(--tx-f)}}
 .fiche .fh{display:flex;justify-content:space-between;padding:10px 16px;background:var(--tx);color:var(--paper);font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .fiche div:not(.fh){display:grid;grid-template-columns:104px 1fr;gap:12px;padding:12px 16px;border-top:1px solid var(--tx-f);align-items:baseline}
 .fiche dt{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--tx-s)}
@@ -465,13 +472,15 @@ h2 .mu{color:var(--wh-s)}
 .cards{list-style:none;display:grid;gap:16px;grid-template-columns:1fr}
 @media(min-width:700px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c1{grid-template-columns:minmax(0,560px)}}
 @media(min-width:1080px){.cards.c3{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.card{position:relative;display:flex;flex-direction:column;min-height:280px;padding:24px 24px 20px;background:var(--card);box-shadow:0 0 0 1px var(--tx-f);transition:transform .6s var(--ease),box-shadow .6s var(--ease)}
+@media(min-width:1240px){.cards.c4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{position:relative;display:flex;flex-direction:column;padding:24px 24px 20px;background:var(--card);box-shadow:0 0 0 1px var(--tx-f);transition:transform .6s var(--ease),box-shadow .6s var(--ease)}
 .card:hover{transform:translateY(-4px);box-shadow:0 0 0 1px var(--tx-s),0 30px 60px -36px rgba(17,20,23,.4)}
 .cm{position:absolute;width:14px;height:14px;border-color:var(--accp);border-style:solid;transition:all .5s var(--ease)}
 .cm.tl{top:-1px;left:-1px;border-width:2px 0 0 2px}
 .cm.br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
 .card:hover .cm{width:28px;height:28px}
-.ct{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:auto;padding-bottom:40px}
+.ct{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:auto;padding-bottom:28px}
+@media(min-width:700px){.ct{padding-bottom:48px}}
 .ref{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--tx-s)}
 .ic{display:grid;place-items:center;width:52px;height:52px;border:1px dashed var(--tx-s);border-radius:50%;color:var(--tx)}
 .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -516,7 +525,7 @@ h2 .mu{color:var(--wh-s)}
 @media(min-width:1080px){.rl.r3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .review{position:relative;display:flex;flex-direction:column;gap:24px;padding:30px 28px 24px;background:var(--card);box-shadow:0 0 0 1px var(--tx-f)}
 .review .q{position:absolute;top:10px;right:22px;font-size:90px;line-height:1;font-weight:800;color:var(--accp);opacity:.2}
-.review blockquote{font-size:clamp(19px,1.6vw,22px);line-height:1.45;letter-spacing:-.01em;font-weight:500;flex:1}
+.review blockquote{padding-right:36px;font-size:clamp(19px,1.6vw,22px);line-height:1.45;letter-spacing:-.01em;font-weight:500;flex:1}
 .review figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:16px;border-top:1px dashed var(--tx-f);font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--tx-m)}
 .stars{color:var(--accp);letter-spacing:.12em;font-size:14px;flex:none}
 .stars s{text-decoration:none;color:var(--tx-f)}
@@ -553,12 +562,12 @@ h2 .mu{color:var(--wh-s)}
 @media(min-width:560px){.row{grid-template-columns:140px minmax(0,1fr);gap:24px}}
 .row .k{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--tx-s);padding-top:4px}
 .row .v{min-width:0;font-size:18px;line-height:1.5}
-.row .big{font-size:clamp(28px,3vw,40px);font-weight:700;letter-spacing:-.03em;font-stretch:86%;line-height:1.1;display:inline-block}
+.row .big{font-size:clamp(28px,3vw,40px);font-weight:700;letter-spacing:-.02em;font-stretch:88%;line-height:1.1;display:inline-flex;align-items:center;min-height:44px}
 .row .big:hover{color:var(--accp)}
 .lnk{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-top:4px;font-weight:600;font-size:15px;color:var(--accp);border-bottom:1px solid transparent}
 .lnk:hover{border-bottom-color:currentColor}
 .lnk.mail{font-size:18px;overflow-wrap:anywhere;word-break:break-word;margin-top:0}
-.hours{display:grid;gap:6px}
+.hours{display:grid;gap:6px;max-width:440px}
 .hr{display:flex;justify-content:space-between;gap:16px;padding-bottom:6px;border-bottom:1px dashed var(--tx-f);font-size:16px}
 .hr:last-child{border-bottom:0}
 .hr dt{color:var(--tx-m);min-width:0}
@@ -569,13 +578,13 @@ h2 .mu{color:var(--wh-s)}
 .eg{display:grid;gap:48px;align-items:center}
 @media(min-width:1000px){.eg{grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:80px}.eg.solo{grid-template-columns:minmax(0,820px)}}
 .ec{display:grid;gap:24px;justify-items:start}
-.end h2{font-size:clamp(42px,6.2vw,96px)}
+.end h2{font-size:clamp(42px,5.2vw,80px)}
 .ep{font-size:18px;line-height:1.6;color:var(--wh-m);max-width:30em}
 .bigtel{display:grid;gap:4px;margin-top:8px;padding:18px 26px 18px 22px;border-left:3px solid var(--acc);background:rgba(243,241,236,.04)}
 .bigtel span{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--wh-s)}
-.bigtel strong{font-size:clamp(30px,3.6vw,48px);font-weight:700;letter-spacing:-.03em;font-stretch:84%;line-height:1.05}
+.bigtel strong{font-size:clamp(30px,3.6vw,48px);font-weight:700;letter-spacing:-.02em;font-stretch:88%;line-height:1.05}
 .bigtel:hover strong{color:var(--acc)}
-.qf{position:relative;display:grid;gap:14px;padding:22px;background:rgba(17,23,27,.9);box-shadow:0 0 0 1px var(--wh-f),0 50px 90px -50px #000;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.qf{position:relative;display:grid;gap:14px;padding:22px;background:rgba(17,23,27,.9);box-shadow:0 0 0 1px var(--wh-f),0 50px 90px -50px #000}
 .qf:before{content:"";position:absolute;top:-1px;left:-1px;width:40px;height:40px;border-top:2px solid var(--acc);border-left:2px solid var(--acc);pointer-events:none}
 .qf-top{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px dashed var(--wh-f);font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--wh-s)}
 .qf-top span:first-child{color:var(--wh)}
@@ -589,17 +598,19 @@ h2 .mu{color:var(--wh-s)}
 .qf textarea{resize:vertical;min-height:110px;line-height:1.5}
 .qf ::placeholder{color:rgba(243,241,236,.3)}
 .qf input:focus,.qf select:focus,.qf textarea:focus{outline:none;background-color:rgba(243,241,236,.08);box-shadow:inset 0 -2px 0 var(--acc)}
-.qf .btn{margin-top:6px}
+.qf .btn{margin-top:6px;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer;text-align:left}
 .qf-note{font-size:13px;color:var(--wh-s)}
 /* footer */
-footer{background:#090C0E;color:var(--wh-m);padding:0 0 28px;border-top:1px solid var(--wh-f)}
+footer{background:#090C0E;color:var(--wh-m);padding:40px 0 20px}
+.ft{border-top:1px solid var(--wh-f)}
+.fb a{display:inline-flex;align-items:center;min-height:40px}
 .ft{display:grid;grid-template-columns:1fr;border-left:1px solid var(--wh-f);border-right:1px solid var(--wh-f)}
 .ft div{padding:16px 18px;border-bottom:1px solid var(--wh-f);min-width:0}
 .ft span{display:block;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--wh-s)}
-.ft strong,.ft a{display:block;margin-top:4px;font-size:15px;font-weight:500;color:var(--wh);overflow-wrap:anywhere}
+.ft strong,.ft a{display:flex;align-items:center;min-height:40px;margin-top:-4px;margin-bottom:-10px;font-size:15px;font-weight:500;color:var(--wh);overflow-wrap:anywhere}
 .ft a:hover{color:var(--acc)}
 @media(min-width:760px){.ft{grid-template-columns:repeat(var(--fc,4),minmax(0,1fr))}.ft div+div{border-left:1px solid var(--wh-f)}}
-.fb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;padding-top:22px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--wh-s)}
+.fb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 20px;padding-top:14px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--wh-s)}
 /* mobile dock */
 .dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:55;display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(13,17,20,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 0 0 1px var(--wh-f),0 20px 40px -10px rgba(0,0,0,.6);transform:translateY(140%);transition:transform .6s var(--ease)}
 .dock.on{transform:none}
@@ -632,7 +643,7 @@ if(rm||y>1400)return;if(grid)grid.style.transform='translate3d(0,'+(y*.35).toFix
 function onScroll(){if(!tick){tick=true;requestAnimationFrame(frame);}}
 w.addEventListener('scroll',onScroll,{passive:true});w.addEventListener('resize',onScroll);
 var b=d.getElementById('board');
-if(b&&!rm&&w.matchMedia&&matchMedia('(pointer:fine)').matches){var r=b.querySelector('.xr');b.addEventListener('pointermove',function(e){var q=b.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top;b.style.setProperty('--cx',x+'px');b.style.setProperty('--cy',y+'px');b.classList.add('on');if(r)r.textContent='X '+(x/q.width*960).toFixed(0)+' · Y '+(y/q.height*890).toFixed(0);});b.addEventListener('pointerleave',function(){b.classList.remove('on')});}
+if(b&&!rm&&w.matchMedia&&matchMedia('(pointer:fine)').matches){var r=b.querySelector('.xr');b.addEventListener('pointermove',function(e){var q=b.getBoundingClientRect(),x=e.clientX-q.left,y=e.clientY-q.top;b.style.setProperty('--cx',x+'px');b.style.setProperty('--cy',y+'px');b.classList.add('on');if(r)r.textContent='X '+(x/q.width*960).toFixed(0)+' · Y '+(y/q.height*760).toFixed(0);});b.addEventListener('pointerleave',function(){b.classList.remove('on')});}
 var f=d.getElementById('qf');if(f){f.addEventListener('submit',function(e){e.preventDefault();var v=function(k){var el=f.elements[k];return el&&el.value?String(el.value).trim():''};
 var body=['Bonjour,','','Je souhaite un devis pour : '+(v('travaux')||'des travaux')+'.',v('projet')?'\\n'+v('projet'):'','','Nom : '+v('nom'),v('telephone')?'Téléphone : '+v('telephone'):'',v('commune')?'Commune : '+v('commune'):'','','Merci !'].filter(function(l,i,a){return l!==''||a[i-1]!==''}).join('\\n');
 w.location.href='mailto:'+f.getAttribute('data-to')+'?subject='+encodeURIComponent('Demande de devis'+(v('travaux')?' : '+v('travaux'):''))+'&body='+encodeURIComponent(body);});}
@@ -649,7 +660,7 @@ setTimeout(function(){h.classList.add('ready');[].forEach.call(d.querySelectorAl
 <body${dock ? ` class="has-dock"` : ""}>
 <header class="top" id="top"><div class="wrap tin"><a class="brand" href="#accueil"><span class="mk" aria-hidden="true">${esc(initials(name) || "·")}</span><span class="bn">${esc(name)}</span></a>${nav ? `<nav aria-label="Navigation">${nav}</nav>` : ""}<div class="tact">${tel ? `<a class="tel" href="${tel}" aria-label="Appeler le ${esc(phone)}">${ICON.phone}<span class="t">${esc(phone)}</span></a>` : ""}${btn()}</div></div></header>
 <main>
-<section class="hero${hasPhoto ? " has-photo" : ""}" id="accueil"><div class="hgrid" aria-hidden="true"></div><span class="reg a" aria-hidden="true"></span><span class="reg b" aria-hidden="true"></span><span class="reg c" aria-hidden="true"></span><span class="reg d" aria-hidden="true"></span><div class="wrap hin"><div class="hcopy"><p class="kicker ld">${kicker}</p><h1 class="nm ${size} ld d2" style="--mfs:${mfs}px">${h1}</h1>${tagline ? `<p class="tag ld d3">${esc(tagline)}</p>` : ""}${ctaHref || tel ? `<div class="acts ld d3">${btn()}${ctaHref !== tel ? phoneBtn : ""}</div>` : ""}${specsHtml.replace('class="specs', `style="--sc:${specs.length}" class="specs`)}</div><div class="hart ld d5">${plate}${sheet}</div></div></section>
+<section class="hero${hasPhoto ? " has-photo" : ""}" id="accueil"><div class="hgrid" aria-hidden="true"></div><span class="reg a" aria-hidden="true"></span><span class="reg b" aria-hidden="true"></span><span class="reg c" aria-hidden="true"></span><span class="reg d" aria-hidden="true"></span><div class="wrap hin"><div class="hcopy"><p class="kicker ld">${kicker}</p><h1 class="nm ${size} ld d2" style="--mfs:${mfs}px">${h1}</h1>${tagline ? `<p class="tag ld d3">${esc(tagline)}</p>` : ""}${ctaHref || tel ? `<div class="acts ld d3">${btn()}${phoneBtn}</div>` : ""}${specsHtml.replace('class="specs', `style="--sc:${specs.length}" class="specs`)}</div><div class="hart ld d5">${plate}${sheet}</div></div></section>
 <div class="ruler" aria-hidden="true"><div class="track"><div>${rl}</div><div>${rl}</div></div></div>
 ${aboutHtml}${svcHtml}${galleryHtml}${processHtml}${reviewsHtml}${infosHtml}${endHtml}
 </main>
