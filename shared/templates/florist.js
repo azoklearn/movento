@@ -41,14 +41,14 @@ function tulip(h, c) {
   return `<path d="M0 0C${P(-h * 0.44)} ${P(-h * 0.04)} ${P(-h * 0.5)} ${P(-h * 0.7)} ${P(-h * 0.3)} ${P(-h)}L${P(-h * 0.14)} ${P(-h * 0.76)}L0 ${P(-h * 1.04)}L${P(h * 0.14)} ${P(-h * 0.76)}L${P(h * 0.3)} ${P(-h)}C${P(h * 0.5)} ${P(-h * 0.7)} ${P(h * 0.44)} ${P(-h * 0.04)} 0 0Z" fill="${c[0]}"/><path d="M0 0C${P(-h * 0.22)} ${P(-h * 0.1)} ${P(-h * 0.24)} ${P(-h * 0.6)} 0 ${P(-h * 0.92)}C${P(h * 0.24)} ${P(-h * 0.6)} ${P(h * 0.22)} ${P(-h * 0.1)} 0 0Z" fill="${c[1]}"/>`;
 }
 function bud(h, c) {
-  return `<path d="M0 0C${P(-h * 0.34)} ${P(-h * 0.2)} ${P(-h * 0.22)} ${P(-h * 0.8)} 0 ${P(-h)}C${P(h * 0.22)} ${P(-h * 0.8)} ${P(h * 0.34)} ${P(-h * 0.2)} 0 0Z" fill="${c[0]}"/><path d="M0 0C${P(-h * 0.3)} ${P(-h * 0.06)} ${P(-h * 0.34)} ${P(-h * 0.36)} ${P(-h * 0.2)} ${P(-h * 0.5)}M0 0C${P(h * 0.3)} ${P(-h * 0.06)} ${P(h * 0.34)} ${P(-h * 0.36)} ${P(h * 0.2)} ${P(-h * 0.5)}" fill="none" stroke="${SAGE2}" stroke-width="3" stroke-linecap="round"/>`;
+  return `<path d="M0 0C${P(-h * 0.34)} ${P(-h * 0.2)} ${P(-h * 0.22)} ${P(-h * 0.8)} 0 ${P(-h)}C${P(h * 0.22)} ${P(-h * 0.8)} ${P(h * 0.34)} ${P(-h * 0.2)} 0 0Z" fill="${c[0]}"/><g transform="rotate(-24)">${leaf(h * 0.5, h * 0.13, SAGE2)}</g><g transform="rotate(24)">${leaf(h * 0.46, h * 0.12, STEM)}</g>`;
 }
 function leaf(l, w, fill, vein = "rgba(255,255,255,.35)") {
   return `<path d="${petal(l, w)}" fill="${fill}"/><path d="M0 0Q${P(w * 0.12)} ${P(-l * 0.5)} 0 ${P(-l * 0.92)}" fill="none" stroke="${vein}" stroke-width="1.4" stroke-linecap="round"/>`;
 }
 function lavender(l, c) {
   let s = "";
-  for (let i = 0; i < 9; i++) { const y = -l * (0.4 + i * 0.07), w = 7 - i * 0.45; s += `<ellipse cx="${P(-w * 0.6)}" cy="${P(y)}" rx="${P(w)}" ry="${P(w * 1.3)}" fill="${c[i % 2]}" transform="rotate(-24 ${P(-w * 0.6)} ${P(y)})"/><ellipse cx="${P(w * 0.6)}" cy="${P(y - 6)}" rx="${P(w)}" ry="${P(w * 1.3)}" fill="${c[(i + 1) % 2]}" transform="rotate(24 ${P(w * 0.6)} ${P(y - 6)})"/>`; }
+  for (let i = 0; i < 9; i++) { const y = l * (0.04 + i * 0.07), w = 3.4 + i * 0.45; s += `<ellipse cx="${P(-w * 0.6)}" cy="${P(y)}" rx="${P(w)}" ry="${P(w * 1.3)}" fill="${c[i % 2]}" transform="rotate(-24 ${P(-w * 0.6)} ${P(y)})"/><ellipse cx="${P(w * 0.6)}" cy="${P(y - 6)}" rx="${P(w)}" ry="${P(w * 1.3)}" fill="${c[(i + 1) % 2]}" transform="rotate(24 ${P(w * 0.6)} ${P(y - 6)})"/>`; }
   return s;
 }
 // Round eucalyptus leaves along a quadratic stem.
@@ -76,7 +76,9 @@ function bouquet(c, small) {
   const stemPaths = stems.map(([x, y, cx, cy], i) => `<path class="st" style="--i:${i}" pathLength="1" d="M${T[0]} ${T[1]}Q${cx} ${cy} ${x} ${y}" fill="none" stroke="${STEM}" stroke-width="${i < 2 ? 3 : 4}" stroke-linecap="round"/>`).join("");
   const place = (i, inner, k) => { const [x, y, cx, cy] = stems[i]; return `<g transform="translate(${x} ${y}) rotate(${angleOf(x, y, cx, cy) * (k ?? 0.5)})"><g class="bl" style="--i:${i}">${inner}</g></g>`; };
   const leaves = [[-62, 120, 34, SAGE2], [58, 118, 32, STEM], [-28, 96, 26, SAGE], [30, 92, 24, SAGE2], [-84, 90, 24, STEM], [80, 86, 22, SAGE]]
-    .map(([a, l, w, f], i) => `<g transform="translate(${T[0]} ${T[1] - 6}) rotate(${a})"><g class="bl lf" style="--i:${i}">${leaf(l, w, f)}</g></g>`).join("");
+    .map(([a, l, w, f], i) => `<g transform="translate(${T[0]} ${T[1] - 6}) rotate(${a})"><g class="bl lf" style="--i:${i}">${leaf(l, w, f)}</g></g>`).join("")
+    + [[262, 452, -48, 62, SAGE], [342, 446, 46, 58, SAGE2], [236, 392, -72, 50, STEM], [372, 380, 64, 52, SAGE], [306, 410, -8, 46, SAGE2], [282, 470, 20, 40, STEM]]
+      .map(([x, y, a, l, f], i) => `<g transform="translate(${x} ${y}) rotate(${a})"><g class="bl lf" style="--i:${i + 3}">${leaf(l, l * 0.3, f)}</g></g>`).join("");
   const cut = [-16, -8, 0, 8, 16].map((d) => `<path d="M${T[0] + d * 0.3} ${T[1]}L${T[0] + d} ${T[1] + 110}" stroke="${STEM}" stroke-width="4" stroke-linecap="round"/>`).join("");
   const bow = `<g transform="translate(${T[0]} ${T[1]})"><path d="M0 0C-30 -34 -78 -26 -66 4C-58 22 -22 12 0 0Z" fill="${c.ribbon}"/><path d="M0 0C30 -34 78 -26 66 4C58 22 22 12 0 0Z" fill="${c.ribbon}"/><path d="M0 0C-12 26 -30 60 -44 86L-30 90C-18 62 -6 30 0 0Z" fill="${c.ribbonDeep}"/><path d="M0 0C10 30 24 62 40 84L52 76C34 54 14 28 0 0Z" fill="${c.ribbonDeep}"/><ellipse rx="13" ry="11" fill="${c.ribbonDeep}"/></g>`;
   const blooms = [
@@ -185,7 +187,7 @@ export function render(site) {
 
   const heroArt = photos[0]
     ? `<div class="arch photo" data-depth=".05"><img src="${photos[0]}" alt="${esc(name)}" fetchpriority="high"></div><div class="sprig-over" data-depth="-.06">${bouquet(c, true)}</div>`
-    : `<div class="arch" data-depth=".04"><div class="sun"></div><svg class="arch-blob" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M41-60C55-48 68-36 72-20 76-4 71 16 61 32 51 48 36 60 18 67 0 74-21 76-38 68-55 60-68 42-73 22-78 2-75-20-64-37-53-54-34-66-15-70 4-74 27-72 41-60Z" fill="${SAGE}" opacity=".45"/></svg></div><div class="bq" data-depth="-.03">${bouquet(c, false)}</div>`;
+    : `<div class="arch" data-depth=".04"><div class="sun"></div><svg class="arch-blob" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M41-60C55-48 68-36 72-20 76-4 71 16 61 32 51 48 36 60 18 67 0 74-21 76-38 68-55 60-68 42-73 22-78 2-75-20-64-37-53-54-34-66-15-70 4-74 27-72 41-60Z" fill="#D3E0C9"/></svg></div><div class="bq" data-depth="-.03">${bouquet(c, false)}</div>`;
 
   const heroHtml = `<section class="hero">
   <svg class="blob b1" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M44-62C58-50 70-34 74-16 78 2 74 22 62 38 50 54 30 66 10 70-10 74-32 70-48 58-64 46-74 26-76 6-78-14-72-36-58-50-44-64-22-72-2-72 18-72 30-74 44-62Z" fill="${BLUSH2}"/></svg>
@@ -198,7 +200,7 @@ export function render(site) {
       ${ctaHref || services.length ? `<div class="actions" data-r style="--d:3">${btn()}${services.length ? `<a class="btn ghost" href="#services"><span>Voir ${esc(copy.services[1])}</span></a>` : ""}</div>` : ""}
       ${(tel && ctaHref === tel) || address ? `<ul class="facts" data-r style="--d:4">${tel ? `<li>${ICON.phone}<a href="${tel}">${esc(phone)}</a></li>` : ""}${address ? `<li>${ICON.pin}${map ? `<a href="${map}" target="_blank" rel="noopener">${esc(fullAddress)}</a>` : `<span>${esc(fullAddress)}</span>`}</li>` : ""}</ul>` : ""}
     </div>
-    <div class="hero-art"${photos[0] ? "" : ' aria-hidden="true"'}>
+    <div class="hero-art${photos[0] ? " ph" : ""}"${photos[0] ? "" : ' aria-hidden="true"'}>
       ${heroArt}
       <div class="seal" data-depth="-.08" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><path id="pt-seal" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1-148 0"/></defs><circle cx="100" cy="100" r="98" fill="${FOREST}"/><g class="spin"><text font-size="14.5" letter-spacing="2.4" fill="${CREAM}"><textPath href="#pt-seal" textLength="460" lengthAdjust="spacing">${sealText}</textPath></text></g><g transform="translate(100 100) scale(1.5)">${ring(5, 17, 9, c.a3)}<circle r="4.5" fill="${BUTTER}"/></g></svg></div>
       ${firstPriced ? `<div class="tag" data-depth=".08"><span>${esc(firstPriced.title)}</span><b>${esc(firstPriced.price)}</b></div>` : ""}
@@ -353,9 +355,11 @@ ul{padding:0;list-style:none}
 .arch-blob{position:absolute;width:120%;left:-10%;bottom:-48%;animation:twirl 50s linear infinite}
 .arch.photo{top:6%;background:var(--blush2)}
 .arch.photo img{width:100%;height:100%;object-fit:cover}
-.bq{position:absolute;inset:0 0 2% 0}
+.bq{position:absolute;inset:-2% -5% 2% -5%}
 .bq svg{width:100%;height:100%}
-.sprig-over{position:absolute;width:52%;left:-6%;bottom:-6%}
+.sprig-over{position:absolute;width:56%;left:-6%;bottom:-10%}
+.hero-art.ph .seal{bottom:auto;top:0;left:auto;right:0}
+.hero-art.ph .tag{bottom:10%}
 .bouquet .st{stroke-dasharray:1;stroke-dashoffset:0}
 .bouquet .bl{transform-box:fill-box;transform-origin:50% 100%}
 .bouquet .sway{transform-box:view-box;transform-origin:300px 560px;animation:sway 9s ease-in-out infinite}
@@ -363,7 +367,7 @@ ul{padding:0;list-style:none}
 .seal svg{width:100%;height:auto;filter:drop-shadow(0 14px 22px rgba(22,40,30,.25))}
 .seal text{font-family:Manrope,system-ui,sans-serif;font-weight:700}
 .seal .spin{transform-origin:100px 100px;animation:twirl 26s linear infinite}
-.tag{position:absolute;right:0;top:18%;display:flex;flex-direction:column;gap:2px;max-width:200px;padding:14px 18px;border-radius:18px;background:var(--cream);box-shadow:0 18px 40px -18px rgba(22,40,30,.35),inset 0 0 0 1px var(--line);rotate:4deg}
+.tag{position:absolute;right:0;bottom:16%;display:flex;flex-direction:column;gap:2px;max-width:200px;padding:14px 18px;border-radius:18px;background:var(--cream);box-shadow:0 18px 40px -18px rgba(22,40,30,.35),inset 0 0 0 1px var(--line);rotate:4deg}
 .tag span{font-size:13px;font-weight:600;color:var(--muted);line-height:1.3;overflow-wrap:anywhere}
 .tag b{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:30px;line-height:1.05;color:var(--accent-ink);overflow-wrap:anywhere}
 
@@ -393,9 +397,9 @@ ul{padding:0;list-style:none}
 .card{display:grid;grid-template-columns:96px 1fr;gap:18px;align-items:start;padding:14px;border-radius:26px;background:rgba(255,255,255,.65);box-shadow:inset 0 0 0 1px var(--line);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
 .card:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px var(--line),0 24px 50px -30px rgba(22,40,30,.4)}
 .pot{position:relative;border-radius:999px 999px 18px 18px;aspect-ratio:3/4;display:grid;place-items:end center;overflow:hidden}
-.pot svg{width:86%;height:auto;margin-bottom:6%;transform-origin:50% 100%;transition:transform .8s var(--ease)}
+.pot svg{width:66%;height:auto;margin-bottom:6%;transform-origin:50% 100%;transition:transform .8s var(--ease)}
 .card:hover .pot svg{transform:rotate(-4deg) scale(1.04)}
-.num{position:absolute;top:12px;left:0;right:0;text-align:center;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:15px;color:var(--muted)}
+.num{position:absolute;top:8px;left:0;right:0;text-align:center;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-size:15px;color:var(--muted)}
 .card-body{padding:8px 4px 6px;min-width:0;display:flex;flex-direction:column;height:100%}
 .card h3{font-size:28px;line-height:1.05;overflow-wrap:break-word}
 .card p{margin-top:8px;font-size:15px;color:var(--muted);line-height:1.55}
@@ -405,10 +409,10 @@ ul{padding:0;list-style:none}
 .reviews{background:var(--blush2);overflow:hidden}
 .rv-bloom{position:absolute;width:420px;right:-140px;top:-120px;opacity:.55;animation:twirl 90s linear infinite}
 .quotes{display:grid;gap:16px;position:relative}
-.quote{position:relative;padding:30px 26px 24px;border-radius:26px;background:rgba(255,253,248,.8);box-shadow:inset 0 0 0 1px rgba(29,43,35,.08)}
-.qm{position:absolute;top:2px;right:22px;font-size:110px;line-height:1;color:var(--accent);opacity:.35}
+.quote{position:relative;padding:58px 26px 24px;border-radius:26px;background:rgba(255,253,248,.8);box-shadow:inset 0 0 0 1px rgba(29,43,35,.08)}
+.qm{position:absolute;top:-6px;left:22px;font-size:100px;line-height:1;color:var(--accent);opacity:.35}
 .quote blockquote{font-size:clamp(24px,2.6vw,32px);line-height:1.18;position:relative;overflow-wrap:break-word}
-.quotes.one .quote blockquote{font-size:clamp(28px,4.2vw,52px)}
+.quotes.one .quote blockquote{font-size:clamp(28px,4.2vw,52px);max-width:26ch}
 .quote figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;margin-top:22px;font-size:15px}
 .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--forest);color:var(--cream);font-weight:700;font-size:13px;flex:none}
 .quote b{font-weight:700;overflow-wrap:anywhere}
@@ -452,7 +456,8 @@ ul{padding:0;list-style:none}
 .maplink .go{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-weight:700;color:var(--accent-ink)}
 .maplink .go svg{width:18px;height:18px}
 
-.finale{overflow:hidden;text-align:center;padding:150px 0}
+.finale{overflow:hidden;text-align:center;padding:80px 0;min-height:min(780px,150vw);display:flex;align-items:center}
+.finale>.wrap{width:100%}
 .wreath{position:absolute;left:50%;top:50%;width:min(680px,150vw);translate:-50% -50%;pointer-events:none}
 .wreath .turn{animation:twirl 120s linear infinite}
 .finale-in{position:relative;max-width:520px;margin:0 auto;padding:0 6px}
@@ -461,7 +466,8 @@ ul{padding:0;list-style:none}
 .finale .actions{justify-content:center}
 
 .foot{background:var(--forest);color:var(--cream);padding:64px 0 40px;overflow:hidden}
-.foot-name{font-size:clamp(40px,8vw,112px);line-height:.95;overflow-wrap:break-word}
+.foot-name{font-size:clamp(40px,8vw,112px);max-width:16ch;line-height:.95;overflow-wrap:break-word}
+.foot-name.long{font-size:clamp(32px,4.6vw,64px);max-width:24ch}
 .foot-name em{color:var(--accent-light)}
 .foot-meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:36px;padding-top:24px;border-top:1px solid rgba(255,248,236,.14);font-size:14px;color:rgba(255,248,236,.68)}
 .foot-meta a{text-decoration:none;min-height:40px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
@@ -508,7 +514,7 @@ html.js .bouquet .bl.lf{animation-delay:calc(var(--i)*60ms + .5s)}
   .cards.n4{grid-template-columns:repeat(4,1fr)}
   .cards.n4 .card h3{font-size:26px}
   .infos-grid{grid-template-columns:1.15fr .85fr;gap:72px;align-items:start}
-  .shots.n4,.shots.n3{grid-template-columns:repeat(4,1fr)}
+  .shots.n4{grid-template-columns:repeat(4,1fr)}
   .shots .shot.s1{translate:0 40px}
   .shots .shot.s3{translate:0 -20px}
 }
@@ -551,7 +557,7 @@ ${infosHtml}
 ${finaleHtml}
 </main>
 <footer class="foot"><div class="wrap">
-  <p class="serif foot-name">${nameHtml(name)}</p>
+  <p class="serif foot-name${len > 28 ? " long" : ""}">${nameHtml(name)}</p>
   <div class="foot-meta">${fullAddress ? `<span>${esc(fullAddress)}</span>` : ""}${tel ? `<a href="${tel}">${esc(phone)}</a>` : ""}${mail ? `<a href="${mail}">${esc(email)}</a>` : ""}${social ? `<a href="${social}" target="_blank" rel="noopener">${socialLabel}</a>` : ""}<span>© ${year} ${esc(name)}</span><a href="#top">Revenir en haut ↑</a></div>
 </div></footer>
 <script>${js}</script>

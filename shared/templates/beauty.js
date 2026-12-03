@@ -78,13 +78,13 @@ export function render(site) {
 
   // Palette: the accent is softened into the pearl, deepened for text.
   const acc = rgbOf(safeColor(data.accent, "#B98471"));
-  const soft = calm(acc, 0.35);
+  const soft = calm(acc, 0.42);
   const deep = tune(mix(soft, INK, 0.2), INK, (l) => l <= 0.11);
   const tint = mix(PEARL, soft, 0.1);
   const blush = mix(PEARL, soft, 0.32);
-  const nude = mix(PEARL, soft, 0.18);
+  const nude = mix(PEARL, soft, 0.15);
   const hue = (c) => hexOf(mix(c, soft, 0.16));
-  const n1 = hexOf(mix(PEARL, soft, 0.42)), n2 = hue([232, 225, 242]), n3 = hue([226, 238, 233]), n4 = hue([246, 230, 218]), n5 = hexOf(mix(PEARL, soft, 0.26));
+  const n1 = hexOf(mix(PEARL, soft, 0.5)), n2 = hue([226, 214, 241]), n3 = hue([214, 236, 228]), n4 = hue([248, 224, 207]), n5 = hexOf(mix(PEARL, soft, 0.3));
   const night = mix(INK, deep, 0.35);
 
   const blob = [name, tagline, about, ...services.map((s) => `${s.title} ${s.text}`)].join(" ").toLowerCase();
@@ -112,9 +112,10 @@ export function render(site) {
   const phoneLink = tel ? `<a class="tlink" href="${tel}">${ICON.phone}<span>${esc(phone)}</span></a>` : "";
 
   const hasPhoto = photos.length > 0;
-  const ringBase = `${label} · ${city && city.length <= 22 ? city : "Nacre"} · `;
+  const ringWord = city && city.length <= 22 ? city : name.length <= 22 ? name : "";
+  const ringBase = ringWord ? `${label} · ${ringWord} · ` : `${label} · `;
   const ring = ringBase.length < 30 ? ringBase + ringBase : ringBase;
-  const badge = `<div class="badge" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="ncRing" d="M80 80m-60 0a60 60 0 1 1 120 0a60 60 0 1 1-120 0"/></defs><g class="spin"><text><textPath href="#ncRing" textLength="374" lengthAdjust="${ring.length > 44 ? "spacingAndGlyphs" : "spacing"}">${esc(ring)}</textPath></text></g><circle cx="80" cy="80" r="5" class="c"/></svg></div>`;
+  const badge = `<div class="badge" aria-hidden="true"><svg viewBox="0 0 160 160"><defs><path id="ncRing" d="M80 80m-60 0a60 60 0 1 1 120 0a60 60 0 1 1-120 0"/></defs><g class="spin"><text><textPath href="#ncRing" textLength="374" lengthAdjust="${ring.length > 32 ? "spacingAndGlyphs" : "spacing"}">${esc(ring)}</textPath></text></g><circle cx="80" cy="80" r="5" class="c"/></svg></div>`;
   const archInner = hasPhoto
     ? `<img src="${photos[0]}" alt="${esc(name)}" fetchpriority="high" decoding="async" onerror="var a=this.closest('.hart');if(a)a.classList.remove('photo');this.remove()">`
     : "";
@@ -201,7 +202,7 @@ h2 em{color:var(--deep);font-weight:300}
 .pearl.mini{position:relative;display:inline-block;width:22px;height:22px;flex:none;box-shadow:inset -3px -4px 7px rgba(42,33,30,.16),0 6px 12px -6px rgba(42,33,30,.4)}
 .pearl.mini:after{filter:blur(1px)}
 @keyframes spin{to{transform:rotate(1turn)}}
-@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -10px}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 /* header */
 .top{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .6s var(--ease),box-shadow .6s var(--ease)}
 .top .wrap{display:flex;align-items:center;gap:14px;height:68px}
@@ -250,12 +251,12 @@ h2 em{color:var(--deep);font-weight:300}
 .hero h1{font-family:var(--serif);font-weight:300;line-height:.92;letter-spacing:-.03em;margin:22px 0 0;overflow-wrap:break-word;hyphens:auto;max-width:100%}
 .hero h1 em{color:var(--deep);font-weight:300}
 .hero h1.xl{font-size:clamp(56px,17vw,92px)}
-.hero h1.l{font-size:clamp(48px,13.5vw,76px)}
+.hero h1.l{font-size:clamp(48px,14.5vw,76px)}
 .hero h1.m{font-size:clamp(40px,11vw,62px);line-height:.96}
 .hero h1.s{font-size:clamp(32px,8.6vw,48px);line-height:1;letter-spacing:-.02em}
 .tagline{margin-top:24px;font-size:17px;line-height:1.6;color:var(--mute);max-width:30em;overflow-wrap:break-word}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:32px}
-.hfacts{display:grid;gap:16px;margin-top:42px;padding-top:24px;border-top:1px solid var(--faint);max-width:560px}
+.hfacts{display:grid;gap:16px;margin-top:0;padding-top:24px;border-top:1px solid var(--faint);max-width:560px}
 .hfacts div{display:grid;grid-template-columns:96px 1fr;gap:12px;font-size:14px;line-height:1.5}
 .hfacts dt{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);padding-top:2px}
 .hfacts dd{overflow-wrap:anywhere}
@@ -264,7 +265,7 @@ h2 em{color:var(--deep);font-weight:300}
 .arch{position:relative;aspect-ratio:4/5;border-radius:999px 999px 26px 26px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 50px 90px -50px rgba(42,33,30,.45);isolation:isolate;background:var(--nude)}
 .arch:after{content:"";position:absolute;inset:10px;border-radius:999px 999px 18px 18px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);pointer-events:none;z-index:4}
 .field{position:absolute;inset:-6% 0;will-change:transform}
-.nacre{position:absolute;inset:0;background:radial-gradient(70% 50% at 30% 16%,rgba(255,255,255,.95),transparent 70%),radial-gradient(60% 40% at 80% 70%,var(--n2),transparent 70%),conic-gradient(from 210deg at 55% 62%,var(--n1),var(--n2),var(--n3),var(--n4),var(--n5),var(--n2),var(--n1));filter:saturate(1.05)}
+.nacre{position:absolute;inset:0;background:radial-gradient(60% 42% at 28% 14%,rgba(255,255,255,.8),transparent 70%),radial-gradient(60% 40% at 80% 70%,var(--n2),transparent 70%),conic-gradient(from 210deg at 55% 62%,var(--n1),var(--n2),var(--n3),var(--n4),var(--n5),var(--n2),var(--n1));filter:saturate(1.05)}
 .sheen{position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.55) 47%,rgba(255,255,255,0) 56%);animation:sheen 11s var(--ease) infinite;mix-blend-mode:soft-light}
 @keyframes sheen{0%{transform:translateX(-40%)}55%,100%{transform:translateX(40%)}}
 .shell{position:absolute;left:6%;right:6%;bottom:6%;width:88%;height:auto;z-index:2}
@@ -277,22 +278,23 @@ h2 em{color:var(--deep);font-weight:300}
 .arch img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3}
 .pearl.float{width:64px;height:64px;left:0;bottom:12%;z-index:5;display:none;animation:bob 8s ease-in-out infinite}
 .hart.photo .pearl.float{display:block}
-.badge{position:absolute;top:2%;right:-2px;width:140px;height:140px;z-index:6;border-radius:50%;background:rgba(247,242,236,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.8) inset,0 18px 40px -24px rgba(42,33,30,.5)}
+.badge{position:absolute;top:2%;right:-2px;width:124px;height:124px;z-index:6;border-radius:50%;background:rgba(247,242,236,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.8) inset,0 18px 40px -24px rgba(42,33,30,.5)}
 .badge svg{width:100%;height:100%}
-.badge text{font-family:var(--sans);font-size:14px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;fill:var(--ink)}
+.badge text{font-family:var(--sans);font-size:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;fill:var(--ink)}
 .badge .spin{transform-origin:80px 80px;animation:spin 40s linear infinite}
 .badge .c{fill:var(--soft)}
 .scue{display:none}
 @media(min-width:900px){
+.hfacts{margin-top:42px}
 .hero{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:128px 0 80px}
-.hgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:64px}
+.hgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);grid-template-areas:"t a" "f a";column-gap:64px;row-gap:0}.htext{grid-area:t;align-self:end}.hfacts{grid-area:f;align-self:start}.hart{grid-area:a;align-self:center}
 .hart{width:100%;max-width:500px;margin:0 0 0 auto}
 .hero h1.xl{font-size:clamp(84px,9.4vw,150px)}
-.hero h1.l{font-size:clamp(70px,7.4vw,116px)}
+.hero h1.l{font-size:clamp(72px,8vw,124px)}
 .hero h1.m{font-size:clamp(56px,5.6vw,88px)}
 .hero h1.s{font-size:clamp(42px,4vw,62px)}
 .tagline{font-size:19px}
-.badge{width:160px;height:160px;right:-40px}
+.badge{width:150px;height:150px;right:-40px}
 .scue{display:flex;position:absolute;left:50%;bottom:26px;translate:-50% 0;flex-direction:column;align-items:center;gap:10px;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--mute)}
 .scue i{width:1px;height:42px;background:linear-gradient(var(--ink),transparent);opacity:.4;animation:cue 2.8s var(--ease) infinite;transform-origin:top}
 }
@@ -348,7 +350,7 @@ h2 em{color:var(--deep);font-weight:300}
 .g figure:hover img{transform:scale(1.04)}
 .g.g1{grid-template-columns:1fr}.g.g1 figure{aspect-ratio:16/10}
 .g.g3 figure:first-child{grid-column:1/-1;aspect-ratio:16/10;border-radius:22px}
-@media(min-width:900px){.g{gap:20px}.g.g2{grid-template-columns:1fr 1fr}.g.g3{grid-template-columns:1.2fr 1fr 1fr}.g.g3 figure:first-child{grid-column:auto;aspect-ratio:4/5;border-radius:999px 999px 22px 22px}.g.g4{grid-template-columns:repeat(4,1fr)}.g.g4 figure:nth-child(even){margin-top:60px}}
+@media(min-width:900px){.g{gap:20px}.g.g2{grid-template-columns:1fr 1fr}.g.g3{grid-template-columns:1.2fr 1fr 1fr;align-items:end}.g.g3 figure:first-child{grid-column:auto;aspect-ratio:4/5;border-radius:999px 999px 22px 22px}.g.g4{grid-template-columns:repeat(4,1fr)}.g.g4 figure:nth-child(even){margin-top:60px}}
 /* reviews */
 .rev{padding:110px 0;background:var(--nude);position:relative;overflow:hidden}
 .rhead{display:grid;gap:24px;margin-bottom:50px}
@@ -451,7 +453,7 @@ setTimeout(function(){h.classList.add('ready');[].forEach.call(d.querySelectorAl
 <body>
 <header class="top" id="top"><div class="wrap"><a class="brand" href="#hero"><span class="pearl" aria-hidden="true"></span><b>${esc(name)}</b></a>${nav ? `<nav aria-label="Navigation">${nav}</nav>` : ""}<div class="tr">${tel ? `<a class="tnum" href="${tel}">${ICON.phone}<span>${esc(phone)}</span></a><a class="ticon" href="${tel}" aria-label="Appeler le ${esc(phone)}">${ICON.phone}</a>` : ""}${btn()}</div></div></header>
 <main>
-<section class="hero" id="hero"><div class="wrap hgrid"><div class="htext"><p class="meta ld"><span class="pip" aria-hidden="true"></span><span>${esc(label)}</span>${city ? `<span class="sep" aria-hidden="true"></span><span>${esc(city)}</span>` : ""}</p><h1 class="${size} ld d1">${h1}</h1>${tagline ? `<p class="tagline ld d2">${esc(tagline)}</p>` : ""}${ctaHref || tel ? `<div class="acts ld d3">${btn()}${ctaHref !== tel ? phoneLink : tel ? `<a class="tlink" href="${tel}"><span>${esc(phone)}</span></a>` : ""}</div>` : ""}${facts ? `<dl class="hfacts ld d4">${facts}</dl>` : ""}</div>${heroArt}</div>${about || services.length ? `<a class="scue" href="${about ? "#maison" : "#carte"}" aria-label="Découvrir"><span>Découvrir</span><i></i></a>` : ""}</section>
+<section class="hero" id="hero"><div class="wrap hgrid"><div class="htext"><p class="meta ld"><span class="pip" aria-hidden="true"></span><span>${esc(label)}</span>${city ? `<span class="sep" aria-hidden="true"></span><span>${esc(city)}</span>` : ""}</p><h1 class="${size} ld d1">${h1}</h1>${tagline ? `<p class="tagline ld d2">${esc(tagline)}</p>` : ""}${ctaHref || tel ? `<div class="acts ld d3">${btn()}${ctaHref !== tel ? phoneLink : tel ? `<a class="tlink" href="${tel}"><span>${esc(phone)}</span></a>` : ""}</div>` : ""}</div>${heroArt}${facts ? `<dl class="hfacts ld d4">${facts}</dl>` : ""}</div>${about || services.length ? `<a class="scue" href="${about ? "#maison" : "#carte"}" aria-label="Découvrir"><span>Découvrir</span><i></i></a>` : ""}</section>
 ${band}${aboutHtml}${svcHtml}${galleryHtml}${reviewsHtml}${infosHtml}${endHtml}
 </main>
 <footer><div class="wrap"><strong>${esc(name)}</strong><div class="fl">${address || city ? `<span>${esc([address, city].filter(Boolean).join(", "))}</span>` : ""}${tel ? `<a href="${tel}">${esc(phone)}</a>` : ""}${mail ? `<a href="${mail}">E-mail</a>` : ""}${social ? `<a href="${social}" target="_blank" rel="noopener">${socialLabel(data.social)}</a>` : ""}</div><span>© ${year}</span></div></footer>
