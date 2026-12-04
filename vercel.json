@@ -1,25 +1,26 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [
+  "routes": [
     {
-      "source": "/:studioPath(.*)",
+      "src": "^/(.*)$",
       "has": [{ "type": "host", "value": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.movento\\.dev$" }],
       "missing": [{ "type": "host", "value": "^www\\.movento\\.dev$" }],
-      "destination": "/api/site"
+      "dest": "/api/site?studioPath=$1"
     },
     {
-      "source": "/",
+      "src": "^/$",
       "missing": [{ "type": "host", "value": "^(?:.*\\.)?(?:movento\\.dev|vercel\\.app|vercel\\.com|localhost)(?::[0-9]+)?$" }],
-      "destination": "/api/site?customDomain=1"
+      "dest": "/api/site?customDomain=1"
     },
     {
-      "source": "/s/:slug",
-      "destination": "/api/site?slug=:slug"
+      "src": "^/s/([^/]+)$",
+      "dest": "/api/site?slug=$1"
     },
+    { "handle": "filesystem" },
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "src": "^/(?!api/).*$",
+      "dest": "/index.html"
     }
   ],
   "functions": {
