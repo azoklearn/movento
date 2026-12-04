@@ -167,9 +167,9 @@ export default async function handler(req, res) {
           try {
             entry = await osmSearch(trade, city, country);
           } catch (error) {
-            console.error("Studio search failed:", error);
+            console.error("Studio search failed:", error?.message, error?.detail || "");
             await refundQuota(email, "searches");
-            return fail(res, 503, "Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.");
+            return fail(res, 503, `Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.${error?.detail ? ` (${error.detail})` : ""}`);
           }
           if (entry.notFound) {
             await refundQuota(email, "searches");
