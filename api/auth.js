@@ -15,6 +15,7 @@
 import { Redis } from "@upstash/redis";
 import { methodNotAllowed, normalizeEmail, redisIsBlocked } from "./_shared.js";
 import { createSaasAccount } from "./_saas.js";
+import { deviceOf, note } from "./_journey.js";
 import { checkPassword, endAllSessions, endSession, hasPassword, isAccount, passwordProblem, sessionEmail, setPassword, startSession } from "./_auth.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -45,6 +46,7 @@ export default async function handler(req, res) {
     if (action === "me") return res.json({ email: (await sessionEmail(req)) || null });
 
     if (action === "logout") {
+      await note(await sessionEmail(req).catch(() => null), "logout");
       await endSession(req, res);
       return res.json({ ok: true });
     }
@@ -60,6 +62,7 @@ export default async function handler(req, res) {
       await setPassword(me, password);
       await endAllSessions(me);
       await startSession(res, me);
+      await note(me, "password-change");
       return res.json({ ok: true, email: me });
     }
 
@@ -77,6 +80,7 @@ export default async function handler(req, res) {
       if (!(await setPassword(email, password, { onlyIfNone: true }))) return res.status(409).json({ error: "Cet email a déjà un mot de passe. Connecte-toi avec.", errorEn: "This email already has a password. Sign in with it.", auth: "login" });
       await startSession(res, email);
       console.log("Password created:", email);
+      await note(email, "password-set", { device: deviceOf(req) });
       return res.json({ ok: true, email });
     }
 
@@ -91,6 +95,7 @@ export default async function handler(req, res) {
       await createSaasAccount(email);
       await startSession(res, email);
       console.log("Studio account created:", email);
+      await note(email, "signup", { device: deviceOf(req) });
       return res.json({ ok: true, email });
     }
 
@@ -104,6 +109,7 @@ export default async function handler(req, res) {
     }
     await redis.del(`auth:miss:${email}`);
     await startSession(res, email);
+    await note(email, "login", { device: deviceOf(req) });
     return res.json({ ok: true, email });
   } catch (error) {
     console.error("Auth failed:", error);

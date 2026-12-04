@@ -23,6 +23,7 @@
 import { Redis } from "@upstash/redis";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
+import { noteOnce } from "./_journey.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 import { nextChargeDate, planOfPayment } from "./_mollie.js";
 
@@ -235,6 +236,7 @@ export async function grantSaasPayment(payment, email) {
   const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "");
   const stale = outcome === "stale" ? "\nAncien abonnement : la formule n'a pas changé, à vérifier." : "";
   await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${testTag(payment)}💼 Studio ${SAAS_PLANS[plan].name}${tag} — ${email} — ${money(payment.amount)}${stale}`);
+  if (outcome !== "stale") await noteOnce(email, "paid", payment.id, 60 * 86400, { plan, amount: money(payment.amount), renewal, switched: outcome === "switched", founder: founderPaid });
   return { plan, renewal, outcome };
 }
 
@@ -252,6 +254,7 @@ export async function revokeSaasPayment(payment, email) {
     ? account.subscriptionId === subscriptionId || account.cancelledSubscriptionId === subscriptionId
     : account.paymentId === payment.id);
   if (current) await clearSaasPlan(email);
+  if (current) await noteOnce(email, "plan-ended", payment.id, 60 * 86400, { plan, reason: chargedBack ? "litige bancaire" : "remboursement" });
   const what = chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement";
   await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${testTag(payment)}${what} Studio ${plan ? SAAS_PLANS[plan].name : ""} — ${email || "email inconnu"} — ${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}${current ? "\nRetour à la formule gratuite." : ""}`);
   return { plan, cleared: current };

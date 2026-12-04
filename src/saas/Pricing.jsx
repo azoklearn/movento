@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, founderPrice, referencePrice } from "../../shared/saas-config.js";
-import { euro, libraryEmail, saas } from "./api.js";
+import { euro, libraryEmail, saas, track } from "./api.js";
 import { Button, Card, FounderPriceInline, FounderTag, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
 
 // ---------------------------------------------------------------- light tokens
@@ -381,7 +381,7 @@ export default function Pricing() {
   const invited = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("fondateur") === "1";
   useEffect(() => {
     let live = true;
-    saas("me").then((d) => { if (live) setMe(d || {}); }).catch(() => { if (live) setMe({}); });
+    saas("me").then((d) => { if (d?.email) track("page"); if (live) setMe(d || {}); }).catch(() => { if (live) setMe({}); });
     return () => { live = false; };
   }, []);
   const founder = Boolean(me?.founder);

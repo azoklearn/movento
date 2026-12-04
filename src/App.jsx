@@ -10,6 +10,9 @@ import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice } from "../shared/saas-config.js";
 
+// The users' journeys of /admin, loaded with that page only.
+const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
+
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
 const CHECKOUT_API_URL = import.meta.env.VITE_CHECKOUT_API_URL || `${API_BASE_URL}/api/create-checkout-session`;
@@ -7347,6 +7350,7 @@ function PrivacyPage() {
           <li>Ton <strong className="text-white/75">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
+          <li>L'<strong className="text-white/75">historique de ton utilisation du Studio</strong> (connexions, pages ouvertes, recherches, prospects, sites créés et modifiés), rattaché à ton compte, pour te dépanner et améliorer le service.</li>
         </ul>
         <p>Les données de carte bancaire sont traitées uniquement par {PAYMENT_PROVIDER.name} ; Movento n'y a jamais accès.</p>
       </div>
@@ -8896,6 +8900,7 @@ function AdminLeadsPage() {
         {state.error && <div className="mt-6 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm text-red-300">{state.error}</div>}
 
         <AdminOverview token={token} />
+        <React.Suspense fallback={null}><AdminJourney token={token} base={API_BASE_URL} /></React.Suspense>
         <AdminCustomPrompts token={token} />
 
         <form onSubmit={runLookup} className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-4">

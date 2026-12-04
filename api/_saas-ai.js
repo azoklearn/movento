@@ -18,6 +18,7 @@
 // found before the work starts are ordinary JSON answers { error }.
 import Anthropic from "@anthropic-ai/sdk";
 import { consumeQuota, effectivePlan, getSaasAccount, refundQuota } from "./_saas.js";
+import { note } from "./_journey.js";
 import {
   GENERATIONS_MAX, asObject, getOwnSite, hasHtml, htmlKey, isTemplateSite, line, pageRecord, prevHtmlKey, publicSite, putSite, redis, sanitizeSiteData, siteUrl, text,
 } from "./_saas-sites.js";
@@ -524,10 +525,13 @@ export async function siteGenerate(req, res, email, body) {
       const fresh = await getOwnSite(email, site.id);
       if (!fresh) throw new Unusable("Ce site a été supprimé pendant sa création.");
       const saved = await savePage(fresh, { tpl: templateId, fill: result.fill }, { generated: true });
+      await note(email, "site-generate", { site: site.id, name: d.name, template: templateId, seconds: Math.round((Date.now() - started) / 1000), again: (Number(site.generations) || 0) > 0 });
       send({ t: "done", ...(await sitePayload(saved)) });
     } catch (error) {
       if (!(error instanceof Unusable)) logUsage("generate (failed)", site.id, usage, templateId);
-      send({ t: "error", error: errorMessage(error, "rien n'a été décompté") });
+      const message = errorMessage(error, "rien n'a été décompté");
+      await note(email, "site-generate-failed", { site: site.id, name: d.name, template: templateId, error: message });
+      send({ t: "error", error: message });
     }
     return res.end();
   } finally {
@@ -776,6 +780,7 @@ export async function siteChat(req, res, email, body) {
         } else saved = await savePage(latest, { html, design: latest.design || null });
       }
       const answer = reply.trim() || summary || (changed ? "C'est fait." : "");
+      await note(email, "site-chat", { site: site.id, name: saved.data?.name, message: request, changed });
       send({ t: "done", reply: answer, changed, left: Math.max(0, quota.limit - quota.used), ...(await sitePayload(saved, { withHtml: Boolean(tpl) && changed })) });
     } catch (error) {
       if (!(error instanceof Unusable)) logUsage("chat (failed)", site.id, usage);
@@ -831,6 +836,7 @@ export async function siteUndo(req, res, email, body) {
     fresh.canUndo = true;
     fresh.updatedAt = now;
     await putSite(fresh);
+    await note(email, "site-undo", { site: fresh.id, name: fresh.data?.name });
     return res.json(await sitePayload(fresh));
   } finally {
     await dropLock(siteLock(site.id));

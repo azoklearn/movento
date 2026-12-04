@@ -5,7 +5,12 @@
 //   me, onboarding-save, search, searches, prospects, prospect-save,
 //   prospect-remove, outreach, sites, site-create, site-get, site-save,
 //   site-editor, site-preview, site-publish, site-delete, site-domain,
-//   site-generate, site-chat, site-undo, checkout, billing, cancel
+//   site-generate, site-chat, site-undo, checkout, billing, cancel, track
+//
+// What a user does is written to their journey as it happens (api/_journey.js,
+// read in /admin); track { kind, path?, channel?, message? } adds what only
+// the page knows: the page opened ("page"), the plans shown ("plans"), a call,
+// an email or a text started ("contact"), a message copied ("copy").
 //
 // me answers { email, plan, account, usage, hosted, onboarding, founder }:
 // founder is true for a founding member (prompt-library access, or a studio
@@ -53,6 +58,7 @@
 // site-undo { id } goes back to the page before the last change (twice: redo).
 import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads } from "./_leads.js";
 import { sessionEmail } from "./_auth.js";
+import { deviceOf, note, noteOnce } from "./_journey.js";
 import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { isFoundingMember, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
@@ -156,9 +162,28 @@ export default async function handler(req, res) {
 
     if (!email) return fail(res, 401, "Connecte-toi pour continuer.", { auth: "login" });
 
+    // A limit of the plan met (402): where the user stood when it said so.
+    const json = res.json.bind(res);
+    res.json = (data) => {
+      if (res.statusCode !== 402) return json(data);
+      note(email, "wall", { action, error: data?.error }).finally(() => json(data));
+      return res;
+    };
+
+    if (action === "track") {
+      const kind = String(body.kind || "");
+      const path = line(String(body.path || "").split(/[?#]/)[0], 80);
+      if (kind === "page" && /^\/(app(\/|$)|tarifs$|onboarding$)/.test(path)) await note(email, "page", { path, device: deviceOf(req) });
+      else if (kind === "plans") await note(email, "plans", { path, message: body.message });
+      else if (kind === "contact" && ["tel", "mailto", "sms", "whatsapp"].includes(body.channel)) await note(email, "contact", { path, channel: body.channel });
+      else if (kind === "copy") await noteOnce(email, "copy", path, 20, { path });
+      return res.json({ ok: true });
+    }
+
     if (action === "onboarding-save") {
       await accountOf(email);
       await saveOnboarding(email, sanitizeAnswers(body.answers));
+      await note(email, "onboarding");
       return res.json({ ok: true });
     }
 
@@ -194,10 +219,12 @@ export default async function handler(req, res) {
           } catch (error) {
             console.error("Studio search failed:", error?.message, error?.detail || "");
             await refundQuota(email, "searches");
+            await note(email, "search-failed", { trade: trade.id, city, error: "OpenStreetMap ne répond pas" });
             return fail(res, 503, `Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.${error?.detail ? ` (${error.detail})` : ""}`);
           }
           if (entry.notFound) {
             await refundQuota(email, "searches");
+            await note(email, "search-failed", { trade: trade.id, city, error: "Ville introuvable" });
             return fail(res, 404, `Ville introuvable : « ${city} ». Vérifie l'orthographe.`);
           }
           await redis().set(key, JSON.stringify(entry), { ex: 30 * 86400 });
@@ -213,6 +240,7 @@ export default async function handler(req, res) {
       const item = { trade: trade.id, city: entry.place.name, at: new Date().toISOString(), count: entry.leads.length };
       if (country !== LEAD_COUNTRIES[0]) item.country = country;
       await pushSearch(email, item);
+      await note(email, "search", { trade: trade.id, city: item.city, count: item.count, again: cached });
       return res.json({
         place: entry.place,
         trade: trade.id,
@@ -232,6 +260,9 @@ export default async function handler(req, res) {
       const now = new Date().toISOString();
       const id = body.lead?.id || body.id;
       let prospect = await getProspect(email, id);
+      const added = !prospect;
+      const stageBefore = prospect?.stage;
+      const noteBefore = prospect?.note || "";
       if (!prospect) {
         if (!body.lead || typeof body.lead !== "object") return fail(res, 404, "Prospect introuvable.");
         const trade = String(body.trade || body.lead.trade || "");
@@ -249,12 +280,17 @@ export default async function handler(req, res) {
       if (body.id && body.city !== undefined) prospect.city = line(body.city, 80);
       prospect.updatedAt = now;
       await putProspect(email, prospect);
+      if (added) await note(email, "prospect-add", { name: prospect.name, trade: prospect.trade, city: prospect.city });
+      if (prospect.stage !== (added ? "new" : stageBefore)) await note(email, "prospect-stage", { name: prospect.name, stage: prospect.stage, from: stageBefore });
+      if (prospect.note && prospect.note !== noteBefore) await noteOnce(email, "prospect-note", prospect.id, 600, { name: prospect.name });
       return res.json({ prospect });
     }
 
     if (action === "prospect-remove") {
-      if (!(await getProspect(email, body.id))) return fail(res, 404, "Prospect introuvable.");
+      const gone = await getProspect(email, body.id);
+      if (!gone) return fail(res, 404, "Prospect introuvable.");
       await removeProspect(email, body.id);
+      await note(email, "prospect-remove", { name: gone.name });
       return res.json({ ok: true });
     }
 
@@ -273,6 +309,7 @@ export default async function handler(req, res) {
       const out = buildOutreach(prospect, { url: linked ? siteUrl(site.slug) : "", sender, phone });
       // The follow-ups come with a paid plan: the free one sees what they are.
       if (readOnly) out.followups = out.followups.map(({ day, title }) => ({ day, title, locked: true }));
+      await noteOnce(email, "outreach", prospect.id, 600, { name: prospect.name, link: Boolean(linked) });
       return res.json(out);
     }
 
@@ -338,6 +375,7 @@ export default async function handler(req, res) {
         await putSite(site);
         await redis().sadd(`saas:sites:${email}`, id);
         if (prospect) await putProspect(email, { ...prospect, siteId: id, updatedAt: now });
+        await note(email, "site-create", { site: id, name: data.name, trade, template });
         return res.json({ site: publicSite(site, plan) });
       } catch (error) {
         await refundQuota(email, "sites");
@@ -394,24 +432,29 @@ export default async function handler(req, res) {
           if (hasLayout(body.template)) site.template = String(body.template);
           site.updatedAt = now;
           await putSite(site);
+          await noteOnce(email, "site-edit", site.id, 900, { site: site.id, name: site.data?.name });
           return res.json({ site: publicSite(site, plan) });
         }
         if (body.fill !== undefined) {
           // The texts change: what they replace is kept for one undo.
           const saved = await savePage(site, { tpl: tpl.id, fill: fillNow() }, { dataBefore: body.data !== undefined ? before : null });
+          await noteOnce(email, "site-edit", site.id, 900, { site: site.id, name: site.data?.name });
           return res.json({ ...(await sitePayload(saved, { plan })), content: editorContent(tpl, saved, (await pageRecord(saved))?.fill || {}) });
         }
         site.updatedAt = now;
         await putSite(site);
+        await noteOnce(email, "site-edit", site.id, 900, { site: site.id, name: site.data?.name });
         return res.json({ ...(await sitePayload(site, { plan })), content: editorContent(tpl, site, fillNow()) });
       }
 
       if (action === "site-publish") {
         const published = body.published === true;
         if (!published || site.published) {
+          const was = Boolean(site.published);
           site.published = published;
           site.updatedAt = now;
           await putSite(site);
+          if (was && !published) await note(email, "site-unpublish", { site: site.id, name: site.data?.name });
           return res.json({ site: publicSite(site, plan) });
         }
         // A template nobody wrote into still tells its demonstration business.
@@ -428,6 +471,7 @@ export default async function handler(req, res) {
           site.published = true;
           site.updatedAt = now;
           await putSite(site);
+          await note(email, "site-publish", { site: site.id, name: site.data?.name, url: siteUrl(site.slug) });
           return res.json({ site: publicSite(site, plan) });
         } finally {
           await redis().del(lock);
@@ -439,6 +483,7 @@ export default async function handler(req, res) {
         const prospectId = site.prospectId || site.leadId;
         const prospect = prospectId ? await getProspect(email, prospectId) : null;
         if (prospect?.siteId === site.id) await putProspect(email, { ...prospect, siteId: null, updatedAt: now });
+        await note(email, "site-delete", { site: site.id, name: site.data?.name });
         return res.json({ ok: true });
       }
 
@@ -468,6 +513,7 @@ export default async function handler(req, res) {
       site.domainStatus = status;
       site.updatedAt = now;
       await putSite(site);
+      await note(email, "site-domain", { site: site.id, name: site.data?.name, domain: host, status });
       const dns = [{ type: "CNAME", name: "www", value: "cname.vercel-dns.com" }, { type: "A", name: "@", value: "76.76.21.21" }];
       for (const v of vercel?.verification || []) if (v?.type && v?.value) dns.push({ type: String(v.type), name: String(v.domain || host), value: String(v.value) });
       return res.json({ domain: host, status, dns });
@@ -477,10 +523,15 @@ export default async function handler(req, res) {
       const plan = String(body.plan || "");
       if (!PAID_PLANS.includes(plan)) return fail(res, 400, "Formule inconnue.");
       await accountOf(email);
+      await note(email, "checkout", { plan });
       return saasCheckout(req, res, email, plan);
     }
     if (action === "billing") return res.json(await saasBillingInfo(email));
-    if (action === "cancel") return res.json(await saasCancel(email));
+    if (action === "cancel") {
+      const out = await saasCancel(email);
+      await note(email, "cancel");
+      return res.json(out);
+    }
 
     return fail(res, 400, "Action inconnue.");
   } catch (error) {

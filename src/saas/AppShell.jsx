@@ -2,7 +2,7 @@
 // mobile, client-side navigation between the studio's pages.
 import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SAAS_PLANS } from "../../shared/saas-config.js";
-import { auth, saas } from "./api.js";
+import { auth, saas, track } from "./api.js";
 import { Badge, Button, Card, ErrorNote, Logo, Spinner, GRADIENT } from "./ui.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Prospects from "./Prospects.jsx";
@@ -64,6 +64,7 @@ const TRADE_COLORS = {
 export const tradeColor = (id) => TRADE_COLORS[id] || "#9aa0aa";
 
 export async function copyText(text) {
+  track("copy");
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -312,7 +313,7 @@ export default function AppShell({ path }) {
   const [loadError, setLoadError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [plans, setPlans] = useState(null);
-  const openPlans = useCallback((message) => setPlans({ message: message || "" }), []);
+  const openPlans = useCallback((message) => { track("plans", { message: message || "" }); setPlans({ message: message || "" }); }, []);
   const route = useMemo(() => routeOf(loc.path), [loc.path]);
 
   const signIn = useCallback(() => {
@@ -362,10 +363,16 @@ export default function AppShell({ path }) {
 
   useEffect(() => { document.title = `${route.title} · Studio movento.dev`; }, [route.title]);
 
+  // Each page opened, once the user is known, for their journey in /admin.
+  const signedIn = Boolean(me?.email);
+  useEffect(() => { if (signedIn) track("page", { path: loc.path }); }, [signedIn, loc.path]);
+
   // Internal /app links navigate without reloading the page.
   const onClickCapture = useCallback((e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest("a[href]");
+    const channel = a ? (/^(tel|mailto|sms):/.exec(a.getAttribute("href") || "") || [])[1] || (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(a.getAttribute("href") || "") ? "whatsapp" : "") : "";
+    if (channel) track("contact", { channel });
     if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
     const href = a.getAttribute("href");
     if (!href || !href.startsWith("/app") || href.startsWith("//")) return;
