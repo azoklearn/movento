@@ -1,7 +1,632 @@
-// /app/creation/<siteId>: the site being written by the AI, then the assistant.
-// Placeholder until the creation screen is built.
-import React from "react";
+// /app/creation/<siteId>: the site being written by the AI, live, then the
+// assistant to change it by chatting. Full screen: a chat column on the left,
+// a canvas on the right (stacked on phones, the canvas on top).
+//
+// The canvas goes: our logo → a ring of Movento designs → the chosen one comes
+// forward → the HTML streaming into an editor → the finished site. The chat
+// column fills in from the same stream: colours, fonts, sections, and a status
+// line that follows how far the writing has got.
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { tradeLabel } from "../../shared/saas-config.js";
+import { saas } from "./api.js";
+import { copyText, Icon, useApp } from "./AppShell.jsx";
+import { analyzeHtml } from "./creation/analyze.js";
+import { forgetGeneration, generationJob, startGeneration, streamSaas, subscribe } from "./creation/stream.js";
+import Ring, { designName } from "./creation/Ring.jsx";
+import CodeWindow from "./creation/CodeWindow.jsx";
+import SitePreview from "./creation/SitePreview.jsx";
+import { AssistantHead, Composer, FontsCard, PaletteCard, StatusLine, StructureCard, StyleCard, UserBubble } from "./creation/Chat.jsx";
+import "./creation/creation.css";
+
+const MAX_GENERATIONS = 3;
+const STATUS = [
+  "Movento lit la fiche du commerce…",
+  "Movento compose la charte…",
+  "Movento rédige les textes…",
+  "Movento assemble les sections…",
+  "Movento finalise le site…",
+];
+
+const EMPTY = analyzeHtml("");
+
+// Re-reads a fast-changing value at most every `ms`, always ending on the last.
+function useThrottled(value, ms) {
+  const [v, setV] = useState(value);
+  const last = useRef(0);
+  useEffect(() => {
+    const wait = Math.max(0, ms - (Date.now() - last.current));
+    const t = setTimeout(() => { last.current = Date.now(); setV(value); }, wait);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+const sleepish = (ms, fn) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); };
+
+// The assistant's monthly allowance, when the account says it.
+function assistantLeft(me, fromChat) {
+  if (Number.isFinite(fromChat)) return fromChat;
+  const u = me?.usage || {};
+  const p = me?.plan || {};
+  for (const k of ["assistant", "chat"]) if (Number.isFinite(p[k]) && Number.isFinite(u[k])) return Math.max(0, p[k] - u[k]);
+  if (Number.isFinite(me?.assistant?.left)) return me.assistant.left;
+  return null;
+}
+
+function styleItems(a, business, final) {
+  const out = [];
+  const f = a.facts;
+  if (f.palette) out.push({ key: "palette", label: "Une palette propre au commerce" });
+  if (f.fonts) out.push({ key: "fonts", label: a.fonts.length > 1 ? "Deux typographies assorties" : "Une typographie choisie" });
+  if (f.name) out.push({ key: "name", label: `Des textes écrits pour ${business?.name || "ce commerce"}` });
+  if (f.address && business?.city) out.push({ key: "city", label: `${business.city} mise en avant` });
+  if (f.call) out.push({ key: "call", label: "L'appel en un clic" });
+  if (f.reviews) out.push({ key: "reviews", label: "Les avis clients en valeur" });
+  if (f.responsive && (final || a.styleClosed)) out.push({ key: "mobile", label: "Une mise en page pensée pour le mobile" });
+  if (f.motion && (final || a.styleClosed || a.scriptClosed)) out.push({ key: "motion", label: "Des animations douces au défilement" });
+  return out;
+}
+
+const btn = "inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C77DFF] disabled:cursor-not-allowed disabled:opacity-45";
+const BTN = {
+  ghost: `${btn} bg-white/[0.05] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.1] hover:text-white`,
+  white: `${btn} bg-white text-black hover:bg-white/90`,
+  accent: `${btn} bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)] text-white shadow-[0_14px_40px_-16px_rgba(194,91,245,0.95)] hover:brightness-110`,
+};
+
+// ---------------------------------------------------------------- canvas bits
+
+function Backdrop() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <div className="mv-cr-glow left-[-12%] top-[-18%] h-[60%] w-[55%] bg-[#FF6A7D]" />
+      <div className="mv-cr-glow bottom-[-25%] left-[22%] h-[65%] w-[60%] bg-[#C25BF5]" style={{ animationDelay: "-5s" }} />
+      <div className="mv-cr-glow right-[-15%] top-[8%] h-[55%] w-[45%] bg-[#7C8CFF]" style={{ animationDelay: "-10s" }} />
+      <div className="mv-cr-grid absolute inset-0" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_50%,transparent_40%,rgba(0,0,0,0.65))]" />
+    </div>
+  );
+}
+
+function Prelude({ text }) {
+  return (
+    <motion.div key="prelude" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}
+      className="absolute inset-0 grid place-items-center">
+      <div className="flex flex-col items-center gap-5">
+        <div className="relative">
+          <div className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(194,91,245,0.45),transparent_70%)] blur-xl" />
+          <img src="/logo.png?v=3" alt="" className="relative h-14 w-14 rounded-[16px] shadow-[0_0_0_1px_rgba(255,255,255,0.14)]" />
+        </div>
+        <p className="text-[13px] font-medium text-white/55">{text}</p>
+      </div>
+    </motion.div>
+  );
+}
+
+function CanvasNote({ title, text, children }) {
+  return (
+    <motion.div key="note" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}
+      className="absolute inset-0 grid place-items-center p-5">
+      <div className="w-full max-w-[420px] rounded-[22px] bg-[#0c0c0f]/90 p-6 text-center shadow-[0_0_0_1px_rgba(255,255,255,0.1),0_40px_100px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+        <p className="text-[18px] font-semibold tracking-[-0.03em] text-white">{title}</p>
+        {text && <p className="mt-2 text-[13px] leading-5 text-white/55">{text}</p>}
+        {children && <div className="mt-5 flex flex-wrap justify-center gap-2">{children}</div>}
+      </div>
+    </motion.div>
+  );
+}
+
+function DeviceToggle({ device, setDevice }) {
+  return (
+    <div role="group" aria-label="Taille de l'aperçu" className="hidden rounded-full bg-white/[0.05] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] sm:inline-flex">
+      {[["desktop", "Ordinateur", "M3 5h18v11H3zM8 20h8M12 16v4"], ["mobile", "Mobile", "M7 3h10v18H7zM11 18h2"]].map(([id, label, d]) => (
+        <button key={id} type="button" onClick={() => setDevice(id)} aria-pressed={device === id} aria-label={label} title={label}
+          className={`grid h-8 w-9 place-items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-[#C77DFF] ${device === id ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the screen
 
 export default function SiteCreation({ id }) {
-  return <div className="grid min-h-[100dvh] place-items-center text-white/60">Création du site {id}…</div>;
+  const app = useApp() || {};
+  const { me, navigate, openPlans, refreshMe, signIn } = app;
+  const reduced = !!useReducedMotion();
+
+  const [loadError, setLoadError] = useState("");
+  const [site, setSite] = useState(null);
+  const [url, setUrl] = useState("");
+  const [mode, setMode] = useState("loading"); // loading | create | ready | waiting | spent
+  const [gen, setGen] = useState(null); // the generation's state, see creation/stream.js
+  const [phase, setPhase] = useState("intro"); // intro | prelude | ring | focus | code | site | error | note
+  const [introDone, setIntroDone] = useState(false);
+  const [html, setHtml] = useState("");
+  const [rev, setRev] = useState(0);
+  const [device, setDevice] = useState("desktop");
+  const [messages, setMessages] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [chatLeft, setChatLeft] = useState(undefined);
+  const [publishing, setPublishing] = useState(false);
+  const [toast, setToast] = useState("");
+  const [createdHere, setCreatedHere] = useState(false);
+
+  const go = useCallback((to) => (navigate ? navigate(to) : window.location.assign(to)), [navigate]);
+  const toastTimer = useRef(0);
+  const say = useCallback((t) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 2600); }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // ---- the generation job (outlives this screen, see stream.js)
+  const unsub = useRef(null);
+  const attach = useCallback((job) => {
+    unsub.current?.();
+    setGen(job.state);
+    unsub.current = subscribe(job, setGen);
+  }, []);
+  useEffect(() => () => unsub.current?.(), []);
+
+  const begin = useCallback(() => {
+    forgetGeneration(id);
+    setCreatedHere(true);
+    setMode("create");
+    setPhase((p) => (p === "intro" ? p : "prelude"));
+    attach(startGeneration(id));
+  }, [id, attach]);
+
+  // ---- load
+  const onAuth = useCallback((e) => { if (e?.status === 401) { signIn?.(); return true; } return false; }, [signIn]);
+  useEffect(() => {
+    let alive = true;
+    saas("site-get", { id }).then(({ site: s, url: u }) => {
+      if (!alive) return;
+      setSite(s);
+      setUrl(s?.url || u || "");
+      const running = generationJob(id);
+      if (running && running.state.status !== "done") { setCreatedHere(true); setMode("create"); attach(running); return; }
+      if (s?.html || s?.hasHtml) { setHtml(typeof s.html === "string" ? s.html : ""); setMode("ready"); return; }
+      if (s?.generating) { setMode("waiting"); return; }
+      if (Number.isFinite(s?.generations) && s.generations <= 0) { setMode("spent"); return; }
+      begin();
+    }).catch((e) => { if (alive && !onAuth(e)) setLoadError(e.status === 404 ? "Ce site n'existe plus ou n'est pas à toi." : e.message); });
+    return () => { alive = false; };
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Another tab (or a closed one) is still writing it: look again now and then.
+  useEffect(() => {
+    if (mode !== "waiting") return undefined;
+    const t = setInterval(() => {
+      saas("site-get", { id }).then(({ site: s, url: u }) => {
+        setSite(s); setUrl(s?.url || u || "");
+        if (s?.html || s?.hasHtml) { setHtml(typeof s.html === "string" ? s.html : ""); setMode("ready"); setRev((r) => r + 1); }
+        else if (!s?.generating) begin();
+      }).catch(() => {});
+    }, 5000);
+    return () => clearInterval(t);
+  }, [mode, id, begin]);
+
+  // ---- the canvas timeline
+  useEffect(() => sleepish(mode === "ready" ? 650 : reduced ? 350 : 1100, () => setIntroDone(true)), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = gen?.start || null;
+  const status = gen?.status || "";
+  useEffect(() => {
+    if (!introDone) return undefined;
+    if (mode === "ready") { setPhase("site"); return undefined; }
+    if (mode === "waiting" || mode === "spent") { setPhase("note"); return undefined; }
+    if (mode !== "create") return undefined;
+    if (status === "error") { setPhase("error"); return undefined; }
+    if (phase === "intro" || phase === "error") { setPhase(start ? (start.ring?.length ? "ring" : "code") : "prelude"); return undefined; }
+    if (phase === "prelude" && start) { setPhase(start.ring?.length ? "ring" : start.design?.preview ? "focus" : "code"); return undefined; }
+    if (phase === "ring") return sleepish(reduced ? 1000 : 4300, () => setPhase(start?.design?.preview ? "focus" : "code"));
+    if (phase === "focus") return sleepish(reduced ? 1100 : 2500, () => setPhase("code"));
+    if (phase === "code" && status === "done") return sleepish(reduced ? 500 : 1100, () => setPhase("site"));
+    return undefined;
+  }, [introDone, mode, phase, start, status, reduced]);
+
+  // The generation finished: the site is the real thing from now on.
+  useEffect(() => {
+    if (status !== "done" || !gen?.done) return;
+    const s = gen.done.site;
+    if (s) setSite((old) => ({ ...(old || {}), ...s }));
+    if (gen.done.url || s?.url) setUrl(gen.done.url || s.url);
+    setHtml(typeof s?.html === "string" && s.html ? s.html : gen.html);
+    refreshMe?.();
+  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (phase === "site" && mode === "create") setMode("ready"); }, [phase, mode]);
+
+  // A failed run: the attempts left come from the server, and a 402 opens
+  // the plans.
+  useEffect(() => {
+    if (status !== "error") return;
+    if (gen?.errorStatus === 401) { signIn?.(); return; }
+    if (gen?.errorStatus === 402) openPlans?.(gen.error);
+    if (gen?.errorStatus === 409) { setMode("waiting"); return; }
+    saas("site-get", { id }).then(({ site: s }) => {
+      setSite((old) => ({ ...(old || {}), ...s }));
+      if (s?.html || s?.hasHtml) { setHtml(typeof s.html === "string" ? s.html : ""); setMode("ready"); }
+    }).catch(() => {});
+  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- what the stream says so far
+  const streamed = gen?.html || "";
+  const throttled = useThrottled(streamed, 160);
+  const business = useMemo(() => {
+    const d = site?.data || {};
+    const b = start?.business || {};
+    return { name: b.name || d.name || "", city: b.city || d.city || "", trade: b.trade || site?.trade || "", tradeLabel: b.tradeLabel || tradeLabel(site?.trade || b.trade || ""), address: b.address || d.address || "", phone: b.phone || d.phone || "", photo: b.photo || (Array.isArray(d.photos) ? d.photos[0] : "") };
+  }, [site, start]);
+  const liveAnalysis = useMemo(() => (throttled ? analyzeHtml(throttled, business) : EMPTY), [throttled, business]);
+  const finalAnalysis = useMemo(() => (html ? analyzeHtml(html, business) : null), [html, business]);
+  const generating = mode === "create" && status === "running";
+  const analysis = generating || (mode === "create" && !html) ? liveAnalysis : finalAnalysis || liveAnalysis;
+  const statusText = STATUS[start || analysis.length ? analysis.stage : 0];
+  const name = business.name || "ce commerce";
+  const design = start?.design || site?.design || null;
+  const generationsLeft = Number.isFinite(site?.generations) ? site.generations : null;
+  const ready = mode === "ready";
+  const prospectId = site?.prospectId || null;
+  const editHref = `/app/sites/${encodeURIComponent(id)}`;
+  const campaignHref = prospectId ? `/app/prospects/${encodeURIComponent(prospectId)}` : "";
+  const left = assistantLeft(me, chatLeft);
+
+  // ---- chat
+  const chatAbort = useRef(null);
+  useEffect(() => () => chatAbort.current?.abort(), []);
+  const patchMsg = (mid, patch) => setMessages((list) => list.map((m) => (m.id === mid ? { ...m, ...(typeof patch === "function" ? patch(m) : patch) } : m)));
+
+  async function send(text) {
+    const message = String(text || "").trim();
+    if (!message || chatBusy || !ready) return;
+    const history = messages.filter((m) => (m.role === "user" || m.role === "assistant") && m.content && !m.error && !m.note).slice(-12).map(({ role, content }) => ({ role, content }));
+    const uid = `u${Date.now()}`;
+    const aid = `a${Date.now()}`;
+    setMessages((list) => [...list, { id: uid, role: "user", content: message }, { id: aid, role: "assistant", content: "", streaming: true }]);
+    setDraft("");
+    setChatBusy(true);
+    setCanUndo(false);
+    const ctrl = new AbortController();
+    chatAbort.current = ctrl;
+    let acc = "";
+    let raf = 0;
+    const paint = () => { raf = 0; patchMsg(aid, { content: acc }); };
+    let changed = false;
+    try {
+      await streamSaas("site-chat", { id, message, history }, {
+        signal: ctrl.signal,
+        onEvent: (ev) => {
+          if (ev.t === "delta" && typeof ev.v === "string") { acc += ev.v; if (!raf) raf = requestAnimationFrame(paint); }
+          else if (ev.t === "done") {
+            cancelAnimationFrame(raf); raf = 0;
+            patchMsg(aid, { content: (typeof ev.reply === "string" && ev.reply) || acc || "C'est fait.", streaming: false });
+            if (Number.isFinite(ev.left)) setChatLeft(ev.left);
+            if (ev.site) {
+              changed = true;
+              setSite((old) => ({ ...(old || {}), ...ev.site }));
+              if (ev.url || ev.site.url) setUrl(ev.url || ev.site.url);
+              setHtml(typeof ev.site.html === "string" ? ev.site.html : "");
+              setRev((r) => r + 1);
+            }
+          } else if (ev.t === "error") {
+            cancelAnimationFrame(raf); raf = 0;
+            patchMsg(aid, { content: ev.error || "Je n'ai pas pu faire cette modification.", error: true, streaming: false });
+          }
+        },
+      });
+      setMessages((list) => list.map((m) => (m.id === aid && m.streaming ? { ...m, streaming: false, content: m.content || acc || "Réponse interrompue. Réessaie.", error: !(m.content || acc) } : m)));
+      setCanUndo(changed);
+    } catch (e) {
+      cancelAnimationFrame(raf);
+      if (e?.name === "AbortError") return;
+      if (onAuth(e)) return;
+      if (e?.status === 402) openPlans?.(e.message);
+      patchMsg(aid, { content: e?.message || "Je n'ai pas pu faire cette modification.", error: true, streaming: false });
+    } finally {
+      if (chatAbort.current === ctrl) chatAbort.current = null;
+      setChatBusy(false);
+      refreshMe?.();
+    }
+  }
+
+  async function undo() {
+    if (undoing) return;
+    setUndoing(true);
+    try {
+      const { site: s } = await saas("site-undo", { id });
+      if (s) {
+        setSite((old) => ({ ...(old || {}), ...s }));
+        setHtml(typeof s.html === "string" ? s.html : "");
+        setRev((r) => r + 1);
+      }
+      setCanUndo(false);
+      setMessages((list) => [...list, { id: `n${Date.now()}`, role: "assistant", note: true, content: "C'est annulé : le site est revenu à la version précédente." }]);
+    } catch (e) {
+      if (!onAuth(e)) say(e.message);
+    } finally { setUndoing(false); }
+  }
+
+  async function publish() {
+    if (publishing || site?.published) return;
+    setPublishing(true);
+    try {
+      const { site: s } = await saas("site-publish", { id, published: true });
+      setSite((old) => ({ ...(old || {}), ...s }));
+      say("Le site est en ligne.");
+      refreshMe?.();
+    } catch (e) {
+      if (onAuth(e)) return;
+      if (e.status === 402 || e.status === 403) openPlans?.(e.message);
+      else say(e.message);
+    } finally { setPublishing(false); }
+  }
+
+  async function share() {
+    if (!url) return;
+    say((await copyText(url)) ? "Lien de l'aperçu copié." : "Copie impossible. Le lien : " + url);
+  }
+
+  // ---- keep the thread scrolled to the newest, unless the reader went up
+  const thread = useRef(null);
+  const pinned = useRef(true);
+  const lastSize = analysis.sections.length + analysis.palette.length + analysis.fonts.length;
+  useLayoutEffect(() => {
+    const el = thread.current;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [messages, lastSize, mode, status, canUndo]);
+  const onThreadScroll = () => {
+    const el = thread.current;
+    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+  };
+
+  if (loadError) {
+    return (
+      <div className="grid min-h-[100dvh] place-items-center bg-black px-4">
+        <div className="w-full max-w-sm rounded-[22px] bg-[#0c0c0e] p-6 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
+          <p className="text-[17px] font-semibold tracking-[-0.03em] text-white">Impossible d'ouvrir ce site.</p>
+          <p className="mt-1.5 text-[13px] leading-5 text-white/55">{loadError}</p>
+          <a href="/app/sites" className={`${BTN.white} mt-4`}>Retour à mes sites</a>
+        </div>
+      </div>
+    );
+  }
+
+  const showGeneration = createdHere && (mode === "create" || ready);
+  const items = styleItems(analysis, business, ready);
+  const showCards = showGeneration || (ready && finalAnalysis);
+  const failed = mode === "create" && status === "error";
+  const triesLeft = generationsLeft ?? null;
+
+  const actionsRow = (
+    <div className="flex flex-wrap gap-2 pt-1">
+      <a href={editHref} className={BTN.ghost}><Icon name="layout" className="h-4 w-4" />Modifier à la main</a>
+      {campaignHref && <a href={campaignHref} className={BTN.ghost}><Icon name="mail" className="h-4 w-4" />Préparer ma campagne</a>}
+    </div>
+  );
+
+  // ---------------------------------------------------------------- chat column
+  const chatColumn = (
+    <section aria-label="Assistant Movento" className="flex min-h-0 flex-1 flex-col bg-black lg:w-[372px] lg:flex-none">
+      <header className="hidden h-14 flex-none items-center justify-between gap-2 px-4 lg:flex">
+        <a href="/app/sites" className="-ml-1.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-1.5 text-[13px] font-semibold text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
+          <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
+        </a>
+        <span className="flex items-center gap-2">
+          <img src="/logo.png?v=3" alt="" className="h-6 w-6 rounded-[7px]" />
+          <span className="text-[14px] font-bold tracking-[-0.03em] text-white">movento<span className="text-white/40">.studio</span></span>
+        </span>
+      </header>
+
+      <div ref={thread} onScroll={onThreadScroll} className="mv-cr-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-4 lg:pt-1">
+        <div className="flex flex-col gap-4">
+          {mode === "loading" && <div className="flex flex-col gap-2 pt-2"><div className="h-9 w-2/3 self-end rounded-2xl bg-white/[0.05]" /><div className="h-24 rounded-2xl bg-white/[0.04]" /></div>}
+
+          {showGeneration && <UserBubble name={name} photo={business.photo}>Crée le site de {name}</UserBubble>}
+
+          {(showGeneration || mode === "waiting" || mode === "spent" || (ready && !createdHere)) && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: showGeneration ? 0.25 : 0 }} className="flex flex-col gap-3">
+              <AssistantHead tone={failed ? "error" : generating || mode === "waiting" ? "live" : ready ? "ready" : mode === "spent" ? null : "live"} />
+              {showGeneration && (
+                <div className="flex flex-col gap-2 text-[13.5px] leading-[1.55] text-white/75">
+                  <p>C'est parti pour le site de <span className="font-semibold text-white">{name}</span>{business.city ? <>, à {business.city}</> : null}. Je pars {design?.title ? <>du design <span className="text-white">« {designName(design.title)} »</span>, choisi</> : "d'un design de la bibliothèque Movento, choisi"} pour {business.tradeLabel ? <>un commerce de type <span className="text-white">{business.tradeLabel.toLowerCase()}</span></> : "ce métier"}.</p>
+                  <p>J'écris chaque texte avec sa fiche : adresse, téléphone, horaires et ce que disent ses clients. Tu suis l'écriture en direct, compte une à trois minutes.</p>
+                </div>
+              )}
+              {mode === "waiting" && <p className="text-[13.5px] leading-[1.55] text-white/75">Une création est déjà en cours pour <span className="font-semibold text-white">{name}</span>. Je t'affiche le site dès qu'il est prêt, tu peux rester ici ou revenir plus tard.</p>}
+              {mode === "spent" && (
+                <>
+                  <p className="text-[13.5px] leading-[1.55] text-white/75">Les {MAX_GENERATIONS} créations automatiques de ce site sont utilisées. Tu peux toujours le remplir et l'ajuster à la main dans l'éditeur.</p>
+                  {actionsRow}
+                </>
+              )}
+              {ready && !createdHere && (
+                <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. Dis-moi ce que tu veux changer, je m'en occupe : couleurs, textes, sections, tout se fait ici.</p>
+              )}
+            </motion.div>
+          )}
+
+          {showCards && !failed && (
+            <div className="flex flex-col gap-2.5">
+              <PaletteCard palette={analysis.palette} />
+              <FontsCard fonts={analysis.fonts} />
+              <StructureCard sections={analysis.sections} live={generating && analysis.region === "body"} />
+              <StyleCard items={items} />
+            </div>
+          )}
+
+          {failed && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-[16px] bg-red-400/[0.06] p-3.5 shadow-[inset_0_0_0_1px_rgba(248,113,113,0.25)]" role="alert">
+              <p className="text-[13.5px] leading-5 text-red-100">{gen?.error}</p>
+              <p className="mt-1.5 text-[12px] text-white/45">
+                {triesLeft === null ? `Chaque site peut être créé ${MAX_GENERATIONS} fois.` : triesLeft > 0 ? `Il te reste ${triesLeft} essai${triesLeft > 1 ? "s" : ""} sur ${MAX_GENERATIONS} pour ce site.` : `Les ${MAX_GENERATIONS} essais de ce site sont utilisés.`}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(triesLeft === null || triesLeft > 0) && gen?.errorStatus !== 402 && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
+                {gen?.errorStatus === 402 && <button type="button" onClick={() => openPlans?.(gen.error)} className={BTN.accent}>Voir les formules</button>}
+                <a href={editHref} className={BTN.ghost}>Modifier à la main</a>
+              </div>
+            </motion.div>
+          )}
+
+          {ready && createdHere && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex flex-col gap-2.5">
+              <AssistantHead tone="ready" />
+              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. Relis-le à droite, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant.</p>
+              {actionsRow}
+            </motion.div>
+          )}
+          {ready && !createdHere && actionsRow}
+
+          {messages.map((m) => (m.role === "user" ? (
+            <UserBubble key={m.id}>{m.content}</UserBubble>
+          ) : (
+            <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-2">
+              {!m.note && <AssistantHead tone={m.streaming ? "working" : m.error ? "error" : null} />}
+              {m.content ? (
+                <p className={`whitespace-pre-wrap break-words text-[13.5px] leading-[1.55] ${m.error ? "text-red-200" : m.note ? "text-white/55" : "text-white/80"}`}>{m.content}</p>
+              ) : <span className="mv-cr-dots text-white/50" aria-label="Movento écrit"><i /><i /><i /></span>}
+            </motion.div>
+          )))}
+          {canUndo && !chatBusy && (
+            <button type="button" onClick={undo} disabled={undoing} className={`${BTN.ghost} self-start`}>
+              {undoing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/20 border-t-white" /> : <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              Annuler la dernière modification
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex-none px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
+        {generating && <div className="mb-2"><StatusLine text={statusText} /></div>}
+        {chatBusy && <div className="mb-2"><StatusLine text="Movento modifie le site…" /></div>}
+        <Composer value={draft} onChange={setDraft} onSend={send} onChip={send}
+          disabled={!ready} busy={chatBusy} chips={ready && !chatBusy && messages.length < 2}
+          placeholder={ready ? "Demande à Movento…" : "Demande à Movento… (dès que le site est prêt)"}
+          hint={ready && left !== null ? `${left} demande${left > 1 ? "s" : ""} à l'assistant restante${left > 1 ? "s" : ""} ce mois-ci` : ""} />
+      </div>
+    </section>
+  );
+
+  // ---------------------------------------------------------------- canvas
+  const canvasKey = phase === "ring" || phase === "focus" ? "ring" : phase;
+  const siteTitle = `Aperçu du site de ${name}`;
+  const canvas = (
+    <div className="relative h-[55dvh] flex-none p-2 lg:order-2 lg:h-auto lg:min-w-0 lg:flex-1 lg:py-3 lg:pl-0 lg:pr-3">
+      <div className="relative flex h-full flex-col overflow-hidden rounded-[20px] bg-[#060608] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] lg:rounded-[24px]">
+        <Backdrop />
+
+        {phase === "site" && (
+          <div className="relative z-10 flex h-14 flex-none items-center gap-2 border-b border-white/[0.06] bg-black/40 px-2.5 backdrop-blur-xl sm:px-3">
+            <a href="/app/sites" aria-label="Retour à mes sites" className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/65 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF] lg:hidden">
+              <Icon name="arrow" className="h-4 w-4 rotate-180" />
+            </a>
+            <span className="hidden h-8 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-white sm:inline-flex">Aperçu</span>
+            <span className="hidden min-w-0 max-w-[260px] truncate text-[12px] text-white/40 xl:block" title={url}>{url.replace(/^https?:\/\//, "")}</span>
+            <div className="mx-auto"><DeviceToggle device={device} setDevice={setDevice} /></div>
+            <a href={editHref} className={`${BTN.ghost} hidden md:inline-flex`}>Modifier à la main</a>
+            <button type="button" onClick={share} disabled={!url} className={BTN.ghost} aria-label="Partager : copier le lien de l'aperçu">
+              <Icon name="link" className="h-4 w-4" /><span className="hidden sm:inline">Partager</span>
+            </button>
+            {site?.published ? (
+              <a href={url} target="_blank" rel="noopener noreferrer" className={`${btn} bg-emerald-400/10 text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)]`}>
+                <Icon name="check" className="h-4 w-4" />En ligne
+              </a>
+            ) : (
+              <button type="button" onClick={publish} disabled={publishing} className={BTN.accent}>
+                {publishing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Icon name="globe" className="h-4 w-4" />}Publier
+              </button>
+            )}
+          </div>
+        )}
+
+        {phase !== "site" && (
+          <a href="/app/sites" aria-label="Retour à mes sites" className="absolute left-2.5 top-2.5 z-20 grid h-10 w-10 place-items-center rounded-full bg-black/50 text-white/70 backdrop-blur-md transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF] lg:hidden">
+            <Icon name="arrow" className="h-4 w-4 rotate-180" />
+          </a>
+        )}
+
+        <div className="relative min-h-0 flex-1">
+          <AnimatePresence initial={false}>
+            {(phase === "prelude" || (phase === "intro" && mode !== "ready")) && <Prelude key="prelude" text="Movento choisit le design…" />}
+
+            {canvasKey === "ring" && (
+              <motion.div key="ring" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 1.08 }} transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}>
+                <Ring items={start?.ring || []} chosen={design} phase={phase === "ring" ? "grow" : "focus"} reduced={reduced} />
+              </motion.div>
+            )}
+
+            {phase === "code" && (
+              <CodeWindow key="code" html={streamed} analysis={liveAnalysis} start={start || { business }} done={status === "done"} reduced={reduced} />
+            )}
+
+            {phase === "site" && (
+              <motion.div key="site" className="absolute inset-0 p-2.5 sm:p-4" initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
+                {html || url ? (
+                  <SitePreview html={html} url={url} rev={rev} device={device} title={siteTitle} reduced={reduced} />
+                ) : <div className="grid h-full place-items-center text-[13px] text-white/50">Aperçu indisponible.</div>}
+              </motion.div>
+            )}
+
+            {phase === "error" && (
+              <CanvasNote key="error" title="La création s'est interrompue." text={gen?.error}>
+                {(triesLeft === null || triesLeft > 0) && gen?.errorStatus !== 402 && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
+                <a href={editHref} className={BTN.ghost}>Modifier à la main</a>
+              </CanvasNote>
+            )}
+
+            {phase === "note" && mode === "waiting" && <Prelude key="waiting" text="Création en cours dans un autre onglet…" />}
+            {phase === "note" && mode === "spent" && (
+              <CanvasNote key="spent" title="Plus de création automatique." text="Ce site a utilisé ses 3 créations. Remplis-le à la main, l'aperçu se met à jour à chaque frappe.">
+                <a href={editHref} className={BTN.white}>Ouvrir l'éditeur</a>
+              </CanvasNote>
+            )}
+          </AnimatePresence>
+
+          {phase === "site" && campaignHref && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 hidden justify-center sm:flex">
+              <a href={campaignHref} className={`${BTN.accent} pointer-events-auto h-11 px-5 shadow-[0_20px_50px_-12px_rgba(194,91,245,0.85)]`}>
+                <Icon name="mail" className="h-4 w-4" />Préparer ma campagne
+              </a>
+            </div>
+          )}
+        </div>
+
+        <AnimatePresence>
+          {toast && (
+            <motion.p key={toast} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="status"
+              className="absolute left-1/2 top-16 z-30 max-w-[90%] -translate-x-1/2 truncate rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-black shadow-[0_20px_50px_-15px_rgba(0,0,0,0.8)]">
+              {toast}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-black text-white lg:flex-row">
+      {canvas}
+      {chatColumn}
+
+      {/* the first second: our mark on black */}
+      <AnimatePresence>
+        {!introDone && (
+          <motion.div key="intro" className="fixed inset-0 z-50 grid place-items-center bg-black" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.2 : 0.55, ease: [0.4, 0, 0.2, 1] }} aria-hidden="true">
+            <motion.div initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.86, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} transition={{ duration: reduced ? 0.2 : 0.7, ease: [0.16, 1, 0.3, 1] }} className="relative flex flex-col items-center gap-6">
+              <div className="absolute -inset-10 rounded-full bg-[radial-gradient(circle,rgba(194,91,245,0.35),transparent_65%)] blur-2xl" />
+              <img src="/logo.png?v=3" alt="" className="relative h-16 w-16 rounded-[18px]" />
+              <div className="relative h-[2px] w-24 overflow-hidden rounded-full bg-white/10">
+                <div className="mv-cr-indeterminate absolute inset-y-0 left-0 w-1/2 rounded-full bg-[linear-gradient(90deg,#FF6A7D,#C25BF5,#7C8CFF)]" />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }

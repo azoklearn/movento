@@ -90,6 +90,10 @@ function SiteCard({ site, onDelete }) {
         </div>
         <div className="mt-auto flex flex-wrap gap-2">
           <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>Modifier</Button>
+          <a href={`/app/creation/${encodeURIComponent(site.id)}`} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
+            className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
+            <Icon name="spark" className="h-[18px] w-[18px]" />
+          </a>
           <Button as="a" href={site.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="h-10">
             <Icon name="external" className="h-4 w-4" />Ouvrir
           </Button>

@@ -205,6 +205,12 @@ export const htmlKey = (id) => `site:html:${id}`;
 export const prevHtmlKey = (id) => `site:html:prev:${id}`;
 export const GENERATIONS_MAX = 3;
 export const hasHtml = (site) => Boolean(site?.htmlAt);
+// The generated page of a site, or null when it is drawn by its template.
+export async function generatedHtml(site) {
+  if (!site?.htmlAt) return null;
+  const page = asObject(await redis().get(htmlKey(site.id)));
+  return typeof page?.html === "string" && page.html ? page.html : null;
+}
 
 export const getSite = async (id) => (SITE_ID.test(String(id || "")) ? asObject(await redis().get(`site:${id}`)) : null);
 export const getOwnSite = async (email, id) => { const site = await getSite(id); return site && site.owner === email ? site : null; };

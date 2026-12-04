@@ -611,6 +611,7 @@ export default function SiteEditor({ id }) {
               <a href={url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-[13px] text-white/70 hover:text-white" title="Ouvrir le site">{url.replace(/^https?:\/\//, "")}</a>
               <CopyButton text={url} />
             </div>
+            <Button as="a" href={`/app/creation/${encodeURIComponent(id)}`} variant="ghost" size="md"><Icon name="spark" className="h-4 w-4" />Ouvrir avec l'assistant</Button>
             <Button variant="ghost" size="md" onClick={() => setDomainOpen(true)}><Icon name="globe" className="h-4 w-4" />Nom de domaine</Button>
             <Button variant={site.published ? "ghost" : "accent"} size="md" onClick={togglePublish} disabled={publishing}>
               {publishing ? <Spinner /> : null}{site.published ? "Dépublier" : "Publier"}

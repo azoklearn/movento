@@ -15,7 +15,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { extractPrompt, fetchPromptMarkdown, isSafePromptFile } from "./_shared.js";
 import { consumeQuota, effectivePlan, getSaasAccount, refundQuota } from "./_saas.js";
 import {
-  GENERATIONS_MAX, asObject, getOwnSite, htmlKey, line, prevHtmlKey, publicSite, putSite, redis, siteUrl, text,
+  GENERATIONS_MAX, asObject, generatedHtml, getOwnSite, htmlKey, line, prevHtmlKey, publicSite, putSite, redis, siteUrl, text,
 } from "./_saas-sites.js";
 import { renderSite } from "../shared/templates/index.js";
 import { tradeLabel } from "../shared/saas-config.js";
@@ -68,13 +68,6 @@ export async function sitePayload(site, { withHtml = true } = {}) {
     if (page?.html && page.html.length <= HTML_INLINE_MAX) out.html = page.html;
   }
   return out;
-}
-
-// The generated page of a site, or null when it is drawn by its template.
-export async function generatedHtml(site) {
-  if (!site?.htmlAt) return null;
-  const page = asObject(await redis().get(htmlKey(site.id)));
-  return typeof page?.html === "string" && page.html ? page.html : null;
 }
 
 // ---------- usage, for watching the costs ----------

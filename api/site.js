@@ -7,18 +7,40 @@
 // A site not published (or whose owner's plan no longer hosts sites) is still
 // shown: it is the preview sent to the business. It carries a small bar and is
 // kept out of search engines.
+//
+// A site whose page was written by Claude (api/_saas-ai.js) is served as that
+// page, with the same sandbox and, on top, a list of where it may load from:
+// scripts only from the CDNs of shared/studio-designs.js, fetches only from
+// those and the designs' media hosts, pictures, video and fonts from any https
+// host (a business's photos can be anywhere). Without a page, the template.
 import { renderSite } from "../shared/templates/index.js";
+import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
-import { siteBySlug } from "./_saas-sites.js";
+import { generatedHtml, siteBySlug } from "./_saas-sites.js";
 
-const CSP = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
+const SANDBOX = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
+const CSP = SANDBOX;
+const GENERATED_CSP = [
+  SANDBOX,
+  "default-src 'none'",
+  `script-src 'unsafe-inline' ${STUDIO_SCRIPT_HOSTS.join(" ")}`,
+  `style-src 'unsafe-inline' ${STUDIO_STYLE_HOSTS.join(" ")}`,
+  "font-src https: data:",
+  "img-src https: data: blob:",
+  "media-src https: data: blob:",
+  `connect-src ${[...STUDIO_SCRIPT_HOSTS, ...STUDIO_MEDIA_HOSTS].join(" ")} data: blob:`,
+  "worker-src blob:",
+  "frame-src https://www.google.com https://maps.google.com https://www.openstreetmap.org https://www.youtube-nocookie.com https://player.vimeo.com",
+  "form-action mailto:",
+  "base-uri 'none'",
+].join("; ");
 const BAR = `<div aria-hidden="true" style="height:48px"></div><a href="https://movento.dev/" target="_blank" rel="noopener" style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483647;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 16px;border-radius:999px;background:rgba(10,10,11,.92);color:#fff;font:500 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.35);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis">Aperçu — site créé avec movento.dev</a>`;
 
 const page = (title, message) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0b;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px;box-sizing:border-box;text-align:center}h1{font-size:28px;letter-spacing:-.03em;margin:0 0 8px}p{color:rgba(255,255,255,.6);margin:0 0 24px}a{display:inline-block;padding:12px 20px;border-radius:999px;background:#fff;color:#000;text-decoration:none;font-weight:600}</style></head><body><main><h1>${title}</h1><p>${message}</p><a href="https://movento.dev/">Aller sur movento.dev</a></main></body></html>`;
 
-function send(res, status, html, { index = false, cache = "public, s-maxage=60" } = {}) {
+function send(res, status, html, { index = false, cache = "public, s-maxage=60", csp = CSP } = {}) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Content-Security-Policy", CSP);
+  res.setHeader("Content-Security-Policy", csp);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader("Cache-Control", cache);
@@ -37,12 +59,13 @@ export default async function handler(req, res) {
     if (!site) return send(res, 404, page("Site introuvable", "Ce site n'existe pas ou a été supprimé."));
     const plan = effectivePlan(await getSaasAccount(site.owner));
     const live = Boolean(site.published) && plan.hosted > 0;
-    let html = renderSite(site);
+    const generated = await generatedHtml(site);
+    let html = generated || renderSite(site);
     if (!live) {
       const at = html.lastIndexOf("</body>");
       html = at === -1 ? html + BAR : html.slice(0, at) + BAR + html.slice(at);
     }
-    return send(res, 200, html, { index: live });
+    return send(res, 200, html, { index: live, csp: generated ? GENERATED_CSP : CSP });
   } catch (error) {
     console.error("Site render failed:", slug, error);
     return send(res, 500, page("Site indisponible", "Ce site ne peut pas s'afficher pour le moment. Réessaie dans un instant."), { cache: "no-store" });
