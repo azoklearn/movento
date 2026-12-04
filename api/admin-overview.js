@@ -1,3 +1,4 @@
+import { isAdminRequest } from "./_admin.js";
 import { Redis } from "@upstash/redis";
 import { auditAccessPayments, isAdminAuthorized, readFreeCopies, readWebhookStatus, whopConfigured } from "./_shared.js";
 
@@ -41,7 +42,7 @@ export default async function handler(req, res) {
 
   res.setHeader("Cache-Control", "no-store");
 
-  if (!isAdminAuthorized(req)) {
+  if (!(await isAdminRequest(req))) {
     return res.status(401).json({ error: "Non autorisé." });
   }
 

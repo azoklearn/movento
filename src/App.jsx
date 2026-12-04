@@ -8546,6 +8546,18 @@ function AdminLeadsPage() {
   });
   const [input, setInput] = useState("");
   const [state, setState] = useState({ loading: false, error: "", total: 0, leads: [], fetchedAt: null });
+  // A signed-in account listed in ADMIN_EMAILS (server side) gets in without
+  // the token: its session cookie rides along on every call, and "session"
+  // stands in for the token so the page loads.
+  const [sessionAdmin, setSessionAdmin] = useState(() => (token ? "no" : "checking"));
+  useEffect(() => {
+    if (token) return undefined;
+    let off = false;
+    fetch(`${API_BASE_URL}/api/admin-overview`, { credentials: "include" })
+      .then((r) => { if (off) return; if (r.ok) setToken("session"); else setSessionAdmin("no"); })
+      .catch(() => { if (!off) setSessionAdmin("no"); });
+    return () => { off = true; };
+  }, [token]);
   const [live, setLive] = useState(true);
   // Emails that showed up while the page was open, so a new signup is visible
   // at a glance instead of silently appearing in the list.
@@ -8836,6 +8848,10 @@ function AdminLeadsPage() {
   const today = state.leads.filter((l) => l.registeredAt && new Date(l.registeredAt) >= startOfDay).length;
   const last24h = state.leads.filter((l) => l.registeredAt && Date.now() - new Date(l.registeredAt).getTime() < 86400000).length;
 
+  if (!token && sessionAdmin === "checking") {
+    return <main className="grid min-h-screen place-items-center bg-[#0A0A0B] text-sm text-white/45">Vérification…</main>;
+  }
+
   if (!token) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#0A0A0B] px-6 text-[#FAFAFA]">
@@ -8851,6 +8867,7 @@ function AdminLeadsPage() {
             className="mt-5 w-full rounded-2xl border border-white/10 px-4 py-3 text-sm outline-none transition focus:border-white/35 focus:ring-4 focus:ring-white/10"
           />
           <button type="submit" className="mt-3 w-full rounded-2xl bg-[#08080A] py-3 text-sm font-semibold text-white transition hover:bg-[#141418]">Entrer</button>
+          <p className="mt-4 text-center text-xs text-white/45">Compte admin ? <a href="/connexion?next=%2Fadmin" className="font-semibold text-white/75 underline-offset-4 hover:underline">Connecte-toi</a> avec ton email.</p>
         </form>
       </main>
     );
