@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MoventoLogo } from "./brand.jsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
@@ -2751,15 +2752,13 @@ function Highlight({ children }) {
 }
 
 // Used in the navbar, the mobile menu, every page header and the footer — one
-// change here swaps the mark everywhere. The file is /public/logo.png, shared
-// with the favicon, and versioned so a swap is not served from cache.
+// change here swaps the logo everywhere. It is the brand logo drawn as a vector
+// (src/brand.jsx), in the page's text colour; /public/logo.png (the square app
+// icon) is shared with the favicon and versioned so a swap is not cached.
 function Logo() {
   return (
-    <span className="flex items-center gap-2.5 select-none">
-      {/* The mark ships black and white, so no filter: greyscaling it now would
-          only wash out the ribbon and lift the black tile off the page. */}
-      <img src="/logo.png?v=3" alt="" aria-hidden="true" width="36" height="36" className="h-9 w-9 flex-none object-contain" />
-      <span className="text-[22px] font-bold tracking-[-0.03em] text-[#FAFAFA]">movento.dev</span>
+    <span className="flex items-center select-none text-[#FAFAFA]">
+      <MoventoLogo className="h-[26px] w-auto" title="movento" />
     </span>
   );
 }
