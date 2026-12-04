@@ -2,7 +2,7 @@
 // stage, white type, one gradient (coral → violet → periwinkle), pill buttons.
 import React from "react";
 import { MoventoLogo } from "../brand.jsx";
-import { FOUNDER_BADGE, SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
+import { FOUNDER_BADGE, founderPrice, referencePrice } from "../../shared/saas-config.js";
 import { euro } from "./api.js";
 
 export const GRADIENT = "bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)]";
@@ -77,11 +77,11 @@ const FOUNDER_TAG = {
 export const FounderTag = ({ tone = "dark", className = "" }) => (
   <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold leading-none ${FOUNDER_TAG[tone === "light" ? "light" : "dark"]} ${className}`}>{FOUNDER_BADGE}</span>
 );
-// The regular price struck through, then the founder's, inline ("19,99 €
-// 15,99 €"), for a line of text. Screen readers hear "au lieu de".
+// The reference price struck through (the lowest of the last 30 days), then
+// the founder's, inline ("19,99 € 15,99 €"). Screen readers hear "au lieu de".
 export const FounderPriceInline = ({ plan, suffix = "", struckClass = "text-white/45", className = "" }) => (
   <span className={`whitespace-nowrap ${className}`}>
-    <s className={`font-normal ${struckClass}`}><span className="sr-only">au lieu de </span>{euro(SAAS_PLANS[plan].price)}</s>{" "}
+    <s className={`font-normal ${struckClass}`}><span className="sr-only">au lieu de </span>{euro(referencePrice(plan))}</s>{" "}
     <span>{euro(founderPrice(plan))}{suffix}</span>
   </span>
 );
