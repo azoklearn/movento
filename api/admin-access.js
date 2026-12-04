@@ -1,3 +1,4 @@
+import { isAdminRequest } from "./_admin.js";
 import {
   auditAccessPayments,
   isAdminAuthorized,
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
 
   res.setHeader("Cache-Control", "no-store");
 
-  if (!isAdminAuthorized(req)) {
+  if (!(await isAdminRequest(req))) {
     return res.status(401).json({ error: "Non autorisé." });
   }
 

@@ -1,3 +1,4 @@
+import { isAdminRequest } from "./_admin.js";
 // Registers api/telegram-webhook.js with Telegram and publishes the command
 // menu, so the bot answers /ventes. Called once from the button in /admin;
 // harmless to call again. ADMIN_TOKEN-gated: it points the bot somewhere.
@@ -29,7 +30,7 @@ async function telegram(method, body) {
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
-  if (!isAdminAuthorized(req)) return res.status(401).json({ error: "Non autorisé." });
+  if (!(await isAdminRequest(req))) return res.status(401).json({ error: "Non autorisé." });
   if (!process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT_ID) {
     return res.status(400).json({ error: "TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID manque dans Vercel." });
   }

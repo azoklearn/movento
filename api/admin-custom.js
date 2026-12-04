@@ -1,3 +1,4 @@
+import { isAdminRequest } from "./_admin.js";
 // Prompts made to order, seen from /admin: the requests waiting for their
 // prompt, and the way to deliver one or to refuse it (api/_custom.js).
 //
@@ -13,7 +14,7 @@ import { CUSTOM_PROMPT_HOURS, isAdminAuthorized, methodNotAllowed } from "./_sha
 export default async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
-  if (!isAdminAuthorized(req)) return res.status(401).json({ error: "Non autorisé." });
+  if (!(await isAdminRequest(req))) return res.status(401).json({ error: "Non autorisé." });
 
   try {
     const redis = Redis.fromEnv();
