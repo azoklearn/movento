@@ -17,7 +17,7 @@ const SKY = (w, q = 85) => `https://images.higgs.ai/?default=1&output=webp&url=h
 const IDEAS = [
   ["hairdresser", "Lyon", "Coiffeurs à Lyon"],
   ["restaurant", "Nantes", "Restaurants à Nantes"],
-  ["bakery", "Lille", "Boulangeries à Lille"],
+  ["cafe", "Lille", "Cafés à Lille"],
   ["garage", "Toulouse", "Garages à Toulouse"],
   ["florist", "Bordeaux", "Fleuristes à Bordeaux"],
 ];

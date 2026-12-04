@@ -37,50 +37,119 @@ export const SAAS_MOLLIE_PLAN = { starter: "saas_starter", pro: "saas_pro", agen
 export const isSaasMolliePlan = (plan) => /^saas_(starter|pro|agence)$/.test(String(plan || ""));
 export const saasPlanOfMollie = (plan) => (isSaasMolliePlan(plan) ? String(plan).slice(5) : null);
 
-// The templates, one file each in shared/templates/<id>.js exporting
-// { id, name, render(site) } where render returns a complete HTML document.
+// The site templates: the only pages a new site is made from. Each is a file
+// templates/<id>.json (built by scripts/build-templates.mjs from the template's
+// export) that shared/site-engine.js fills with a business.
+//   name    its name in the studio
+//   kind    the demonstration business it was designed for
+//   trades  the trades (SAAS_TRADES ids) it is offered to
+//   match   words in a business's name (or its cuisine) it was made for: it
+//           is then the one picked, and is not picked for the others (it
+//           can still be chosen by hand)
+//   off     why it cannot be used yet (it is then never picked nor offered)
+// A trade's templates without `match` are its defaults.
+const tpl = (id, name, kind, trades, extra = {}) => ({ id, name, kind, trades, ...extra });
 export const SAAS_TEMPLATES = [
-  { id: "restaurant", name: "Braise", trades: ["restaurant", "fastfood", "caterer"] },
-  { id: "cafe", name: "Mousse", trades: ["cafe", "bakery", "food"] },
-  { id: "barber", name: "Lame", trades: ["hairdresser"] },
-  { id: "beauty", name: "Nacre", trades: ["beauty"] },
-  { id: "florist", name: "Pétale", trades: ["florist"] },
-  { id: "artisan", name: "Établi", trades: ["trades"] },
-  { id: "garage", name: "Piston", trades: ["garage", "driving"] },
-  { id: "hotel", name: "Seuil", trades: ["hotel"] },
-  { id: "health", name: "Soin", trades: ["health", "optician"] },
-  { id: "fitness", name: "Élan", trades: ["fitness"] },
-  { id: "office", name: "Cachet", trades: ["legal", "realestate"] },
-  { id: "boutique", name: "Vitrine", trades: ["fashion", "photo"] },
+  tpl("lucette", "Lucette", "Bistrot de famille", ["restaurant"]),
+  tpl("fiamma", "Fiamma", "Pizzeria au feu de bois", ["restaurant"], { match: "pizz|trattoria|italien|napol|ristorante|osteria" }),
+  tpl("bonne-mine", "Bonne Mine", "Coffee shop", ["cafe"]),
+  tpl("brume", "Brume", "Marque de café", ["cafe"], { match: "torr[ée]f|br[ûu]lerie|roaster|cold brew" }),
+  tpl("pellegrin", "Maison Pellegrin", "Épicerie fine", ["food"]),
+  tpl("ardoise", "Ardoise", "Barbier", ["hairdresser"]),
+  tpl("nacre", "Atelier Nacre", "Institut de beauté", ["beauty"]),
+  tpl("sable", "Sable", "Spa", ["beauty"], { match: "\\bspa\\b|massage|hammam|bien[- ]?[êe]tre|thalasso|sauna" }),
+  tpl("mimosa", "Mimosa", "Fleuriste", ["florist"]),
+  tpl("oree", "Orée", "Horlogerie, bijouterie", ["jewelry"]),
+  tpl("faure", "Atelier Faure", "Architecture intérieure", ["architect"]),
+  tpl("laiton", "Laiton", "Plombier", ["plumber"]),
+  tpl("lumen", "Lumen", "Électricien", ["electrician"]),
+  tpl("noyer", "Noyer", "Menuisier", ["carpenter"]),
+  tpl("chape", "Chape", "Rénovation intérieure", ["renovation"]),
+  tpl("margelle", "Margelle", "Constructeur de piscines", ["pool"]),
+  tpl("carbone", "Carbone", "Garage mécanique", ["garage"]),
+  tpl("chevron", "Chevron", "Garage mécanique", ["garage"]),
+  tpl("ferrand", "Ferrand", "Carrosserie et peinture", ["garage"], { match: "carross|peinture|d[ée]bossel" }),
+  tpl("ambre", "Ambre", "Hôtel de charme", ["hotel"]),
+  tpl("longere", "La Longère", "Maison d'hôtes", ["hotel"], { match: "g[îi]te|chambre|h[ôo]tes|long[èe]re|ferme|domaine|mas\\b|manoir|bastide" }),
+  tpl("neve", "Névé", "Hôtel-chalet", ["hotel"], { match: "chalet|refuge|montagne|alpage|\\bski|neige|glacier" }),
+  tpl("alba", "Cabinet Alba", "Kinésithérapie, ostéopathie", ["health"]),
+  tpl("varin", "Varin & Associés", "Cabinet d'avocats", ["legal"]),
+  tpl("delorme", "Delorme & Rives", "Office notarial", ["legal"], { match: "notai|notari|\\boffice\\b" }),
+  tpl("sauge", "Studio Sauge", "Photographes", ["photo"]),
+  tpl("planlarge", "Plan Large", "Production vidéo", ["photo"], { match: "vid[ée]o|film|prod|drone|motion|cin[ée]" }),
+  // Not usable as they are: what they show cannot be made true for a real
+  // business (see each reason). Fixed in the template, they come back by
+  // removing `off`.
+  tpl("nette", "Nette", "Ménage et nettoyage", [], { off: "Sa note Google, sa fondatrice et son simulateur de prix sont écrits dans son code." }),
+  tpl("serac", "Sérac", "Vêtements techniques", [], { off: "Son panier, son compte à rebours et son inscription par email sont simulés." }),
+  tpl("ose", "Osé", "Burgers, commande en ligne", [], { off: "Construit autrement que les autres (son contenu et sa commande en ligne sont dans son code)." }),
 ];
-export const templateForTrade = (tradeId) => (SAAS_TEMPLATES.find((t) => t.trades.includes(tradeId)) || SAAS_TEMPLATES[0]).id;
+// The picture and the short film of a template (public/templates).
+export const templatePreview = (id) => `/templates/${id}.jpg`;
+export const templateFilm = (id) => `/templates/${id}.mp4`;
+export const templateById = (id) => SAAS_TEMPLATES.find((t) => t.id === id) || null;
+// The templates a site can be made from.
+export const USABLE_TEMPLATES = SAAS_TEMPLATES.filter((t) => !t.off);
+export const isUsableTemplate = (id) => USABLE_TEMPLATES.some((t) => t.id === id);
+const plain = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const matches = (t, words) => Boolean(t.match) && new RegExp(plain(t.match), "i").test(words);
+// The templates picked for a business of a trade: those its name calls for,
+// else the trade's defaults. Several: a user's sites take them in turn.
+export function templatesForTrade(tradeId, business = {}) {
+  const trade = studioTrade(tradeId);
+  const list = USABLE_TEMPLATES.filter((t) => t.trades.includes(trade?.id));
+  const words = plain(`${business.name || ""} ${business.cuisine || ""}`);
+  const named = list.filter((t) => matches(t, words));
+  return named.length ? named : list.filter((t) => !t.match);
+}
+export const templateForTrade = (tradeId, business) => templatesForTrade(tradeId, business)[0]?.id || null;
 
-// The trades a user can search (ids are LEAD_TRADES ids in api/_leads.js),
-// each with the price range shown as "prix de vente estimé" on a business.
+// The trades a user can search and make a site for: the ones a template
+// exists for. `price` is the range shown as "prix de vente estimé" on a
+// business; `noun` goes into the outreach message ("en cherchant un
+// restaurant à Lyon"); `tags` are the OpenStreetMap tags searched
+// (api/_leads.js), kept to the businesses the trade's templates fit.
 export const SAAS_TRADES = [
-  { id: "restaurant", label: "Restaurant", price: [900, 2000] },
-  { id: "fastfood", label: "Restauration rapide", price: [600, 1200] },
-  { id: "cafe", label: "Café, bar", price: [700, 1500] },
-  { id: "bakery", label: "Boulangerie, pâtisserie", price: [600, 1200] },
-  { id: "food", label: "Commerce de bouche", price: [700, 1400] },
-  { id: "caterer", label: "Traiteur", price: [800, 1800] },
-  { id: "hairdresser", label: "Coiffeur, barbier", price: [600, 1400] },
-  { id: "beauty", label: "Institut de beauté, spa", price: [700, 1500] },
-  { id: "florist", label: "Fleuriste", price: [600, 1200] },
+  { id: "restaurant", label: "Restaurant", price: [900, 2000], noun: "un restaurant", tags: [["amenity", "restaurant"]] },
+  { id: "cafe", label: "Café, coffee shop, bar", price: [700, 1500], noun: "un café", tags: [["amenity", "cafe"], ["amenity", "bar"], ["amenity", "pub"]] },
+  { id: "food", label: "Épicerie fine, cave, fromagerie", price: [700, 1400], noun: "une épicerie fine", tags: [["shop", "deli"], ["shop", "wine"], ["shop", "cheese"], ["shop", "chocolate"], ["shop", "tea"], ["shop", "coffee"]] },
+  { id: "hairdresser", label: "Coiffeur, barbier", price: [600, 1400], noun: "un coiffeur", tags: [["shop", "hairdresser"]] },
+  { id: "beauty", label: "Institut de beauté, spa", price: [700, 1500], noun: "un institut de beauté", tags: [["shop", "beauty"], ["shop", "massage"], ["leisure", "spa"]] },
+  { id: "florist", label: "Fleuriste", price: [600, 1200], noun: "un fleuriste", tags: [["shop", "florist"]] },
+  { id: "jewelry", label: "Bijouterie, horlogerie", price: [900, 2200], noun: "une bijouterie", tags: [["shop", "jewelry"], ["shop", "watches"], ["craft", "jeweller"], ["craft", "watchmaker"]] },
+  { id: "architect", label: "Architecte, décorateur d'intérieur", price: [1200, 3000], noun: "un architecte", tags: [["office", "architect"], ["craft", "interior_decorator"], ["shop", "interior_decoration"]] },
+  { id: "plumber", label: "Plombier, chauffagiste", price: [800, 1600], noun: "un plombier", tags: [["craft", "plumber"], ["craft", "hvac"]] },
+  { id: "electrician", label: "Électricien", price: [800, 1600], noun: "un électricien", tags: [["craft", "electrician"]] },
+  { id: "carpenter", label: "Menuisier, ébéniste", price: [900, 1800], noun: "un menuisier", tags: [["craft", "carpenter"], ["craft", "joiner"], ["craft", "cabinet_maker"]] },
+  { id: "renovation", label: "Rénovation, peinture, carrelage", price: [900, 2000], noun: "une entreprise de rénovation", tags: [["craft", "builder"], ["craft", "painter"], ["craft", "tiler"], ["craft", "plasterer"], ["craft", "floorer"]] },
+  { id: "pool", label: "Pisciniste", price: [1200, 3000], noun: "un pisciniste", tags: [["shop", "swimming_pool"], ["craft", "swimming_pool"]] },
+  { id: "garage", label: "Garage, carrosserie", price: [900, 1800], noun: "un garage", tags: [["shop", "car_repair"], ["shop", "car"], ["shop", "motorcycle"]] },
+  { id: "hotel", label: "Hôtel, gîte, chambres d'hôtes", price: [1200, 3000], noun: "un hébergement", tags: [["tourism", "hotel"], ["tourism", "guest_house"], ["tourism", "chalet"]] },
+  { id: "health", label: "Kiné, ostéopathe", price: [700, 1500], noun: "un cabinet", tags: [["healthcare", "physiotherapist"], ["healthcare", "osteopath"]] },
+  { id: "legal", label: "Avocat, notaire", price: [1200, 2500], noun: "un cabinet", tags: [["office", "lawyer"], ["office", "notary"]] },
+  { id: "photo", label: "Photographe, vidéaste", price: [700, 1500], noun: "un photographe", tags: [["craft", "photographer"], ["shop", "photo"]] },
+];
+// Trades of before the templates: no longer offered, kept so that a prospect
+// or a site made with one still reads right. `as` is the trade whose
+// templates its sites are now made from, when one fits.
+export const LEGACY_TRADES = [
+  { id: "fastfood", label: "Restauration rapide", price: [600, 1200], as: "restaurant" },
+  { id: "bakery", label: "Boulangerie, pâtisserie", price: [600, 1200], as: "cafe" },
+  { id: "caterer", label: "Traiteur", price: [800, 1800], as: "restaurant" },
+  { id: "trades", label: "Artisan du bâtiment", price: [900, 1800], as: "renovation" },
   { id: "fashion", label: "Boutique de mode", price: [900, 2500] },
-  { id: "trades", label: "Artisan du bâtiment", price: [900, 1800] },
-  { id: "garage", label: "Garage", price: [900, 1800] },
-  { id: "hotel", label: "Hôtel, gîte", price: [1200, 3000] },
   { id: "fitness", label: "Salle de sport", price: [800, 1800] },
-  { id: "health", label: "Santé", price: [700, 1500] },
   { id: "optician", label: "Opticien", price: [800, 1600] },
   { id: "realestate", label: "Agence immobilière", price: [1500, 3000] },
-  { id: "legal", label: "Avocat, notaire, comptable", price: [1200, 2500] },
-  { id: "photo", label: "Photographe", price: [700, 1500] },
   { id: "driving", label: "Auto-école", price: [700, 1400] },
 ];
-export const tradeLabel = (id) => SAAS_TRADES.find((t) => t.id === id)?.label || id;
-export const priceRange = (id) => SAAS_TRADES.find((t) => t.id === id)?.price || [700, 1500];
+const anyTrade = (id) => SAAS_TRADES.find((t) => t.id === id) || LEGACY_TRADES.find((t) => t.id === id) || null;
+// The trade a site is made as: itself, or the one a former trade stands for.
+// Null when no template fits it.
+export const studioTrade = (id) => { const t = anyTrade(id); return t ? SAAS_TRADES.find((x) => x.id === (t.as || t.id)) || null : null; };
+export const tradeLabel = (id) => anyTrade(id)?.label || id;
+export const priceRange = (id) => anyTrade(id)?.price || [700, 1500];
+export const NO_TEMPLATE_MESSAGE = "Il n'y a pas encore de modèle pour ce métier. Choisis un métier de la liste pour créer un site.";
 
 // Prospect pipeline stages, in order.
 export const PROSPECT_STAGES = [
@@ -93,7 +162,7 @@ export const PROSPECT_STAGES = [
 
 // A site's data (stored in Redis as site:<id>, rendered by its template):
 // {
-//   id, slug, owner (email), template, trade, published (bool), createdAt, updatedAt,
+//   id, slug, owner (email), template (a SAAS_TEMPLATES id), trade, published (bool), createdAt, updatedAt,
 //   domain ("" or the business's own domain, Pro and Agence),
 //   leadId ("" or the OpenStreetMap id of the business it was made for),
 //   data: {

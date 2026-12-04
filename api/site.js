@@ -13,16 +13,20 @@
 // could send. That link answers a neutral page, with nothing of the business.
 // A site published on a paid plan and then left on free keeps the bar.
 //
-// A site whose page was written by Claude (api/_saas-ai.js) is served as that
-// page, with the same sandbox and, on top, a list of where it may load from:
-// scripts only from the CDNs of shared/studio-designs.js, fetches only from
-// those and the designs' media hosts, pictures, video and fonts from any https
-// host (a business's photos can be anywhere). Without a page, the template.
+// A site made from a template (api/_templates.js) is drawn from it on every
+// request, inside the same sandbox.
+//
+// Sites of before the templates stay as they were: a page written whole by
+// Claude is served as that page, with the sandbox and, on top, a list of where
+// it may load from (scripts only from the CDNs of shared/studio-designs.js,
+// fetches only from those and the designs' media hosts, pictures, video and
+// fonts from any https host); without a page, the site's former renderer.
 import { renderSite } from "../shared/templates/index.js";
 import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
 import { siteReadOnly } from "../shared/saas-config.js";
-import { generatedHtml, siteBySlug } from "./_saas-sites.js";
+import { isTemplateSite, pageRecord, siteBySlug, siteUrl } from "./_saas-sites.js";
+import { isTemplateRecord, templatePage } from "./_templates.js";
 
 const SANDBOX = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
 const CSP = SANDBOX;
@@ -66,7 +70,15 @@ export default async function handler(req, res) {
     const plan = effectivePlan(await getSaasAccount(site.owner));
     if (!site.published && siteReadOnly(plan)) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
     const live = Boolean(site.published) && plan.hosted > 0;
-    const generated = await generatedHtml(site);
+    const record = await pageRecord(site);
+    if (isTemplateRecord(record) || (isTemplateSite(site) && !record?.html)) {
+      // Not written yet: the template still holds its demonstration business.
+      if (!record) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
+      const html = templatePage(site, record, { url: siteUrl(site.slug), bar: !live });
+      if (!html) throw new Error(`template missing: ${record?.tpl || site.template}`);
+      return send(res, 200, html, { index: live });
+    }
+    const generated = typeof record?.html === "string" && record.html ? record.html : null;
     let html = generated || renderSite(site);
     if (!live) {
       const at = html.lastIndexOf("</body>");

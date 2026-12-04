@@ -1,14 +1,15 @@
-// /app/sites: every site of the account, with a live thumbnail, its link and
-// its status, plus a quick way to start one without a prospect.
+// /app/sites: every site of the account, with a thumbnail (its template's
+// picture; a live one for a site of before the templates), its link and its
+// status, plus a quick way to start one without a prospect.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FREE_LOCKED_MESSAGE, SAAS_TEMPLATES, SAAS_TRADES, tradeLabel } from "../../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, SAAS_TRADES, templateById, tradeLabel } from "../../shared/saas-config.js";
 import { renderSite } from "../../shared/templates/index.js";
 import { saas } from "./api.js";
 import { Button, Card, ErrorNote, Input, Label, PageTitle, Select, Spinner, GRADIENT } from "./ui.jsx";
 import { CopyButton, Icon, tradeColor, useApp } from "./AppShell.jsx";
 import { Dialog, SiteFrame, UpgradeDialog, siteStatus, useInView } from "./SiteEditor.jsx";
 
-const templateName = (id) => SAAS_TEMPLATES.find((t) => t.id === id)?.name || id;
+const templateName = (id) => templateById(id)?.name || "";
 
 const fmtDay = (iso) => {
   const d = new Date(iso);
@@ -36,7 +37,20 @@ function pump() {
   }
 }
 
+// A template site shows its template's picture: drawing every site live
+// would start a dozen pages at once.
 function Thumb({ site }) {
+  if (site.engine === "template" && site.preview) {
+    return (
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-white/[0.04]">
+        <img src={site.preview} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+    );
+  }
+  return <LiveThumb site={site} />;
+}
+
+function LiveThumb({ site }) {
   const ref = useRef(null);
   const seen = useInView(ref, "300px");
   const key = `${site.id}:${site.updatedAt || ""}`;
@@ -88,7 +102,7 @@ function SiteCard({ site, onDelete }) {
           <p className="truncate text-[16px] font-semibold tracking-[-0.02em] text-white" title={site.name}>{site.name || "Sans nom"}</p>
           <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-white/50">
             <span className="h-2 w-2 flex-none rounded-full" style={{ background: tradeColor(site.trade) }} />
-            <span className="truncate">{tradeLabel(site.trade)} · Modèle {templateName(site.template)}{site.updatedAt ? ` · modifié le ${fmtDay(site.updatedAt)}` : ""}</span>
+            <span className="truncate">{tradeLabel(site.trade)}{templateName(site.template) ? ` · Modèle ${templateName(site.template)}` : ""}{site.updatedAt ? ` · modifié le ${fmtDay(site.updatedAt)}` : ""}</span>
           </p>
         </div>
         {linked ? (
@@ -149,9 +163,8 @@ function NewSiteDialog({ open, onClose, onUpgrade }) {
       refreshMe?.();
       onClose();
       setName(""); setCity(""); setTrade("");
-      // On the free plan the site is seen, not edited: its creation screen
-      // writes and shows it.
-      const to = site.readOnly ? `/app/creation/${encodeURIComponent(site.id)}` : `/app/sites/${encodeURIComponent(site.id)}`;
+      // Its creation screen writes it into its template and shows it.
+      const to = `/app/creation/${encodeURIComponent(site.id)}`;
       if (navigate) navigate(to); else window.location.assign(to);
     } catch (x) {
       if (x.status === 402) { onClose(); onUpgrade(x.message); } else setErr(x.message);
@@ -160,10 +173,10 @@ function NewSiteDialog({ open, onClose, onUpgrade }) {
 
   return (
     <Dialog open={open} onClose={onClose} title="Nouveau site." tail="En une minute.">
-      <p className="text-[13px] leading-5 text-white/55">Pour un commerce que tu connais déjà. On remplit le site avec un texte de départ adapté à son métier, tu l'ajustes ensuite.</p>
+      <p className="text-[13px] leading-5 text-white/55">Pour un commerce que tu connais déjà. L'IA écrit son site dans le modèle de son métier, tu l'ajustes ensuite.</p>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
         <label className="block"><Label>Nom du commerce</Label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Boulangerie Martin" autoFocus />
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Café Martin" autoFocus />
         </label>
         <label className="block"><Label>Ville</Label>
           <Input value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} placeholder="Nantes" />

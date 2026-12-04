@@ -2,8 +2,10 @@
 // for a user: a new site's first copy, and the outreach to its business.
 //
 //   site:<id>                                   the site (shape in shared/saas-config.js)
-//   site:html:<id>                              its generated page { html, design, at } (api/_saas-ai.js)
-//   site:html:prev:<id>                         the page before the last change { html|null, design, at }, for one undo
+//   site:html:<id>                              its page: { tpl, fill, at } for a site made from a template
+//                                               (api/_templates.js), or { html, design, at } for a page
+//                                               written whole by the AI before the templates
+//   site:html:prev:<id>                         the page before the last change, for one undo
 //   saas:sites:<email>                          set of the user's site ids
 //   site:slug:<slug>                            -> id, for /s/<slug>
 //   site:domain:<host>                          -> id, the business's own domain
@@ -14,10 +16,10 @@
 //   saas:onboarding:<email>                     the questionnaire's answers
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { SAAS_TEMPLATES, SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, priceRange, siteReadOnly, tradeLabel } from "../shared/saas-config.js";
+import { SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, isUsableTemplate, priceRange, siteReadOnly, studioTrade, templatePreview, tradeLabel } from "../shared/saas-config.js";
 import { tradeById } from "./_leads.js";
-import { hasTemplate } from "../shared/templates/index.js";
 import { designByFile } from "../shared/studio-designs.js";
+import { templateInfo } from "./_templates.js";
 import { cuisineKey } from "../shared/studio-photos.js";
 
 export const redis = () => Redis.fromEnv();
@@ -25,8 +27,10 @@ export const SITE_ORIGIN = "https://movento.dev";
 export const siteUrl = (slug) => `${SITE_ORIGIN}/s/${slug}`;
 export const asObject = (value) => { if (typeof value !== "string") return value || null; try { return JSON.parse(value); } catch { return null; } };
 export const isTrade = (id) => SAAS_TRADES.some((t) => t.id === id);
-// A template that can be picked: listed, and its file there (shared/templates).
-export const isTemplate = (id) => SAAS_TEMPLATES.some((t) => t.id === id) && hasTemplate(id);
+// A template a site can be made from (SAAS_TEMPLATES, shared/saas-config.js).
+export const isTemplate = (id) => isUsableTemplate(String(id || ""));
+// A site drawn from one of them, not by a renderer or a page of before.
+export const isTemplateSite = (site) => isTemplate(site?.template);
 export const isStage = (id) => PROSPECT_STAGES.some((s) => s.id === id);
 export const SITE_ID = /^[A-Za-z][A-Za-z0-9_-]{9}$/;
 export const PROSPECT_ID = /^[a-z]{2,12}\/[A-Za-z0-9_-]{1,40}$/;
@@ -169,7 +173,8 @@ export async function listSearches(email) {
   const seen = new Set();
   const out = [];
   for (const entry of raw.map(asObject)) {
-    if (!entry?.trade) continue;
+    // A search of a trade that is no longer offered cannot be run again.
+    if (!entry?.trade || !isTrade(entry.trade)) continue;
     const key = `${entry.trade}|${String(entry.city).toLowerCase()}|${entry.country || ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -208,10 +213,14 @@ export const htmlKey = (id) => `site:html:${id}`;
 export const prevHtmlKey = (id) => `site:html:prev:${id}`;
 export const GENERATIONS_MAX = 3;
 export const hasHtml = (site) => Boolean(site?.htmlAt);
-// The generated page of a site, or null when it is drawn by its template.
-export async function generatedHtml(site) {
+// What is stored beside a site as its page, or null.
+export async function pageRecord(site) {
   if (!site?.htmlAt) return null;
-  const page = asObject(await redis().get(htmlKey(site.id)));
+  return asObject(await redis().get(htmlKey(site.id)));
+}
+// The page of a site written whole by the AI (before the templates), or null.
+export async function generatedHtml(site) {
+  const page = await pageRecord(site);
   return typeof page?.html === "string" && page.html ? page.html : null;
 }
 
@@ -245,7 +254,9 @@ export async function deleteSite(site) {
 export const previewPath = (site) => `/s/${site.slug}?v=${(Date.parse(site.htmlAt || site.updatedAt || "") || 0).toString(36)}`;
 
 // What the pages get of a site: everything but the owner, plus where its
-// generated page stands. `design` is the design it was generated from.
+// page stands. `design` is the template it is made from (for a site of before
+// the templates, the design it was generated from); `engine` is "template"
+// for a site drawn from a template, "legacy" for the others.
 // `plan` is the owner's effective plan: on the free plan the site is
 // readOnly (seen, not edited nor published, see siteReadOnly).
 export function publicSite(site, plan) {
@@ -256,14 +267,15 @@ export function publicSite(site, plan) {
     url: siteUrl(site.slug),
     previewUrl: previewPath(site),
     hasHtml: hasHtml(site),
-    design: designByFile(design) || (design ? { file: design, title: "", preview: "", tags: [] } : null),
+    engine: isTemplateSite(site) ? "template" : "legacy",
+    design: templateInfo(isTemplateSite(site) ? site.template : design) || designByFile(design) || (design ? { file: design, title: "", preview: "", tags: [] } : null),
     generations,
     generationsLeft: Math.max(0, GENERATIONS_MAX - generations),
     canUndo: Boolean(site.canUndo),
     readOnly: siteReadOnly(plan),
   };
 }
-export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), readOnly: siteReadOnly(plan) });
+export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, engine: isTemplateSite(s) ? "template" : "legacy", preview: isTemplateSite(s) ? templatePreview(s.template) : "", trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), readOnly: siteReadOnly(plan) });
 
 // A business's own domain: "www.chez-lucette.fr" from whatever was typed.
 export function cleanHost(value) {
@@ -299,6 +311,13 @@ const COPY = {
   optician: { accent: "#0369a1", cta: "Prendre rendez-vous", tagline: (c) => `Votre opticien${c.at}`, about: (c) => `${c.name} vous aide à choisir des lunettes qui vous ressemblent et à bien voir au quotidien. Conseil, ajustements et entretien sur place.`, services: [["Lunettes de vue", "Des montures pour tous les styles."], ["Lunettes de soleil", "Protéger vos yeux avec style."], ["Lentilles", "Conseils et entretien."], ["Ajustement et entretien", "Vos lunettes toujours bien réglées."]] },
   realestate: { accent: "#1d4ed8", cta: "Estimer mon bien", tagline: (c) => `Votre agence immobilière${c.at}`, about: (c) => `${c.name} vous accompagne pour vendre, acheter ou louer${c.at}. Une estimation juste, un suivi régulier et un interlocuteur qui connaît le secteur.`, services: [["Estimation", "Connaître la valeur de votre bien."], ["Vente", "De la mise en vente à la signature."], ["Location", "Trouver le bon locataire."], ["Gestion locative", "On s'occupe de tout pour vous."]] },
   legal: { accent: "#1e3a8a", cta: "Prendre rendez-vous", tagline: (c) => `Conseil et accompagnement${c.at}`, about: (c) => `${c.name} accompagne particuliers et professionnels${c.at}. Un premier échange pour comprendre votre situation, puis un accompagnement clair à chaque étape.`, services: [["Premier rendez-vous", "On fait le point sur votre situation."], ["Conseil", "Des réponses claires à vos questions."], ["Accompagnement", "On vous suit tout au long du dossier."]] },
+  jewelry: { accent: "#92400e", cta: "Venir en boutique", tagline: (c) => `Bijoux et montres${c.at}`, about: (c) => `${c.name} vous accueille${c.at} pour choisir, offrir ou faire réparer un bijou ou une montre. On prend le temps de vous conseiller, pour une pièce qui vous accompagnera longtemps.`, services: [["Bijoux", "Des pièces pour toutes les occasions."], ["Montres", "Un choix de montres et leur entretien."], ["Réparation", "Remise à taille, piles, bracelets, restauration."], ["Conseil", "Pour trouver le bon cadeau."]] },
+  architect: { accent: "#44403c", cta: "Parler de votre projet", tagline: (c) => `Des lieux pensés pour ceux qui y vivent${c.at}`, about: (c) => `${c.name} conçoit et suit vos projets${c.at} : rénovation, aménagement ou construction. Un premier échange pour comprendre vos besoins, puis un projet dessiné et suivi jusqu'à la livraison.`, services: [["Conception", "Des plans et des images pour vous projeter."], ["Rénovation", "Repenser un lieu existant."], ["Suivi de chantier", "Un seul interlocuteur jusqu'à la fin."], ["Premier rendez-vous", "On fait le point sur votre projet."]] },
+  plumber: { accent: "#0e7490", cta: "Demander un devis", tagline: (c) => `Plomberie et chauffage${c.at}`, about: (c) => `${c.name} intervient${c.at} et dans les environs : dépannage, installation, salle de bain ou chauffage. Un devis clair avant de commencer et un chantier laissé propre.`, services: [["Dépannage", "Fuite, panne, canalisation bouchée."], ["Salle de bain", "De la conception à la pose."], ["Chauffage", "Installation et entretien."], ["Devis", "Décrivez votre besoin, on vous répond rapidement."]] },
+  electrician: { accent: "#ca8a04", cta: "Demander un devis", tagline: (c) => `Électricité${c.at}, travail soigné`, about: (c) => `${c.name} réalise vos travaux d'électricité${c.at} et dans les environs : dépannage, mise aux normes, rénovation ou installation neuve. Un devis clair et des explications simples.`, services: [["Dépannage", "On trouve la panne et on la répare."], ["Mise aux normes", "Un tableau et une installation sûrs."], ["Rénovation", "Refaire l'électricité d'un logement."], ["Devis", "Décrivez votre besoin, on vous répond rapidement."]] },
+  carpenter: { accent: "#92400e", cta: "Demander un devis", tagline: (c) => `Menuiserie sur mesure${c.at}`, about: (c) => `${c.name} fabrique et pose vos menuiseries${c.at} : agencements, meubles, escaliers, portes et fenêtres. Chaque projet est dessiné avec vous, puis réalisé avec soin.`, services: [["Agencement", "Bibliothèques, dressings, cuisines."], ["Sur mesure", "Des pièces dessinées pour votre lieu."], ["Pose", "Portes, fenêtres, parquets."], ["Devis", "Parlons de votre projet."]] },
+  renovation: { accent: "#15803d", cta: "Demander un devis", tagline: (c) => `Rénovation${c.at}, travail soigné`, about: (c) => `${c.name} intervient${c.at} et dans les environs pour vos travaux, d'une pièce à refaire au chantier complet. Un seul interlocuteur, un devis clair et un chantier laissé propre.`, services: [["Rénovation complète", "Pour remettre votre intérieur à neuf."], ["Peinture et sols", "Des finitions soignées."], ["Salle de bain et cuisine", "Du conseil à la pose."], ["Devis", "Décrivez votre projet, on vous répond rapidement."]] },
+  pool: { accent: "#0284c7", cta: "Demander une étude", tagline: (c) => `Votre piscine${c.at}`, about: (c) => `${c.name} conçoit, construit et entretient votre piscine${c.at} et dans les environs. Une étude de votre terrain, un projet dessiné avec vous et un suivi après la mise en eau.`, services: [["Construction", "Une piscine pensée pour votre terrain."], ["Rénovation", "Redonner vie à un bassin existant."], ["Entretien", "Une eau claire toute la saison."], ["Étude", "On vient voir votre terrain."]] },
   photo: { accent: "#7c3aed", cta: "Demander un devis", tagline: (c) => `Photographe${c.at}`, about: (c) => `${c.name} capture vos moments importants : portraits, mariages, événements ou images pour les professionnels. Des photos naturelles, livrées avec soin.`, services: [["Portraits", "Seul, en couple ou en famille."], ["Mariages", "Toute la journée, en toute discrétion."], ["Événements", "Soirées, séminaires, inaugurations."], ["Photos pour les pros", "Produits, équipe, locaux."]] },
 };
 
@@ -307,7 +326,7 @@ export function defaultSiteData(source, trade) {
   const s = source || {};
   const name = line(s.name, SITE_LIMITS.name) || "Mon commerce";
   const city = line(s.city, 80);
-  const copy = COPY[trade] || COPY.restaurant;
+  const copy = COPY[trade] || COPY[studioTrade(trade)?.id] || COPY.restaurant;
   const c = { name, city, at: city ? ` à ${city}` : "" };
   const lat = coord(s.lat);
   const lon = coord(s.lon);
@@ -342,7 +361,7 @@ export function buildOutreach(prospect, { url = "", sender = "" } = {}) {
   const name = prospect.name || "votre commerce";
   const city = prospect.city || "";
   const at = city ? ` à ${city}` : "";
-  const noun = tradeById(prospect.trade)?.noun || `un commerce (${tradeLabel(prospect.trade).toLowerCase()})`;
+  const noun = SAAS_TRADES.find((t) => t.id === prospect.trade)?.noun || tradeById(prospect.trade)?.noun || `un commerce (${tradeLabel(prospect.trade).toLowerCase()})`;
   const me = sender || "[Ton prénom]";
   const social = prospect.social ? socialKind(prospect.social) : "";
   const seen = social

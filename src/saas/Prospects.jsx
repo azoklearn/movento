@@ -164,7 +164,7 @@ export default function Prospects({ openId = null }) {
     try {
       const d = await saas("site-create", { prospectId: p.id, trade: p.trade });
       refreshMe();
-      navigate(`/app/${d.site.readOnly ? "creation" : "sites"}/${encodeURIComponent(d.site.id)}`);
+      navigate(`/app/creation/${encodeURIComponent(d.site.id)}`);
     } catch (e) {
       setItemBusy(p.id, null);
       if (e.status === 402) openPlans(e.message);

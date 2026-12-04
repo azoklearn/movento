@@ -4,8 +4,8 @@
 //
 //   me, onboarding-save, search, searches, prospects, prospect-save,
 //   prospect-remove, outreach, sites, site-create, site-get, site-save,
-//   site-publish, site-delete, site-domain, site-generate, site-chat,
-//   site-undo, checkout, billing, cancel
+//   site-editor, site-preview, site-publish, site-delete, site-domain,
+//   site-generate, site-chat, site-undo, checkout, billing, cancel
 //
 // me answers { email, plan, account, usage, hosted, onboarding, founder }:
 // founder is true for a founding member (prompt-library access, or a studio
@@ -13,11 +13,25 @@
 // FOUNDER_DISCOUNT % less. checkout { plan } reads nothing else from the
 // request: the price comes from the plan and the session's email.
 //
+// A site is made from one of the studio's templates (SAAS_TEMPLATES in
+// shared/saas-config.js, api/_templates.js): site.template is its id, and
+// only the trades a template exists for can be searched or given to a site.
+//
 // site-get answers { site, url, previewUrl, html? }: site carries hasHtml,
-// design ({ file, title, preview, tags } or null), generations,
-// generationsLeft, canUndo, readOnly and previewUrl, the page on this
-// deployment for an <iframe sandbox="allow-scripts">; html is the generated
-// page when it is under 300 KB (always, for a readOnly site).
+// engine ("template", or "legacy" for a site of before the templates), design
+// (its template: { id, file, title, name, kind, preview, film, tags }, or
+// null), generations, generationsLeft, canUndo, readOnly and previewUrl, the
+// page on this deployment for an <iframe sandbox="allow-scripts">; html is
+// the site's page once it has been written.
+//
+// site-editor { id } answers what the editor of a template site shows:
+// { site, url, previewUrl, html, template, templates, content } where content
+// is { sections, fields, numbers, media, colors } (api/_templates.js,
+// editorContent) and templates the ones it can be made again from.
+// site-preview { id, data?, fill? } answers { html }: the page as it would be
+// with those changes, nothing saved. site-save { id, data?, fill? } saves
+// them; `fill` holds only what changes ({ values, numbers, media, colors,
+// hidden, shown }, a null value going back to the template's).
 //
 // The free plan creates one site a month and sees it (site-create, then
 // site-generate for its first page), but the site is readOnly: site-save,
@@ -25,29 +39,30 @@
 // answer 402 { upgrade: true } with FREE_LOCKED_MESSAGE. site-delete and
 // unpublishing stay allowed.
 //
-// site-generate { id, design? } writes the site's page with Claude from a
-// design of its trade (shared/studio-designs.js); at most 3 per site, one at a
-// time per user. site-chat { id, message, history: [{ role, content }] } asks
+// site-generate { id, design? } has Claude write the site's texts into its
+// template (`design`: another template's id, to make it again from that one);
+// at most 3 per site, one at a time per user. site-chat { id, message, history: [{ role, content }] } asks
 // the assistant for a change; one message = one unit of the monthly
 // `assistant` quota, given back if it fails. Both answer in NDJSON
 // (application/x-ndjson), one event a line, once the work has started:
-//   {"t":"start","design":{file,title,preview,tags},"business":{name,trade,tradeLabel,city,address,phone},"ring":[{title,preview}]}   (generate)
-//   {"t":"delta","v":"…"}                    a piece of the page (generate) or of the reply (chat)
+//   {"t":"start","design":{…},"business":{name,trade,tradeLabel,city,address,phone},"ring":[{title,preview,poster}],"template":{palette,sections,slots}}   (generate)
+//   {"t":"delta","v":"…"}                    a piece of the texts, as JSON (generate) or of the reply (chat)
 //   {"t":"done","site":…,"url":"…","previewUrl":"…"}                          (generate)
 //   {"t":"done","reply":"…","changed":bool,"left":n,"site":…,"url":"…","previewUrl":"…"}   (chat)
 //   {"t":"error","error":"…"}                nothing saved, nothing counted
 // site-undo { id } goes back to the page before the last change (twice: redo).
-import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads, tradeById } from "./_leads.js";
+import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads } from "./_leads.js";
 import { sessionEmail } from "./_auth.js";
 import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { isFoundingMember, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
-import { siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
-import { FREE_LOCKED_MESSAGE, PAID_PLANS, SAAS_PLANS, priceRange, siteReadOnly, templateForTrade } from "../shared/saas-config.js";
-import { readyTemplate } from "../shared/templates/index.js";
+import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
+import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade, templatesForTrade } from "../shared/saas-config.js";
+import { hasTemplate as hasLayout } from "../shared/templates/index.js";
+import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
-  getOwnSite, getProspect, hoursText, isStage, isTemplate, isTrade, line, listProspects, listSearches, listSites, newSiteId, prospectFromLead,
+  getOwnSite, getProspect, hoursText, isStage, isTemplate, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
   prospectIds, publicSite, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
   searchKey, siteSummary, siteUrl, text,
 } from "./_saas-sites.js";
@@ -74,7 +89,8 @@ function quotaMessage(kind, plan, limit) {
 // The businesses of a trade in a city that have no site, from OpenStreetMap,
 // shared between users for 3 days. { notFound: true } for an unknown city.
 async function osmSearch(trade, city, country) {
-  const key = `saas:osm:${cityKey(country)}:${cityKey(city)}:${trade.id}`;
+  // "osm2": the trades' tags changed with the templates.
+  const key = `saas:osm2:${cityKey(country)}:${cityKey(city)}:${trade.id}`;
   const cached = asObject(await redis().get(key));
   if (cached?.leads) return cached;
   const place = await findPlace(city, country);
@@ -147,8 +163,8 @@ export default async function handler(req, res) {
     }
 
     if (action === "search") {
-      const trade = tradeById(String(body.trade || ""));
-      if (!trade || !isTrade(trade.id)) return fail(res, 400, "Choisis un métier.");
+      const trade = SAAS_TRADES.find((t) => t.id === String(body.trade || ""));
+      if (!trade) return fail(res, 400, "Choisis un métier.");
       const city = line(body.city, 80);
       if (cityKey(city).length < 2) return fail(res, 400, "Entre le nom d'une ville.");
       const country = LEAD_COUNTRIES.includes(body.country) ? body.country : LEAD_COUNTRIES[0];
@@ -274,11 +290,13 @@ export default async function handler(req, res) {
       // click), its site is opened rather than made and paid a second time.
       const existing = prospect?.siteId ? await getOwnSite(email, prospect.siteId) : null;
       if (existing) return res.json({ site: publicSite(existing, effectivePlan(await getSaasAccount(email))), existing: true });
-      const trade = String(body.trade || prospect?.trade || "");
-      if (!isTrade(trade)) return fail(res, 400, "Choisis le métier de ce commerce.");
+      // A prospect of a trade of before the templates is made as the trade
+      // that stands for it, when one does.
+      const asked = String(body.trade || prospect?.trade || "");
+      if (!asked) return fail(res, 400, "Choisis le métier de ce commerce.");
+      const trade = isTrade(asked) ? asked : studioTrade(asked)?.id || "";
+      if (!trade) return fail(res, 400, asked === prospect?.trade ? NO_TEMPLATE_MESSAGE : "Choisis le métier de ce commerce.");
       if (body.template !== undefined && body.template !== "" && !isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
-      // A trade whose template is being redone gets the fallback one.
-      const template = body.template || readyTemplate(templateForTrade(trade));
       if (fromLead) {
         prospect = prospectFromLead(body.lead, { trade, city: body.city });
         if (!prospect.name) return fail(res, 400, "Le nom du commerce manque.");
@@ -294,6 +312,20 @@ export default async function handler(req, res) {
         // prospect saved before cuisines were kept has none).
         const source = prospect || { name: body.name, city: body.city };
         const data = defaultSiteData({ ...source, cuisine: source.cuisine || body.lead?.cuisine || "" }, trade);
+        // The template: the one asked for, else the one its name calls for,
+        // else the trade's, taken in turn so a user's sites of one trade differ.
+        let template = body.template || "";
+        if (!template) {
+          const list = templatesForTrade(trade, data).map((t) => t.id);
+          if (!list.length) { await refundQuota(email, "sites"); return fail(res, 400, NO_TEMPLATE_MESSAGE); }
+          template = list[0];
+          if (list.length > 1) {
+            const turn = `saas:tplrot:${email}:${trade}`;
+            const n = Number(await redis().incr(turn)) || 1;
+            if (n === 1) await redis().expire(turn, 365 * 86400);
+            template = list[(n - 1) % list.length];
+          }
+        }
         const slug = await claimSlug(data.name, data.city, id);
         const site = { id, slug, owner: email, template, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
         if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }
@@ -311,7 +343,7 @@ export default async function handler(req, res) {
     if (action === "site-chat") return await siteChat(req, res, email, body);
     if (action === "site-undo") return await siteUndo(req, res, email, body);
 
-    if (action === "site-get" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
+    if (action === "site-get" || action === "site-editor" || action === "site-preview" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
       const site = await getOwnSite(email, body.id);
       if (!site) return fail(res, 404, "Site introuvable.");
       const now = new Date().toISOString();
@@ -323,20 +355,49 @@ export default async function handler(req, res) {
       // On the free plan the site is only seen: no saving, no publishing, no
       // domain. Taking a site offline (and deleting it) is always allowed.
       const unpublishing = action === "site-publish" && body.published !== true;
-      if (readOnly && (action === "site-save" || action === "site-domain" || (action === "site-publish" && !unpublishing))) return upgrade(res, FREE_LOCKED_MESSAGE);
+      if (readOnly && (action === "site-save" || action === "site-editor" || action === "site-preview" || action === "site-domain" || (action === "site-publish" && !unpublishing))) return upgrade(res, FREE_LOCKED_MESSAGE);
+
+      if (body.data !== undefined && (!body.data || typeof body.data !== "object" || Array.isArray(body.data))) return fail(res, 400, "Contenu du site invalide.");
+      // A site made from a template: its record and what the request changes
+      // of it. Null for a site of before the templates.
+      const record = action === "site-editor" || action === "site-preview" || action === "site-save" ? await pageRecord(site) : null;
+      const templated = isTemplateRecord(record) || (isTemplateSite(site) && !record?.html);
+      const tpl = templated ? loadTemplate(record?.tpl || site.template) : null;
+      if (templated && !tpl) return fail(res, 503, "Ce modèle est indisponible pour le moment. Réessaie dans un instant.");
+      const fillNow = () => cleanFill(tpl, body.fill, record?.fill || { hidden: riskySections(tpl) });
+
+      if (action === "site-editor") {
+        if (!tpl) return res.json({ ...(await sitePayload(site, { plan })), template: null, templates: templateChoices(site), content: null });
+        const fill = fillNow();
+        const view = await sitePayload(site, { plan, withHtml: false });
+        return res.json({ ...view, html: templatePage(site, { tpl: tpl.id, fill }, { url: view.url }), template: templateInfo(tpl.id), templates: templateChoices(site), content: editorContent(tpl, site, fill) });
+      }
+
+      if (action === "site-preview") {
+        if (!tpl) return fail(res, 400, "Ce site n'a pas d'aperçu en direct.");
+        const draft = body.data ? { ...site, data: sanitizeSiteData({ ...site.data, ...body.data }, site.data) } : site;
+        return res.json({ html: templatePage(draft, { tpl: tpl.id, fill: fillNow() }, { url: siteUrl(site.slug) }) });
+      }
 
       if (action === "site-save") {
-        if (body.template !== undefined && body.template !== "") {
-          if (!isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
-          site.template = body.template;
+        const before = site.data;
+        if (body.data !== undefined) site.data = sanitizeSiteData({ ...site.data, ...body.data }, site.data);
+        if (!tpl) {
+          // A site of before the templates keeps its former layouts; it
+          // moves to a template by being created again (site-generate).
+          if (hasLayout(body.template)) site.template = String(body.template);
+          site.updatedAt = now;
+          await putSite(site);
+          return res.json({ site: publicSite(site, plan) });
         }
-        if (body.data !== undefined) {
-          if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) return fail(res, 400, "Contenu du site invalide.");
-          site.data = sanitizeSiteData({ ...site.data, ...body.data }, site.data);
+        if (body.fill !== undefined) {
+          // The texts change: what they replace is kept for one undo.
+          const saved = await savePage(site, { tpl: tpl.id, fill: fillNow() }, { dataBefore: body.data !== undefined ? before : null });
+          return res.json({ ...(await sitePayload(saved, { plan })), content: editorContent(tpl, saved, (await pageRecord(saved))?.fill || {}) });
         }
         site.updatedAt = now;
         await putSite(site);
-        return res.json({ site: publicSite(site, plan) });
+        return res.json({ ...(await sitePayload(site, { plan })), content: editorContent(tpl, site, fillNow()) });
       }
 
       if (action === "site-publish") {
@@ -347,6 +408,8 @@ export default async function handler(req, res) {
           await putSite(site);
           return res.json({ site: publicSite(site, plan) });
         }
+        // A template nobody wrote into still tells its demonstration business.
+        if (isTemplateSite(site) && !(await pageRecord(site))) return fail(res, 400, "Ce site n'est pas encore écrit. Lance sa création, ou modifie ses textes, avant de le publier.");
         // One publication at a time per account: two at once could both
         // take the last place online.
         const lock = `saas:publock:${email}`;

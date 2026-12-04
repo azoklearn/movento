@@ -1,5 +1,6 @@
-// Phase 2 of the canvas: the site's HTML as it streams in, in an editor
-// window. Only the last lines are rendered (the view follows the pen), each
+// Phase 2 of the canvas: what is being written for the site as it streams in
+// (the texts of its template, or the HTML of a page written whole), in an
+// editor window. Only the last lines are rendered (the view follows the pen), each
 // line memoised so a new chunk only redraws the line being written.
 import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -76,7 +77,9 @@ export default function CodeWindow({ html, analysis, start, done, reduced, compa
   }, [html, typed, fiche.length]);
 
   const source = html || fiche.slice(0, typed);
-  const tab = html ? "index.html" : "fiche.json";
+  const texts = !!a.texts;
+  const page = texts ? "textes.json" : "index.html";
+  const tab = html ? page : "fiche.json";
   const all = useMemo(() => source.split("\n"), [source]);
   const from = Math.max(0, all.length - TAIL);
   const lines = from ? all.slice(from) : all;
@@ -93,25 +96,25 @@ export default function CodeWindow({ html, analysis, start, done, reduced, compa
     if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   };
 
-  const pct = done ? 100 : Math.max(2, Math.min(96, Math.round((html.length / TYPICAL_SIZE) * 100)));
+  const pct = done ? 100 : Math.max(2, Math.min(96, Math.round((Number.isFinite(a.progress) ? a.progress : html.length / TYPICAL_SIZE) * 100)));
   const kb = (html.length / 1024).toFixed(1).replace(".", ",");
 
   const steps = [];
   if (business) steps.push({ done: true, text: `fiche lue : ${business.name || "commerce"}${business.city ? ` (${business.city})` : ""}` });
-  if (start?.design?.title) steps.push({ done: true, text: `design retenu : ${designName(start.design.title)}` });
-  if (a.palette.length && (a.styleClosed || a.bodyStarted)) steps.push({ done: true, text: `charte créée : ${a.palette.length} couleurs${a.fonts.length ? ` · ${a.fonts.slice(0, 2).join(" + ")}` : ""}` });
+  if (start?.design?.title) steps.push({ done: true, text: `${texts ? "modèle" : "design"} retenu : ${designName(start.design.title)}` });
+  if (a.palette.length && (a.styleClosed || a.bodyStarted)) steps.push({ done: true, text: `${texts ? "charte du modèle" : "charte créée"} : ${a.palette.length} couleurs${a.fonts.length ? ` · ${a.fonts.slice(0, 2).join(" + ")}` : ""}` });
   a.sections.forEach((s, i) => {
     const last = i === a.sections.length - 1 && !a.bodyClosed && !done && a.region === "body";
     steps.push({ done: !last, text: `section « ${s.label} » ${last ? "en cours" : "écrite"}` });
   });
   if (a.scriptClosed) steps.push({ done: true, text: "script des animations ajouté" });
-  if (done) steps.push({ done: true, text: `site assemblé : ${kb} Ko` });
+  if (done) steps.push({ done: true, text: texts ? `site assemblé : ${a.written || 0} textes écrits` : `site assemblé : ${kb} Ko` });
   if (!html) steps.push({ done: false, text: "lecture de la fiche du commerce" });
   const shownSteps = steps.slice(compact ? -2 : -4);
 
   const files = [
     { name: "fiche.json", icon: ICONS.json, state: html ? "done" : "active", active: !html },
-    { name: "index.html", icon: ICONS.html, state: done || a.bodyClosed ? "done" : html && (a.region === "body" || a.region === "head") ? "active" : "", active: !!html && (a.region === "body" || a.region === "head") && !done },
+    { name: page, icon: texts ? ICONS.json : ICONS.html, state: done || a.bodyClosed ? "done" : html && (a.region === "body" || a.region === "head") ? "active" : "", active: !!html && (a.region === "body" || a.region === "head") && !done },
   ];
   if (a.hasStyle) files.push({ name: "styles", icon: ICONS.css, state: a.styleClosed ? "done" : "active", active: a.region === "style" && !done });
   if (a.hasScript) files.push({ name: "script", icon: ICONS.js, state: a.scriptClosed || done ? "done" : "active", active: a.region === "script" && !done });
@@ -123,14 +126,14 @@ export default function CodeWindow({ html, analysis, start, done, reduced, compa
       exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, filter: "blur(6px)" }}
       transition={{ duration: reduced ? 0.3 : 0.7, ease: [0.16, 1, 0.3, 1] }}
       className="absolute inset-2.5 flex flex-col overflow-hidden rounded-[16px] bg-[#0B0B0E]/[0.93] shadow-[0_0_0_1px_rgba(255,255,255,0.11),0_40px_120px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl sm:inset-5 lg:inset-7"
-      role="region" aria-label="Code du site en cours d'écriture">
+      role="region" aria-label="Textes du site en cours d'écriture">
       {/* title bar */}
       <div className="relative flex h-10 flex-none items-center border-b border-white/[0.06] px-3.5">
         <div className="hidden gap-1.5 sm:flex" aria-hidden="true">
           <span className="h-3 w-3 rounded-full bg-[#FF5F57]" /><span className="h-3 w-3 rounded-full bg-[#FEBC2E]" /><span className="h-3 w-3 rounded-full bg-[#28C840]" />
         </div>
         <p className="pointer-events-none absolute inset-x-14 truncate text-center text-[12px] font-medium text-white/40 sm:inset-x-24">{name} · site sur mesure</p>
-        <span className="ml-auto font-mono text-[11px] tabular-nums text-white/35">{html ? `${kb} Ko` : ""}</span>
+        <span className="ml-auto font-mono text-[11px] tabular-nums text-white/35">{!html ? "" : texts ? `${a.written || 0} textes` : `${kb} Ko`}</span>
       </div>
 
       <div className="flex min-h-0 flex-1">
@@ -146,9 +149,10 @@ export default function CodeWindow({ html, analysis, start, done, reduced, compa
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-9 flex-none items-center gap-2 border-b border-white/[0.06] px-3">
             <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white/[0.05] px-2.5 font-mono text-[11.5px] text-white/75">
-              <span className={`grid h-3.5 w-3.5 place-items-center rounded-[3px] text-[7px] font-bold ${html ? ICONS.html.cls : ICONS.json.cls}`}>{html ? "<>" : "{}"}</span>{tab}
+              <span className={`grid h-3.5 w-3.5 place-items-center rounded-[3px] text-[7px] font-bold ${html && !texts ? ICONS.html.cls : ICONS.json.cls}`}>{html && !texts ? "<>" : "{}"}</span>{tab}
             </span>
-            {html && !done && <span className="truncate font-mono text-[11px] text-white/30">{a.region === "style" ? "‹style› en cours" : a.region === "script" ? "‹script› en cours" : a.region === "head" ? "‹head› en cours" : "‹body› en cours"}</span>}
+            {html && !done && texts && <span className="truncate font-mono text-[11px] text-white/30">{a.expected ? `${Math.min(a.written, a.expected)} textes sur ${a.expected}` : "textes en cours"}</span>}
+            {html && !done && !texts && <span className="truncate font-mono text-[11px] text-white/30">{a.region === "style" ? "‹style› en cours" : a.region === "script" ? "‹script› en cours" : a.region === "head" ? "‹head› en cours" : "‹body› en cours"}</span>}
           </div>
           <div ref={scroller} onScroll={onScroll} className="mv-cr-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden py-3 pr-3 font-mono text-[11.5px] leading-[19px] sm:text-[12.5px] sm:leading-[20px]">
             {lines.map((t, i) => <Line key={from + i} num={from + i + 1} text={t} caret={!done && i === lines.length - 1} />)}

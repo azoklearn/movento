@@ -59,6 +59,7 @@ const TRADE_COLORS = {
   hairdresser: "#7C8CFF", beauty: "#F48FB1", florist: "#FF6A7D", fashion: "#C25BF5", trades: "#5FB3F0", garage: "#8FA3B8",
   hotel: "#4FD1C5", fitness: "#5EE0A0", health: "#6FC3FF", optician: "#A78BFA", realestate: "#F6AD55", legal: "#B8A4FF",
   photo: "#FFD166", driving: "#63D3C1",
+  jewelry: "#E8C36A", architect: "#C9B8A0", plumber: "#5FB3F0", electrician: "#FFD23F", carpenter: "#C08A5A", renovation: "#F2A65A", pool: "#48CAE4",
 };
 export const tradeColor = (id) => TRADE_COLORS[id] || "#9aa0aa";
 

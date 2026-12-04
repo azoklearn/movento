@@ -20,7 +20,10 @@
     },
     "api/saas.js": {
       "maxDuration": 300,
-      "includeFiles": "prompts/*.md"
+      "includeFiles": "templates/*.json"
+    },
+    "api/site.js": {
+      "includeFiles": "templates/*.json"
     }
   }
 }

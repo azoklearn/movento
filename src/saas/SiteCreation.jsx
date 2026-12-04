@@ -1,9 +1,11 @@
-// /app/creation/<siteId>: the site being written by the AI, live, then the
-// assistant to change it by chatting. Full screen: a chat column on the left,
+// /app/creation/<siteId>: the site being made from its template, live (the AI
+// writes its texts for the business), then the assistant to change it by
+// chatting. /app/creation/<siteId>?modele=<template id> makes it again from
+// that template (its own, to have the texts written again). Full screen: a chat column on the left,
 // a canvas on the right (stacked on phones, the canvas on top).
 //
-// The canvas goes: our logo → a ring of Movento designs → the chosen one comes
-// forward → the HTML streaming into an editor → the finished site. The chat
+// The canvas goes: our logo → a ring of Movento's templates → the chosen one
+// comes forward → the texts streaming into an editor → the finished site. The chat
 // column fills in from the same stream: colours, fonts, sections, and a status
 // line that follows how far the writing has got.
 //
@@ -17,7 +19,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FREE_LOCKED_MESSAGE, tradeLabel } from "../../shared/saas-config.js";
 import { saas } from "./api.js";
 import { copyText, Icon, useApp } from "./AppShell.jsx";
-import { analyzeHtml } from "./creation/analyze.js";
+import { analyzeFill, analyzeHtml } from "./creation/analyze.js";
 import { forgetGeneration, generationJob, startGeneration, streamSaas, subscribe } from "./creation/stream.js";
 import Ring, { designName } from "./creation/Ring.jsx";
 import CodeWindow from "./creation/CodeWindow.jsx";
@@ -28,7 +30,7 @@ import "./creation/creation.css";
 const MAX_GENERATIONS = 3;
 const STATUS = [
   "Movento lit la fiche du commerce…",
-  "Movento compose la charte…",
+  "Movento prépare le modèle…",
   "Movento rédige les textes…",
   "Movento assemble les sections…",
   "Movento finalise le site…",
@@ -63,7 +65,7 @@ function assistantLeft(me, fromChat) {
 function styleItems(a, business, final) {
   const out = [];
   const f = a.facts;
-  if (f.palette) out.push({ key: "palette", label: "Une palette propre au commerce" });
+  if (f.palette) out.push({ key: "palette", label: a.texts ? "La palette du modèle, modifiable" : "Une palette propre au commerce" });
   if (f.fonts) out.push({ key: "fonts", label: a.fonts.length > 1 ? "Deux typographies assorties" : "Une typographie choisie" });
   if (f.name) out.push({ key: "name", label: `Des textes écrits pour ${business?.name || "ce commerce"}` });
   if (f.address && business?.city) out.push({ key: "city", label: `${business.city} mise en avant` });
@@ -178,12 +180,24 @@ export default function SiteCreation({ id }) {
   }, []);
   useEffect(() => () => unsub.current?.(), []);
 
+  // ?modele=<id>: asked from the editor, to make the site again from another
+  // template. Read once, then taken out of the address so a reload does not
+  // spend another creation.
+  const wanted = useRef(null);
+  if (wanted.current === null) {
+    let v = "";
+    try { v = new URLSearchParams(window.location.search).get("modele") || ""; } catch { /* no address */ }
+    wanted.current = /^[a-z0-9-]{1,40}$/.test(v) ? v : "";
+  }
   const begin = useCallback(() => {
     forgetGeneration(id);
     setCreatedHere(true);
     setMode("create");
     setPhase((p) => (p === "intro" ? p : "prelude"));
-    attach(startGeneration(id));
+    const design = wanted.current || "";
+    wanted.current = "";
+    if (design) { try { window.history.replaceState(null, "", window.location.pathname); } catch { /* kept */ } }
+    attach(startGeneration(id, design));
   }, [id, attach]);
 
   // Applies a site-get shaped answer ({ site, url, previewUrl, html }).
@@ -209,7 +223,9 @@ export default function SiteCreation({ id }) {
       takeSite(r);
       const running = generationJob(id);
       if (running && running.state.status === "running") { setCreatedHere(true); setMode("create"); attach(running); return; }
-      if (s.hasHtml || r.html) { setMode("ready"); return; }
+      const again = !!wanted.current && !s.readOnly && !s.generating && !(Number.isFinite(s.generationsLeft) && s.generationsLeft <= 0);
+      if (!again) wanted.current = "";
+      if ((s.hasHtml || r.html) && !again) { setMode("ready"); return; }
       if (s.generating) { setMode("waiting"); return; }
       if (Number.isFinite(s.generationsLeft) && s.generationsLeft <= 0) { setMode("spent"); return; }
       begin();
@@ -256,7 +272,10 @@ export default function SiteCreation({ id }) {
     if (s) setSite((old) => ({ ...(old || {}), ...s }));
     if (gen.done.url || s?.url) setUrl(gen.done.url || s.url);
     if (gen.done.previewUrl || s?.previewUrl) setPreviewUrl(gen.done.previewUrl || s.previewUrl);
-    setHtml(typeof s?.html === "string" && s.html ? s.html : gen.html);
+    // A template site's stream is its texts, not its page: the page comes
+    // with the end of the stream, or from site-get just below.
+    setHtml(gen.done.html || (typeof s?.html === "string" && s.html) || (gen.start?.template ? "" : gen.html));
+    setRev((x) => x + 1);
     // The stored page is the reference (the server may have touched it up).
     saas("site-get", { id }).then((r) => takeSite(r, { keepHtml: true })).catch(() => {});
     refreshMe?.();
@@ -284,8 +303,14 @@ export default function SiteCreation({ id }) {
     const b = start?.business || {};
     return { name: b.name || d.name || "", city: b.city || d.city || "", trade: b.trade || site?.trade || "", tradeLabel: b.tradeLabel || tradeLabel(site?.trade || b.trade || ""), address: b.address || d.address || "", phone: b.phone || d.phone || "", photo: b.photo || (Array.isArray(d.photos) ? d.photos[0] : "") };
   }, [site, start]);
-  const liveAnalysis = useMemo(() => (throttled ? analyzeHtml(throttled, business) : EMPTY), [throttled, business]);
-  const finalAnalysis = useMemo(() => (html ? analyzeHtml(html, business) : null), [html, business]);
+  // A template site is read from its texts; a page of before, from its HTML.
+  const tplStart = start?.template || null;
+  const liveAnalysis = useMemo(() => (tplStart ? analyzeFill(throttled, tplStart, business) : throttled ? analyzeHtml(throttled, business) : EMPTY), [throttled, business, tplStart]);
+  const finalAnalysis = useMemo(() => {
+    if (tplStart && gen?.status === "done") return analyzeFill(gen.html, tplStart, business, true);
+    if (site?.engine === "template") return null;
+    return html ? analyzeHtml(html, business) : null;
+  }, [html, business, tplStart, gen?.status, gen?.html, site?.engine]);
   const generating = mode === "create" && status === "running";
   const analysis = generating || (mode === "create" && !html) ? liveAnalysis : finalAnalysis || liveAnalysis;
   const statusText = STATUS[start || analysis.length ? analysis.stage : 0];
@@ -471,8 +496,8 @@ export default function SiteCreation({ id }) {
               <AssistantHead tone={failed ? "error" : generating || mode === "waiting" ? "live" : ready ? "ready" : mode === "spent" ? null : "live"} />
               {showGeneration && (
                 <div className="flex flex-col gap-2 text-[13.5px] leading-[1.55] text-white/75">
-                  <p>C'est parti pour le site de <span className="font-semibold text-white">{name}</span>{business.city ? <>, à {business.city}</> : null}. Je pars {design?.title ? <>du design <span className="text-white">« {designName(design.title)} »</span>, choisi</> : "d'un design de la bibliothèque Movento, choisi"} pour {business.tradeLabel ? <>un commerce de type <span className="text-white">{business.tradeLabel.toLowerCase()}</span></> : "ce métier"}.</p>
-                  <p>J'écris chaque texte avec sa fiche : adresse, téléphone, horaires et ce que disent ses clients. Tu suis l'écriture en direct, compte une à trois minutes.</p>
+                  <p>C'est parti pour le site de <span className="font-semibold text-white">{name}</span>{business.city ? <>, à {business.city}</> : null}. Je pars {design?.title ? <>du modèle <span className="text-white">« {designName(design.title)} »</span>, choisi</> : "d'un modèle Movento, choisi"} pour {business.tradeLabel ? <>un commerce de type <span className="text-white">{business.tradeLabel.toLowerCase()}</span></> : "ce métier"}.</p>
+                  <p>J'écris chaque texte avec sa fiche : adresse, téléphone, horaires. Je n'invente ni prix ni avis. Tu suis l'écriture en direct, compte environ une minute.</p>
                 </div>
               )}
               {mode === "waiting" && <p className="text-[13.5px] leading-[1.55] text-white/75">Une création est déjà en cours pour <span className="font-semibold text-white">{name}</span>. Je t'affiche le site dès qu'il est prêt, tu peux rester ici ou revenir plus tard.</p>}
@@ -601,7 +626,7 @@ export default function SiteCreation({ id }) {
 
         <div className="relative min-h-0 flex-1">
           <AnimatePresence initial={false}>
-            {(phase === "prelude" || (phase === "intro" && mode !== "ready")) && <Prelude key="prelude" text="Movento choisit le design…" />}
+            {(phase === "prelude" || (phase === "intro" && mode !== "ready")) && <Prelude key="prelude" text="Movento choisit le modèle…" />}
 
             {canvasKey === "ring" && (
               <motion.div key="ring" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
