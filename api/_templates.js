@@ -185,7 +185,7 @@ export function editorContent(tpl, site, fill = {}) {
   const values = fill.values || {};
   const field = (slot) => {
     const key = keyOf(slot);
-    const base = slot.blank ? "" : slot.id === "business.trade" ? siteContext(site).tradeName : defaultText(slot, bind);
+    const base = slot.blank ? "" : slot.id === "business.trade" ? siteContext(site).tradeName : defaultText(slot, bind, tpl);
     const value = typeof values[slot.id] === "string" ? values[slot.id] : base;
     return { id: slot.id, section: slot.s, key, label: KEY_LABEL[key] || titled(key), value, base, long: String(slot.d || "").length > 70 || key === "metaDescription", price: isPrice(slot), max: maxOf(slot) };
   };

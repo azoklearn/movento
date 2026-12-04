@@ -205,9 +205,13 @@ export default function Billing() {
             </div>
             <p className="mt-3 text-[32px] font-semibold leading-none tracking-[-0.04em] text-white">
               {plan.name}
-              {paid && (founderSub
-                ? <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/70"><FounderPriceInline plan={plan.id} suffix=" / mois" struckClass="text-white/40" /></span>
-                : <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/45">{euro(plan.price)} / mois</span>)}
+              {/* What the subscription is really charged: it keeps the price it
+                  was taken at, whatever the plans cost today. */}
+              {paid && (info?.paidPrice > 0
+                ? <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/70">{euro(info.paidPrice)} / mois</span>
+                : founderSub
+                  ? <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/70"><FounderPriceInline plan={plan.id} suffix=" / mois" struckClass="text-white/40" /></span>
+                  : <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/45">{euro(plan.price)} / mois</span>)}
             </p>
 
             {!paid && (

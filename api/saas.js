@@ -263,11 +263,17 @@ export default async function handler(req, res) {
       if (!prospect) return fail(res, 404, "Prospect introuvable.");
       const site = prospect.siteId ? await getOwnSite(email, prospect.siteId) : null;
       const onboarding = (await getOnboarding(email)) || {};
-      const sender = line(onboarding.firstName || onboarding.prenom || onboarding.name || "", 40);
+      // The signature typed on the campaign page wins over the onboarding's.
+      const sender = line(body.sender || onboarding.firstName || onboarding.prenom || onboarding.name || "", 40);
+      const phone = line(String(body.phone || "").replace(/[^\d+ .()-]/g, ""), 24);
+      const readOnly = siteReadOnly(effectivePlan(await getSaasAccount(email)));
       // A free plan's unpublished site has no working link (api/site.js shows
       // a neutral page): the texts are written without one.
-      const linked = site && (site.published || !siteReadOnly(effectivePlan(await getSaasAccount(email))));
-      return res.json(buildOutreach(prospect, { url: linked ? siteUrl(site.slug) : "", sender }));
+      const linked = site && (site.published || !readOnly);
+      const out = buildOutreach(prospect, { url: linked ? siteUrl(site.slug) : "", sender, phone });
+      // The follow-ups come with a paid plan: the free one sees what they are.
+      if (readOnly) out.followups = out.followups.map(({ day, title }) => ({ day, title, locked: true }));
+      return res.json(out);
     }
 
     if (action === "sites") {

@@ -190,8 +190,23 @@ export const isLegal = (slot) => /^contact\.legal/.test(slot.id) || /site de dé
 export const writableSlots = (tpl) => tpl.slots.filter((s) => !s.f && !isLegal(s));
 // A text that is a price of the demonstration ("19,00 €", "dès 45 €").
 export const isPrice = (slot) => typeof slot.d === "string" && slot.d.length <= 28 && /\d/.test(slot.d) && /€|\beuros?\b/i.test(slot.d);
-// What a slot shows when nothing was written for it.
-export const defaultText = (slot, bind) => (isPrice(slot) ? "" : bind(slot.d));
+// A text that states a rating or a number of reviews ("★ 4,9 · 287 avis").
+const RATING = /★|\b[1-5][,.]\d\s*(\/|sur)\s*5\b|\b\d\s*\/\s*5\b|\b\d[\d\s.,]*\s*avis\b/i;
+const RATING_LABEL = /\bavis\s+(google|clients?|vérifiés?)\b/i;
+export const isRating = (text) => typeof text === "string" && (RATING.test(text) || (text.length <= 30 && RATING_LABEL.test(text)));
+// The texts of a demonstration that are nobody's: its ratings, and the
+// reviews of its invented customers (their name, their words, their date).
+const demoOnly = new WeakMap();
+const inventedSlots = (tpl) => {
+  if (!demoOnly.has(tpl)) {
+    const reviews = new Set(tpl.sections.filter((s) => s.type === "reviews").map((s) => s.id));
+    demoOnly.set(tpl, new Set(tpl.slots.filter((s) => !s.f && (isRating(s.d) || (reviews.has(s.s) && /\.items\./.test(s.id)))).map((s) => s.id)));
+  }
+  return demoOnly.get(tpl);
+};
+// What a slot shows when nothing was written for it: the demonstration's
+// text, except what only the business itself can state.
+export const defaultText = (slot, bind, tpl = null) => (isPrice(slot) || (tpl && inventedSlots(tpl).has(slot.id)) ? "" : bind(slot.d));
 export const isColor = (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 
 const cssId = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, (c) => `\\${c}`);
@@ -241,7 +256,7 @@ export function renderTemplate(tpl, site, fill = {}, { bar = null } = {}) {
     let value;
     if (slot.f) value = biz[slot.f] ?? "";
     else if (isLegal(slot)) value = `© ${year} ${biz.name}`;
-    else value = typeof values[slot.id] === "string" ? values[slot.id] : defaultText(slot, bind);
+    else value = typeof values[slot.id] === "string" ? values[slot.id] : defaultText(slot, bind, tpl);
     for (const at of slot.at) setAt(rows, at, rows[at[0]][1] === "t" ? value : lit(value));
   }
   // A number of the demonstration (a price, a rating) is not this business's:

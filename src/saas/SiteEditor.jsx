@@ -1235,7 +1235,7 @@ function TemplateEditor({ id, initial }) {
                       <Toggle on={on} disabled={x.locked} label={`Afficher la section ${x.label}`} onChange={(v) => setSection(x.id, !v)} />
                     </div>
                     {x.locked && <p className="mt-1 text-[12px] text-white/40">Toujours affichée.</p>}
-                    {on && x.reviews && <p className="mt-1.5 text-[12.5px] leading-5 text-amber-100/85">Uniquement de vrais avis de clients, que le commerçant t'autorise à reprendre. Remplace chaque avis du modèle dans les textes de cette section.</p>}
+                    {on && x.reviews && <p className="mt-1.5 text-[12.5px] leading-5 text-amber-100/85">Uniquement de vrais avis de clients, que le commerçant t'autorise à reprendre. Écris-les dans les textes de cette section : elle est vide tant que tu n'y as rien mis.</p>}
                     {on && (x.figures || x.team) && <p className="mt-1.5 text-[12.5px] leading-5 text-amber-100/85">{x.team ? "Remplace les personnes du modèle par la vraie équipe." : "Remplace les chiffres du modèle par les vrais chiffres du commerce."}</p>}
                   </li>
                 );

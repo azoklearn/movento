@@ -21,7 +21,7 @@
 // metadata, and the account remembers `founder: true` while that
 // subscription lasts, so a change of plan keeps the discount.
 import { Redis } from "@upstash/redis";
-import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, saasPlanOfMollie } from "../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 import { nextChargeDate, planOfPayment } from "./_mollie.js";
@@ -128,7 +128,10 @@ export async function saasCheckout(req, res, email, plan) {
       return res.status(409).json({ error: `Tu es déjà sur la formule ${SAAS_PLANS[plan].name}.` });
     }
     const founder = await isFoundingMember(email, account, { fresh: true });
-    const terms = founder ? { base: price(plan), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(SAAS_PLANS[plan].price, FOUNDER_DISCOUNT).toFixed(2) } : null;
+    // A founder's discount comes off the reference price (the lowest of the
+    // last 30 days), the one shown struck through on the pricing page.
+    const base = referencePrice(plan);
+    const terms = founder ? { base: base.toFixed(2), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(base, FOUNDER_DISCOUNT).toFixed(2) } : null;
     const customerId = await customerFor(email);
     const payment = await mollieApi("/payments", {
       method: "POST",
@@ -278,7 +281,9 @@ export async function saasBillingInfo(email) {
     founder,
     founderDiscount: FOUNDER_DISCOUNT,
     founderSubscription: paid && Boolean(account?.founder && account?.subscriptionId),
-    paidPrice: paid && account?.founder && account?.subscriptionId ? discountedPrice(plan.price, FOUNDER_DISCOUNT) : plan.price,
+    // What the running subscription is charged: its own amount (a price rise
+    // does not touch it), else today's price.
+    paidPrice: subscription?.amount > 0 ? subscription.amount : paid && account?.founder && account?.subscriptionId ? discountedPrice(referencePrice(plan), FOUNDER_DISCOUNT) : plan.price,
     until: paid ? account.until || null : null,
     subscription,
     canCancel: paid && live,

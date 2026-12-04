@@ -28,7 +28,7 @@ import { renderSite } from "../shared/templates/index.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, USABLE_TEMPLATES, isUsableTemplate, siteReadOnly, templatesForTrade, tradeLabel } from "../shared/saas-config.js";
 import { STUDIO_SCRIPT_HOSTS } from "../shared/studio-designs.js";
 import { cuisineLabel, photosFor } from "../shared/studio-photos.js";
-import { writableSlots } from "../shared/site-engine.js";
+import { isRating, writableSlots } from "../shared/site-engine.js";
 
 // Chosen by the owner for its price ($2 in / $10 out per million tokens).
 const MODEL = "claude-sonnet-5-5";
@@ -315,13 +315,14 @@ const offeredPhotos = (site) => new Set([...(site.data?.photos || []), ...photos
 function fillFromAnswer(tpl, brief, site, answer) {
   if (!answer || typeof answer.values !== "object" || !answer.values) return null;
   const values = {};
-  for (const [id, v] of Object.entries(answer.values)) if (typeof v === "string") values[id] = v;
+  // A lead carries no rating: one in a text can only be invented, so it is emptied.
+  for (const [id, v] of Object.entries(answer.values)) if (typeof v === "string") values[id] = isRating(v) ? "" : v;
   if (typeof answer.trade === "string" && answer.trade.trim()) values["business.trade"] = line(answer.trade, 60);
   const numbers = {};
   const numberIds = new Set(tpl.numbers.map((n) => n.id));
   for (const [id, v] of Object.entries(answer.prices && typeof answer.prices === "object" ? answer.prices : {})) {
     if (numberIds.has(id)) { const n = typeof v === "number" ? v : Number(String(v).replace(",", ".").replace(/[^\d.]/g, "")); if (Number.isFinite(n) && n > 0) numbers[id] = n; }
-    else if (typeof v === "string") values[id] = v;
+    else if (typeof v === "string") values[id] = isRating(v) ? "" : v;
   }
   const offered = offeredPhotos(site);
   const media = {};

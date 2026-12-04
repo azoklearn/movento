@@ -8,7 +8,7 @@ import { getRef, refProps } from "./affiliate.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
-import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice } from "../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice } from "../shared/saas-config.js";
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
@@ -6062,7 +6062,7 @@ function StudioAnnouncement({ open, onClose, email }) {
                     <li key={id} className="flex items-baseline justify-between gap-3 text-[13px]">
                       <span className="font-semibold text-white/85">{SAAS_PLANS[id].name}</span>
                       <span className="text-right text-white/55">
-                        <span className="font-semibold text-white">{studioEuro(founderPrice(id))}</span> {t("instead of", "au lieu de")} <s>{studioEuro(SAAS_PLANS[id].price)}</s>{t("/month", "/mois")}
+                        <span className="font-semibold text-white">{studioEuro(founderPrice(id))}</span> {t("instead of", "au lieu de")} <s>{studioEuro(referencePrice(id))}</s>{t("/month", "/mois")}
                       </span>
                     </li>
                   ))}

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, founderPrice } from "../../shared/saas-config.js";
+import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, founderPrice, referencePrice } from "../../shared/saas-config.js";
 import { euro, libraryEmail, saas } from "./api.js";
 import { Button, Card, FounderPriceInline, FounderTag, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
 
@@ -105,7 +105,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 </div>
                 {p.pitch && <p className={`mt-1 text-[13px] leading-5 ${t.pitch}`}>{p.pitch}</p>}
                 <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                  {founder && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix normal : </span>{euro(p.price)}</s>}
+                  {founder && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix de référence : </span>{euro(referencePrice(id))}</s>}
                   <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founder && <span className="sr-only">Ton prix : </span>}{euro(shown)}</span>
                   <span className={`text-[13px] ${t.unit}`}>/ mois</span>
                 </p>
