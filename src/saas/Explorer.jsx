@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { SAAS_TRADES, tradeLabel } from "../../shared/saas-config.js";
+import { cuisineLabel } from "../../shared/studio-photos.js";
 import { euroRange, saas } from "./api.js";
 import { Badge, Button, Card, ErrorNote, Spinner } from "./ui.jsx";
 import { Icon, UpgradeCard, tradeColor, useApp } from "./AppShell.jsx";
@@ -312,7 +313,7 @@ function PopupCard({ lead, trade, busy, freePlan, onClose, onCreate, onSave }) {
         <div className="min-w-0 flex-1">
           <p className="break-words text-[17px] font-semibold leading-snug tracking-[-0.02em] text-white">{lead.name}</p>
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-white/55">
-            <span className="h-2 w-2 flex-none rounded-full" style={{ background: tradeColor(trade) }} />{tradeLabel(trade)}
+            <span className="h-2 w-2 flex-none rounded-full" style={{ background: tradeColor(trade) }} />{tradeLabel(trade)}{lead.cuisine ? ` · ${cuisineLabel(lead.cuisine)}` : ""}
           </p>
         </div>
         <button type="button" onClick={onClose} aria-label="Fermer la fiche" className="-mr-1.5 -mt-1.5 grid h-10 w-10 flex-none place-items-center rounded-full text-white/50 transition hover:bg-white/[0.06] hover:text-white">
@@ -356,7 +357,7 @@ function ResultCard({ lead, trade, active, busy, onSelect, onSave, cardRef }) {
             <span className="min-w-0 break-words text-[15px] font-semibold leading-snug tracking-[-0.01em] text-white">{lead.name}</span>
             {lead.status === "social" ? <Badge tone="violet" className="flex-none">Réseaux seuls</Badge> : <Badge tone="red" className="flex-none">Pas de site</Badge>}
           </span>
-          <span className="mt-1 flex items-center gap-1.5 text-[12px] text-white/55"><span className="h-2 w-2 flex-none rounded-full" style={{ background: tradeColor(trade) }} />{tradeLabel(trade)}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-[12px] text-white/55"><span className="h-2 w-2 flex-none rounded-full" style={{ background: tradeColor(trade) }} />{tradeLabel(trade)}{lead.cuisine ? ` · ${cuisineLabel(lead.cuisine)}` : ""}</span>
           {lead.address && <span className="mt-1 block text-[13px] leading-5 text-white/50">{lead.address}</span>}
         </button>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

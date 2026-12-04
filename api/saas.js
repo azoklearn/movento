@@ -84,7 +84,7 @@ async function osmSearch(trade, city, country) {
   const entry = {
     place: { name: place.name, lat: place.lat ?? median(all.map((l) => l.lat)), lon: place.lon ?? median(all.map((l) => l.lon)) },
     counts: { total: all.length, none: kept.filter((l) => l.status === "none").length, social: kept.filter((l) => l.status === "social").length },
-    leads: kept.slice(0, LEADS_MAX).map((l) => ({ id: l.id, name: l.name, status: l.status, phone: l.phone, email: l.email, address: l.address, lat: l.lat ?? null, lon: l.lon ?? null, hours: hoursText(l.hours), social: l.social, map: l.map, city: l.city || place.name })),
+    leads: kept.slice(0, LEADS_MAX).map((l) => ({ id: l.id, name: l.name, status: l.status, phone: l.phone, email: l.email, address: l.address, lat: l.lat ?? null, lon: l.lon ?? null, hours: hoursText(l.hours), social: l.social, map: l.map, city: l.city || place.name, cuisine: l.cuisine || "" })),
     at: new Date().toISOString(),
   };
   await redis().set(key, JSON.stringify(entry), { ex: 3 * 86400 });
@@ -290,7 +290,10 @@ export default async function handler(req, res) {
       try {
         const now = new Date().toISOString();
         const id = newSiteId();
-        const data = defaultSiteData(prospect || { name: body.name, city: body.city }, trade);
+        // The cuisine from OpenStreetMap: the prospect's, else the lead's (a
+        // prospect saved before cuisines were kept has none).
+        const source = prospect || { name: body.name, city: body.city };
+        const data = defaultSiteData({ ...source, cuisine: source.cuisine || body.lead?.cuisine || "" }, trade);
         const slug = await claimSlug(data.name, data.city, id);
         const site = { id, slug, owner: email, template, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
         if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }

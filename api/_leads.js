@@ -170,6 +170,8 @@ export function toLead(element) {
     lon: Number.isFinite(lon) ? lon : null,
     hours: String(tags.opening_hours || "").trim(),
     city: String(tags["addr:city"] || "").trim(),
+    // What a place that serves food serves ("sushi", "pizza"): the first value.
+    cuisine: String(tags.cuisine || "").split(";")[0].trim().toLowerCase(),
   };
 }
 

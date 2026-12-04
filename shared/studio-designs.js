@@ -121,4 +121,6 @@ export const STUDIO_MEDIA_HOSTS = [
   "https://images.higgs.ai", "https://*.cloudfront.net", "https://res.cloudinary.com", "https://*.r2.dev", "https://raw.githubusercontent.com",
   "https://cdn.5sdesign.art", "https://cdn.sceneai.art", "https://storage.getlayers.ai", "https://api.getlayers.ai", "https://*.digitaloceanspaces.com",
   "https://images.unsplash.com", "https://fonts.gstatic.com",
+  // The stock photos of shared/studio-photos.js.
+  "https://images.pexels.com",
 ];
