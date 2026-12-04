@@ -8616,6 +8616,26 @@ function AdminLeadsPage() {
     }
   }
 
+  // The Studio plan given by hand (no payment, no end date) or taken back.
+  const [studioPlan, setStudioPlan] = useState("agence");
+  const [studioAct, setStudioAct] = useState({ loading: false, error: "" });
+  async function runStudio(action) {
+    setStudioAct({ loading: true, error: "" });
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/admin-lookup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ email: lookup.data.email, action, studioPlan }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Action impossible.");
+      setLookup({ loading: false, error: "", data });
+      setStudioAct({ loading: false, error: "" });
+    } catch (error) {
+      setStudioAct({ loading: false, error: error.message });
+    }
+  }
+
   async function runRevoke() {
     if (!revoke.confirming) {
       setRevoke({ confirming: true, loading: false, error: "" });
@@ -8911,6 +8931,19 @@ function AdminLeadsPage() {
                 {lookup.data.passwordReset && <span className="text-xs text-emerald-300">Réinitialisé : le client en crée un nouveau à sa prochaine visite.</span>}
                 {pwReset.error && <span className="text-xs text-red-300">{pwReset.error}</span>}
               </p>
+              {lookup.data.studio && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-white/70">
+                  <span>Studio : formule <strong className="text-white">{({ free: "Gratuit", starter: "Starter", pro: "Pro", agence: "Agence" })[lookup.data.studio.plan] || lookup.data.studio.plan}</strong>{lookup.data.studio.granted ? " (offerte)" : lookup.data.studio.until ? ` jusqu'au ${formatDate(lookup.data.studio.until)}` : ""}</span>
+                  <select value={studioPlan} onChange={(e) => setStudioPlan(e.target.value)} className="rounded-lg border border-white/10 bg-black px-2 py-1 text-xs text-white">
+                    <option value="starter">Starter</option>
+                    <option value="pro">Pro</option>
+                    <option value="agence">Agence</option>
+                  </select>
+                  <button type="button" onClick={() => runStudio("studio-grant")} disabled={studioAct.loading} className="text-xs font-semibold text-emerald-300 underline-offset-4 hover:underline disabled:opacity-60">{studioAct.loading ? "…" : "Offrir cette formule Studio"}</button>
+                  {lookup.data.studio.plan !== "free" && <button type="button" onClick={() => runStudio("studio-revoke")} disabled={studioAct.loading} className="text-xs font-semibold text-red-300 underline-offset-4 hover:underline disabled:opacity-60">Retirer la formule Studio</button>}
+                  {studioAct.error && <span className="text-xs text-red-300">{studioAct.error}</span>}
+                </div>
+              )}
               {lookup.data.addons?.length > 0 && <p className="text-white/70">Options : {lookup.data.addons.map((id) => ADDONS.find((a) => a.id === id)?.name || id).join(" · ")}</p>}
               {lookup.data.teamOwner && <p className="text-white/70">Membre de l'équipe de {lookup.data.teamOwner} (Licence agence).</p>}
               {(lookup.data.packCredits > 0 || lookup.data.ownedPrompts.length > 0) && (
