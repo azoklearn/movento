@@ -21,6 +21,7 @@
 // metadata, and the account remembers `founder: true` while that
 // subscription lasts, so a change of plan keeps the discount.
 import { Redis } from "@upstash/redis";
+import { randomBytes } from "node:crypto";
 import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
 import { note, noteOnce } from "./_journey.js";
@@ -175,6 +176,7 @@ export async function saasCheckout(req, res, email, plan, { promo = false } = {}
       offer = { amount: Number(PROMO.prices[plan]).toFixed(2) };
     }
     const customerId = await customerFor(email);
+    const receipt = randomBytes(24).toString("base64url");
     const payment = await mollieApi("/payments", {
       method: "POST",
       body: {
@@ -182,7 +184,7 @@ export async function saasCheckout(req, res, email, plan, { promo = false } = {}
         description: offer ? `movento.dev — Studio ${SAAS_PLANS[plan].name} (1er mois à ${comma(offer.amount)} €, puis ${comma(price(plan))} € / mois)` : description(plan, Boolean(terms)),
         customerId,
         sequenceType: "first",
-        redirectUrl: `${site}/app/abonnement?paid=1`,
+        redirectUrl: `${site}/app/abonnement?paid=1&receipt=${receipt}`,
         cancelUrl: `${site}/tarifs`,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
@@ -191,11 +193,34 @@ export async function saasCheckout(req, res, email, plan, { promo = false } = {}
     });
     const checkoutUrl = payment?._links?.checkout?.href;
     if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
+    await redis().set(`saas:checkout:${receipt}`, { email, paymentId: payment.id }, { ex: 7 * 86400 });
     return res.json({ checkoutUrl });
   } catch (error) {
     console.error("Studio checkout failed:", error);
     return res.status(502).json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant." });
   }
+}
+
+export async function studioCheckoutStatus(email, receipt) {
+  if (!/^[A-Za-z0-9_-]{32}$/.test(receipt)) return { status: "unavailable" };
+  const record = await redis().get(`saas:checkout:${receipt}`);
+  if (record?.email !== email || !/^tr_[A-Za-z0-9]+$/.test(record.paymentId)) return { status: "unavailable" };
+  const payment = await mollieApi(`/payments/${encodeURIComponent(record.paymentId)}`);
+  const plan = saasPlanOfMollie(payment.metadata?.plan);
+  if (!plan || payment.metadata?.email !== email) return { status: "unavailable" };
+  if (["canceled", "expired", "failed"].includes(payment.status) || molliePaymentReversed(payment)) return { status: "unavailable" };
+  if (payment.status !== "paid") return { status: "waiting" };
+  const account = await getSaasAccount(email);
+  if (effectivePlan(account).id !== plan) return { status: "waiting" };
+  const subscription = await redis().get(`saas:subfor:${payment.id}`);
+  return account?.paymentId === payment.id || (subscription && account?.subscriptionId === String(subscription))
+    ? { status: "paid", plan, customerId: payment.customerId }
+    : { status: "unavailable" };
+}
+
+export function molliePaymentReversed(payment) {
+  const refunded = Number(payment.amountRefunded?.value || 0);
+  return Number(payment.amountChargedBack?.value || 0) > 0 || (refunded > 0 && refunded >= Number(payment.amount?.value));
 }
 
 // The subscription for a studio first payment, created once (same lock as

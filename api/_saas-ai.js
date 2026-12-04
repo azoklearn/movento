@@ -385,7 +385,7 @@ export function applyEdits(html, input) {
 // design } for a page of before). What it replaces is kept for one undo, with
 // the template and, when the change touched them (`dataBefore`), the
 // business's facts of before.
-async function savePage(site, record, { generated = false, dataBefore = null } = {}) {
+async function savePage(site, record, { generated = false, dataBefore = null, expectedUpdatedAt } = {}) {
   const r = redis();
   const now = new Date().toISOString();
   const current = site.htmlAt ? asObject(await r.get(htmlKey(site.id))) : null;
@@ -402,7 +402,7 @@ async function savePage(site, record, { generated = false, dataBefore = null } =
     site.generations = (Number(site.generations) || 0) + 1;
   }
   site.updatedAt = now;
-  await putSite(site, { ...record, at: now }, previous);
+  await putSite(site, { ...record, at: now }, previous, expectedUpdatedAt);
   return site;
 }
 

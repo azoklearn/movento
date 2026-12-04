@@ -231,10 +231,13 @@ export const SITE_CHANGED = "Ce site a changé de propriétaire ou a été suppr
 export const insertSite = (site) => redis().set(`site:${site.id}`, JSON.stringify(site));
 
 // Recheck ownership at the write so a save already in flight cannot overwrite a transfer.
-export async function putSite(site, page, previous) {
+export async function putSite(site, page, previous, expectedUpdatedAt) {
   const saved = await redis().eval(`
     local raw = redis.call('GET', KEYS[1])
-    if not raw or cjson.decode(raw).owner ~= ARGV[1] then return 0 end
+    if not raw then return 0 end
+    local site = cjson.decode(raw)
+    if site.owner ~= ARGV[1] then return 0 end
+    if ARGV[5] and (site.updatedAt or '') ~= ARGV[5] then return -1 end
     redis.call('SET', KEYS[1], ARGV[2])
     if KEYS[2] then
       redis.call('SET', KEYS[2], ARGV[3])
@@ -242,7 +245,8 @@ export async function putSite(site, page, previous) {
     end
     return 1
   `, [`site:${site.id}`, ...(page ? [htmlKey(site.id), prevHtmlKey(site.id)] : [])],
-  [site.owner, JSON.stringify(site), ...(page ? [JSON.stringify(page), JSON.stringify(previous)] : [])]);
+  [site.owner, JSON.stringify(site), ...(page ? [JSON.stringify(page), JSON.stringify(previous)] : []), ...(expectedUpdatedAt === undefined ? [] : [expectedUpdatedAt])]);
+  if (saved === -1) throw Object.assign(new Error("Le site vient d’être modifié. Réessaie pour appliquer le SEO."), { code: "SITE_CHANGED" });
   if (!saved) throw Object.assign(new Error(SITE_CHANGED), { code: "SITE_CHANGED" });
 }
 export async function siteBySlug(slug) {

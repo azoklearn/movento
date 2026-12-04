@@ -16,6 +16,7 @@ export const SAAS_PLANS = {
   agence: { id: "agence", name: "Agence", price: 69.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, siteDelivery: true, priority: true, pitch: "Pour multiplier tes opportunités" },
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
+export const STUDIO_SEO = { name: "Optimisation SEO", price: 19 };
 
 // The prices went up by 40 % on PRICE_RISE.at; `before` is what they were.
 // A running subscription keeps the amount it was taken at (Mollie charges the

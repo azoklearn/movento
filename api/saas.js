@@ -70,7 +70,8 @@ import { sessionEmail } from "./_auth.js";
 import { deviceOf, note, noteOnce } from "./_journey.js";
 import { methodNotAllowed, normalizeEmail } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
-import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
+import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, studioCheckoutStatus } from "./_saas-billing.js";
+import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade, templatesForTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
@@ -561,6 +562,14 @@ export default async function handler(req, res) {
       return saasCheckout(req, res, email, plan, { promo });
     }
     if (action === "billing") return res.json(await saasBillingInfo(email));
+    if (action === "checkout-status") {
+      const { status, plan } = await studioCheckoutStatus(email, String(body.receipt || ""));
+      return res.json({ status, plan, seoAvailable: status === "paid" && studioSeoAvailable() });
+    }
+    if (action === "seo-status") return res.json(await studioSeoStatus(email));
+    if (action === "seo-checkout") return await studioSeoCheckout(req, res, email, String(body.receipt || ""));
+    if (action === "seo-report") return await studioSeoReport(res, email, String(body.id || ""));
+    if (action === "seo-apply") return await studioSeoApply(res, email);
     if (action === "cancel") {
       const out = await saasCancel(email);
       await note(email, "cancel");

@@ -771,12 +771,12 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
   return { eligible: true, payment, plan, price, regular, expiresAt: new Date(endsAt).toISOString(), endsIn: Math.max(0, Math.round((endsAt - now) / 1000)) };
 }
 
-export async function mollieApi(path, { method = "GET", body, fetchImpl = fetch } = {}) {
+export async function mollieApi(path, { method = "GET", body, fetchImpl = fetch, idempotencyKey } = {}) {
   const key = process.env.MOLLIE_API_KEY;
   if (!key) throw new Error("MOLLIE_API_KEY is not set");
   const res = await fetchImpl(`https://api.mollie.com/v2${path}`, {
     method,
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return {};

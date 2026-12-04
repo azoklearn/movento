@@ -6,6 +6,7 @@ import { euro, saas } from "./api.js";
 import { Badge, Button, Card, ErrorNote, FounderPriceInline, FounderTag, PageTitle, Spinner, GRADIENT } from "./ui.jsx";
 import { useApp } from "./AppShell.jsx";
 import { PricingCards } from "./Pricing.jsx";
+import SeoOffer from "./SeoOffer.jsx";
 
 // Starts the Mollie payment of a plan and leaves for its checkout page.
 export async function startCheckout(planId, { promo = false } = {}) {
@@ -57,6 +58,7 @@ export default function Billing() {
   const [cancelError, setCancelError] = useState("");
   const [cancelledUntil, setCancelledUntil] = useState(null);
   const [payment, setPayment] = useState("");
+  const [seoReceipt, setSeoReceipt] = useState("");
   const cardsRef = useRef(null);
   const plansRef = useRef(null);
 
@@ -64,6 +66,8 @@ export default function Billing() {
   const params = new URLSearchParams(search);
   const wanted = PAID_PLANS.includes(params.get("plan")) ? params.get("plan") : null;
   const paidReturn = params.get("paid") === "1";
+  const receipt = params.get("receipt") || "";
+  const seoReturn = params.get("seo") === "1";
 
   const loadInfo = useCallback(async () => {
     try {
@@ -75,38 +79,41 @@ export default function Billing() {
   }, []);
   useEffect(() => { loadInfo(); }, [loadInfo]);
 
-  // Back from Mollie: the webhook switches the plan a few seconds later.
+  // Back from Mollie: confirm this purchase even if the webhook activated it
+  // before the page mounted. Keep the plan-change check for older return links.
   const startPlan = useRef(plan.id);
   useEffect(() => {
     if (!paidReturn) return undefined;
     setPayment("waiting");
     let tries = 0;
     let stopped = false;
-    const timer = setInterval(async () => {
+    let timer;
+    async function confirm() {
       tries += 1;
       try {
-        const data = await saas("me");
+        const data = receipt ? await saas("checkout-status", { receipt }) : await saas("me");
         if (stopped) return;
-        if (data?.plan?.id && data.plan.id !== startPlan.current) {
-          stopped = true;
-          clearInterval(timer);
+        const confirmed = receipt ? data.status === "paid" : data?.plan?.id && data.plan.id !== startPlan.current;
+        if (confirmed) {
           setPayment("done");
-          await refreshMe?.();
+          if (data.seoAvailable) setSeoReceipt(receipt);
+          else navigate?.("/app/abonnement", { replace: true, keepScroll: true });
+          refreshMe?.();
           loadInfo();
-          navigate?.("/app/abonnement", { replace: true, keepScroll: true });
           return;
         }
+        if (receipt && data.status === "unavailable") { setPayment("unavailable"); return; }
       } catch { /* next try */ }
-      if (tries >= 15 && !stopped) {
-        stopped = true;
-        clearInterval(timer);
+      if (stopped) return;
+      if (tries >= 15) {
         setPayment("slow");
         refreshMe?.();
         loadInfo();
-      }
-    }, 2000);
-    return () => { stopped = true; clearInterval(timer); };
-  }, [paidReturn]); // eslint-disable-line react-hooks/exhaustive-deps
+      } else timer = setTimeout(confirm, 2000);
+    }
+    confirm();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [paidReturn, receipt, refreshMe, navigate, loadInfo]);
 
   // ?plan=pro: bring the cards into view and outline that plan.
   useEffect(() => {
@@ -181,7 +188,7 @@ export default function Billing() {
       {payment === "waiting" && (
         <div className="flex items-center gap-3 rounded-2xl bg-emerald-400/[0.07] px-4 py-3 text-[14px] text-emerald-100 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.25)]" role="status">
           <Spinner className="border-emerald-200/20 border-t-emerald-200" />
-          Paiement reçu, ton abonnement s'active dans quelques secondes.
+          Vérification du paiement de ton abonnement…
         </div>
       )}
       {payment === "done" && (
@@ -194,6 +201,12 @@ export default function Billing() {
           Ton paiement est en cours de confirmation. Si ta formule ne change pas d'ici une minute, recharge la page.
         </div>
       )}
+      {payment === "unavailable" && <ErrorNote>Ce retour de paiement n’a pas permis de confirmer ton nouvel abonnement.</ErrorNote>}
+
+      <SeoOffer receipt={seoReceipt} returning={seoReturn} onSkip={() => {
+        setSeoReceipt("");
+        navigate?.("/app/abonnement", { replace: true, keepScroll: true });
+      }} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="relative overflow-hidden p-5 sm:p-6">
