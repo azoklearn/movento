@@ -4,12 +4,33 @@
 //
 //   me, onboarding-save, search, searches, prospects, prospect-save,
 //   prospect-remove, outreach, sites, site-create, site-get, site-save,
-//   site-publish, site-delete, site-domain, checkout, billing, cancel
+//   site-publish, site-delete, site-domain, site-generate, site-chat,
+//   site-undo, checkout, billing, cancel
+//
+// site-get answers { site, url, previewUrl, html? }: site carries hasHtml,
+// design ({ file, title, preview, tags } or null), generations,
+// generationsLeft, canUndo and previewUrl, the page on this deployment for an
+// <iframe sandbox="allow-scripts">; html is the generated page when it is
+// under 300 KB.
+//
+// site-generate { id, design? } writes the site's page with Claude from a
+// design of its trade (shared/studio-designs.js); at most 3 per site, one at a
+// time per user. site-chat { id, message, history: [{ role, content }] } asks
+// the assistant for a change; one message = one unit of the monthly
+// `assistant` quota, given back if it fails. Both answer in NDJSON
+// (application/x-ndjson), one event a line, once the work has started:
+//   {"t":"start","design":{file,title,preview,tags},"business":{name,trade,tradeLabel,city,address,phone},"ring":[{title,preview}]}   (generate)
+//   {"t":"delta","v":"…"}                    a piece of the page (generate) or of the reply (chat)
+//   {"t":"done","site":…,"url":"…","previewUrl":"…"}                          (generate)
+//   {"t":"done","reply":"…","changed":bool,"left":n,"site":…,"url":"…","previewUrl":"…"}   (chat)
+//   {"t":"error","error":"…"}                nothing saved, nothing counted
+// site-undo { id } goes back to the page before the last change (twice: redo).
 import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads, tradeById } from "./_leads.js";
 import { sessionEmail } from "./_auth.js";
 import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
+import { siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { PAID_PLANS, SAAS_PLANS, priceRange, templateForTrade } from "../shared/saas-config.js";
 import { readyTemplate } from "../shared/templates/index.js";
 import {
@@ -96,7 +117,7 @@ export default async function handler(req, res) {
     const email = await sessionEmail(req);
 
     if (action === "me") {
-      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0 }, hosted: 0, onboarding: null });
+      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null });
       const [account, usage, sites, onboarding] = await Promise.all([getSaasAccount(email), getUsage(email), listSites(email), getOnboarding(email)]);
       return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null });
     }
@@ -263,12 +284,16 @@ export default async function handler(req, res) {
       }
     }
 
+    if (action === "site-generate") return await siteGenerate(req, res, email, body);
+    if (action === "site-chat") return await siteChat(req, res, email, body);
+    if (action === "site-undo") return await siteUndo(req, res, email, body);
+
     if (action === "site-get" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
       const site = await getOwnSite(email, body.id);
       if (!site) return fail(res, 404, "Site introuvable.");
       const now = new Date().toISOString();
 
-      if (action === "site-get") return res.json({ site: publicSite(site), url: siteUrl(site.slug) });
+      if (action === "site-get") return res.json(await sitePayload(site));
 
       if (action === "site-save") {
         if (body.template !== undefined && body.template !== "") {
@@ -363,6 +388,7 @@ export default async function handler(req, res) {
     return fail(res, 400, "Action inconnue.");
   } catch (error) {
     console.error("Studio request failed:", action, error);
+    if (res.headersSent) return res.end();
     return fail(res, 500, "Impossible pour le moment. Réessaie dans un instant.");
   }
 }

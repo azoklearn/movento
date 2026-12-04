@@ -2,6 +2,8 @@
 // for a user: a new site's first copy, and the outreach to its business.
 //
 //   site:<id>                                   the site (shape in shared/saas-config.js)
+//   site:html:<id>                              its generated page { html, design, at } (api/_saas-ai.js)
+//   site:html:prev:<id>                         the page before the last change { html|null, design, at }, for one undo
 //   saas:sites:<email>                          set of the user's site ids
 //   site:slug:<slug>                            -> id, for /s/<slug>
 //   site:domain:<host>                          -> id, the business's own domain
@@ -15,6 +17,7 @@ import { Redis } from "@upstash/redis";
 import { SAAS_TEMPLATES, SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, priceRange, tradeLabel } from "../shared/saas-config.js";
 import { tradeById } from "./_leads.js";
 import { hasTemplate } from "../shared/templates/index.js";
+import { designByFile } from "../shared/studio-designs.js";
 
 export const redis = () => Redis.fromEnv();
 export const SITE_ORIGIN = "https://movento.dev";
@@ -196,6 +199,13 @@ export async function claimSlug(name, city, id) {
   return slug;
 }
 
+// A site's generated page lives beside it, not in it: the record is read in
+// bulk (listSites) and stays small. Only the page itself is big.
+export const htmlKey = (id) => `site:html:${id}`;
+export const prevHtmlKey = (id) => `site:html:prev:${id}`;
+export const GENERATIONS_MAX = 3;
+export const hasHtml = (site) => Boolean(site?.htmlAt);
+
 export const getSite = async (id) => (SITE_ID.test(String(id || "")) ? asObject(await redis().get(`site:${id}`)) : null);
 export const getOwnSite = async (email, id) => { const site = await getSite(id); return site && site.owner === email ? site : null; };
 export const putSite = (site) => redis().set(`site:${site.id}`, JSON.stringify(site));
@@ -213,19 +223,35 @@ export async function listSites(email) {
 export const countPublished = (sites) => sites.filter((s) => s.published).length;
 export async function deleteSite(site) {
   const r = redis();
-  const keys = [`site:${site.id}`];
+  const keys = [`site:${site.id}`, htmlKey(site.id), prevHtmlKey(site.id)];
   if (site.slug) keys.push(`site:slug:${site.slug}`);
   if (site.domain && String(await r.get(`site:domain:${site.domain}`)) === site.id) keys.push(`site:domain:${site.domain}`);
   await r.del(...keys);
   await r.srem(`saas:sites:${site.owner}`, site.id);
 }
 
-// What the pages get of a site: everything but the owner.
+// The page of a site on this deployment, for the editor's
+// <iframe sandbox="allow-scripts">. `v` changes with every version of the page,
+// so the minute of CDN cache on /s/<slug> never shows an old one.
+export const previewPath = (site) => `/s/${site.slug}?v=${(Date.parse(site.htmlAt || site.updatedAt || "") || 0).toString(36)}`;
+
+// What the pages get of a site: everything but the owner, plus where its
+// generated page stands. `design` is the design it was generated from.
 export function publicSite(site) {
-  const { owner, ...rest } = site;
-  return { ...rest, url: siteUrl(site.slug) };
+  const { owner, design, ...rest } = site;
+  const generations = Math.max(0, Number(site.generations) || 0);
+  return {
+    ...rest,
+    url: siteUrl(site.slug),
+    previewUrl: previewPath(site),
+    hasHtml: hasHtml(site),
+    design: designByFile(design) || (design ? { file: design, title: "", preview: "", tags: [] } : null),
+    generations,
+    generationsLeft: Math.max(0, GENERATIONS_MAX - generations),
+    canUndo: Boolean(site.canUndo),
+  };
 }
-export const siteSummary = (s) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null });
+export const siteSummary = (s) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s) });
 
 // A business's own domain: "www.chez-lucette.fr" from whatever was typed.
 export function cleanHost(value) {

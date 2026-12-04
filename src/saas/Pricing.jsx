@@ -48,9 +48,9 @@ export const LightLogo = ({ className = "" }) => (
 );
 
 const PLAN_FEATURES = {
-  starter: (p) => [`Hébergement de ${p.hosted} sites`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
-  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, "Domaines personnalisés"],
-  agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, "Support prioritaire"],
+  starter: (p) => [`Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
+  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Domaines personnalisés"],
+  agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Support prioritaire"],
 };
 
 const perSite = (p) => euro(Math.round((p.price / p.sites) * 100) / 100);

@@ -19,7 +19,8 @@
       "maxDuration": 300
     },
     "api/saas.js": {
-      "maxDuration": 60
+      "maxDuration": 300,
+      "includeFiles": "prompts/*.md"
     }
   }
 }

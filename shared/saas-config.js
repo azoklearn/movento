@@ -3,15 +3,16 @@
 // a quota or a trade is defined once.
 
 // Monthly plans. `sites` = sites created per month, `searches` = new business
-// searches per month, `hosted` = sites online at the same time. Prices are
+// searches per month, `hosted` = sites online at the same time, `assistant` =
+// messages to the AI assistant that edits a site, per month. Prices are
 // what Mollie charges (api/_saas-billing.js reads them from here).
 export const SAAS_PLANS = {
   // Free like the competitor: sign up, explore and keep prospects; creating a
   // site opens the plans.
-  free: { id: "free", name: "Gratuit", price: 0, sites: 0, searches: 2, hosted: 0, domains: false, priority: false },
-  starter: { id: "starter", name: "Starter", price: 19.99, sites: 35, searches: 12, hosted: 30, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
-  pro: { id: "pro", name: "Pro", price: 29.99, sites: 85, searches: 20, hosted: 100, domains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
-  agence: { id: "agence", name: "Agence", price: 49.99, sites: 140, searches: 40, hosted: 250, domains: true, priority: true, pitch: "Pour multiplier tes opportunités" },
+  free: { id: "free", name: "Gratuit", price: 0, sites: 0, searches: 2, hosted: 0, assistant: 0, domains: false, priority: false },
+  starter: { id: "starter", name: "Starter", price: 19.99, sites: 35, searches: 12, hosted: 30, assistant: 100, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
+  pro: { id: "pro", name: "Pro", price: 29.99, sites: 85, searches: 20, hosted: 100, assistant: 300, domains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
+  agence: { id: "agence", name: "Agence", price: 49.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, priority: true, pitch: "Pour multiplier tes opportunités" },
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
 // The Mollie plan id of each paid plan (payment metadata.plan).
