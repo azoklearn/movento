@@ -7,7 +7,7 @@ import { renderSite } from "../../shared/templates/index.js";
 import { saas } from "./api.js";
 import { Button, Card, ErrorNote, Input, Label, PageTitle, Select, Spinner, GRADIENT } from "./ui.jsx";
 import { CopyButton, Icon, tradeColor, useApp } from "./AppShell.jsx";
-import { Dialog, SiteFrame, UpgradeDialog, siteStatus, useInView } from "./SiteEditor.jsx";
+import { Dialog, SiteDelivery, SiteFrame, UpgradeDialog, siteStatus, useInView } from "./SiteEditor.jsx";
 
 const templateName = (id) => templateById(id)?.name || "";
 
@@ -135,6 +135,7 @@ function SiteCard({ site, onDelete }) {
               <Icon name="external" className="h-4 w-4" />Ouvrir
             </Button>
           )}
+          <SiteDelivery site={site} size="sm" />
           <button type="button" onClick={() => onDelete(site)} aria-label={`Supprimer ${site.name || "ce site"}`} title="Supprimer"
             className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-red-400/10 hover:text-red-300">
             <Icon name="trash" className="h-[18px] w-[18px]" />
@@ -230,6 +231,44 @@ function Stat({ label, value, limit }) {
   );
 }
 
+function ReceiveSiteDialog({ transfer, onClose, onAccepted }) {
+  const { me } = useApp() || {};
+  const [id, token] = transfer.split(".");
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    saas("site-transfer-info", { id, token }).then(
+      (data) => { if (active) setName(data.name); },
+      (e) => { if (active) setError(e.message); },
+    );
+    return () => { active = false; };
+  }, [id, token]);
+
+  async function accept() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      await saas("site-transfer-accept", { id, token });
+      onAccepted(name);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open onClose={() => { if (!busy) onClose(); }} title="Recevoir un site">
+      <div className="space-y-3">
+        {name ? <p className="text-[14px] leading-6 text-white/75"><strong>{name}</strong> sera ajouté à ton espace en brouillon. Une formule payante te permettra de le publier.</p> : !error && <Spinner />}
+        <p className="break-all text-[13px] text-white/55">Compte connecté {me?.email}</p>
+        <ErrorNote>{error}</ErrorNote>
+        {name && <Button variant="accent" disabled={busy} onClick={accept}>{busy && <Spinner />} Accepter le transfert</Button>}
+      </div>
+    </Dialog>
+  );
+}
+
 export default function AppSites() {
   const { me, refreshMe } = useApp() || {};
   const [data, setData] = useState(null);
@@ -237,6 +276,15 @@ export default function AppSites() {
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState(null);
   const [upgrade, setUpgrade] = useState(null);
+  const [transfer, setTransfer] = useState(() => {
+    try { return sessionStorage.getItem("movento.siteTransfer") || ""; } catch { return ""; }
+  });
+  const [received, setReceived] = useState("");
+
+  function closeTransfer() {
+    try { sessionStorage.removeItem("movento.siteTransfer"); } catch { /* storage disabled */ }
+    setTransfer("");
+  }
 
   const load = useCallback(async () => {
     try {
@@ -263,6 +311,7 @@ export default function AppSites() {
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title="Tes sites" tail="en un coup d'œil." lede={plan.id === "free" ? "Avec l'offre gratuite, tu crées 1 site par mois et tu le vois ici. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à une formule payante." : "Chaque site a son lien d'aperçu à envoyer au commerçant. Publie-le quand il a dit oui."} actions={newButton} />
+      {received && <p role="status" className="rounded-xl bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">{received} a été ajouté à tes sites.</p>}
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <Stat label="Sites en ligne" value={hosted} limit={plan.hosted ?? 0} />
@@ -296,6 +345,9 @@ export default function AppSites() {
         </ul>
       )}
 
+      {transfer && <ReceiveSiteDialog transfer={transfer} onClose={closeTransfer} onAccepted={(name) => {
+        closeTransfer(); setReceived(name); load(); refreshMe?.();
+      }} />}
       <NewSiteDialog open={creating} onClose={() => setCreating(false)} onUpgrade={(m) => setUpgrade(m || "")} />
       <DeleteDialog site={toDelete} onClose={() => setToDelete(null)}
         onDeleted={(s) => {

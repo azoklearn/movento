@@ -3,6 +3,11 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/",
+      "missing": [{ "type": "host", "value": "^(?:.*\\.)?(?:movento\\.dev|vercel\\.app|vercel\\.com|localhost)(?::[0-9]+)?$" }],
+      "destination": "/api/site?customDomain=1"
+    },
+    {
       "source": "/s/:slug",
       "destination": "/api/site?slug=:slug"
     },

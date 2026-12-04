@@ -1,4 +1,4 @@
-// A studio site, served at /s/<slug> (vercel.json rewrites it here).
+// A studio site, served at /s/<slug> or at the root of its custom domain.
 //
 // These pages are on movento.dev, the app's own origin, and hold what users
 // typed: the sandbox CSP gives them an opaque origin, so no script on them can
@@ -25,7 +25,8 @@ import { renderSite } from "../shared/templates/index.js";
 import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
 import { siteReadOnly } from "../shared/saas-config.js";
-import { isTemplateSite, pageRecord, siteBySlug, siteUrl } from "./_saas-sites.js";
+import { cleanHost, isTemplateSite, pageRecord, siteByDomain, siteBySlug, siteUrl } from "./_saas-sites.js";
+import { customDomainsEnabled } from "./_site-domains.js";
 import { isTemplateRecord, templatePage } from "./_templates.js";
 
 const SANDBOX = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
@@ -64,19 +65,25 @@ export default async function handler(req, res) {
     return res.status(405).send("Méthode non autorisée.");
   }
   const slug = String(req.query?.slug || "").toLowerCase();
+  const customDomain = req.query?.customDomain === "1";
+  const host = customDomain ? cleanHost(req.headers.host) : null;
+  const delivery = customDomain ? { cache: "no-store" } : {};
+  const notFound = () => send(res, 404, page("Site introuvable", "Ce site n'est pas disponible à cette adresse."), delivery);
   try {
-    const site = await siteBySlug(slug);
-    if (!site) return send(res, 404, page("Site introuvable", "Ce site n'existe pas ou a été supprimé."));
+    if (customDomain && !customDomainsEnabled()) return notFound();
+    const site = customDomain ? await siteByDomain(host) : await siteBySlug(slug);
+    if (!site) return notFound();
     const plan = effectivePlan(await getSaasAccount(site.owner));
+    if (customDomain && (!site.published || !plan.domains)) return notFound();
     if (!site.published && siteReadOnly(plan)) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
     const live = Boolean(site.published) && plan.hosted > 0;
     const record = await pageRecord(site);
     if (isTemplateRecord(record) || (isTemplateSite(site) && !record?.html)) {
       // Not written yet: the template still holds its demonstration business.
       if (!record) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
-      const html = templatePage(site, record, { url: siteUrl(site.slug), bar: !live });
+      const html = templatePage(site, record, { url: customDomain ? `https://${host}/` : siteUrl(site.slug), bar: !live });
       if (!html) throw new Error(`template missing: ${record?.tpl || site.template}`);
-      return send(res, 200, html, { index: live });
+      return send(res, 200, html, { ...delivery, index: live });
     }
     const generated = typeof record?.html === "string" && record.html ? record.html : null;
     let html = generated || renderSite(site);
@@ -84,7 +91,7 @@ export default async function handler(req, res) {
       const at = html.lastIndexOf("</body>");
       html = at === -1 ? html + BAR : html.slice(0, at) + BAR + html.slice(at);
     }
-    return send(res, 200, html, { index: live, csp: generated ? GENERATED_CSP : CSP });
+    return send(res, 200, html, { ...delivery, index: live, csp: generated ? GENERATED_CSP : CSP });
   } catch (error) {
     console.error("Site render failed:", slug, error);
     return send(res, 500, page("Site indisponible", "Ce site ne peut pas s'afficher pour le moment. Réessaie dans un instant."), { cache: "no-store" });

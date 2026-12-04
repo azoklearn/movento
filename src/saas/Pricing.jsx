@@ -47,7 +47,7 @@ export const LightLogo = ({ className = "" }) => (
 
 const PLAN_FEATURES = {
   starter: (p) => ["Tes sites modifiables, en ligne et à partager", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
-  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Domaines personnalisés"],
+  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Export du code et transfert de sites"],
   agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Support prioritaire"],
 };
 
@@ -348,7 +348,7 @@ const COMPARE = [
   ["Emails et scripts d'appel", () => yesNo(true)],
   ["Suivi des prospects", () => yesNo(true)],
   ["Prix de vente estimé", () => yesNo(true)],
-  ["Domaines personnalisés", (p) => yesNo(p.domains)],
+  ["Export du code et transfert de sites", (p) => yesNo(p.siteDelivery)],
   ["Support prioritaire", (p) => yesNo(p.priority)],
 ];
 

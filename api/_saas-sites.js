@@ -226,11 +226,35 @@ export async function generatedHtml(site) {
 
 export const getSite = async (id) => (SITE_ID.test(String(id || "")) ? asObject(await redis().get(`site:${id}`)) : null);
 export const getOwnSite = async (email, id) => { const site = await getSite(id); return site && site.owner === email ? site : null; };
-export const putSite = (site) => redis().set(`site:${site.id}`, JSON.stringify(site));
+export const SITE_CHANGED = "Ce site a changé de propriétaire ou a été supprimé. Recharge la page.";
+
+export const insertSite = (site) => redis().set(`site:${site.id}`, JSON.stringify(site));
+
+// Recheck ownership at the write so a save already in flight cannot overwrite a transfer.
+export async function putSite(site, page, previous) {
+  const saved = await redis().eval(`
+    local raw = redis.call('GET', KEYS[1])
+    if not raw or cjson.decode(raw).owner ~= ARGV[1] then return 0 end
+    redis.call('SET', KEYS[1], ARGV[2])
+    if KEYS[2] then
+      redis.call('SET', KEYS[2], ARGV[3])
+      redis.call('SET', KEYS[3], ARGV[4])
+    end
+    return 1
+  `, [`site:${site.id}`, ...(page ? [htmlKey(site.id), prevHtmlKey(site.id)] : [])],
+  [site.owner, JSON.stringify(site), ...(page ? [JSON.stringify(page), JSON.stringify(previous)] : [])]);
+  if (!saved) throw Object.assign(new Error(SITE_CHANGED), { code: "SITE_CHANGED" });
+}
 export async function siteBySlug(slug) {
   if (!/^[a-z0-9-]{1,80}$/.test(String(slug || ""))) return null;
   const id = await redis().get(`site:slug:${slug}`);
   return id ? getSite(String(id)) : null;
+}
+export async function siteByDomain(host) {
+  if (!host) return null;
+  const id = await redis().get(`site:domain:${host}`);
+  const site = id ? await getSite(String(id)) : null;
+  return site?.domain === host && site.domainToken && site.domainStatus === "active" ? site : null;
 }
 export async function listSites(email) {
   const ids = ((await redis().smembers(`saas:sites:${email}`)) || []).map(String).filter((id) => SITE_ID.test(id));
@@ -240,12 +264,22 @@ export async function listSites(email) {
 }
 export const countPublished = (sites) => sites.filter((s) => s.published).length;
 export async function deleteSite(site) {
-  const r = redis();
-  const keys = [`site:${site.id}`, htmlKey(site.id), prevHtmlKey(site.id)];
-  if (site.slug) keys.push(`site:slug:${site.slug}`);
-  if (site.domain && String(await r.get(`site:domain:${site.domain}`)) === site.id) keys.push(`site:domain:${site.domain}`);
-  await r.del(...keys);
-  await r.srem(`saas:sites:${site.owner}`, site.id);
+  const removed = await redis().eval(`
+    local raw = redis.call('GET', KEYS[1])
+    if not raw then return 0 end
+    local site = cjson.decode(raw)
+    if site.owner ~= ARGV[1] then return 0 end
+    redis.call('DEL', KEYS[1], KEYS[2], KEYS[3], KEYS[4])
+    redis.call('SREM', KEYS[5], ARGV[2])
+    if type(site.slug) == 'string' and site.slug ~= '' and redis.call('GET', 'site:slug:' .. site.slug) == ARGV[2] then
+      redis.call('DEL', 'site:slug:' .. site.slug)
+    end
+    if type(site.domain) == 'string' and site.domain ~= '' and redis.call('GET', 'site:domain:' .. site.domain) == ARGV[2] then
+      redis.call('DEL', 'site:domain:' .. site.domain)
+    end
+    return 1
+  `, [`site:${site.id}`, htmlKey(site.id), prevHtmlKey(site.id), `site:transfer:${site.id}`, `saas:sites:${site.owner}`], [site.owner, site.id]);
+  if (!removed) throw Object.assign(new Error(SITE_CHANGED), { code: "SITE_CHANGED" });
 }
 
 // The page of a site on this deployment, for the editor's
@@ -260,10 +294,11 @@ export const previewPath = (site) => `/s/${site.slug}?v=${(Date.parse(site.htmlA
 // `plan` is the owner's effective plan: on the free plan the site is
 // readOnly (seen, not edited nor published, see siteReadOnly).
 export function publicSite(site, plan) {
-  const { owner, design, ...rest } = site;
+  const { owner, design, domainToken, ...rest } = site;
   const generations = Math.max(0, Number(site.generations) || 0);
   return {
     ...rest,
+    domainStatus: domainToken ? site.domainStatus : "pending",
     url: siteUrl(site.slug),
     previewUrl: previewPath(site),
     hasHtml: hasHtml(site),

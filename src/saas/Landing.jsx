@@ -101,10 +101,13 @@ function Hero() {
           Repère-les sur la carte, génère leur site en un clic, envoie-leur l'aperçu.
         </motion.p>
 
-        <motion.div {...up(0.36)} className="mt-10 w-full sm:w-auto">
-          <a href="/onboarding" className={`group relative inline-flex h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] px-12 text-[18px] font-semibold tracking-[-0.01em] text-white shadow-[0_22px_44px_-18px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition duration-300 hover:bg-[linear-gradient(180deg,#3B86F5,#1F67E0)] hover:shadow-[0_26px_50px_-18px_rgba(31,103,224,0.95),inset_0_1px_0_rgba(255,255,255,0.3)] sm:h-[72px] sm:w-auto sm:px-14 sm:text-[20px] ${FOCUS}`}>
+        <motion.div {...up(0.36)} className="mt-10 flex flex-wrap items-center justify-center gap-1 min-[380px]:gap-2 sm:gap-3">
+          <a href="/onboarding" className={`group relative inline-flex h-16 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] px-2 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_22px_44px_-18px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition duration-300 hover:bg-[linear-gradient(180deg,#3B86F5,#1F67E0)] hover:shadow-[0_26px_50px_-18px_rgba(31,103,224,0.95),inset_0_1px_0_rgba(255,255,255,0.3)] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-14 sm:text-[20px] ${FOCUS}`}>
             Trouver mes clients
-            <Arrow className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
+            <Arrow className="hidden h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 sm:block" />
+          </a>
+          <a href="/prompts" className={`inline-flex h-16 items-center justify-center whitespace-nowrap rounded-full bg-white/80 px-2 text-sm font-semibold tracking-[-0.01em] text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur-md transition hover:bg-white min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-10 sm:text-[20px] ${FOCUS}`}>
+            Voir les prompts
           </a>
         </motion.div>
       </motion.div>
@@ -743,34 +746,16 @@ function Templates() {
 const EDGE = (at) => `radial-gradient(120% 100% at 50% ${at}, #fff 35%, #fff 45%, #E5E9FF 55%, #AFC2FF 62%, #4F86F7 69%, #7653EE 76%, #2B1C6E 85%, #0E0B28 93%, #05060F 100%)`;
 
 function Domain() {
-  const inputRef = useRef(null);
-  const submit = (e) => {
-    e.preventDefault();
-    const v = (inputRef.current?.value || "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "");
-    if (!v) { inputRef.current?.focus(); return; }
-    window.location.assign(`/onboarding?domain=${encodeURIComponent(v)}`);
-  };
   return (
     <section aria-labelledby="domain-title">
-      <style>{`
-        @property --mv-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-        @keyframes mv-spin { to { --mv-a: 360deg; } }
-        .mv-ring { background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--mv-a), #2E7CF6, #8B5CF6, #F0566B, #B04BF0, #5B6CFF, #2E7CF6) border-box; animation: mv-spin 6s linear infinite; }
-        @media (prefers-reduced-motion: reduce) { .mv-ring { animation: none; } }
-      `}</style>
       <div aria-hidden="true" className="h-40 w-full sm:h-64 md:h-[360px]" style={{ background: EDGE("0%") }} />
       <div className="bg-[#05060F] px-4 py-6 sm:px-6">
         <Reveal className="mx-auto flex max-w-[900px] flex-col items-center text-center">
-          <h2 id="domain-title" className={`${H2_BASE} text-white`}>Mets son site sur son propre nom de domaine</h2>
-          <form onSubmit={submit} action="/onboarding" method="get" role="search" aria-label="Chercher un nom de domaine" className="mv-ring mt-8 flex h-14 w-full max-w-[640px] items-center gap-3 rounded-[14px] border-2 border-transparent pl-4 pr-1.5 shadow-[0_0_44px_-8px_rgba(110,98,246,0.7)]">
-            <svg viewBox="0 0 16 16" className="h-4 w-4 flex-none text-[#0B1530]/45" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-            <label htmlFor="domain-input" className="sr-only">Nom de domaine</label>
-            <input ref={inputRef} id="domain-input" name="domain" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="cafe-dupont.fr" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#0B1530] outline-none placeholder:text-[#0B1530]/40" />
-            <button type="submit" aria-label="Chercher ce domaine" className={`grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-[#2E7CF6] text-white transition hover:bg-[#1F67E0] ${FOCUS}`}>
-              <Arrow className="h-[18px] w-[18px]" />
-            </button>
-          </form>
-          <p className="mt-3 text-[13px] text-white/75">Ton client a déjà un domaine ? Tu le branches en deux minutes.</p>
+          <h2 id="domain-title" className={`${H2_BASE} text-white`}>Livre le site à ton client</h2>
+          <p className="mt-4 max-w-[560px] text-[16px] leading-7 text-white/75">Avec Pro ou Agence, transfère le site vers son compte Movento ou exporte le code pour le publier chez l’hébergeur de ton choix, sur le domaine du client.</p>
+          <a href="/tarifs" className={`mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold ${INK} transition hover:bg-[#E5E9FF] ${FOCUS}`}>
+            Voir les offres <Arrow className="h-4 w-4" />
+          </a>
         </Reveal>
       </div>
       <div aria-hidden="true" className="h-28 w-full sm:h-44 md:h-[220px]" style={{ background: EDGE("100%") }} />
@@ -785,7 +770,7 @@ const FAQ = [
   ["D'où viennent les commerces ?", "D'OpenStreetMap, la carte libre et collaborative. Ses données peuvent être incomplètes ou pas à jour : un commerce peut avoir fermé ou avoir déjà un site. Vérifie avant de le contacter."],
   ["Faut-il savoir coder ?", "Non. Le site est généré pour toi et tu le modifies avec des champs simples : textes, services, horaires, couleur, photos."],
   ["Je peux modifier le site ?", "Oui, autant que tu veux, avant comme après l'avoir envoyé au gérant : textes, services, horaires, couleur, photos."],
-  ["Où sont hébergés les sites ? Et le nom de domaine ?", "On les héberge pour toi, à une adresse movento.dev/s/… . Avec Pro et Agence, tu peux brancher le nom de domaine du commerce : on t'indique les réglages DNS à faire chez son registraire."],
+  ["Où sont hébergés les sites ? Et le nom de domaine ?", "Movento héberge tes sites à une adresse movento.dev/s/… . Les domaines personnalisés ne sont pas encore disponibles dans Movento. Avec Pro ou Agence, tu peux exporter le code et publier le site chez un autre hébergeur, sur le domaine de ton choix."],
   ["À combien vendre un site ?", "Pour chaque commerce, on affiche un prix de vente estimé selon son métier. C'est une indication, pas une promesse : c'est toi qui fixes ton prix et qui le négocies."],
   ["Quel statut pour vendre des sites ?", "Pour facturer tes clients, il te faut un statut, souvent la micro-entreprise pour démarrer. Renseigne-toi sur le site officiel autoentrepreneur.urssaf.fr ou sur service-public.fr avant ta première vente."],
   ["Je peux essayer gratuitement ?", `Oui. Le compte gratuit donne ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, sans carte bancaire : tu trouves les commerces sans site autour de toi, tu les gardes dans tes prospects et tu vois le site que l'IA crée pour l'un d'eux. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, il faut l'offre Starter ou une offre supérieure.`],

@@ -64,19 +64,22 @@
 //   {"t":"done","reply":"…","changed":bool,"left":n,"site":…,"url":"…","previewUrl":"…"}   (chat)
 //   {"t":"error","error":"…"}                nothing saved, nothing counted
 // site-undo { id } goes back to the page before the last change (twice: redo).
+import { randomBytes } from "node:crypto";
 import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads } from "./_leads.js";
 import { sessionEmail } from "./_auth.js";
 import { deviceOf, note, noteOnce } from "./_journey.js";
-import { methodNotAllowed } from "./_shared.js";
+import { methodNotAllowed, normalizeEmail } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade, templatesForTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
+import { customDomainsEnabled, vercelDomainClient } from "./_site-domains.js";
+import { acceptTransfer, exportSite, readTransferInvite, setTransferInvite } from "./_site-delivery.js";
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
-  getOwnSite, getProspect, hoursText, isStage, isTemplate, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
+  getOwnSite, getProspect, hoursText, insertSite, isStage, isTemplate, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
   prospectIds, publicSite, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
   searchKey, siteSummary, siteUrl, text,
 } from "./_saas-sites.js";
@@ -121,33 +124,6 @@ async function osmSearch(trade, city, country) {
   return entry;
 }
 
-// Vercel: adds the domain to the project when the keys are set. Null when not
-// set or when Vercel refused; the domain is stored either way.
-async function addVercelDomain(host) {
-  const token = process.env.VERCEL_TOKEN;
-  const project = process.env.VERCEL_PROJECT_ID;
-  if (!token || !project) return null;
-  const team = process.env.VERCEL_TEAM_ID ? `?teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID)}` : "";
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const base = `https://api.vercel.com`;
-  try {
-    let r = await fetch(`${base}/v10/projects/${encodeURIComponent(project)}/domains${team}`, { method: "POST", headers, body: JSON.stringify({ name: host }), signal: AbortSignal.timeout(10000) });
-    let data = await r.json().catch(() => ({}));
-    if (r.status === 409) {
-      r = await fetch(`${base}/v9/projects/${encodeURIComponent(project)}/domains/${encodeURIComponent(host)}${team}`, { headers, signal: AbortSignal.timeout(10000) });
-      data = await r.json().catch(() => ({}));
-    }
-    if (!r.ok) {
-      console.error("Vercel domain refused:", host, r.status, data?.error?.code);
-      return null;
-    }
-    return { verified: Boolean(data.verified), verification: Array.isArray(data.verification) ? data.verification : [] };
-  } catch (error) {
-    console.error("Vercel domain failed:", host, error);
-    return null;
-  }
-}
-
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
@@ -165,7 +141,7 @@ export default async function handler(req, res) {
       // founder: a founding member (prompt-library access), shown the
       // discounted prices; the checkout decides again on its own.
       const founder = await isFoundingMember(email, account);
-      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder , promo: await promoFor(email, account, founder) });
+      return res.json({ email, plan: effectivePlan(account), customDomainsEnabled: customDomainsEnabled(), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder , promo: await promoFor(email, account, founder) });
     }
 
     // The welcome offer, opened by the first page that shows the plans.
@@ -387,7 +363,7 @@ export default async function handler(req, res) {
         const slug = await claimSlug(data.name, data.city, id);
         const site = { id, slug, owner: email, template, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
         if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }
-        await putSite(site);
+        await insertSite(site);
         await redis().sadd(`saas:sites:${email}`, id);
         if (prospect) await putProspect(email, { ...prospect, siteId: id, updatedAt: now });
         await note(email, "site-create", { site: id, name: data.name, trade, template });
@@ -401,6 +377,35 @@ export default async function handler(req, res) {
     if (action === "site-generate") return await siteGenerate(req, res, email, body);
     if (action === "site-chat") return await siteChat(req, res, email, body);
     if (action === "site-undo") return await siteUndo(req, res, email, body);
+
+    if (action === "site-export" || action === "site-transfer-invite" || action === "site-transfer-revoke") {
+      const site = await getOwnSite(email, body.id);
+      if (!site) return fail(res, 404, "Site introuvable.");
+      const plan = effectivePlan(await getSaasAccount(email));
+      if (action !== "site-transfer-revoke" && !plan.siteDelivery) return upgrade(res, "L'export du code et le transfert de sites sont inclus dans les formules Pro et Agence.");
+      if (action === "site-export") {
+        const html = await exportSite(site);
+        return html ? res.json({ html }) : fail(res, 409, "Termine la création du site avant d'exporter son code.");
+      }
+      const recipient = action === "site-transfer-invite" ? normalizeEmail(body.email) : "";
+      if (action === "site-transfer-invite" && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient) || recipient.length > 254 || recipient === email)) {
+        return fail(res, 400, "Saisis une adresse email valide et différente de la tienne.");
+      }
+      const invite = await setTransferInvite(site, recipient);
+      return invite ? res.json(invite) : fail(res, 409, "Ce site a changé de propriétaire ou a été supprimé.");
+    }
+
+    if (action === "site-transfer-info" || action === "site-transfer-accept") {
+      const invited = await readTransferInvite(String(body.id || ""), String(body.token || ""), email);
+      if (!invited) return fail(res, 404, "Ce lien est expiré ou destiné à une autre adresse email.");
+      const plan = effectivePlan(await getSaasAccount(invited.site.owner));
+      if (!plan.siteDelivery) return fail(res, 409, "Le compte qui t'a invité ne dispose plus du transfert de sites.");
+      if (action === "site-transfer-info") return res.json({ name: invited.site.data?.name || "Site Movento" });
+      const result = await acceptTransfer(invited, email);
+      if (result === "busy") return fail(res, 409, "Ce site est en cours de modification. Réessaie dans un instant.");
+      if (result !== "accepted") return fail(res, 404, "Ce lien a expiré ou a déjà été utilisé.");
+      return res.json({ ok: true });
+    }
 
     if (action === "site-get" || action === "site-editor" || action === "site-preview" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
       const site = await getOwnSite(email, body.id);
@@ -503,6 +508,7 @@ export default async function handler(req, res) {
       }
 
       // site-domain
+      if (!customDomainsEnabled()) return fail(res, 503, "Les domaines personnalisés ne sont pas encore disponibles dans Movento.");
       if (!plan.domains) return upgrade(res, "Les noms de domaine personnalisés sont inclus dans les formules Pro et Agence.");
       const r = redis();
       const removeOld = async () => {
@@ -511,26 +517,38 @@ export default async function handler(req, res) {
       if (!line(body.domain, 300)) {
         await removeOld();
         site.domain = "";
+        delete site.domainToken;
+        delete site.domainStatus;
         site.updatedAt = now;
         await putSite(site);
         return res.json({ domain: "", status: "pending", dns: [] });
       }
       const host = cleanHost(body.domain);
       if (!host) return fail(res, 400, "Ce nom de domaine n'est pas valide. Exemple : www.mon-commerce.fr");
-      if (host !== site.domain) {
+      const ownerId = await r.get(`site:domain:${host}`);
+      if (ownerId && String(ownerId) !== site.id) return fail(res, 409, "Ce domaine est déjà relié à un autre site.");
+      const connect = vercelDomainClient();
+      if (!connect) return fail(res, 503, "La connexion des domaines n'est pas configurée. Contacte le support Movento.");
+      const token = (host === site.domain && site.domainToken) || randomBytes(16).toString("hex");
+      let connection;
+      try {
+        connection = await connect(host, token);
+      } catch (error) {
+        console.error("Domain connection failed:", host, error);
+        return fail(res, 502, "Impossible de vérifier le domaine pour le moment. Réessaie dans un instant.");
+      }
+
+      const latest = await getOwnSite(email, site.id);
+      if (!latest) return fail(res, 404, "Site introuvable.");
+      if (latest.domain !== site.domain || latest.domainToken !== site.domainToken) return fail(res, 409, "Le domaine a changé. Rouvre la fenêtre pour réessayer.");
+      const { status, dns } = connection;
+      if (status === "active") {
         const taken = await r.set(`site:domain:${host}`, site.id, { nx: true });
         if (!taken && String(await r.get(`site:domain:${host}`)) !== site.id) return fail(res, 409, "Ce domaine est déjà relié à un autre site.");
-        await removeOld();
-        site.domain = host;
       }
-      const vercel = await addVercelDomain(host);
-      const status = vercel?.verified ? "active" : "pending";
-      site.domainStatus = status;
-      site.updatedAt = now;
-      await putSite(site);
-      await note(email, "site-domain", { site: site.id, name: site.data?.name, domain: host, status });
-      const dns = [{ type: "CNAME", name: "www", value: "cname.vercel-dns.com" }, { type: "A", name: "@", value: "76.76.21.21" }];
-      for (const v of vercel?.verification || []) if (v?.type && v?.value) dns.push({ type: String(v.type), name: String(v.domain || host), value: String(v.value) });
+      await putSite({ ...latest, domain: host, domainToken: token, domainStatus: status, updatedAt: now });
+      if (host !== site.domain) await removeOld();
+      if (host !== site.domain || status !== site.domainStatus) await note(email, "site-domain", { site: site.id, name: site.data?.name, domain: host, status });
       return res.json({ domain: host, status, dns });
     }
 
@@ -551,6 +569,7 @@ export default async function handler(req, res) {
 
     return fail(res, 400, "Action inconnue.");
   } catch (error) {
+    if (error.code === "SITE_CHANGED") return fail(res, 409, error.message);
     console.error("Studio request failed:", action, error);
     if (res.headersSent) return res.end();
     return fail(res, 500, "Impossible pour le moment. Réessaie dans un instant.");

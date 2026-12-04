@@ -393,8 +393,6 @@ async function savePage(site, record, { generated = false, dataBefore = null } =
   previous.template = site.template || null;
   previous.design = site.design || null;
   if (dataBefore) previous.data = dataBefore;
-  await r.set(prevHtmlKey(site.id), JSON.stringify(previous));
-  await r.set(htmlKey(site.id), JSON.stringify({ ...record, at: now }));
   if (record.tpl) { site.template = record.tpl; site.design = record.tpl; site.htmlSize = 0; }
   else { site.design = record.design || null; site.htmlSize = record.html.length; }
   site.htmlAt = now;
@@ -404,7 +402,7 @@ async function savePage(site, record, { generated = false, dataBefore = null } =
     site.generations = (Number(site.generations) || 0) + 1;
   }
   site.updatedAt = now;
-  await putSite(site);
+  await putSite(site, { ...record, at: now }, previous);
   return site;
 }
 

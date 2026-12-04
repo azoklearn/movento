@@ -7,7 +7,7 @@
 // api/saas.js). A site of before the templates keeps the former editor
 // (LegacyEditor) and its seven layouts, until it is created again from a
 // template.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FREE_LOCKED_MESSAGE, SITE_LIMITS, templateForTrade, tradeLabel } from "../../shared/saas-config.js";
 import { hasTemplate, readyTemplate, renderSite } from "../../shared/templates/index.js";
@@ -102,6 +102,72 @@ export function Dialog({ open, onClose, title, tail, wide = false, children }) {
 
 // A readOnly site (free plan, see shared/saas-config.js) is only seen in the app.
 export const siteStatus = (published, readOnly = false) => (published ? <Badge tone="green">En ligne</Badge> : readOnly ? <Badge tone="violet">Aperçu · offre gratuite</Badge> : <Badge tone="amber">Aperçu</Badge>);
+
+export function SiteDelivery({ site, beforeDelivery, size = "md" }) {
+  const { me } = useApp() || {};
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const emailId = useId();
+  if (!me?.plan?.siteDelivery) return null;
+
+  async function deliver(action) {
+    if (busy) return;
+    setBusy(action); setError(""); setNotice("");
+    try {
+      if (action !== "site-transfer-revoke") await beforeDelivery?.();
+      const { html, token } = await saas(action, { id: site.id, email });
+      if (action === "site-export") {
+        const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+        const download = document.createElement("a");
+        download.href = url;
+        download.download = "index.html";
+        document.body.append(download);
+        download.click();
+        download.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } else if (token) {
+        setLink(`${window.location.origin}/app/sites#transfert=${site.id}.${token}`);
+      } else {
+        setLink("");
+        setNotice("Tout lien de transfert en cours pour ce site a été annulé.");
+      }
+    } catch (e) {
+      setError(e.message);
+    } finally { setBusy(""); }
+  }
+
+  return (
+    <>
+      <Button variant="ghost" size={size} onClick={() => setOpen(true)}>Livrer le site</Button>
+      <Dialog open={open} onClose={() => { if (!busy) setOpen(false); }} title="Livrer le site">
+        <div className="space-y-5">
+          <div>
+            <p className="text-[13px] leading-5 text-white/60">Télécharge le fichier <code>index.html</code> et publie-le chez l’hébergeur de ton choix. Les ressources externes restent chargées depuis leurs adresses d’origine.</p>
+            <Button className="mt-3" disabled={!!busy} onClick={() => deliver("site-export")}>
+              {busy === "site-export" && <Spinner />} Télécharger le code
+            </Button>
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); deliver("site-transfer-invite"); }} className="flex flex-col gap-2 border-t border-white/10 pt-5">
+            <label htmlFor={emailId} className="text-sm font-semibold text-white">Transférer à un client</label>
+            <p className="text-[13px] leading-5 text-white/60">Saisis l’email de son compte Movento. Dès qu’il accepte, le site quitte ton espace et arrive en brouillon dans le sien.</p>
+            <Input id={emailId} type="email" autoComplete="off" placeholder="client@exemple.fr" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <div className="mt-1 flex flex-wrap gap-2">
+              <Button type="submit" disabled={!!busy}>{busy === "site-transfer-invite" && <Spinner />} Créer un lien de transfert</Button>
+              <Button type="button" variant="ghost" disabled={!!busy} onClick={() => deliver("site-transfer-revoke")}>Annuler le lien en cours</Button>
+            </div>
+          </form>
+          {link && <div className="space-y-2"><p className="text-[13px] text-white/60">Envoie le lien à ton client. Il est valable 7 jours.</p><CopyButton text={link} label="Copier le lien de transfert" /></div>}
+          {notice && <p role="status" className="text-[13px] text-white/70">{notice}</p>}
+          <ErrorNote>{error}</ErrorNote>
+        </div>
+      </Dialog>
+    </>
+  );
+}
 
 // ---------------------------------------------------------------- preview
 
@@ -401,8 +467,8 @@ function DomainDialog({ open, onClose, site, canUse, current, onDomain, beforeLe
     try {
       const r = await saas("site-domain", { id: site.id, domain: domain.trim() });
       setResult(r.domain ? r : null);
-      onDomain(r.domain || "");
-      if (!r.domain) setValue("");
+      onDomain(r);
+      setValue(r.domain);
     } catch (x) {
       if (x.status === 402) setUpgrade(x.message); else setErr(x.message);
     } finally { setBusy(false); }
@@ -415,20 +481,30 @@ function DomainDialog({ open, onClose, site, canUse, current, onDomain, beforeLe
     );
   }
   return (
-    <Dialog open={open} onClose={onClose} title="Nom de domaine." tail="Le sien, pas le nôtre.">
-      <p className="text-[13px] leading-5 text-white/55">Le commerçant achète son domaine chez un registrar (OVH, Gandi, IONOS…). Saisis-le ici, puis ajoute les enregistrements DNS qu'on t'affiche dans son espace.</p>
+    <Dialog open={open} onClose={onClose} title="Nom de domaine.">
+      <p className="text-[13px] leading-5 text-white/55">Saisis le domaine du commerçant, puis ajoute les enregistrements DNS chez son registrar (OVH, Gandi, IONOS…). Vérifie les DNS après les avoir ajoutés.</p>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-2">
         <Field label="Domaine"><Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="www.chez-lucette.fr" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url" /></Field>
-        <Button type="submit" disabled={busy || !value.trim()}>{busy ? <Spinner className="border-black/20 border-t-black/70" /> : null}Relier ce domaine</Button>
+        <Button type="submit" disabled={busy || !value.trim()}>{busy ? <Spinner className="border-black/20 border-t-black/70" /> : null}{value.trim() === site.domain ? "Vérifier les DNS" : "Relier ce domaine"}</Button>
       </form>
       {err && <div className="mt-3"><ErrorNote>{err}</ErrorNote></div>}
-      {result && (
+      {site.domainStatus === "active" && site.domain && (
+        <div className="mt-5 flex items-center justify-between gap-2">
+          {site.published ? (
+            <a href={`https://${site.domain}/`} target="_blank" rel="noopener noreferrer" className="break-all text-[14px] font-semibold text-white underline underline-offset-4">{site.domain}</a>
+          ) : (
+            <span className="text-[13px] text-white/55">Publie le site pour l’afficher sur {site.domain}.</span>
+          )}
+          <Badge tone="green">DNS vérifiés</Badge>
+        </div>
+      )}
+      {result?.status === "pending" && (
         <div className="mt-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[14px] font-semibold text-white">{result.domain}</p>
-            {result.status === "active" ? <Badge tone="green">Actif</Badge> : <Badge tone="amber">En attente des DNS</Badge>}
+            <Badge tone="amber">En attente des DNS</Badge>
           </div>
-          <p className="mt-1.5 text-[13px] leading-5 text-white/55">Enregistrements à créer. La prise en compte prend de quelques minutes à 48 h.</p>
+          <p className="mt-1.5 text-[13px] leading-5 text-white/55">Si le registrar ajoute déjà ton domaine au nom, saisis uniquement le préfixe, ou @ pour le domaine sans préfixe. La propagation peut prendre jusqu’à 48 h.</p>
           <ul className="mt-3 flex flex-col gap-2">
             {result.dns.map((r, i) => (
               <li key={`${r.type}-${r.name}-${i}`} className="rounded-2xl bg-black p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
@@ -675,7 +751,8 @@ function LegacyEditor({ id }) {
               <CopyButton text={url} />
             </div>
             <Button as="a" href={`/app/creation/${encodeURIComponent(id)}`} variant="ghost" size="md"><Icon name="spark" className="h-4 w-4" />Ouvrir avec l'assistant</Button>
-            <Button variant="ghost" size="md" onClick={() => setDomainOpen(true)}><Icon name="globe" className="h-4 w-4" />Nom de domaine</Button>
+            {me?.customDomainsEnabled && <Button variant="ghost" size="md" onClick={() => setDomainOpen(true)}><Icon name="globe" className="h-4 w-4" />Nom de domaine</Button>}
+            <SiteDelivery site={site} beforeDelivery={async () => { await flush(); if (rev.current !== savedRev.current) throw new Error("Enregistre tes modifications avant de livrer le site."); }} />
             <Button variant={site.published ? "ghost" : "accent"} size="md" onClick={togglePublish} disabled={publishing}>
               {publishing ? <Spinner /> : null}{site.published ? "Dépublier" : "Publier"}
             </Button>
@@ -833,7 +910,7 @@ function LegacyEditor({ id }) {
 
       <UpgradeDialog open={!!upgrade} onClose={() => setUpgrade(null)} message={upgrade?.message} current={plan.id} beforeLeave={flush} />
       <DomainDialog open={domainOpen} onClose={() => setDomainOpen(false)} site={site} canUse={!!plan.domains} current={plan.id} beforeLeave={flush}
-        onDomain={(d) => setSite((s) => ({ ...s, domain: d }))} />
+        onDomain={({ domain, status }) => setSite((s) => ({ ...s, domain, domainStatus: status }))} />
     </div>
   );
 }
@@ -1150,7 +1227,8 @@ function TemplateEditor({ id, initial }) {
               <CopyButton text={url} />
             </div>
             <Button as="a" href={`/app/creation/${encodeURIComponent(id)}`} variant="ghost" size="md" onClick={() => { flush(); }}><Icon name="spark" className="h-4 w-4" />Ouvrir avec l'assistant</Button>
-            <Button variant="ghost" size="md" onClick={() => setDomainOpen(true)}><Icon name="globe" className="h-4 w-4" />Nom de domaine</Button>
+            {me?.customDomainsEnabled && <Button variant="ghost" size="md" onClick={() => setDomainOpen(true)}><Icon name="globe" className="h-4 w-4" />Nom de domaine</Button>}
+            <SiteDelivery site={site} beforeDelivery={async () => { await flush(); if (dirty()) throw new Error("Enregistre tes modifications avant de livrer le site."); }} />
             <Button variant={site.published ? "ghost" : "accent"} size="md" onClick={togglePublish} disabled={publishing}>
               {publishing ? <Spinner /> : null}{site.published ? "Dépublier" : "Publier"}
             </Button>
@@ -1336,7 +1414,7 @@ function TemplateEditor({ id, initial }) {
       </Dialog>
       <UpgradeDialog open={!!upgrade} onClose={() => setUpgrade(null)} message={upgrade?.message} current={plan.id} beforeLeave={flush} />
       <DomainDialog open={domainOpen} onClose={() => setDomainOpen(false)} site={site} canUse={!!plan.domains} current={plan.id} beforeLeave={flush}
-        onDomain={(d) => setSite((x) => ({ ...x, domain: d }))} />
+        onDomain={({ domain, status }) => setSite((s) => ({ ...s, domain, domainStatus: status }))} />
     </div>
   );
 }
