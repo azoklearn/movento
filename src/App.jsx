@@ -6026,7 +6026,7 @@ function StudioAnnouncement({ open, onClose, email }) {
               <span className="h-1.5 w-1.5 rounded-full bg-[#C77DFF] shadow-[0_0_8px_rgba(199,125,255,0.9)]" />
               {t("New: Movento Studio", "Nouveau : Movento Studio")}
             </p>
-            <h2 id="studio-announce-title" className="relative mt-4 pr-8 text-[25px] font-bold leading-[1.12] tracking-tight text-[#FAFAFA] sm:text-[27px]">
+            <h2 id="studio-announce-title" className="relative mt-4 pr-8 text-[25px] font-bold leading-[1.12] tracking-tight text-[#FAFAFA] [text-wrap:balance] sm:text-[27px]">
               {t("Movento is evolving", "Movento évolue")} <span className="text-white/45">{t("— and you're one of the first.", "— et tu fais partie des premiers.")}</span>
             </h2>
             <p className="relative mt-2.5 text-sm leading-6 text-white/60">
@@ -6155,7 +6155,7 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
           {onStudio && !searchOpen && (
             <button type="button" onClick={onStudio} className="mr-1 inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[13px] font-semibold text-white/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white">
               <span className="h-1.5 w-1.5 flex-none rounded-full bg-[#C77DFF] shadow-[0_0_8px_rgba(199,125,255,0.9)]" />
-              <span className="hidden sm:inline">{t("New:", "Nouveau :")}</span> <span className="whitespace-nowrap"><span className="hidden min-[400px]:inline">Movento </span>Studio</span>
+              <span className="hidden sm:inline">{t("New:", "Nouveau :")}</span><span className="whitespace-nowrap"><span className="hidden min-[400px]:inline">Movento </span>Studio</span>
             </button>
           )}
           <LangSwitch className="mx-2 hidden md:inline-block" />

@@ -109,7 +109,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                   <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founder && <span className="sr-only">Ton prix : </span>}{euro(shown)}</span>
                   <span className={`text-[13px] ${t.unit}`}>/ mois</span>
                 </p>
-                {founder && <FounderTag tone={tone} className="mt-2.5" />}
+                {founder && <FounderTag tone={tone} className="mt-2.5 self-start" />}
                 <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par site</p>
 
                 <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
