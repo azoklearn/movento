@@ -10,16 +10,69 @@
 //   saas:subfor:<paymentId>   the subscription made for a first payment
 //   saas:sublock:<paymentId>  short lock while making it
 //   mollie:subplan:<subId>    the studio Mollie plan, read by planOfPayment
+//   saas:founder:<email>      "1"/"0": prompt-library access, cached 10 min
+//                             for `me` (checkout always asks afresh)
+//
+// Founding members (the prompt library's paying members) pay FOUNDER_DISCOUNT %
+// less. Decided here from the session's email, never from the request: the
+// checkout charges the discounted price and writes { founder: "1", base,
+// discount } in the payment's metadata; the subscription made from that
+// payment charges the same discounted price every month, with the same
+// metadata, and the account remembers `founder: true` while that
+// subscription lasts, so a change of plan keeps the discount.
 import { Redis } from "@upstash/redis";
-import { PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, saasPlanOfMollie } from "../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, saasPlanOfMollie } from "../shared/saas-config.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
-import { CHECKOUT_PROVIDER, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, notifyTelegramOnce } from "./_shared.js";
+import { CHECKOUT_PROVIDER, customerAccessLevel, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 import { nextChargeDate, planOfPayment } from "./_mollie.js";
 
 const redis = () => Redis.fromEnv();
 const price = (plan) => Number(SAAS_PLANS[plan].price).toFixed(2);
 const money = (amount) => `${Number(amount?.value || 0).toFixed(2).replace(".", ",")} €`;
-const description = (plan) => `movento.dev — Studio ${SAAS_PLANS[plan].name} (mensuel)`;
+const description = (plan, founder = false) => `movento.dev — Studio ${SAAS_PLANS[plan].name} (mensuel${founder ? `, membre fondateur −${FOUNDER_DISCOUNT} %` : ""})`;
+// The founder terms a payment was made on, read from the metadata our own
+// checkout wrote (Mollie returns it as given; a visitor cannot set it). Null
+// for a regular payment. `base` is the plan's price at checkout, so the
+// renewals keep the price the member signed up at.
+function founderTerms(payment, plan) {
+  const meta = payment?.metadata || {};
+  if (meta.founder !== "1" || Number(meta.discount) !== FOUNDER_DISCOUNT) return null;
+  const base = Number(meta.base) > 0 ? Number(meta.base) : Number(SAAS_PLANS[plan].price);
+  return { base: base.toFixed(2), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(base, FOUNDER_DISCOUNT).toFixed(2) };
+}
+const founderMeta = (terms) => (terms ? { founder: "1", base: terms.base, discount: terms.discount } : {});
+
+// Has the prompt library: any paid access ("full"; a free trial is not one).
+// Cached a few minutes for the pages, since a miss walks the payment
+// providers; `fresh` (the checkout) always asks.
+async function libraryMember(email, { fresh = false } = {}) {
+  const key = `saas:founder:${email}`;
+  if (!fresh) {
+    const cached = await redis().get(key).catch(() => null);
+    if (cached !== null && cached !== undefined) return String(cached) === "1";
+  }
+  let member;
+  try {
+    member = (await customerAccessLevel(email)) === "full";
+  } catch (error) {
+    console.error("Founder check failed:", error);
+    return false;
+  }
+  await redis().set(key, member ? "1" : "0", { ex: 600 }).catch(() => {});
+  return member;
+}
+
+// A founding member: the prompt library now, or a studio subscription taken
+// at the founder price that is still running (so a change of plan keeps the
+// discount even if the library access has since ended). Only ever from the
+// session's email.
+export async function isFoundingMember(email, account, { fresh = false } = {}) {
+  email = normalizeEmail(email);
+  if (!email) return false;
+  if (account === undefined) account = await getSaasAccount(email);
+  if (account?.founder && account.subscriptionId && effectivePlan(account).id !== "free") return true;
+  return libraryMember(email, { fresh });
+}
 const later = (a, b) => (!a ? b : !b ? a : Date.parse(a) > Date.parse(b) ? a : b);
 const subPath = (customerId, subscriptionId) => `/customers/${encodeURIComponent(customerId)}/subscriptions/${encodeURIComponent(subscriptionId)}`;
 const testTag = (payment) => (mollieTestMode() || payment?.mode === "test" ? "🧪 TEST · " : "");
@@ -74,19 +127,21 @@ export async function saasCheckout(req, res, email, plan) {
     if (account?.subscriptionId && effectivePlan(account).id === plan) {
       return res.status(409).json({ error: `Tu es déjà sur la formule ${SAAS_PLANS[plan].name}.` });
     }
+    const founder = await isFoundingMember(email, account, { fresh: true });
+    const terms = founder ? { base: price(plan), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(SAAS_PLANS[plan].price, FOUNDER_DISCOUNT).toFixed(2) } : null;
     const customerId = await customerFor(email);
     const payment = await mollieApi("/payments", {
       method: "POST",
       body: {
-        amount: { currency: "EUR", value: price(plan) },
-        description: description(plan),
+        amount: { currency: "EUR", value: terms ? terms.amount : price(plan) },
+        description: description(plan, Boolean(terms)),
         customerId,
         sequenceType: "first",
         redirectUrl: `${site}/app/abonnement?paid=1`,
         cancelUrl: `${site}/tarifs`,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
-        metadata: { plan: SAAS_MOLLIE_PLAN[plan], email, studio: "1" },
+        metadata: { plan: SAAS_MOLLIE_PLAN[plan], email, studio: "1", ...founderMeta(terms) },
       },
     });
     const checkoutUrl = payment?._links?.checkout?.href;
@@ -110,15 +165,17 @@ async function ensureSaasSubscription(payment, email, plan) {
   if (!got) throw new Error("studio subscription creation already in progress");
   try {
     const molliePlan = SAAS_MOLLIE_PLAN[plan];
+    // A founder's first payment: every renewal at the same discounted price.
+    const terms = founderTerms(payment, plan);
     const sub = await mollieApi(`/customers/${encodeURIComponent(payment.customerId)}/subscriptions`, {
       method: "POST",
       body: {
-        amount: { currency: "EUR", value: price(plan) },
+        amount: { currency: "EUR", value: terms ? terms.amount : price(plan) },
         interval: "1 month",
         startDate: nextChargeDate(payment.paidAt, 1),
-        description: description(plan),
+        description: description(plan, Boolean(terms)),
         webhookUrl: payment.webhookUrl,
-        metadata: { plan: molliePlan, email, studio: "1" },
+        metadata: { plan: molliePlan, email, studio: "1", ...founderMeta(terms) },
       },
     });
     await r.set(doneKey, sub.id).catch(() => {});
@@ -163,12 +220,16 @@ export async function grantSaasPayment(payment, email) {
       const previous = account?.subscriptionId && account.subscriptionId !== subscriptionId ? account.subscriptionId : null;
       if (previous) await cancelSubscription(account.customerId || payment.customerId, previous).catch((e) => console.error("Studio previous subscription cancel failed:", e));
       const keep = account && account.plan === plan && account.subscriptionId === subscriptionId ? account.until : null;
-      await setSaasPlan(email, plan, { until: later(keep, until), customerId: payment.customerId, subscriptionId, paymentId: payment.id, cancelledSubscriptionId: null, cancelledAt: null });
+      // `founder`: this subscription runs at the founder price (and a change
+      // of plan keeps it, see isFoundingMember).
+      await setSaasPlan(email, plan, { until: later(keep, until), customerId: payment.customerId, subscriptionId, paymentId: payment.id, cancelledSubscriptionId: null, cancelledAt: null, founder: Boolean(founderTerms(payment, plan)) });
       outcome = previous ? "switched" : "granted";
     }
   }
 
-  const tag = renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "";
+  // A renewal carries its subscription's metadata; the account says it too.
+  const founderPaid = Boolean(founderTerms(payment, plan)) || (renewal && Boolean(account?.founder) && account.subscriptionId === payment.subscriptionId);
+  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "");
   const stale = outcome === "stale" ? "\nAncien abonnement : la formule n'a pas changé, à vérifier." : "";
   await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${testTag(payment)}💼 Studio ${SAAS_PLANS[plan].name}${tag} — ${email} — ${money(payment.amount)}${stale}`);
   return { plan, renewal, outcome };
@@ -207,10 +268,17 @@ export async function saasBillingInfo(email) {
     }
   }
   const live = Boolean(account?.subscriptionId) && !["canceled", "completed", "suspended"].includes(subscription?.status);
+  const founder = await isFoundingMember(email, account);
   return {
     plan: plan.id,
     planName: plan.name,
     price: plan.price,
+    // founder: the discount applies to a new plan; founderSubscription: the
+    // running subscription is charged at the founder price.
+    founder,
+    founderDiscount: FOUNDER_DISCOUNT,
+    founderSubscription: paid && Boolean(account?.founder && account?.subscriptionId),
+    paidPrice: paid && account?.founder && account?.subscriptionId ? discountedPrice(plan.price, FOUNDER_DISCOUNT) : plan.price,
     until: paid ? account.until || null : null,
     subscription,
     canCancel: paid && live,

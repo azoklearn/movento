@@ -16,6 +16,17 @@ export const SAAS_PLANS = {
   agence: { id: "agence", name: "Agence", price: 49.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, priority: true, pitch: "Pour multiplier tes opportunités" },
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
+
+// Founding members: the people who already hold the prompt library (any paid
+// access) pay FOUNDER_DISCOUNT % less for a studio plan, first payment and
+// every renewal, for as long as that subscription runs. The server alone
+// decides who is one (api/_saas-billing.js, isFoundingMember); the pages only
+// show what `me.founder` says. Prices are rounded to the cent: 15,99 €,
+// 23,99 €, 39,99 €.
+export const FOUNDER_DISCOUNT = 20;
+export const discountedPrice = (price, percent) => Math.round((Math.round(Number(price) * 100) * (100 - Number(percent))) / 100) / 100;
+export const founderPrice = (plan) => discountedPrice(SAAS_PLANS[plan?.id || plan]?.price || 0, FOUNDER_DISCOUNT);
+export const FOUNDER_BADGE = `−${FOUNDER_DISCOUNT} % membre fondateur`;
 // A site whose owner is on this plan can be seen but not changed: no editing
 // (form or assistant), no regeneration, no publication, no domain, and its
 // /s/<slug> link shows a neutral page until it is published.

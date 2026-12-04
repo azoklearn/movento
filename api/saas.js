@@ -7,6 +7,12 @@
 //   site-publish, site-delete, site-domain, site-generate, site-chat,
 //   site-undo, checkout, billing, cancel
 //
+// me answers { email, plan, account, usage, hosted, onboarding, founder }:
+// founder is true for a founding member (prompt-library access, or a studio
+// subscription taken at the founder price that still runs), who pays
+// FOUNDER_DISCOUNT % less. checkout { plan } reads nothing else from the
+// request: the price comes from the plan and the session's email.
+//
 // site-get answers { site, url, previewUrl, html? }: site carries hasHtml,
 // design ({ file, title, preview, tags } or null), generations,
 // generationsLeft, canUndo, readOnly and previewUrl, the page on this
@@ -35,7 +41,7 @@ import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads, tradeById }
 import { sessionEmail } from "./_auth.js";
 import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
-import { saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
+import { isFoundingMember, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
 import { siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { FREE_LOCKED_MESSAGE, PAID_PLANS, SAAS_PLANS, priceRange, siteReadOnly, templateForTrade } from "../shared/saas-config.js";
 import { readyTemplate } from "../shared/templates/index.js";
@@ -124,9 +130,12 @@ export default async function handler(req, res) {
     const email = await sessionEmail(req);
 
     if (action === "me") {
-      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null });
+      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false });
       const [account, usage, sites, onboarding] = await Promise.all([getSaasAccount(email), getUsage(email), listSites(email), getOnboarding(email)]);
-      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null });
+      // founder: a founding member (prompt-library access), shown the
+      // discounted prices; the checkout decides again on its own.
+      const founder = await isFoundingMember(email, account);
+      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder });
     }
 
     if (!email) return fail(res, 401, "Connecte-toi pour continuer.", { auth: "login" });
