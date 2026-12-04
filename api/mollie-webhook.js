@@ -38,6 +38,8 @@ import {
   redisGetCustomCredits,
 } from "./_shared.js";
 import { Redis } from "@upstash/redis";
+import { isSaasMolliePlan, SAAS_PLANS, saasPlanOfMollie } from "../shared/saas-config.js";
+import { grantSaasPayment, revokeSaasPayment } from "./_saas-billing.js";
 
 const cents = (amount) => Math.round(Number(amount?.value || 0) * 100);
 const money = (amount) => formatMinorAmount(cents(amount), amount?.currency || "EUR");
@@ -52,6 +54,33 @@ async function readId(req) {
     text = Buffer.concat(chunks).toString("utf8");
   }
   return String(new URLSearchParams(text).get("id") || "");
+}
+
+// The studio's monthly plans: handled apart, they never open the library.
+async function studioPayment(payment, plan, done) {
+  try {
+    const email = await emailForPayment(payment);
+    const refundedInFull = cents(payment.amountRefunded) > 0 && cents(payment.amountRefunded) >= cents(payment.amount);
+    if (refundedInFull || cents(payment.amountChargedBack) > 0) {
+      const { cleared } = await revokeSaasPayment(payment, email);
+      return done(200, cleared ? "studio remboursé : formule retirée" : "studio remboursé : aucune formule liée");
+    }
+    if (payment.status === "paid") {
+      if (await wasRefunded(payment.id)) return done(200, "ignoré : paiement déjà remboursé");
+      // 500 so Mollie retries: the email may be found later (customer read).
+      if (!email) return done(500, "studio : email du client introuvable");
+      const { outcome } = await grantSaasPayment(payment, email);
+      return done(200, `studio : ${outcome}`);
+    }
+    if (payment.status === "failed" && (payment.sequenceType === "recurring" || payment.subscriptionId)) {
+      const sent = await notifyTelegramOnce(`mollie:${payment.id}:failed`, `${mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : ""}💳 Prélèvement échoué — Studio ${SAAS_PLANS[saasPlanOfMollie(plan)].name}\n${email || "email inconnu"}`);
+      return done(200, "studio : prélèvement échoué", sent ? "envoyé" : "non envoyé");
+    }
+    return done(200, `ignoré : statut ${payment.status}`);
+  } catch (error) {
+    console.error("Mollie studio webhook failed:", payment.id, error);
+    return done(500, `erreur studio : ${error.message}`, undefined, { error: "Traitement impossible." });
+  }
 }
 
 export default async function handler(req, res) {
@@ -74,6 +103,7 @@ export default async function handler(req, res) {
   }
 
   const plan = await planOfPayment(payment);
+  if (isSaasMolliePlan(plan)) return studioPayment(payment, plan, done);
   if (!MOLLIE_PLAN_LABELS[plan]) return done(200, "ignoré : pas une offre Movento");
   const email = await emailForPayment(payment);
   const test = mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : "";

@@ -24,3 +24,10 @@ export const auth = (action, body) => call("/api/auth", { action, ...(body || {}
 
 export const euro = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")} €`;
 export const euroRange = ([a, b]) => `${new Intl.NumberFormat("fr-FR").format(a)}–${new Intl.NumberFormat("fr-FR").format(b)} €`;
+
+// The email the prompt library remembers for its member on this browser
+// (src/App.jsx stores it on unlock). Only to suggest which email to sign up
+// with: whether it really is a founding member is for the server to say.
+export function libraryEmail() {
+  try { return String(window.localStorage.getItem("movento_access_email") || ""); } catch { return ""; }
+}

@@ -20,7 +20,22 @@ const NOMINATIM = "https://nominatim.openstreetmap.org/search";
 // LEADS_OVERPASS_URLS (comma-separated) replaces the list, e.g. to point at a
 // private Overpass server.
 const OVERPASS = String(process.env.LEADS_OVERPASS_URLS || "").split(",").map((u) => u.trim()).filter(Boolean);
-if (!OVERPASS.length) OVERPASS.push("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter");
+if (!OVERPASS.length) OVERPASS.push(
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+);
+// French towns are found with the national address base (IGN Géoplateforme,
+// then its former address, api-adresse), which answers servers reliably;
+// Nominatim refuses many cloud addresses and is kept for other countries and
+// as a last resort.
+const FR_GEOCODERS = ["https://data.geopf.fr/geocodage/search", "https://api-adresse.data.gouv.fr/search/"];
+const isFrance = (country) => /^(france|fr)$/i.test(String(country || "").trim());
+const hostName = (url) => { try { return new URL(url).hostname; } catch { return url; } };
+// Why a server failed, in a few words, for the logs and the error shown.
+const reasonOf = (error) => (error?.name === "AbortError" ? "délai dépassé" : /^HTTP \d+/.test(error?.message || "") ? error.message : "injoignable");
 
 // The trades a buyer can pick, each a list of OpenStreetMap tags. `noun` goes
 // into the outreach message ("en cherchant un restaurant à Lyon").
@@ -66,27 +81,54 @@ async function getJson(url, init, timeoutMs) {
   }
 }
 
-// The city, as OpenStreetMap knows it: an administrative area when it has one
-// (searched exactly), else a point searched 4 km around. Null when unknown.
+// The city: an administrative area when OpenStreetMap has one (searched
+// exactly: by its relation, or for a French town by its INSEE code), else a
+// point searched around. Null when unknown. Throws, with `detail`, when no
+// service answered.
 export async function findPlace(city, country) {
-  const params = new URLSearchParams({ city: String(city).trim(), country: String(country).trim(), format: "jsonv2", limit: "5", "accept-language": "fr" });
-  const results = await getJson(`${NOMINATIM}?${params}`, {}, 8000);
-  if (!Array.isArray(results) || !results.length) return null;
-  const best = results.find((r) => r.osm_type === "relation") || results[0];
-  const name = String(best.name || best.display_name || city).split(",")[0];
-  if (best.osm_type === "relation" && Number(best.osm_id)) return { name, label: best.display_name, areaId: 3600000000 + Number(best.osm_id) };
-  const lat = Number(best.lat);
-  const lon = Number(best.lon);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  return { name, label: best.display_name, lat, lon };
+  const errors = [];
+  if (isFrance(country)) {
+    for (const base of FR_GEOCODERS) {
+      try {
+        const params = new URLSearchParams({ q: String(city).trim(), type: "municipality", limit: "1" });
+        const data = await getJson(`${base}?${params}`, {}, 6000);
+        const f = data?.features?.[0];
+        const [lon, lat] = f?.geometry?.coordinates || [];
+        // A weak match is a town that does not exist: say so, as Nominatim would.
+        if (!f || Number(f.properties?.score) < 0.4 || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        const p = f.properties;
+        return { name: p.city || p.name || city, label: p.label || p.city || city, lat, lon, insee: /^[0-9AB]{5}$/.test(p.citycode || "") ? p.citycode : "" };
+      } catch (error) {
+        errors.push(`${hostName(base)} : ${reasonOf(error)}`);
+      }
+    }
+  }
+  try {
+    const params = new URLSearchParams({ city: String(city).trim(), country: String(country).trim(), format: "jsonv2", limit: "5", "accept-language": "fr" });
+    const results = await getJson(`${NOMINATIM}?${params}`, {}, 8000);
+    if (!Array.isArray(results) || !results.length) return null;
+    const best = results.find((r) => r.osm_type === "relation") || results[0];
+    const name = String(best.name || best.display_name || city).split(",")[0];
+    if (best.osm_type === "relation" && Number(best.osm_id)) return { name, label: best.display_name, areaId: 3600000000 + Number(best.osm_id) };
+    const lat = Number(best.lat);
+    const lon = Number(best.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    return { name, label: best.display_name, lat, lon };
+  } catch (error) {
+    errors.push(`${hostName(NOMINATIM)} : ${reasonOf(error)}`);
+    const failure = new Error("City lookup unavailable");
+    failure.detail = errors.join(" · ");
+    throw failure;
+  }
 }
 
 // Overpass QL: every node, way and relation carrying one of the trade's tags
 // and a name, inside the area (or around the point).
-export function overpassQuery(trade, place) {
-  const where = place.areaId ? "(area.a)" : `(around:4000,${place.lat},${place.lon})`;
+export function overpassQuery(trade, place, { around = false } = {}) {
+  const area = around ? "" : place.areaId ? `area(id:${place.areaId})->.a;\n` : place.insee ? `area["ref:INSEE"="${place.insee}"]["boundary"="administrative"]->.a;\n` : "";
+  const where = area ? "(area.a)" : `(around:${around ? 6000 : 4000},${place.lat},${place.lon})`;
   const lines = trade.tags.map(([k, v]) => `  nwr["${k}"="${v}"]["name"]${where};`).join("\n");
-  return `[out:json][timeout:20];\n${place.areaId ? `area(id:${place.areaId})->.a;\n` : ""}(\n${lines}\n);\nout center tags ${LEADS_MAX * 5};`;
+  return `[out:json][timeout:20];\n${area}(\n${lines}\n);\nout center tags ${LEADS_MAX * 5};`;
 }
 
 const firstOf = (tags, keys) => {
@@ -124,6 +166,10 @@ export function toLead(element) {
     social,
     address: [street, town].filter(Boolean).join(", "),
     map: Number.isFinite(lat) && Number.isFinite(lon) ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=19/${lat}/${lon}` : "",
+    lat: Number.isFinite(lat) ? lat : null,
+    lon: Number.isFinite(lon) ? lon : null,
+    hours: String(tags.opening_hours || "").trim(),
+    city: String(tags["addr:city"] || "").trim(),
   };
 }
 
@@ -131,25 +177,43 @@ export function toLead(element) {
 // the ones that already have a site (a redesign is a harder sale).
 const rank = (lead) => (lead.status === "none" ? 0 : lead.status === "social" ? 2 : 4) + (lead.phone || lead.email ? 0 : 1);
 
-export async function searchLeads(trade, place) {
-  const body = new URLSearchParams({ data: overpassQuery(trade, place) }).toString();
-  let data = null;
-  let lastError = null;
-  // A busy public server can take half a minute for a city. The first one is
-  // given most of the time the function has (60 s in vercel.json, less the
-  // city lookup); the others get what is left.
+// One Overpass query, asked of the public servers. The first two are asked at
+// once (the answer of the faster one is kept); then the others in turn. A
+// server that is busy (429, 504) is asked once more after a short wait.
+async function overpass(body) {
+  const errors = [];
+  const ask = async (endpoint, timeoutMs) => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await getJson(endpoint, { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } }, timeoutMs);
+      } catch (error) {
+        const busy = /^HTTP (429|502|503|504)/.test(error?.message || "");
+        if (!busy || attempt) { errors.push(`${hostName(endpoint)} : ${reasonOf(error)}`); throw error; }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
+    throw new Error("unreachable");
+  };
+  // Within the function's time (60 s in vercel.json for the leads page, less
+  // the city lookup).
   const deadline = Date.now() + 48000;
-  for (const endpoint of OVERPASS) {
+  try {
+    return await Promise.any(OVERPASS.slice(0, 2).map((endpoint) => ask(endpoint, 26000)));
+  } catch { /* both failed: the next ones */ }
+  for (const endpoint of OVERPASS.slice(2)) {
     const left = deadline - Date.now();
     if (left < 4000) break;
-    try {
-      data = await getJson(endpoint, { method: "POST", body, headers: { "Content-Type": "application/x-www-form-urlencoded" } }, Math.min(left, endpoint === OVERPASS[0] ? 36000 : 14000));
-      break;
-    } catch (error) {
-      lastError = error;
-    }
+    try { return await ask(endpoint, Math.min(left, 14000)); } catch { /* next */ }
   }
-  if (!data) throw lastError || new Error("Overpass unavailable");
+  const failure = new Error("Overpass unavailable");
+  failure.detail = errors.join(" · ");
+  throw failure;
+}
+
+export async function searchLeads(trade, place) {
+  let data = await overpass(new URLSearchParams({ data: overpassQuery(trade, place) }).toString());
+  // A French town whose INSEE area OpenStreetMap lacks: around its centre.
+  if (place.insee && !(data.elements || []).length) data = await overpass(new URLSearchParams({ data: overpassQuery(trade, place, { around: true }) }).toString());
   const seen = new Set();
   const leads = [];
   for (const element of data.elements || []) {

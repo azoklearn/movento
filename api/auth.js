@@ -3,6 +3,8 @@
 //   me       who is signed in on this browser
 //   setup    { email, password }  first password of an address that holds a
 //            purchase and has none; signs in
+//   signup   { email, password }  new studio account (free plan) with its
+//            password; signs in
 //   login    { email, password }  signs in
 //   logout   signs this browser out
 //   change   { current, password }  new password for the signed-in address;
@@ -12,6 +14,7 @@
 // a while past a few misses, so a password cannot be guessed by trying.
 import { Redis } from "@upstash/redis";
 import { methodNotAllowed, normalizeEmail, redisIsBlocked } from "./_shared.js";
+import { createSaasAccount } from "./_saas.js";
 import { checkPassword, endAllSessions, endSession, hasPassword, isAccount, passwordProblem, sessionEmail, setPassword, startSession } from "./_auth.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -60,7 +63,7 @@ export default async function handler(req, res) {
       return res.json({ ok: true, email: me });
     }
 
-    if (action !== "setup" && action !== "login") return res.status(400).json({ error: "Action inconnue.", errorEn: "Unknown action." });
+    if (action !== "setup" && action !== "login" && action !== "signup") return res.status(400).json({ error: "Action inconnue.", errorEn: "Unknown action." });
     if (!looksLikeEmail(email)) return res.status(400).json({ error: "Entre une adresse email valide.", errorEn: "Enter a valid email address." });
 
     if (action === "setup") {
@@ -74,6 +77,20 @@ export default async function handler(req, res) {
       if (!(await setPassword(email, password, { onlyIfNone: true }))) return res.status(409).json({ error: "Cet email a déjà un mot de passe. Connecte-toi avec.", errorEn: "This email already has a password. Sign in with it.", auth: "login" });
       await startSession(res, email);
       console.log("Password created:", email);
+      return res.json({ ok: true, email });
+    }
+
+    if (action === "signup") {
+      const problem = passwordProblem(password);
+      if (problem) return res.status(400).json(problem);
+      if ((await count(redis, `auth:signupip:${ip}`)) > SETUPS_PER_IP) return res.status(429).json(tooMany);
+      const taken = { error: "Cet email a déjà un compte. Connecte-toi avec ton mot de passe.", errorEn: "This email already has an account. Sign in with your password.", auth: "login" };
+      if (await hasPassword(email)) return res.status(409).json(taken);
+      if (await redisIsBlocked(email)) return res.status(403).json({ error: "Cette adresse ne peut pas créer de compte.", errorEn: "This address cannot create an account." });
+      if (!(await setPassword(email, password, { onlyIfNone: true }))) return res.status(409).json(taken);
+      await createSaasAccount(email);
+      await startSession(res, email);
+      console.log("Studio account created:", email);
       return res.json({ ok: true, email });
     }
 

@@ -2,7 +2,7 @@
 // month. Plans and quotas come from shared/saas-config.js.
 //
 //   saas:acct:<email>                   { email, plan, until, subscriptionId, customerId, createdAt, updatedAt }
-//   saas:usage:<email>:<YYYY-MM>        hash { searches, sites }  (Paris month)
+//   saas:usage:<email>:<YYYY-MM>        hash { searches, sites, assistant }  (Paris month)
 //
 // A paid plan holds until `until` (each paid month moves it on, plus a few
 // days' grace, like the prompt subscription); past it the account is on the
@@ -49,10 +49,10 @@ export function effectivePlan(account, now = Date.now()) {
 
 export async function getUsage(email, now = Date.now()) {
   const raw = (await redis().hgetall(`saas:usage:${email}:${parisMonth(now)}`)) || {};
-  return { searches: Number(raw.searches) || 0, sites: Number(raw.sites) || 0 };
+  return { searches: Number(raw.searches) || 0, sites: Number(raw.sites) || 0, assistant: Number(raw.assistant) || 0 };
 }
 
-// Takes one unit of `kind` ("searches" or "sites") from this month's quota.
+// Takes one unit of `kind` ("searches", "sites" or "assistant") from this month's quota.
 // Counted first and given back when over, so two tabs cannot both take the
 // last one. Returns { ok, used, limit }.
 export async function consumeQuota(email, kind, plan, now = Date.now()) {

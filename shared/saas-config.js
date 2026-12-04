@@ -3,17 +3,35 @@
 // a quota or a trade is defined once.
 
 // Monthly plans. `sites` = sites created per month, `searches` = new business
-// searches per month, `hosted` = sites online at the same time. Prices are
+// searches per month, `hosted` = sites online at the same time, `assistant` =
+// messages to the AI assistant that edits a site, per month. Prices are
 // what Mollie charges (api/_saas-billing.js reads them from here).
 export const SAAS_PLANS = {
-  // Free like the competitor: sign up, explore and keep prospects; creating a
-  // site opens the plans.
-  free: { id: "free", name: "Gratuit", price: 0, sites: 0, searches: 2, hosted: 0, domains: false, priority: false },
-  starter: { id: "starter", name: "Starter", price: 19.99, sites: 35, searches: 12, hosted: 30, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
-  pro: { id: "pro", name: "Pro", price: 29.99, sites: 85, searches: 20, hosted: 100, domains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
-  agence: { id: "agence", name: "Agence", price: 49.99, sites: 140, searches: 40, hosted: 250, domains: true, priority: true, pitch: "Pour multiplier tes opportunités" },
+  // Free: sign up, explore, keep prospects, and create one site a month to
+  // see it made. That site is view-only: editing, publishing, a domain and a
+  // working public link need a paid plan (see siteReadOnly below).
+  free: { id: "free", name: "Gratuit", price: 0, sites: 1, searches: 2, hosted: 0, assistant: 0, domains: false, priority: false },
+  starter: { id: "starter", name: "Starter", price: 19.99, sites: 35, searches: 12, hosted: 30, assistant: 100, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
+  pro: { id: "pro", name: "Pro", price: 29.99, sites: 85, searches: 20, hosted: 100, assistant: 300, domains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
+  agence: { id: "agence", name: "Agence", price: 49.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, priority: true, pitch: "Pour multiplier tes opportunités" },
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
+
+// Founding members: the people who already hold the prompt library (any paid
+// access) pay FOUNDER_DISCOUNT % less for a studio plan, first payment and
+// every renewal, for as long as that subscription runs. The server alone
+// decides who is one (api/_saas-billing.js, isFoundingMember); the pages only
+// show what `me.founder` says. Prices are rounded to the cent: 15,99 €,
+// 23,99 €, 39,99 €.
+export const FOUNDER_DISCOUNT = 20;
+export const discountedPrice = (price, percent) => Math.round((Math.round(Number(price) * 100) * (100 - Number(percent))) / 100) / 100;
+export const founderPrice = (plan) => discountedPrice(SAAS_PLANS[plan?.id || plan]?.price || 0, FOUNDER_DISCOUNT);
+export const FOUNDER_BADGE = `−${FOUNDER_DISCOUNT} % membre fondateur`;
+// A site whose owner is on this plan can be seen but not changed: no editing
+// (form or assistant), no regeneration, no publication, no domain, and its
+// /s/<slug> link shows a neutral page until it is published.
+export const siteReadOnly = (plan) => !plan || plan.id === "free";
+export const FREE_LOCKED_MESSAGE = "Avec l'offre gratuite, tu vois le site créé. Pour le modifier et le mettre en ligne, passe à Starter.";
 // The Mollie plan id of each paid plan (payment metadata.plan).
 export const SAAS_MOLLIE_PLAN = { starter: "saas_starter", pro: "saas_pro", agence: "saas_agence" };
 export const isSaasMolliePlan = (plan) => /^saas_(starter|pro|agence)$/.test(String(plan || ""));

@@ -1,6 +1,9 @@
 // The studio's building blocks, so every page looks like one product: black
 // stage, white type, one gradient (coral → violet → periwinkle), pill buttons.
 import React from "react";
+import { MoventoLogo } from "../brand.jsx";
+import { FOUNDER_BADGE, SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
+import { euro } from "./api.js";
 
 export const GRADIENT = "bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)]";
 export const GRADIENT_TEXT = "bg-[linear-gradient(120deg,#FF8A9A,#C77DFF_50%,#8E9BFF)] bg-clip-text text-transparent";
@@ -60,8 +63,25 @@ export const PageTitle = ({ title, tail, lede, actions }) => (
 
 // The site's logo mark and wordmark.
 export const Logo = ({ className = "" }) => (
-  <a href="/" className={`flex items-center gap-2.5 ${className}`} aria-label="movento.dev">
-    <img src="/logo.png?v=3" alt="" width="32" height="32" className="h-8 w-8" />
-    <span className="text-[19px] font-bold tracking-[-0.03em] text-white">movento.dev</span>
+  <a href="/" className={`flex items-center text-white ${className}`} aria-label="movento">
+    <MoventoLogo className="h-[22px] w-auto" />
   </a>
+);
+
+// "−20 % membre fondateur", next to a founding member's price. The struck
+// price beside it is the plan's regular price, the one everyone else pays.
+const FOUNDER_TAG = {
+  dark: "bg-[#C25BF5]/15 text-[#E2B9FF] shadow-[inset_0_0_0_1px_rgba(199,125,255,0.25)]",
+  light: "bg-[#B04BF0]/[0.08] text-[#7A2FC0] shadow-[inset_0_0_0_1px_rgba(176,75,240,0.2)]",
+};
+export const FounderTag = ({ tone = "dark", className = "" }) => (
+  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold leading-none ${FOUNDER_TAG[tone === "light" ? "light" : "dark"]} ${className}`}>{FOUNDER_BADGE}</span>
+);
+// The regular price struck through, then the founder's, inline ("19,99 €
+// 15,99 €"), for a line of text. Screen readers hear "au lieu de".
+export const FounderPriceInline = ({ plan, suffix = "", struckClass = "text-white/45", className = "" }) => (
+  <span className={`whitespace-nowrap ${className}`}>
+    <s className={`font-normal ${struckClass}`}><span className="sr-only">au lieu de </span>{euro(SAAS_PLANS[plan].price)}</s>{" "}
+    <span>{euro(founderPrice(plan))}{suffix}</span>
+  </span>
 );
