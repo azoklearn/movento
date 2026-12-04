@@ -8,6 +8,7 @@ import { getRef, refProps } from "./affiliate.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
+import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice } from "../shared/saas-config.js";
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
@@ -3485,6 +3486,21 @@ function MoventoPages() {
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [previewItem, setPreviewItem] = useState(null); // prompt preview popup
+  // The Movento Studio announcement, for members (StudioAnnouncement): once,
+  // a moment after the access is recognised, never over another dialog or an
+  // open prompt; the nav's pill opens it again.
+  const [showStudio, setShowStudio] = useState(false);
+  const studioBusy = Boolean(previewItem || showUnlockModal || showLeadModal || checkoutPlan);
+  useEffect(() => {
+    if (!hasPremiumAccess || studioBusy || studioAnnounceSeen()) return undefined;
+    const timer = setTimeout(() => {
+      if (studioAnnounceSeen()) return;
+      setShowStudio(true);
+      track("studio_announce_shown");
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [hasPremiumAccess, studioBusy]);
+  const closeStudio = () => { markStudioAnnounceSeen(); setShowStudio(false); };
 
   // Each prompt still has its own /prompt/<slug> address, so the URL bar can be
   // shared even without a copy button. Opening the popup pushes that URL and
@@ -3970,7 +3986,8 @@ function MoventoPages() {
           </motion.div>
         )}
       </AnimatePresence>
-      <SiteNav query={query} setQuery={setQuery} />
+      <SiteNav query={query} setQuery={setQuery} onStudio={hasPremiumAccess ? () => setShowStudio(true) : undefined} />
+      <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />
 
       <LandingHero hasPremiumAccess={hasPremiumAccess} />
 
@@ -5942,8 +5959,140 @@ function StickyOffer({ hidden }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Movento Studio, announced to the prompt library's members: the founding
+// members. Opened once, on the gallery, when the access is recognised
+// (hasPremiumAccess); the dismissal is remembered on this browser, and the
+// "New: Movento Studio" pill in the nav opens it again. The discount itself
+// is decided by the server at the Studio's checkout, from the email the
+// member signs up with (api/_saas-billing.js); nothing here grants it.
+const STUDIO_ANNOUNCE_KEY = "movento_studio_announce_seen";
+const STUDIO_URL = "/tarifs?fondateur=1";
+function studioAnnounceSeen() {
+  try { return window.localStorage.getItem(STUDIO_ANNOUNCE_KEY) === "1"; } catch { return false; }
+}
+function markStudioAnnounceSeen() {
+  try { window.localStorage.setItem(STUDIO_ANNOUNCE_KEY, "1"); } catch { /* shown again next visit */ }
+}
+const studioEuro = (n) => (lang === "fr" ? `${Number(n).toFixed(2).replace(".", ",")} €` : `€${Number(n).toFixed(2)}`);
+const STUDIO_POINTS = () => [
+  ["search", t("Find the businesses without a website in any town, on the map.", "Trouve sur la carte les commerces sans site d'une ville.")],
+  ["sparkles", t("Create their site in one click: the AI builds it from our premium designs.", "Crée leur site en un clic : l'IA le construit à partir de nos designs premium.")],
+  ["chat", t("Change it by simply asking the AI assistant.", "Modifie-le en demandant simplement à l'assistant IA.")],
+  ["mail", t("Send the preview, the email and the call script, put it online and sell it.", "Envoie l'aperçu, l'email et le script d'appel, mets-le en ligne et vends-le.")],
+];
 
-function SiteNav({ query, setQuery, searchLabel }) {
+function StudioAnnouncement({ open, onClose, email }) {
+  const panel = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return undefined;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => { if (e.key === "Escape") close.current(); };
+    document.addEventListener("keydown", onKey);
+    panel.current?.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:px-4" onClick={onClose}>
+          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+          <motion.div
+            ref={panel}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="studio-announce-title"
+            initial={{ opacity: 0, scale: 0.97, y: 24 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 24 }}
+            transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[92dvh] w-full max-w-[620px] overflow-y-auto overscroll-contain rounded-t-[28px] border border-white/10 bg-[#121214] px-5 pt-6 shadow-2xl shadow-black/60 outline-none sm:rounded-[28px] sm:px-8 sm:pt-7"
+          >
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)] opacity-[0.16] blur-3xl" />
+            <button type="button" onClick={onClose} aria-label={t("Close", "Fermer")} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-[#121214] text-white/45 transition hover:text-[#FAFAFA] sm:right-5 sm:top-5">
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+
+            <p className="relative inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-semibold text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C77DFF] shadow-[0_0_8px_rgba(199,125,255,0.9)]" />
+              {t("New: Movento Studio", "Nouveau : Movento Studio")}
+            </p>
+            <h2 id="studio-announce-title" className="relative mt-4 pr-8 text-[25px] font-bold leading-[1.12] tracking-tight text-[#FAFAFA] sm:text-[27px]">
+              {t("Movento is evolving", "Movento évolue")} <span className="text-white/45">{t("— and you're one of the first.", "— et tu fais partie des premiers.")}</span>
+            </h2>
+            <p className="relative mt-2.5 text-sm leading-6 text-white/60">
+              {t("Thank you for being one of Movento's very first members. You're the reason it can grow into something bigger.", "Merci d'être l'un des tout premiers membres de Movento. C'est grâce à toi que le projet peut grandir.")}
+            </p>
+
+            <div className="relative mt-4 flex gap-3 rounded-2xl bg-emerald-400/[0.06] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.2)]">
+              <span className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="check" className="h-3.5 w-3.5" /></span>
+              <p className="text-sm leading-6 text-white/80">
+                <span className="font-semibold text-white">{t("Your prompt access doesn't change:", "Ton accès aux prompts ne change pas :")}</span>{" "}
+                {t("every prompt, and the new ones each day, stay yours.", "tous les prompts, et les nouveaux chaque jour, restent à toi.")}
+              </p>
+            </div>
+
+            <h3 className="relative mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/45">{t("What's new: Movento Studio", "Ce qui arrive : Movento Studio")}</h3>
+            <ul className="relative mt-3 grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
+              {STUDIO_POINTS().map(([icon, text]) => (
+                <li key={icon} className="flex items-start gap-3 text-[13.5px] leading-[1.45rem] text-white/75">
+                  <span className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-lg bg-white/[0.06] text-white/70"><Icon name={icon} className="h-3.5 w-3.5" /></span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+
+            <div className="relative mt-5 rounded-2xl bg-[linear-gradient(120deg,rgba(255,106,125,0.5),rgba(194,91,245,0.5)_50%,rgba(124,140,255,0.5))] p-px">
+              <div className="rounded-[15px] bg-[#141416] p-4">
+                <p className="text-sm leading-6 text-white/80">
+                  <span className="font-semibold text-white">{t("As a founding member:", "En tant que membre fondateur :")}</span>{" "}
+                  {t(`−${FOUNDER_DISCOUNT}% on your Studio subscription, for as long as you stay subscribed.`, `−${FOUNDER_DISCOUNT} % sur ton abonnement Studio, tant que tu restes abonné.`)}
+                </p>
+                <ul className="mt-3 grid gap-1.5">
+                  {PAID_PLANS.map((id) => (
+                    <li key={id} className="flex items-baseline justify-between gap-3 text-[13px]">
+                      <span className="font-semibold text-white/85">{SAAS_PLANS[id].name}</span>
+                      <span className="text-right text-white/55">
+                        <span className="font-semibold text-white">{studioEuro(founderPrice(id))}</span> {t("instead of", "au lieu de")} <s>{studioEuro(SAAS_PLANS[id].price)}</s>{t("/month", "/mois")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs leading-5 text-white/45">
+                  {email
+                    ? <>{t("Sign up to the Studio with this same email, ", "Inscris-toi au Studio avec ce même email, ")}<span className="text-white/70 [overflow-wrap:anywhere]">{email}</span>{t(": the discount applies by itself.", " : la remise s'applique toute seule.")}</>
+                    : t("Sign up to the Studio with the email of your prompt access: the discount applies by itself.", "Inscris-toi au Studio avec l'email de ton accès aux prompts : la remise s'applique toute seule.")}
+                </p>
+              </div>
+            </div>
+
+            {/* Kept in view at the bottom while the rest scrolls (phones). */}
+            <div className="sticky bottom-0 z-10 -mx-5 mt-5 flex flex-col gap-2.5 bg-[linear-gradient(180deg,rgba(18,18,20,0),#121214_14px)] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 sm:-mx-8 sm:flex-row-reverse sm:px-8 sm:pb-7">
+              <a href={STUDIO_URL} onClick={() => { track("studio_announce_clicked"); markStudioAnnounceSeen(); }} className="group inline-flex h-12 flex-none items-center sm:flex-1 justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black transition hover:bg-white/90">
+                {t("Discover the Studio", "Découvrir le Studio")} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />
+              </a>
+              <button type="button" onClick={onClose} className="inline-flex h-12 flex-none items-center sm:flex-1 justify-center rounded-full px-5 text-sm font-semibold text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.3)]">
+                {t("Later", "Plus tard")}
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+
+function SiteNav({ query, setQuery, searchLabel, onStudio }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(Boolean(query));
   const [draft, setDraft] = useState("");
@@ -6001,6 +6150,14 @@ function SiteNav({ query, setQuery, searchLabel }) {
               <button type="button" onClick={signOut} className="rounded-full px-3 py-2 text-[15px] font-medium text-white/55 transition hover:text-[#FAFAFA]">{t("Sign out", "Se déconnecter")}</button>
             )}
           </nav>
+          {/* Members only (the gallery passes onStudio once the access is
+              recognised): opens the Movento Studio announcement again. */}
+          {onStudio && !searchOpen && (
+            <button type="button" onClick={onStudio} className="mr-1 inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[13px] font-semibold text-white/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white">
+              <span className="h-1.5 w-1.5 flex-none rounded-full bg-[#C77DFF] shadow-[0_0_8px_rgba(199,125,255,0.9)]" />
+              <span className="hidden sm:inline">{t("New:", "Nouveau :")}</span> <span className="whitespace-nowrap"><span className="hidden min-[400px]:inline">Movento </span>Studio</span>
+            </button>
+          )}
           <LangSwitch className="mx-2 hidden md:inline-block" />
           {searchOpen ? (
             <form onSubmit={submit} role="search" className="flex h-10 items-center gap-2 rounded-full border border-white/10 bg-[#1A1A1D] pl-3.5 pr-1.5">

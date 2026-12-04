@@ -2,7 +2,7 @@
 // four steps, then this month at a glance, the last searches, sites and the
 // pipeline.
 import React, { useEffect, useRef, useState } from "react";
-import { FREE_LOCKED_MESSAGE, PROSPECT_STAGES, SAAS_TRADES, priceRange, siteReadOnly, tradeLabel } from "../../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, FREE_LOCKED_MESSAGE, PROSPECT_STAGES, SAAS_TRADES, priceRange, siteReadOnly, tradeLabel } from "../../shared/saas-config.js";
 import { saas } from "./api.js";
 import { Card, ErrorNote, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
 import { Icon, tradeColor, useApp } from "./AppShell.jsx";
@@ -98,6 +98,35 @@ function Hero({ me }) {
         </p>
       </div>
     </section>
+  );
+}
+
+// ---------------------------------------------------------------- founder
+
+// For a founding member (`me.founder`, decided by the server): their discount,
+// one line, to the plans. Closed for good on this browser once dismissed.
+const FOUNDER_BANNER_KEY = "movento.founder-banner.closed";
+function FounderBanner() {
+  const [closed, setClosed] = useState(() => {
+    try { return window.localStorage.getItem(FOUNDER_BANNER_KEY) === "1"; } catch { return false; }
+  });
+  if (closed) return null;
+  const close = () => {
+    setClosed(true);
+    try { window.localStorage.setItem(FOUNDER_BANNER_KEY, "1"); } catch { /* closed for this visit */ }
+  };
+  return (
+    <div className="relative flex items-center gap-3 overflow-hidden rounded-[18px] bg-[#0c0c0e] py-2.5 pl-4 pr-2 shadow-[inset_0_0_0_1px_rgba(199,125,255,0.28)] sm:pl-5" role="note">
+      <div aria-hidden="true" className={`pointer-events-none absolute -left-10 top-1/2 h-24 w-40 -translate-y-1/2 rounded-full opacity-20 blur-2xl ${GRADIENT}`} />
+      <Icon name="spark" className="relative h-[18px] w-[18px] text-[#E2B9FF]" />
+      <p className="relative min-w-0 flex-1 text-[13.5px] leading-5 text-white/75">
+        <span className="font-semibold text-white">Membre fondateur :</span> −{FOUNDER_DISCOUNT} % sur ton abonnement, à vie tant que tu restes abonné.{" "}
+        <a href="/app/abonnement" className="whitespace-nowrap font-semibold text-[#E2B9FF] underline-offset-4 hover:text-white hover:underline">Voir les formules</a>
+      </p>
+      <button type="button" onClick={close} aria-label="Fermer ce message" className="relative grid h-10 w-10 flex-none place-items-center rounded-full text-white/45 transition hover:bg-white/[0.06] hover:text-white">
+        <Icon name="close" className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
 
@@ -236,6 +265,8 @@ export default function Dashboard() {
   return (
     <div className="flex flex-col gap-6">
       <Hero me={me} />
+
+      {me.founder && <FounderBanner />}
 
       <FirstSteps me={me} searches={searches} sites={sites} openPlans={openPlans} />
 

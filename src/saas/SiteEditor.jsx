@@ -363,6 +363,7 @@ function Stars({ value, onChange }) {
 // ---------------------------------------------------------------- dialogs
 
 export function UpgradeDialog({ open, onClose, message, current, beforeLeave, title = "Passe à la formule supérieure.", tail = "Ton site t'attend." }) {
+  const { me } = useApp() || {};
   const [busy, setBusy] = useState(null);
   const [err, setErr] = useState("");
   async function choose(planId) {
@@ -373,7 +374,7 @@ export function UpgradeDialog({ open, onClose, message, current, beforeLeave, ti
     <Dialog open={open} onClose={onClose} title={title} tail={tail} wide>
       {message && <p className="mb-5 max-w-2xl text-[14px] leading-6 text-white/60">{message}</p>}
       {err && <div className="mb-4"><ErrorNote>{err}</ErrorNote></div>}
-      <PricingCards current={current} onChoose={choose} busy={busy} />
+      <PricingCards current={current} onChoose={choose} busy={busy} founder={Boolean(me?.founder)} />
     </Dialog>
   );
 }

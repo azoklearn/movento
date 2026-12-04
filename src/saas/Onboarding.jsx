@@ -10,9 +10,9 @@
 // into the studio's chunk): the pieces used here are copied.
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
-import { PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
-import { auth, euro, euroRange, saas } from "./api.js";
-import { ErrorNote, Logo, Spinner } from "./ui.jsx";
+import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
+import { auth, euro, euroRange, libraryEmail, saas } from "./api.js";
+import { ErrorNote, FounderPriceInline, FounderTag, Logo, Spinner } from "./ui.jsx";
 import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
 import AuthStage, { blueButton } from "./AuthStage.jsx";
 import { preloadEarth, useCityPoint } from "./space.jsx";
@@ -347,8 +347,14 @@ const bigButton = "group flex h-14 w-full items-center justify-center gap-2.5 ro
 
 // ---------------------------------------------------------------- sign-up
 
-function Signup({ answers, plan, me, recommended, onEdit, focus }) {
+// founder: the signed-in account is a founding member (the server's
+// `me.founder`): its prices are shown struck through, then −20 %. Signed out,
+// a member of the prompt library on this browser (or arriving from its
+// announcement, ?fondateur=1) is told to sign up with that email.
+function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus }) {
   const [email, setEmail] = useState("");
+  const [libEmail] = useState(libraryEmail);
+  const [invited] = useState(() => readParams().get("fondateur") === "1");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -415,9 +421,10 @@ function Signup({ answers, plan, me, recommended, onEdit, focus }) {
           </span>
         ))}
       </div>
-      <div className="mt-2.5 flex items-center gap-2 text-[13px] text-white/55">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-white/55">
         <span className="grid h-4 w-4 flex-none place-items-center rounded-full bg-[#4da3ff]/20 text-[#8cc6ff]"><Icon name="tick" className="h-2.5 w-2.5" /></span>
-        <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span></span>
+        <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span>{founder && <> · <FounderPriceInline plan={shownPlan.id} suffix=" / mois" className="text-white/80" struckClass="text-white/40" /></>}</span>
+        {founder && <FounderTag />}
         {onEdit && <button type="button" onClick={onEdit} className="ml-auto inline-flex min-h-[32px] items-center text-[12.5px] font-semibold text-white/45 underline-offset-4 transition hover:text-white hover:underline">Modifier</button>}
       </div>
 
@@ -430,6 +437,15 @@ function Signup({ answers, plan, me, recommended, onEdit, focus }) {
           </button>
         </div>
       ) : (
+        <>
+        {(libEmail || invited) && (
+          <p className="mt-6 rounded-xl bg-[#C25BF5]/[0.08] px-4 py-3 text-[13px] leading-5 text-white/75 shadow-[inset_0_0_0_1px_rgba(199,125,255,0.22)]">
+            <span className="font-semibold text-white">Membre fondateur ?</span> Crée ton compte avec l'email de ton accès aux prompts : −{FOUNDER_DISCOUNT} % sur ton abonnement, tant que tu restes abonné.
+            {libEmail && email.trim().toLowerCase() !== libEmail.toLowerCase() && (
+              <button type="button" onClick={() => setEmail(libEmail)} className="mt-1 block min-h-[32px] text-left [overflow-wrap:anywhere] font-semibold text-[#E2B9FF] underline-offset-4 hover:text-white hover:underline">Utiliser {libEmail}</button>
+            )}
+          </p>
+        )}
         <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4">
           <EmailField value={email} onChange={setEmail} required />
           <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={`${PASSWORD_MIN} caractères minimum`} required minLength={PASSWORD_MIN} />
@@ -448,11 +464,14 @@ function Signup({ answers, plan, me, recommended, onEdit, focus }) {
             En créant ton compte, tu acceptes nos <a href="/cgv" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">conditions</a> et notre <a href="/confidentialite" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">politique de confidentialité</a>.
           </p>
         </form>
+        </>
       )}
 
       <p className="mt-4 border-t border-white/[0.07] pt-4 text-center text-[12.5px] leading-5 text-white/45">
         {plan
-          ? `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
+          ? founder
+            ? <>Ensuite, tu actives l'offre {planName} (<FounderPriceInline plan={plan} suffix={nb(" / mois")} struckClass="text-white/35" />, −{FOUNDER_DISCOUNT}&nbsp;% membre fondateur).</>
+            : `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
           : `Rien à payer aujourd'hui : ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, visible sans le modifier ni le mettre en ligne. La formule ${recommended.name} quand tu veux vendre.`}
       </p>
       {!me && (
@@ -470,6 +489,7 @@ function Signup({ answers, plan, me, recommended, onEdit, focus }) {
 export default function Onboarding() {
   const [state, setState] = useState(loadState);
   const [me, setMe] = useState("");
+  const [founder, setFounder] = useState(false);
   const reduce = useReducedMotion();
   const moved = useRef(false);
   const timer = useRef(null);
@@ -479,7 +499,12 @@ export default function Onboarding() {
   useEffect(() => {
     document.title = "Commencer · movento.dev";
     let live = true;
-    auth("me").then((d) => { if (live && d?.email) setMe(d.email); }).catch(() => {});
+    auth("me").then((d) => {
+      if (!live || !d?.email) return;
+      setMe(d.email);
+      // Signed in: is this account a founding member? (prices shown only)
+      saas("me").then((s) => { if (live) setFounder(Boolean(s?.founder)); }).catch(() => {});
+    }).catch(() => {});
     return () => { live = false; clearTimeout(timer.current); };
   }, []);
   useEffect(() => { if (moved.current) window.scrollTo(0, 0); }, [step]);
@@ -607,7 +632,7 @@ export default function Onboarding() {
     return (
       <MotionConfig reducedMotion="user">
         <AuthStage globe={{ focus: point, marker: !!point, label: point ? city : "" }}>
-          <Signup answers={answers} plan={plan} me={me} recommended={recommended} focus={focus} onEdit={() => go(2)} />
+          <Signup answers={answers} plan={plan} me={me} founder={founder} recommended={recommended} focus={focus} onEdit={() => go(2)} />
         </AuthStage>
       </MotionConfig>
     );

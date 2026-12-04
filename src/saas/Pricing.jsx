@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { SAAS_PLANS, PAID_PLANS } from "../../shared/saas-config.js";
-import { euro } from "./api.js";
-import { Button, Card, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
+import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, founderPrice } from "../../shared/saas-config.js";
+import { euro, libraryEmail, saas } from "./api.js";
+import { Button, Card, FounderPriceInline, FounderTag, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
 
 // ---------------------------------------------------------------- light tokens
 // The marketing pages are light: navy type on white, soft shadows, and the
@@ -50,7 +50,8 @@ const PLAN_FEATURES = {
   agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Support prioritaire"],
 };
 
-const perSite = (p) => euro(Math.round((p.price / p.sites) * 100) / 100);
+const perSite = (p, price = p.price) => euro(Math.round((price / p.sites) * 100) / 100);
+
 
 export const Check = ({ className = "" }) => (
   <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={`h-4 w-4 flex-none ${className}`}>
@@ -65,16 +66,19 @@ const TONES = {
   dark: {
     card: "", name: "text-white", current: "bg-white/[0.08] text-white/75", pitch: "text-white/50", price: "text-white", unit: "text-white/50",
     perSite: GRADIENT_TEXT, stats: "bg-white/[0.035]", statN: "text-white", statL: "text-white/50", featStrong: "font-semibold text-white", feat: "text-white/75",
-    check: "text-[#C77DFF]", note: "text-white/55", noteStrong: "text-white/80", ring: GRADIENT, badge: GRADIENT,
+    check: "text-[#C77DFF]", note: "text-white/55", noteStrong: "text-white/80", ring: GRADIENT, badge: GRADIENT, struck: "text-white/45",
   },
   light: {
     card: "", name: "text-[#0B1530]", current: "bg-[#0B1530]/[0.06] text-[#0B1530]/75", pitch: "text-[#0B1530]/60", price: "text-[#0B1530]", unit: "text-[#0B1530]/60",
     perSite: BRAND_TEXT_DEEP, stats: "bg-[#F3F5FA]", statN: "text-[#0B1530]", statL: "text-[#0B1530]/60", featStrong: "font-semibold text-[#0B1530]", feat: "text-[#0B1530]/75",
-    check: "text-[#8B3FD9]", note: "text-[#0B1530]/65", noteStrong: "text-[#0B1530]", ring: BRAND, badge: BRAND,
+    check: "text-[#8B3FD9]", note: "text-[#0B1530]/65", noteStrong: "text-[#0B1530]", ring: BRAND, badge: BRAND, struck: "text-[#0B1530]/50",
   },
 };
 
-export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
+// founder: the visitor is a founding member (`me.founder`, from the server):
+// each card shows the regular price struck through, then the founder price.
+// Display only; the checkout prices it again from the session.
+export function PricingCards({ current, onChoose, busy, tone = "dark", founder = false, hrefSuffix = "" }) {
   const light = tone === "light";
   const t = TONES[light ? "light" : "dark"];
   const Btn = light ? LightButton : Button;
@@ -84,6 +88,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
       <div className="grid gap-4 md:grid-cols-3 md:gap-5">
         {PAID_PLANS.map((id) => {
           const p = SAAS_PLANS[id];
+          const shown = founder ? founderPrice(id) : p.price;
           const featured = !!p.featured;
           const isCurrent = current === id;
           const isBusy = busy === id || busy === true;
@@ -99,11 +104,13 @@ export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
                   {isCurrent && !featured && <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${t.current}`}>Actuelle</span>}
                 </div>
                 {p.pitch && <p className={`mt-1 text-[13px] leading-5 ${t.pitch}`}>{p.pitch}</p>}
-                <p className="mt-5 flex items-baseline gap-1.5">
-                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{euro(p.price)}</span>
+                <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+                  {founder && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix normal : </span>{euro(p.price)}</s>}
+                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founder && <span className="sr-only">Ton prix : </span>}{euro(shown)}</span>
                   <span className={`text-[13px] ${t.unit}`}>/ mois</span>
                 </p>
-                <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p)} par site</p>
+                {founder && <FounderTag tone={tone} className="mt-2.5" />}
+                <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par site</p>
 
                 <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
                   {[[p.sites, "sites / mois"], [p.searches, "recherches / mois"], [p.hosted, "sites hébergés"]].map(([n, l]) => (
@@ -128,14 +135,19 @@ export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
                     {isBusy && busy !== true ? <Spinner /> : null}{label}
                   </Btn>
                 ) : (
-                  <Btn as="a" href={`/onboarding?plan=${id}`} variant={variant} size="lg" className={btnClass}>{label}</Btn>
+                  <Btn as="a" href={`/onboarding?plan=${id}${hrefSuffix}`} variant={variant} size="lg" className={btnClass}>{label}</Btn>
                 )}
               </Shell>
             </div>
           );
         })}
       </div>
-      <p className={`mt-5 text-center text-[13px] leading-5 ${t.note}`}>
+      {founder && (
+        <p className={`mt-5 text-center text-[13px] leading-5 ${t.note}`}>
+          <span className={`font-semibold ${t.noteStrong}`}>Membre fondateur :</span> −{FOUNDER_DISCOUNT} % sur ton abonnement, chaque mois, tant que tu restes abonné. Le prix barré est le prix normal de la formule.
+        </p>
+      )}
+      <p className={`${founder ? "mt-2" : "mt-5"} text-center text-[13px] leading-5 ${t.note}`}>
         <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches et {SAAS_PLANS.free.sites} site créé par mois. Tu vois le site ; pour le modifier et le mettre en ligne, il faut une formule payante. Sans carte bancaire.
       </p>
     </div>
@@ -309,8 +321,8 @@ export function StudioFooter() {
 const yesNo = (v) => (v ? <><Check className="mx-auto text-[#8B3FD9]" /><span className="sr-only">Oui</span></> : <><span aria-hidden="true" className="text-[#0B1530]/30">—</span><span className="sr-only">Non</span></>);
 
 const COMPARE = [
-  ["Prix par mois", (p) => euro(p.price)],
-  ["Coût par site", (p) => perSite(p)],
+  ["Prix par mois", (p, founder) => (founder ? <FounderPriceInline plan={p.id} struckClass="text-[#0B1530]/45" /> : euro(p.price))],
+  ["Coût par site", (p, founder) => perSite(p, founder ? founderPrice(p.id) : p.price)],
   ["Sites créés par mois", (p) => p.sites],
   ["Nouvelles recherches par mois", (p) => p.searches],
   ["Sites en ligne en même temps", (p) => p.hosted],
@@ -343,7 +355,36 @@ const DOTS = {
 const H2 = "text-[clamp(1.6rem,4vw,2.4rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#0B1530] [text-wrap:balance]";
 const TAIL = "text-[#0B1530]/45";
 
+// /tarifs?fondateur=1 is where the prompt library's announcement leads. A
+// signed-in founding member (the server's `me.founder`) sees their prices on
+// the cards; anyone else arriving from there is told which email to use, and
+// sees the regular prices.
+function FounderNote({ founder, email, invited }) {
+  const known = founder ? "" : libraryEmail();
+  if (!founder && !invited && !known) return null;
+  return (
+    <div className="mx-auto mt-8 flex max-w-2xl flex-col items-center gap-2 rounded-[18px] bg-white/80 px-5 py-4 text-center shadow-[0_0_0_1px_rgba(176,75,240,0.18),0_14px_34px_-24px_rgba(176,75,240,0.6)] backdrop-blur sm:flex-row sm:text-left" role="note">
+      <FounderTag tone="light" className="flex-none" />
+      <p className="text-[14px] leading-6 text-[#0B1530]/75">
+        {founder
+          ? <>Merci d'être là depuis le début. Tes prix membre fondateur sont affichés ci-dessous : <span className="font-semibold text-[#0B1530]">−{FOUNDER_DISCOUNT} % tant que tu restes abonné</span>.</>
+          : email
+            ? <>Tu es connecté avec <span className="font-semibold text-[#0B1530] [overflow-wrap:anywhere]">{email}</span>, qui n'a pas d'accès aux prompts. Pour profiter de −{FOUNDER_DISCOUNT} %, utilise l'email de ton accès aux prompts.</>
+            : <>Membre fondateur ? Crée ton compte Studio avec l'email de ton accès aux prompts{known ? <> (<span className="font-semibold text-[#0B1530] [overflow-wrap:anywhere]">{known}</span>)</> : null} : −{FOUNDER_DISCOUNT} % s'appliquent d'eux-mêmes à ton abonnement.</>}
+      </p>
+    </div>
+  );
+}
+
 export default function Pricing() {
+  const [me, setMe] = useState(null);
+  const invited = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("fondateur") === "1";
+  useEffect(() => {
+    let live = true;
+    saas("me").then((d) => { if (live) setMe(d || {}); }).catch(() => { if (live) setMe({}); });
+    return () => { live = false; };
+  }, []);
+  const founder = Boolean(me?.founder);
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-clip bg-[#F7F8FB] font-sans text-[#0B1530] antialiased">
@@ -361,7 +402,8 @@ export default function Pricing() {
                 </h1>
                 <p className="mx-auto mt-4 max-w-lg text-[15px] leading-6 text-[#0B1530]/65 sm:text-[16px] sm:leading-7">Choisis le rythme qui te va. Sans engagement : tu changes d'avis, tu résilies depuis ton compte.</p>
               </div>
-              <div className="mt-10 sm:mt-14"><PricingCards tone="light" /></div>
+              {me && <FounderNote founder={founder} email={me.email || ""} invited={invited} />}
+              <div className="mt-10 sm:mt-14"><PricingCards tone="light" founder={founder} hrefSuffix={invited ? "&fondateur=1" : ""} /></div>
             </div>
           </section>
 
@@ -384,7 +426,7 @@ export default function Pricing() {
                       <tr key={label} className="border-b border-[#0B1530]/[0.06] last:border-0">
                         <th scope="row" className="px-3 py-3.5 text-left font-normal leading-5 text-[#0B1530]/70 sm:px-6">{label}</th>
                         {PAID_PLANS.map((id) => (
-                          <td key={id} className={`whitespace-nowrap px-2 py-3.5 text-center font-semibold tabular-nums text-[#0B1530] sm:px-4 ${SAAS_PLANS[id].featured ? "bg-[#B04BF0]/[0.05]" : ""}`}>{fn(SAAS_PLANS[id])}</td>
+                          <td key={id} className={`whitespace-nowrap px-2 py-3.5 text-center font-semibold tabular-nums text-[#0B1530] sm:px-4 ${SAAS_PLANS[id].featured ? "bg-[#B04BF0]/[0.05]" : ""}`}>{fn(SAAS_PLANS[id], founder)}</td>
                         ))}
                       </tr>
                     ))}

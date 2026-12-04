@@ -117,7 +117,7 @@ const PricingCards = lazy(() => import("./Pricing.jsx").then((m) => ({ default: 
 
 // Opened on a 402 (a quota, or a free site's locked action: editing,
 // publishing, sharing): the three plans, straight to checkout.
-export function PlansModal({ message, current, onClose }) {
+export function PlansModal({ message, current, onClose, founder = false }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const panel = useRef(null);
@@ -169,7 +169,7 @@ export function PlansModal({ message, current, onClose }) {
         <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 sm:px-7 sm:pb-7">
           {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
           <Suspense fallback={<div className="grid h-60 place-items-center"><Spinner className="h-6 w-6" /></div>}>
-            <PricingCards current={current} onChoose={choose} busy={busy} />
+            <PricingCards current={current} onChoose={choose} busy={busy} founder={founder} />
           </Suspense>
         </div>
       </div>
@@ -412,7 +412,7 @@ export default function AppShell({ path }) {
           <PageBoundary key={route.name}>
             <Suspense fallback={<PageLoading />}>{page}</Suspense>
           </PageBoundary>
-          {plans && <PlansModal message={plans.message} current={me.plan?.id} onClose={() => setPlans(null)} />}
+          {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} onClose={() => setPlans(null)} />}
         </div>
       </AppContext.Provider>
     );
@@ -474,7 +474,7 @@ export default function AppShell({ path }) {
           </ul>
         </nav>
 
-        {plans && <PlansModal message={plans.message} current={me.plan?.id} onClose={() => setPlans(null)} />}
+        {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} onClose={() => setPlans(null)} />}
       </div>
     </AppContext.Provider>
   );

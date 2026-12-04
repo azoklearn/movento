@@ -1,9 +1,9 @@
 // /app/abonnement: the current plan, this month's usage, the subscription and
 // the three plans to switch to.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { PAID_PLANS, SAAS_PLANS } from "../../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS } from "../../shared/saas-config.js";
 import { euro, saas } from "./api.js";
-import { Badge, Button, Card, ErrorNote, PageTitle, Spinner, GRADIENT } from "./ui.jsx";
+import { Badge, Button, Card, ErrorNote, FounderPriceInline, FounderTag, PageTitle, Spinner, GRADIENT } from "./ui.jsx";
 import { useApp } from "./AppShell.jsx";
 import { PricingCards } from "./Pricing.jsx";
 
@@ -159,10 +159,24 @@ export default function Billing() {
   const [subLabel, subTone] = SUB_STATUS[sub?.status] || [sub?.status || "", "neutral"];
   const isCancelled = paid && (cancelledUntil !== null || info?.cancelled);
   const usage = me?.usage || { searches: 0, sites: 0 };
+  // founder: a founding member (server's word); founderSub: the running
+  // subscription is charged at the founder price.
+  const founder = Boolean(me?.founder);
+  const founderSub = paid && !isCancelled && Boolean(me?.account?.founder || info?.founderSubscription);
 
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title="Ton abonnement" tail="et ce que tu as utilisé." lede="Les compteurs repartent à zéro le 1er de chaque mois." />
+
+      {founder && (
+        <div className="flex flex-col gap-2 rounded-2xl bg-[#C25BF5]/[0.07] px-4 py-3 text-[14px] leading-6 text-white/80 shadow-[inset_0_0_0_1px_rgba(199,125,255,0.22)] sm:flex-row sm:items-center sm:gap-3" role="note">
+          <FounderTag className="w-fit flex-none" />
+          <p>
+            <span className="font-semibold text-white">Membre fondateur :</span> −{FOUNDER_DISCOUNT} % sur ton abonnement, à vie tant que tu restes abonné.
+            {founderSub ? " Ta formule actuelle est déjà à ce prix." : " Le prix s'applique tout seul au paiement."}
+          </p>
+        </div>
+      )}
 
       {payment === "waiting" && (
         <div className="flex items-center gap-3 rounded-2xl bg-emerald-400/[0.07] px-4 py-3 text-[14px] text-emerald-100 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.25)]" role="status">
@@ -191,7 +205,9 @@ export default function Billing() {
             </div>
             <p className="mt-3 text-[32px] font-semibold leading-none tracking-[-0.04em] text-white">
               {plan.name}
-              {paid && <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/45">{euro(plan.price)} / mois</span>}
+              {paid && (founderSub
+                ? <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/70"><FounderPriceInline plan={plan.id} suffix=" / mois" struckClass="text-white/40" /></span>
+                : <span className="ml-2 text-[16px] font-medium tracking-[-0.02em] text-white/45">{euro(plan.price)} / mois</span>)}
             </p>
 
             {!paid && (
@@ -273,7 +289,7 @@ export default function Billing() {
         )}
         {checkoutError && <div className="mb-4"><ErrorNote>{checkoutError}</ErrorNote></div>}
         <div ref={plansRef}>
-          <PricingCards current={paid && !isCancelled ? plan.id : null} onChoose={choose} busy={busy} />
+          <PricingCards current={paid && !isCancelled ? plan.id : null} onChoose={choose} busy={busy} founder={founder} />
         </div>
       </section>
     </div>
