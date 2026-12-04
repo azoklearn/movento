@@ -8,8 +8,8 @@ import { useApp } from "./AppShell.jsx";
 import { PricingCards } from "./Pricing.jsx";
 
 // Starts the Mollie payment of a plan and leaves for its checkout page.
-export async function startCheckout(planId) {
-  const { checkoutUrl } = await saas("checkout", { plan: planId });
+export async function startCheckout(planId, { promo = false } = {}) {
+  const { checkoutUrl } = await saas("checkout", { plan: planId, promo });
   if (!checkoutUrl) throw new Error("Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
   window.location.assign(checkoutUrl);
 }
@@ -112,7 +112,7 @@ export default function Billing() {
   useEffect(() => {
     const box = cardsRef.current;
     if (!wanted || !box) return undefined;
-    const card = plansRef.current?.firstElementChild?.firstElementChild?.children?.[PAID_PLANS.indexOf(wanted)];
+    const card = plansRef.current?.querySelector("[data-plan-grid]")?.children?.[PAID_PLANS.indexOf(wanted)];
     const stacked = !window.matchMedia?.("(min-width: 768px)").matches;
     const t = setTimeout(() => (stacked && card ? card : box).scrollIntoView({ behavior: "smooth", block: "start" }), 150);
     if (card) {
@@ -127,11 +127,11 @@ export default function Billing() {
     };
   }, [wanted]);
 
-  async function choose(planId) {
+  async function choose(planId, opts) {
     setBusy(planId);
     setCheckoutError("");
     try {
-      await startCheckout(planId);
+      await startCheckout(planId, opts);
     } catch (e) {
       setCheckoutError(e.message);
       setBusy(null);

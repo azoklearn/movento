@@ -23,7 +23,7 @@ export const KINDS = new Set([
   "search", "search-failed", "prospect-add", "prospect-stage", "prospect-note", "prospect-remove", "outreach",
   "site-create", "site-generate", "site-generate-failed", "site-chat", "site-undo", "site-edit",
   "site-publish", "site-unpublish", "site-delete", "site-domain",
-  "wall", "checkout", "paid", "plan-ended", "cancel", "admin-grant", "admin-revoke",
+  "wall", "promo-start", "checkout", "paid", "plan-ended", "cancel", "admin-grant", "admin-revoke",
 ]);
 
 const short = (value, max = 160) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);

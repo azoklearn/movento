@@ -21,9 +21,9 @@
 // metadata, and the account remembers `founder: true` while that
 // subscription lasts, so a change of plan keeps the discount.
 import { Redis } from "@upstash/redis";
-import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
-import { noteOnce } from "./_journey.js";
+import { note, noteOnce } from "./_journey.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 import { nextChargeDate, planOfPayment } from "./_mollie.js";
 
@@ -31,6 +31,37 @@ const redis = () => Redis.fromEnv();
 const price = (plan) => Number(SAAS_PLANS[plan].price).toFixed(2);
 const money = (amount) => `${Number(amount?.value || 0).toFixed(2).replace(".", ",")} €`;
 const description = (plan, founder = false) => `movento.dev — Studio ${SAAS_PLANS[plan].name} (mensuel${founder ? `, membre fondateur −${FOUNDER_DISCOUNT} %` : ""})`;
+const comma = (n) => Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",");
+
+// ---------- the welcome offer (PROMO, shared/saas-config.js) ----------
+//
+//   saas:promo:<email>   when the offer opened for this account (ms), kept
+//                        for good: it opens once.
+//
+// A checkout started a little after the last second shown still gets the
+// price the page showed when the button was pressed.
+const PROMO_GRACE_MS = 20000;
+const promoKey = (email) => `saas:promo:${email}`;
+// Who the offer is for: an account that never paid for a plan, and is not a
+// founding member.
+const promoEligible = (account, founder) => Boolean(account) && !founder && effectivePlan(account).id === "free" && !account.subscriptionId && !account.paymentId;
+const promoView = (left) => (left > 0 ? { left, minutes: PROMO.minutes, prices: PROMO.prices } : null);
+
+// The offer as it stands for this account: { left (ms), minutes, prices }, or
+// null (never opened, over, or not for this account). `open` opens it when it
+// never was.
+export async function promoFor(email, account, founder, { open = false } = {}) {
+  if (!email || !promoEligible(account, founder)) return null;
+  const r = redis();
+  const now = Date.now();
+  let started = Number(await r.get(promoKey(email))) || 0;
+  if (!started && open && (await r.set(promoKey(email), now, { nx: true }))) {
+    started = now;
+    await note(email, "promo-start", { minutes: PROMO.minutes });
+  } else if (!started && open) started = Number(await r.get(promoKey(email))) || 0;
+  return started ? promoView(started + PROMO.minutes * 60000 - now) : null;
+}
+
 // The founder terms a payment was made on, read from the metadata our own
 // checkout wrote (Mollie returns it as given; a visitor cannot set it). Null
 // for a regular payment. `base` is the plan's price at checkout, so the
@@ -112,7 +143,7 @@ async function cancelSubscription(customerId, subscriptionId) {
   }
 }
 
-export async function saasCheckout(req, res, email, plan) {
+export async function saasCheckout(req, res, email, plan, { promo = false } = {}) {
   res.setHeader("Cache-Control", "no-store");
   if (CHECKOUT_PROVIDER !== "mollie" || !mollieReady()) {
     return res.status(400).json({ error: "Le paiement n'est pas disponible pour le moment." });
@@ -133,19 +164,29 @@ export async function saasCheckout(req, res, email, plan) {
     // last 30 days), the one shown struck through on the pricing page.
     const base = referencePrice(plan);
     const terms = founder ? { base: base.toFixed(2), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(base, FOUNDER_DISCOUNT).toFixed(2) } : null;
+    // The welcome offer, only when the page showed it (`promo`): what is
+    // charged is what was on the button. Over since: said, not charged more.
+    let offer = null;
+    if (promo) {
+      const started = promoEligible(account, founder) ? Number(await redis().get(promoKey(email))) || 0 : 0;
+      if (!started || Date.now() > started + PROMO.minutes * 60000 + PROMO_GRACE_MS) {
+        return res.status(409).json({ error: `L'offre de bienvenue est terminée. La formule ${SAAS_PLANS[plan].name} est à ${comma(terms ? terms.amount : price(plan))} € par mois.`, promoEnded: true });
+      }
+      offer = { amount: Number(PROMO.prices[plan]).toFixed(2) };
+    }
     const customerId = await customerFor(email);
     const payment = await mollieApi("/payments", {
       method: "POST",
       body: {
-        amount: { currency: "EUR", value: terms ? terms.amount : price(plan) },
-        description: description(plan, Boolean(terms)),
+        amount: { currency: "EUR", value: offer ? offer.amount : terms ? terms.amount : price(plan) },
+        description: offer ? `movento.dev — Studio ${SAAS_PLANS[plan].name} (1er mois à ${comma(offer.amount)} €, puis ${comma(price(plan))} € / mois)` : description(plan, Boolean(terms)),
         customerId,
         sequenceType: "first",
         redirectUrl: `${site}/app/abonnement?paid=1`,
         cancelUrl: `${site}/tarifs`,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
-        metadata: { plan: SAAS_MOLLIE_PLAN[plan], email, studio: "1", ...founderMeta(terms) },
+        metadata: { plan: SAAS_MOLLIE_PLAN[plan], email, studio: "1", ...founderMeta(terms), ...(offer ? { promo: "1", promoAmount: offer.amount } : {}) },
       },
     });
     const checkoutUrl = payment?._links?.checkout?.href;
@@ -233,10 +274,11 @@ export async function grantSaasPayment(payment, email) {
 
   // A renewal carries its subscription's metadata; the account says it too.
   const founderPaid = Boolean(founderTerms(payment, plan)) || (renewal && Boolean(account?.founder) && account.subscriptionId === payment.subscriptionId);
-  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "");
+  const promoPaid = !renewal && payment.metadata?.promo === "1";
+  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "") + (promoPaid ? " · offre de bienvenue, 1er mois" : "");
   const stale = outcome === "stale" ? "\nAncien abonnement : la formule n'a pas changé, à vérifier." : "";
   await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${testTag(payment)}💼 Studio ${SAAS_PLANS[plan].name}${tag} — ${email} — ${money(payment.amount)}${stale}`);
-  if (outcome !== "stale") await noteOnce(email, "paid", payment.id, 60 * 86400, { plan, amount: money(payment.amount), renewal, switched: outcome === "switched", founder: founderPaid });
+  if (outcome !== "stale") await noteOnce(email, "paid", payment.id, 60 * 86400, { plan, amount: money(payment.amount), renewal, switched: outcome === "switched", founder: founderPaid, promo: promoPaid });
   return { plan, renewal, outcome };
 }
 

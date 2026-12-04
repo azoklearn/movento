@@ -43,6 +43,13 @@ export function referencePrice(plan, now = Date.now()) {
 // days), so until 30 days after the rise founders still pay 15,99 €,
 // 23,99 €, 39,99 €, then 22,39 €, 33,59 €, 55,99 €. A founder's subscription
 // keeps the price it was taken at.
+// The welcome offer: the first month of a first subscription at PROMO.prices
+// instead of the plan's price, then the plan's price every month. It opens
+// when a signed-in user who never subscribed first sees the plans, stays open
+// PROMO.minutes, and never opens again for that account: the countdown shown
+// is the real one (api/_saas-billing.js keeps it, the pages only show it).
+// Not for founding members, whose own price holds every month.
+export const PROMO = { minutes: 10, prices: { starter: 19, pro: 29, agence: 49 } };
 export const FOUNDER_DISCOUNT = 20;
 export const discountedPrice = (price, percent) => Math.round((Math.round(Number(price) * 100) * (100 - Number(percent))) / 100) / 100;
 export const founderPrice = (plan, now) => discountedPrice(referencePrice(plan, now), FOUNDER_DISCOUNT);

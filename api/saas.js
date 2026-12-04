@@ -5,7 +5,15 @@
 //   me, onboarding-save, search, searches, prospects, prospect-save,
 //   prospect-remove, outreach, sites, site-create, site-get, site-save,
 //   site-editor, site-preview, site-publish, site-delete, site-domain,
-//   site-generate, site-chat, site-undo, checkout, billing, cancel, track
+//   site-generate, site-chat, site-undo, checkout, billing, cancel, track,
+//   promo
+//
+// promo answers { promo }: the welcome offer of this account (PROMO in
+// shared/saas-config.js) as { left (ms), minutes, prices }, or null. Called
+// by a page that shows the plans, it opens the offer the first time, for an
+// account it is for; `me` carries the same `promo` without opening anything.
+// checkout { plan, promo: true } charges the offer's price for the first
+// month, and answers 409 { promoEnded: true } once it is over.
 //
 // What a user does is written to their journey as it happens (api/_journey.js,
 // read in /admin); track { kind, path?, channel?, message? } adds what only
@@ -61,7 +69,7 @@ import { sessionEmail } from "./_auth.js";
 import { deviceOf, note, noteOnce } from "./_journey.js";
 import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
-import { isFoundingMember, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
+import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade, templatesForTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
@@ -152,12 +160,19 @@ export default async function handler(req, res) {
     const email = await sessionEmail(req);
 
     if (action === "me") {
-      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false });
+      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false, promo: null });
       const [account, usage, sites, onboarding] = await Promise.all([getSaasAccount(email), getUsage(email), listSites(email), getOnboarding(email)]);
       // founder: a founding member (prompt-library access), shown the
       // discounted prices; the checkout decides again on its own.
       const founder = await isFoundingMember(email, account);
-      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder });
+      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder , promo: await promoFor(email, account, founder) });
+    }
+
+    // The welcome offer, opened by the first page that shows the plans.
+    if (action === "promo") {
+      if (!email) return res.json({ promo: null });
+      const account = await accountOf(email);
+      return res.json({ promo: await promoFor(email, account, await isFoundingMember(email, account), { open: true }) });
     }
 
     if (!email) return fail(res, 401, "Connecte-toi pour continuer.", { auth: "login" });
@@ -523,8 +538,9 @@ export default async function handler(req, res) {
       const plan = String(body.plan || "");
       if (!PAID_PLANS.includes(plan)) return fail(res, 400, "Formule inconnue.");
       await accountOf(email);
-      await note(email, "checkout", { plan });
-      return saasCheckout(req, res, email, plan);
+      const promo = body.promo === true;
+      await note(email, "checkout", { plan, promo });
+      return saasCheckout(req, res, email, plan, { promo });
     }
     if (action === "billing") return res.json(await saasBillingInfo(email));
     if (action === "cancel") {

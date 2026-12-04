@@ -374,9 +374,9 @@ export function UpgradeDialog({ open, onClose, message, current, beforeLeave, ti
   const { me } = useApp() || {};
   const [busy, setBusy] = useState(null);
   const [err, setErr] = useState("");
-  async function choose(planId) {
+  async function choose(planId, opts) {
     setBusy(planId); setErr("");
-    try { await beforeLeave?.(); await startCheckout(planId); } catch (e) { setErr(e.message); setBusy(null); }
+    try { await beforeLeave?.(); await startCheckout(planId, opts); } catch (e) { setErr(e.message); setBusy(null); }
   }
   return (
     <Dialog open={open} onClose={onClose} title={title} tail={tail} wide>

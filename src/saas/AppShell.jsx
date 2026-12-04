@@ -2,7 +2,8 @@
 // mobile, client-side navigation between the studio's pages.
 import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { SAAS_PLANS } from "../../shared/saas-config.js";
-import { auth, saas, track } from "./api.js";
+import { auth, euro, saas, track } from "./api.js";
+import { setPromo, usePromo } from "./promo.js";
 import { Badge, Button, Card, ErrorNote, Logo, Spinner, GRADIENT } from "./ui.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Prospects from "./Prospects.jsx";
@@ -140,11 +141,11 @@ export function PlansModal({ message, current, onClose, founder = false }) {
     };
   }, []);
 
-  async function choose(plan) {
+  async function choose(plan, opts) {
     if (busy) return;
     setBusy(plan); setError("");
     try {
-      const { checkoutUrl } = await saas("checkout", { plan });
+      const { checkoutUrl } = await saas("checkout", { plan, promo: Boolean(opts?.promo) });
       if (!checkoutUrl) throw new Error("Paiement indisponible pour le moment. Réessaie dans un instant.");
       window.location.assign(checkoutUrl);
     } catch (e) {
@@ -315,6 +316,7 @@ export default function AppShell({ path }) {
   const [plans, setPlans] = useState(null);
   const openPlans = useCallback((message) => { track("plans", { message: message || "" }); setPlans({ message: message || "" }); }, []);
   const route = useMemo(() => routeOf(loc.path), [loc.path]);
+  const promo = usePromo();
 
   const signIn = useCallback(() => {
     const w = window.location;
@@ -325,6 +327,7 @@ export default function AppShell({ path }) {
     try {
       const data = await saas("me");
       if (!data.email) { signIn(); return null; }
+      setPromo(data.promo || null);
       setMe(data);
       setLoadError("");
       return data;
@@ -458,6 +461,13 @@ export default function AppShell({ path }) {
 
         <main className="relative z-10 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:ml-[248px] lg:px-8 lg:pb-12 lg:pt-8">
           <div className="mx-auto w-full max-w-[1320px]">
+            {promo.active && !plans && route.name !== "billing" && (
+              <button type="button" data-promo-bar onClick={() => openPlans()}
+                className="mb-5 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-emerald-400/[0.09] px-4 py-3 text-left text-[14px] leading-5 text-emerald-50 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)] transition hover:bg-emerald-400/[0.13]">
+                <span><span className="font-semibold">Offre de bienvenue :</span> ton premier mois à partir de {euro(Math.min(...Object.values(promo.prices)))}. <span className="underline underline-offset-4">Voir les formules</span></span>
+                <span className="font-semibold tabular-nums">Se termine dans {promo.clock}</span>
+              </button>
+            )}
             <PageBoundary key={route.name}>
               <Suspense fallback={<PageLoading />}>{page}</Suspense>
             </PageBoundary>

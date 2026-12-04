@@ -140,9 +140,11 @@ async function userJourney(redis, email) {
 
   // What happened before the first written event, as far as the stored
   // records tell.
+  // A record written within the minute before it is the same action as that
+  // first event (an account is stored, then its sign-up is written).
   const since = events.length ? events[events.length - 1].t : Infinity;
   const old = [];
-  const past = (t, k, data) => { if (Number.isFinite(t) && t < since) old.push({ t, k, old: true, ...data }); };
+  const past = (t, k, data) => { if (Number.isFinite(t) && t < since - 60000) old.push({ t, k, old: true, ...data }); };
   past(ms(account?.createdAt), "signup", {});
   past(ms(onboarding?.savedAt), "onboarding", {});
   for (const s of searches) past(ms(s.at), "search", { trade: s.trade, city: s.city, count: s.count });
