@@ -445,7 +445,7 @@ export default function SiteCreation({ id }) {
         </a>
         <span className="flex items-center gap-2">
           <img src="/logo.png?v=3" alt="" className="h-6 w-6 rounded-[7px]" />
-          <span className="text-[14px] font-bold tracking-[-0.03em] text-white">movento<span className="text-white/40">.studio</span></span>
+          <span className="text-[14px] font-bold tracking-[-0.03em] text-white">movento.dev</span>
         </span>
       </header>
 
