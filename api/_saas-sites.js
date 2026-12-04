@@ -38,8 +38,12 @@ export function studioSubdomain(host) {
   return DNS_LABEL.test(label) && label !== "www" ? label : null;
 }
 
+export function canUseStudioSubdomain(site, plan) {
+  return process.env.STUDIO_SUBDOMAINS_ENABLED === "true" && Boolean(site.published && plan?.studioSubdomains);
+}
+
 export function publishedSiteUrl(site, plan) {
-  if (process.env.STUDIO_SUBDOMAINS_ENABLED !== "true" || !site.published || !plan?.hosted) return siteUrl(site.slug);
+  if (!canUseStudioSubdomain(site, plan)) return siteUrl(site.slug);
   const label = DNS_LABEL.test(site.slug) && !RESERVED_LABELS.has(site.slug) && !LEGACY_LABEL.test(site.slug)
     ? site.slug
     : `site--${Buffer.from(site.id).toString("hex")}`;

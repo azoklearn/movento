@@ -47,8 +47,8 @@ export const LightLogo = ({ className = "" }) => (
 
 const PLAN_FEATURES = {
   starter: (p) => ["Tes sites modifiables, en ligne et à partager", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
-  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Export du code et transfert de sites"],
-  agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Support prioritaire"],
+  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Adresse en .movento.dev pour chaque site publié", "Export du code et transfert de sites"],
+  agence: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Export du code et transfert de sites", "Support prioritaire"],
 };
 
 const perSite = (p, price = p.price) => euro(Math.round((price / p.sites) * 100) / 100);
@@ -348,6 +348,7 @@ const COMPARE = [
   ["Emails et scripts d'appel", () => yesNo(true)],
   ["Suivi des prospects", () => yesNo(true)],
   ["Prix de vente estimé", () => yesNo(true)],
+  ["Adresse en .movento.dev", (p) => yesNo(p.studioSubdomains)],
   ["Export du code et transfert de sites", (p) => yesNo(p.siteDelivery)],
   ["Support prioritaire", (p) => yesNo(p.priority)],
 ];

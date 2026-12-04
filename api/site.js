@@ -25,7 +25,7 @@ import { renderSite } from "../shared/templates/index.js";
 import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
 import { siteReadOnly } from "../shared/saas-config.js";
-import { cleanHost, isTemplateSite, pageRecord, publishedSiteUrl, siteByDomain, siteBySlug, siteByStudioSubdomain, studioSubdomain } from "./_saas-sites.js";
+import { canUseStudioSubdomain, cleanHost, isTemplateSite, pageRecord, publishedSiteUrl, siteByDomain, siteBySlug, siteByStudioSubdomain, studioSubdomain } from "./_saas-sites.js";
 import { customDomainsEnabled } from "./_site-domains.js";
 import { isTemplateRecord, templatePage } from "./_templates.js";
 
@@ -76,10 +76,10 @@ export default async function handler(req, res) {
     const site = subdomain ? await siteByStudioSubdomain(subdomain) : customDomain ? await siteByDomain(host) : await siteBySlug(slug);
     if (!site) return notFound();
     const plan = effectivePlan(await getSaasAccount(site.owner));
+    if (subdomain && !canUseStudioSubdomain(site, plan)) return notFound();
     if (customDomain && (!site.published || !plan.domains)) return notFound();
     if (!site.published && siteReadOnly(plan)) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
     const live = Boolean(site.published) && plan.hosted > 0;
-    if (subdomain && !live) return notFound();
     const url = subdomain ? `https://${subdomain}.movento.dev/` : customDomain ? `https://${host}/` : publishedSiteUrl(site, plan);
     if (!subdomain && !customDomain && live && new URL(url).pathname === "/") res.setHeader("Link", `<${url}>; rel="canonical"`);
     const record = await pageRecord(site);
