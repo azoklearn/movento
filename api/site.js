@@ -1,4 +1,4 @@
-// A studio site, served at /s/<slug> or at the root of its custom domain.
+// A studio site, served at /s/<slug> or at the root of its public hostname.
 //
 // These pages are on movento.dev, the app's own origin, and hold what users
 // typed: the sandbox CSP gives them an opaque origin, so no script on them can
@@ -25,7 +25,7 @@ import { renderSite } from "../shared/templates/index.js";
 import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
 import { siteReadOnly } from "../shared/saas-config.js";
-import { cleanHost, isTemplateSite, pageRecord, siteByDomain, siteBySlug, siteUrl } from "./_saas-sites.js";
+import { cleanHost, isTemplateSite, pageRecord, publishedSiteUrl, siteByDomain, siteBySlug, siteByStudioSubdomain, studioSubdomain } from "./_saas-sites.js";
 import { customDomainsEnabled } from "./_site-domains.js";
 import { isTemplateRecord, templatePage } from "./_templates.js";
 
@@ -65,23 +65,28 @@ export default async function handler(req, res) {
     return res.status(405).send("Méthode non autorisée.");
   }
   const slug = String(req.query?.slug || "").toLowerCase();
-  const customDomain = req.query?.customDomain === "1";
+  const subdomain = studioSubdomain(req.headers?.host);
+  const customDomain = !subdomain && req.query?.customDomain === "1";
   const host = customDomain ? cleanHost(req.headers.host) : null;
-  const delivery = customDomain ? { cache: "no-store" } : {};
+  const delivery = subdomain || customDomain ? { cache: "no-store" } : {};
   const notFound = () => send(res, 404, page("Site introuvable", "Ce site n'est pas disponible à cette adresse."), delivery);
   try {
     if (customDomain && !customDomainsEnabled()) return notFound();
-    const site = customDomain ? await siteByDomain(host) : await siteBySlug(slug);
+    if (subdomain && req.query?.studioPath) return notFound();
+    const site = subdomain ? await siteByStudioSubdomain(subdomain) : customDomain ? await siteByDomain(host) : await siteBySlug(slug);
     if (!site) return notFound();
     const plan = effectivePlan(await getSaasAccount(site.owner));
     if (customDomain && (!site.published || !plan.domains)) return notFound();
     if (!site.published && siteReadOnly(plan)) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
     const live = Boolean(site.published) && plan.hosted > 0;
+    if (subdomain && !live) return notFound();
+    const url = subdomain ? `https://${subdomain}.movento.dev/` : customDomain ? `https://${host}/` : publishedSiteUrl(site, plan);
+    if (!subdomain && !customDomain && live && new URL(url).pathname === "/") res.setHeader("Link", `<${url}>; rel="canonical"`);
     const record = await pageRecord(site);
     if (isTemplateRecord(record) || (isTemplateSite(site) && !record?.html)) {
       // Not written yet: the template still holds its demonstration business.
       if (!record) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
-      const html = templatePage(site, record, { url: customDomain ? `https://${host}/` : siteUrl(site.slug), bar: !live });
+      const html = templatePage(site, record, { url, bar: !live });
       if (!html) throw new Error(`template missing: ${record?.tpl || site.template}`);
       return send(res, 200, html, { ...delivery, index: live });
     }

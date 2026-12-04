@@ -20,7 +20,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { consumeQuota, effectivePlan, getSaasAccount, refundQuota } from "./_saas.js";
 import { note } from "./_journey.js";
 import {
-  GENERATIONS_MAX, asObject, getOwnSite, hasHtml, htmlKey, isTemplateSite, line, pageRecord, prevHtmlKey, publicSite, putSite, redis, sanitizeSiteData, siteUrl, text,
+  GENERATIONS_MAX, asObject, getOwnSite, hasHtml, htmlKey, isTemplateSite, line, pageRecord, prevHtmlKey, publicSite, putSite, redis, sanitizeSiteData, text,
 } from "./_saas-sites.js";
 import {
   cleanFill, editorContent, extraFields, isPrice, isTemplateRecord, loadTemplate, riskySections, sectionList, sectionTraits, templateInfo, templatePage,
@@ -80,7 +80,7 @@ class Unusable extends Error {}
 export async function sitePayload(site, { withHtml = true, plan } = {}) {
   const ownerPlan = plan || effectivePlan(await getSaasAccount(site.owner));
   const view = publicSite(site, ownerPlan);
-  const out = { site: view, url: siteUrl(site.slug), previewUrl: view.previewUrl };
+  const out = { site: view, url: view.url, previewUrl: view.previewUrl };
   try { view.generating = Boolean(await redis().get(generatingKey(site.id))); } catch { view.generating = false; }
   if (withHtml && site.htmlAt) {
     const page = await pageRecord(site);

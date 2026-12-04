@@ -81,7 +81,7 @@ import { acceptTransfer, exportSite, readTransferInvite, setTransferInvite } fro
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
   getOwnSite, getProspect, hoursText, insertSite, isStage, isTemplate, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
-  prospectIds, publicSite, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
+  prospectIds, publicSite, publishedSiteUrl, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
   searchKey, siteSummary, siteUrl, text,
 } from "./_saas-sites.js";
 
@@ -294,11 +294,12 @@ export default async function handler(req, res) {
       // The signature typed on the campaign page wins over the onboarding's.
       const sender = line(body.sender || onboarding.firstName || onboarding.prenom || onboarding.name || "", 40);
       const phone = line(String(body.phone || "").replace(/[^\d+ .()-]/g, ""), 24);
-      const readOnly = siteReadOnly(effectivePlan(await getSaasAccount(email)));
+      const plan = effectivePlan(await getSaasAccount(email));
+      const readOnly = siteReadOnly(plan);
       // A free plan's unpublished site has no working link (api/site.js shows
       // a neutral page): the texts are written without one.
       const linked = site && (site.published || !readOnly);
-      const out = buildOutreach(prospect, { url: linked ? siteUrl(site.slug) : "", sender, phone });
+      const out = buildOutreach(prospect, { url: linked ? publishedSiteUrl(site, plan) : "", sender, phone });
       // The follow-ups come with a paid plan: the free one sees what they are.
       if (readOnly) out.followups = out.followups.map(({ day, title }) => ({ day, title, locked: true }));
       await noteOnce(email, "outreach", prospect.id, 600, { name: prospect.name, link: Boolean(linked) });
@@ -492,7 +493,7 @@ export default async function handler(req, res) {
           site.published = true;
           site.updatedAt = now;
           await putSite(site);
-          await note(email, "site-publish", { site: site.id, name: site.data?.name, url: siteUrl(site.slug) });
+          await note(email, "site-publish", { site: site.id, name: site.data?.name, url: publishedSiteUrl(site, plan) });
           return res.json({ site: publicSite(site, plan) });
         } finally {
           await redis().del(lock);

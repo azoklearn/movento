@@ -25,6 +25,26 @@ import { cuisineKey } from "../shared/studio-photos.js";
 export const redis = () => Redis.fromEnv();
 export const SITE_ORIGIN = "https://movento.dev";
 export const siteUrl = (slug) => `${SITE_ORIGIN}/s/${slug}`;
+const STUDIO_HOST = new URL(SITE_ORIGIN).hostname;
+const DNS_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+const RESERVED_LABELS = new Set(["www", "app", "api", "admin", "assets", "auth", "billing", "cdn", "checkout", "dev", "docs", "mail", "preview", "staging", "static", "status", "support", "test"]);
+const LEGACY_LABEL = /^site--([a-f0-9]{20})$/;
+
+export function studioSubdomain(host) {
+  const suffix = `.${STUDIO_HOST}`;
+  const name = String(host || "").toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  if (!name.endsWith(suffix)) return null;
+  const label = name.slice(0, -suffix.length);
+  return DNS_LABEL.test(label) && label !== "www" ? label : null;
+}
+
+export function publishedSiteUrl(site, plan) {
+  if (process.env.STUDIO_SUBDOMAINS_ENABLED !== "true" || !site.published || !plan?.hosted) return siteUrl(site.slug);
+  const label = DNS_LABEL.test(site.slug) && !RESERVED_LABELS.has(site.slug) && !LEGACY_LABEL.test(site.slug)
+    ? site.slug
+    : `site--${Buffer.from(site.id).toString("hex")}`;
+  return `https://${label}.${STUDIO_HOST}/`;
+}
 export const asObject = (value) => { if (typeof value !== "string") return value || null; try { return JSON.parse(value); } catch { return null; } };
 export const isTrade = (id) => SAAS_TRADES.some((t) => t.id === id);
 // A template a site can be made from (SAAS_TEMPLATES, shared/saas-config.js).
@@ -196,15 +216,17 @@ export const slugify = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/
 
 // name-city, then name-city-2, -3…: the first free one is taken for `id`.
 export async function claimSlug(name, city, id) {
-  const base = [slugify(name), slugify(city)].filter(Boolean).join("-") || "site";
+  const candidate = [slugify(name), slugify(city)].filter(Boolean).join("-").slice(0, 56).replace(/-+$/, "") || "site";
+  const base = RESERVED_LABELS.has(candidate) ? `${candidate}-site` : candidate;
   const r = redis();
   for (let n = 1; n <= 30; n++) {
     const slug = n === 1 ? base : `${base}-${n}`;
     if (await r.set(`site:slug:${slug}`, id, { nx: true })) return slug;
   }
-  const slug = `${base}-${randomBytes(3).toString("hex")}`;
-  await r.set(`site:slug:${slug}`, id);
-  return slug;
+  for (;;) {
+    const slug = `${base}-${randomBytes(3).toString("hex")}`;
+    if (await r.set(`site:slug:${slug}`, id, { nx: true })) return slug;
+  }
 }
 
 // A site's generated page lives beside it, not in it: the record is read in
@@ -250,9 +272,18 @@ export async function putSite(site, page, previous, expectedUpdatedAt) {
   if (!saved) throw Object.assign(new Error(SITE_CHANGED), { code: "SITE_CHANGED" });
 }
 export async function siteBySlug(slug) {
-  if (!/^[a-z0-9-]{1,80}$/.test(String(slug || ""))) return null;
+  if (!/^[a-z0-9-]{1,88}$/.test(String(slug || ""))) return null;
   const id = await redis().get(`site:slug:${slug}`);
   return id ? getSite(String(id)) : null;
+}
+export async function siteByStudioSubdomain(label) {
+  if (RESERVED_LABELS.has(label)) return null;
+  const legacy = LEGACY_LABEL.exec(label);
+  if (legacy) {
+    const site = await getSite(Buffer.from(legacy[1], "hex").toString("utf8"));
+    return site && (!DNS_LABEL.test(site.slug) || RESERVED_LABELS.has(site.slug) || LEGACY_LABEL.test(site.slug)) ? site : null;
+  }
+  return siteBySlug(label);
 }
 export async function siteByDomain(host) {
   if (!host) return null;
@@ -303,7 +334,7 @@ export function publicSite(site, plan) {
   return {
     ...rest,
     domainStatus: domainToken ? site.domainStatus : "pending",
-    url: siteUrl(site.slug),
+    url: publishedSiteUrl(site, plan),
     previewUrl: previewPath(site),
     hasHtml: hasHtml(site),
     engine: isTemplateSite(site) ? "template" : "legacy",
@@ -314,7 +345,7 @@ export function publicSite(site, plan) {
     readOnly: siteReadOnly(plan),
   };
 }
-export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, engine: isTemplateSite(s) ? "template" : "legacy", preview: isTemplateSite(s) ? templatePreview(s.template) : "", trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), readOnly: siteReadOnly(plan) });
+export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, engine: isTemplateSite(s) ? "template" : "legacy", preview: isTemplateSite(s) ? templatePreview(s.template) : "", trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: publishedSiteUrl(s, plan), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), readOnly: siteReadOnly(plan) });
 
 // A business's own domain: "www.chez-lucette.fr" from whatever was typed.
 export function cleanHost(value) {

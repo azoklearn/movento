@@ -419,6 +419,7 @@ export default function SiteCreation({ id }) {
     try {
       const { site: s } = await saas("site-publish", { id, published: true });
       setSite((old) => ({ ...(old || {}), ...s }));
+      if (s.url) setUrl(s.url);
       say("Le site est en ligne.");
       refreshMe?.();
     } catch (e) {
@@ -430,7 +431,7 @@ export default function SiteCreation({ id }) {
 
   async function share() {
     if (!url || readOnly) return;
-    say((await copyText(url)) ? "Lien de l'aperçu copié." : "Copie impossible. Le lien : " + url);
+    say((await copyText(url)) ? (site?.published ? "Lien du site copié." : "Lien de l'aperçu copié.") : "Copie impossible. Le lien : " + url);
   }
 
   // ---- keep the thread scrolled to the newest, unless the reader went up
@@ -641,7 +642,7 @@ export default function SiteCreation({ id }) {
                 : <a href={editHref} className={BTN.ghost}>Modifier à la main</a>}
             </span>
             {!readOnly && (
-              <button type="button" onClick={share} disabled={!url} className={BTN.ghost} aria-label="Partager : copier le lien de l'aperçu">
+              <button type="button" onClick={share} disabled={!url} className={BTN.ghost} aria-label={site?.published ? "Copier le lien du site" : "Copier le lien de l'aperçu"}>
                 <Icon name="link" className="h-4 w-4" /><span className="hidden sm:inline">Partager</span>
               </button>
             )}
