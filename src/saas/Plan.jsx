@@ -192,7 +192,7 @@ export default function Plan() {
       {!ob && (
         <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[14px] leading-6 text-white/65"><span className="font-semibold text-white">Ce plan n'est pas encore à ta mesure.</span> Réponds à six questions (objectif, métier, ville) et il se calcule pour toi.</p>
-          <Button as="a" href="/onboarding" variant="accent" size="sm" className="h-10 flex-none">Personnaliser mon plan</Button>
+          <Button as="a" href="/onboarding?personnaliser=1" variant="accent" size="sm" className="h-10 flex-none">Personnaliser mon plan</Button>
         </Card>
       )}
       <ErrorNote>{error}</ErrorNote>

@@ -145,6 +145,17 @@ function destination(answers, plan) {
   const trade = validTrade(answers.trade) ? `trade=${encodeURIComponent(answers.trade)}&` : "";
   return `/app/explorer?${trade}city=${encodeURIComponent(cityOf(answers))}`;
 }
+
+function memberDestination(params) {
+  const plan = params.get("plan");
+  if (PAID_PLANS.includes(plan)) return `/app/abonnement?plan=${plan}`;
+  const query = new URLSearchParams();
+  const trade = params.get("trade");
+  const city = (params.get("city") || "").trim().slice(0, 60);
+  if (validTrade(trade)) query.set("trade", trade);
+  if (city.length >= 2) query.set("city", city);
+  return `/app/explorer${query.size ? `?${query}` : ""}`;
+}
 // What `onboarding-save` keeps (api/_saas-sites.js sanitizeAnswers: flat
 // strings, numbers, booleans). `trade`, `city` and `target` are the names the
 // dashboard and the explorer read back.
@@ -360,7 +371,7 @@ function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus
   const [error, setError] = useState("");
   const [taken, setTaken] = useState("");
   const title = useRef(null);
-  const dest = destination(answers, plan);
+  const dest = me ? "/app/plan" : destination(answers, plan);
   const planName = plan ? SAAS_PLANS[plan].name : "";
   // Arriving from the questions, the title takes the focus (read first).
   useEffect(() => { if (focus) title.current?.focus({ preventScroll: true }); }, [focus]);
@@ -394,7 +405,7 @@ function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus
     await finish();
   }
 
-  const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(dest)}`;
+  const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(memberDestination(readParams()))}`;
   const city = cityOf(answers);
   const chips = [
     // The trade only when a link set one: it is no longer asked.
@@ -432,7 +443,7 @@ function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus
         <div className="mt-6">
           <p className="text-[14px] leading-6 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{me}</span>.</p>
           <button type="button" disabled={busy} onClick={continueSignedIn} className={`${blueButton} mt-5`}>
-            {busy && <Spinner className="border-white/25 border-t-white" />}Continuer avec ce compte
+            {busy && <Spinner className="border-white/25 border-t-white" />}Enregistrer mon plan
             {!busy && <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" />}
           </button>
         </div>
@@ -487,8 +498,37 @@ function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus
 // ---------------------------------------------------------------- page
 
 export default function Onboarding() {
+  const [session, setSession] = useState(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    document.title = "Commencer · movento.dev";
+    auth("me").then((data) => {
+      if (!active) return;
+      const params = readParams();
+      const personalizing = params.get("personnaliser") === "1";
+      if (data.email && !personalizing) window.location.replace(memberDestination(params));
+      else if (!data.email && personalizing) window.location.replace("/connexion?next=%2Fapp%2Fplan");
+      else setSession(data);
+    }).catch((e) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [attempt]);
+
+  if (session) return <OnboardingQuiz me={session.email} />;
+  return (
+    <main className="grid min-h-screen place-items-center bg-black px-5 text-center text-white">
+      {error ? <div className="max-w-sm">
+        <ErrorNote>{error}</ErrorNote>
+        <button type="button" className={`mt-4 ${bigButton}`} onClick={() => { setError(""); setAttempt((n) => n + 1); }}>Réessayer</button>
+      </div> : <span role="status" aria-label="Vérification de la connexion"><Spinner /></span>}
+    </main>
+  );
+}
+
+function OnboardingQuiz({ me }) {
   const [state, setState] = useState(loadState);
-  const [me, setMe] = useState("");
   const [founder, setFounder] = useState(false);
   const reduce = useReducedMotion();
   const moved = useRef(false);
@@ -497,16 +537,10 @@ export default function Onboarding() {
 
   useEffect(() => { saveState(state); }, [state]);
   useEffect(() => {
-    document.title = "Commencer · movento.dev";
     let live = true;
-    auth("me").then((d) => {
-      if (!live || !d?.email) return;
-      setMe(d.email);
-      // Signed in: is this account a founding member? (prices shown only)
-      saas("me").then((s) => { if (live) setFounder(Boolean(s?.founder)); }).catch(() => {});
-    }).catch(() => {});
+    if (me) saas("me").then((s) => { if (live) setFounder(Boolean(s?.founder)); }).catch(() => {});
     return () => { live = false; clearTimeout(timer.current); };
-  }, []);
+  }, [me]);
   useEffect(() => { if (moved.current) window.scrollTo(0, 0); }, [step]);
 
   const set = (patch) => setState((s) => ({ ...s, answers: { ...s.answers, ...patch } }));
@@ -648,7 +682,10 @@ export default function Onboarding() {
         <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
         <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
           <Logo />
-          <a href="/" className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> Quitter</a>
+          <div className="flex items-center gap-4">
+            {!me && <a href={`/connexion?next=${encodeURIComponent(memberDestination(readParams()))}`} className="inline-flex min-h-[40px] items-center text-sm font-semibold text-[#7cbcff] hover:text-white">J’ai déjà un compte</a>}
+            <a href={me ? "/app/plan" : "/"} className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> Quitter</a>
+          </div>
         </header>
         <div className="relative z-10 mx-auto max-w-[600px] px-5 pb-20 pt-4 sm:px-8">
           <div className="h-[2px] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={QUESTIONS + 1} aria-valuenow={step + 1} aria-label={`Étape ${step + 1} sur ${QUESTIONS + 1}`}>
