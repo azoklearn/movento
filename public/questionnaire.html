@@ -65,12 +65,23 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
 .orbit{position:absolute;inset:-34px;border-radius:50%;transform:rotateX(72deg);transform-style:preserve-3d;pointer-events:none}
 .ring{position:absolute;inset:-30px;border-radius:50%;border:1px dashed rgba(255,255,255,.18);transform:rotateX(72deg) rotateZ(0);animation:ringspin 30s linear infinite}
 @keyframes ringspin{to{transform:rotateX(72deg) rotateZ(360deg)}}
-#sats{position:absolute;inset:0;pointer-events:none}
-.sat{position:absolute;left:50%;top:50%;width:0;height:0;will-change:transform}
-.sat b{position:absolute;transform:translate(-50%,-50%);font-size:26px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));animation:pop .5s var(--ease) both}
+/* zoomed on France, the chosen cities pinned */
+.globe.zoom{animation:none;transition:background-size 1.3s var(--ease),background-position 1.3s var(--ease)}
+#idlePins{transition:opacity .4s}
+.zoomed #idlePins{opacity:0}
+#cityPins{position:absolute;inset:0;z-index:3;pointer-events:none}
+.cpin{position:absolute;width:0;height:0}
+.cpin i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#FF6A7D;box-shadow:0 0 0 3px #fff;animation:dropin .5s var(--ease) both,ping 1.8s ease-out infinite}
+.cpin b{position:absolute;bottom:10px;left:0;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:750;color:#0b0b0d;background:#fff;padding:3px 8px;border-radius:99px;box-shadow:0 6px 16px rgba(0,0,0,.45);animation:dropin .5s var(--ease) both}
+@keyframes dropin{from{opacity:0;margin-bottom:22px;margin-top:-22px}to{opacity:1}}
+.cityForm{display:flex;gap:8px;margin:12px auto 0;width:100%;max-width:340px}
+.cityForm input{flex:1;min-width:0;height:46px;padding:0 16px;border-radius:999px;border:0;outline:0;font:inherit;font-size:16px;color:#fff;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.cityForm input:focus{box-shadow:inset 0 0 0 1.5px #C77DFF}
+.cityForm input::placeholder{color:var(--t3)}
+.cityForm button{height:46px;padding:0 18px;border-radius:999px;font-size:14.5px;font-weight:700;background:#fff;color:#000}
 .pin{position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:ping 1.8s ease-out infinite;opacity:.95}
 @keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,106,125,.8)}100%{box-shadow:0 0 0 16px rgba(255,106,125,0)}}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:20px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
 .chip{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:999px;font-size:14.5px;font-weight:650;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);transition:transform .25s var(--ease),background .25s,box-shadow .25s}
 .chip i{font-style:normal;font-size:18px}
 .chip:active{transform:scale(.94)}
@@ -194,15 +205,19 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   <section class="slide on" data-step="1">
     <p class="kicker pop">Question 1</p>
     <h1 class="pop" style="animation-delay:.05s">Dans quel secteur tu veux <em>vendre des sites</em> ?</h1>
+    <p class="sub pop" style="animation-delay:.08s">Choisis ta ville : on cherche les commerces autour.</p>
     <div class="globeWrap pop" style="animation-delay:.1s" id="planet">
       <div class="ring"></div>
-      <div class="globe" style="z-index:1"></div>
-      <span class="pin" style="left:38%;top:34%;z-index:2"></span>
-      <span class="pin" style="left:61%;top:47%;animation-delay:.6s;z-index:2"></span>
-      <span class="pin" style="left:46%;top:63%;animation-delay:1.2s;z-index:2"></span>
-      <div id="sats"></div>
+      <div class="globe" id="globe1" style="z-index:1"></div>
+      <div id="idlePins">
+        <span class="pin" style="left:38%;top:34%;z-index:2"></span>
+        <span class="pin" style="left:61%;top:47%;animation-delay:.6s;z-index:2"></span>
+        <span class="pin" style="left:46%;top:63%;animation-delay:1.2s;z-index:2"></span>
+      </div>
+      <div id="cityPins"></div>
     </div>
-    <div class="chips" id="sectors"></div>
+    <div class="chips" id="cities"></div>
+    <form class="cityForm pop" id="cityForm" style="animation-delay:.5s"><input id="cityInput" placeholder="Une autre ville…" autocomplete="off" enterkeyhint="done" aria-label="Une autre ville"><button>Ajouter</button></form>
     <div class="fill"></div>
     <button class="cta" id="c1" disabled>Continuer</button>
   </section>
@@ -230,7 +245,7 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
       <div class="gval"><strong id="money">3 000 €</strong><span>par mois</span></div>
     </div>
     <div class="levelRow"><span class="level" id="level">🔥 Un vrai salaire</span></div>
-    <input class="slider" id="slider" type="range" min="500" max="10000" step="250" value="3000" aria-label="Objectif par mois">
+    <input class="slider" id="slider" type="range" min="0" max="1000" step="1" value="0" aria-label="Objectif par mois">
     <div class="presets" id="presets"></div>
     <div class="fill"></div>
     <button class="cta" id="c2">Valider mon objectif</button>
@@ -324,7 +339,8 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   const check = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const AVG_SITE = 1000; // a site sold ~700–1 500 €
 
-  const SECTORS = [["🍔", "Restaurants"], ["✂️", "Coiffeurs"], ["💅", "Beauté"], ["🔧", "Artisans"], ["🚗", "Garages"], ["🥖", "Boulangeries"], ["💐", "Fleuristes"], ["🏋️", "Sport"], ["🦷", "Santé"], ["🏠", "Immobilier"]];
+  // [name, latitude, longitude]
+  const CITIES = [["Paris", 48.857, 2.352], ["Lyon", 45.764, 4.836], ["Marseille", 43.296, 5.37], ["Toulouse", 43.605, 1.444], ["Bordeaux", 44.838, -0.579], ["Lille", 50.629, 3.057], ["Nantes", 47.218, -1.554], ["Nice", 43.71, 7.262], ["Strasbourg", 48.573, 7.752], ["Montpellier", 43.611, 3.877]];
   const BANKS = [
     ["revolut", "Revolut", "/questionnaire/revolut.svg"],
     ["bourso", "BoursoBank", "/questionnaire/boursobank.svg", "#E6007E"],
@@ -335,7 +351,7 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   const WHEN = [["⚡", "Maintenant", "Je veux aller vite"], ["📅", "Dans la semaine", "Le temps de bien démarrer"], ["🗓️", "Dans le mois", "Sans me presser"]];
   const TIME = [["30 min", "Entre deux trucs", 12], ["1 h", "Tranquille", 25], ["2 h", "Sérieux", 50], ["4 h +", "À fond", 100]];
   const TASKS = [["🔎", "Trouver les commerces sans site"], ["🎨", "Créer leur site avec l'IA"], ["✉️", "Écrire tes messages de prospection"], ["📞", "Te préparer ton script d'appel"]];
-  const state = { sectors: [], money: 3000, bank: null, when: null, time: null, auto: true };
+  const state = { cities: [], money: 3000, bank: null, when: null, time: null, auto: true };
 
   // ---------- slides
   const slides = [...document.querySelectorAll(".slide")];
@@ -358,66 +374,92 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   const next = () => { buzz(); go(cur + 1); };
   $("#back").onclick = () => { buzz(); go(cur - 1); };
 
-  // ---------- 1. sectors + the planet
-  const sats = $("#sats");
-  $("#sectors").innerHTML = SECTORS.map(([e, n], k) => `<button class="chip pop" style="animation-delay:${0.15 + k * 0.04}s" data-k="${k}"><i>${e}</i>${n}</button>`).join("");
-  // The chosen sectors orbit the planet on a tilted ellipse: behind it on the
-  // far side (dimmer, smaller), in front of it on the near side.
-  function drawSats() {
-    sats.innerHTML = state.sectors.map((k) => `<span class="sat"><b>${SECTORS[k][0]}</b></span>`).join("");
+  // ---------- 1. the place: the planet turns to France and pins the cities
+  const ZOOM = 9, FOCUS = [46.6, 2.4];
+  const chipHtml = ([n], k, sel) => `<button class="chip pop${sel ? " sel" : ""}" style="animation-delay:${sel ? 0 : 0.15 + k * 0.04}s" data-n="${n}"><i>📍</i>${n}</button>`;
+  $("#cities").innerHTML = CITIES.map((c, k) => chipHtml(c, k)).join("");
+  let zoomed = false, lastAdded = "";
+  function placePins() {
+    const g = $("#globe1"), h = g.offsetHeight, H = h * ZOOM, W = 2 * H;
+    const bx = h / 2 - ((FOCUS[1] + 180) / 360) * W, by = h / 2 - ((90 - FOCUS[0]) / 180) * H;
+    const was = zoomed;
+    zoomed = state.cities.length > 0;
+    $("#planet").classList.toggle("zoomed", zoomed);
+    if (zoomed) {
+      if (!was) { // freeze the spin where it is, then fly to France
+        const pos = getComputedStyle(g).backgroundPosition;
+        g.style.backgroundPosition = pos; g.classList.add("zoom"); void g.offsetWidth;
+      }
+      g.style.backgroundSize = `auto ${H}px`;
+      g.style.backgroundPosition = `${bx}px ${by}px`;
+    } else { g.classList.remove("zoom"); g.style.backgroundSize = ""; g.style.backgroundPosition = ""; }
+    const delay = was ? 0 : 1.05;
+    $("#cityPins").innerHTML = state.cities.map(([n, lat, lon]) => {
+      const x = ((lon + 180) / 360) * W + bx, y = ((90 - lat) / 180) * H + by;
+      if (Math.hypot(x - h / 2, y - h / 2) > h / 2 - 4) return "";
+      const d = n === lastAdded || !was ? delay + 0.05 : -1;
+      const st = d >= 0 ? `animation-delay:${d}s` : "animation:none";
+      return `<span class="cpin" style="left:${x}px;top:${y}px"><i style="${d >= 0 ? `animation-delay:${d}s,${d}s` : "animation:ping 1.8s ease-out infinite"}"></i><b style="${st}">${n}</b></span>`;
+    }).join("");
   }
-  const orbitR = () => $("#planet").offsetWidth * 0.66;
-  (function orbit(t) {
-    const list = sats.children, n = list.length, R = orbitR();
-    for (let j = 0; j < n; j++) {
-      const a = t / 1500 + (j / n) * Math.PI * 2, x = Math.cos(a) * R, y = Math.sin(a) * R * 0.26, front = Math.sin(a) > 0;
-      list[j].style.transform = `translate(${x}px,${y + 8}px) scale(${0.75 + 0.35 * (Math.sin(a) + 1) / 2})`;
-      list[j].style.zIndex = front ? 3 : 0;
-      list[j].style.opacity = front ? 1 : 0.55;
-    }
-    requestAnimationFrame(orbit);
-  })(0);
-  $("#sectors").onclick = (e) => {
-    const b = e.target.closest(".chip"); if (!b) return;
-    buzz();
-    const k = +b.dataset.k;
-    const at = state.sectors.indexOf(k);
-    if (at >= 0) state.sectors.splice(at, 1); else state.sectors.push(k);
-    b.classList.toggle("sel", at < 0);
-    drawSats();
-    $("#c1").disabled = !state.sectors.length;
+  function toggleCity(n, coords) {
+    const at = state.cities.findIndex((c) => c[0] === n);
+    if (at >= 0) state.cities.splice(at, 1);
+    else { state.cities.push([n, ...(coords || CITIES.find((c) => c[0] === n).slice(1))]); lastAdded = n; }
+    $("#cities").querySelectorAll(".chip").forEach((c) => c.classList.toggle("sel", state.cities.some((x) => x[0] === c.dataset.n)));
+    placePins();
+    $("#c1").disabled = !state.cities.length;
+  }
+  $("#cities").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; buzz(); toggleCity(b.dataset.n); };
+  // Any town in France, from the national address base (free, no key).
+  $("#cityForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const q = $("#cityInput").value.trim(); if (!q) return;
+    buzz(); $("#cityInput").blur();
+    let name = q.charAt(0).toUpperCase() + q.slice(1), coords = [FOCUS[0] + (Math.random() - 0.5) * 3, FOCUS[1] + (Math.random() - 0.5) * 4];
+    try {
+      const r = await fetch(`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(q)}&type=municipality&limit=1`);
+      const f = (await r.json()).features?.[0];
+      if (f) { name = f.properties.city || f.properties.name || name; coords = [f.geometry.coordinates[1], f.geometry.coordinates[0]]; }
+    } catch (err) { /* offline: pinned near the middle of France */ }
+    $("#cityInput").value = "";
+    if (!CITIES.some((c) => c[0] === name)) { CITIES.unshift([name, ...coords]); $("#cities").insertAdjacentHTML("afterbegin", chipHtml([name], 0, false)); }
+    if (!state.cities.some((c) => c[0] === name)) toggleCity(name, coords);
   };
   $("#c1").onclick = next;
 
   // ---------- 2. the gauge
-  const MIN = 500, MAX = 10000;
+  const MIN = 500, MAX = 50000, LSPAN = Math.log(MAX / MIN);
+  // A log scale: 1 000 and 3 000 € stay easy to set on the way to 50 000 €.
+  const toP = (v) => Math.log(v / MIN) / LSPAN, fromP = (p) => MIN * Math.exp(p * LSPAN);
+  const snap = (v) => { const st = v < 5000 ? 250 : v < 20000 ? 1000 : 2500; return Math.round(v / st) * st; };
   const ticks = [];
   for (let i = 0; i <= 20; i++) {
     const a = Math.PI - (i / 20) * Math.PI, r1 = i % 5 ? 136 : 132, r2 = 142;
     ticks.push(`<line x1="${150 + r1 * Math.cos(a)}" y1="${155 - r1 * Math.sin(a)}" x2="${150 + r2 * Math.cos(a)}" y2="${155 - r2 * Math.sin(a)}" stroke="rgba(255,255,255,${i % 5 ? 0.18 : 0.45})" stroke-width="${i % 5 ? 1.5 : 2.5}" stroke-linecap="round"/>`);
   }
   $("#ticks").innerHTML = ticks.join("");
-  const LEVELS = [[1000, "🌱 Un bon complément"], [2000, "💸 Un vrai complément"], [3500, "🔥 Un vrai salaire"], [6000, "🚀 Plus qu'un salaire"], [Infinity, "👑 Mode agence"]];
-  const PRESETS = [1000, 3000, 5000, 10000];
-  $("#presets").innerHTML = PRESETS.map((v) => `<button data-v="${v}">${v >= 10000 ? "10k+" : (v / 1000) + "k"}</button>`).join("");
+  const LEVELS = [[1000, "🌱 Un bon complément"], [2000, "💸 Un vrai complément"], [3500, "🔥 Un vrai salaire"], [8000, "🚀 Plus qu'un salaire"], [20000, "👑 Mode agence"], [Infinity, "💎 Mode empire"]];
+  const PRESETS = [1000, 5000, 10000, 25000, 50000];
+  $("#presets").innerHTML = PRESETS.map((v) => `<button data-v="${v}">${v / 1000}k</button>`).join("");
   let shown = 3000, raf = 0, lastLevel = "";
   function setMoney(v, fromSlider) {
-    v = Math.max(MIN, Math.min(MAX, Math.round(v / 250) * 250));
+    v = Math.max(MIN, Math.min(MAX, snap(v)));
     state.money = v;
-    const p = (v - MIN) / (MAX - MIN);
+    const p = toP(v);
     $("#arc").setAttribute("stroke-dasharray", `${(p * 100).toFixed(2)} 100`);
     $("#needle").style.transform = `rotate(${-90 + p * 180}deg)`;
-    if (!fromSlider) $("#slider").value = v;
+    if (!fromSlider) $("#slider").value = Math.round(p * 1000);
     $("#slider").style.setProperty("--p", `${p * 100}%`);
     const lvl = LEVELS.find(([m]) => v < m)[1];
     if (lvl !== lastLevel) { lastLevel = lvl; const el = $("#level"); el.textContent = lvl; el.style.transform = "scale(1.08)"; setTimeout(() => (el.style.transform = ""), 180); }
     [...$("#presets").children].forEach((b) => b.classList.toggle("sel", +b.dataset.v === v));
     cancelAnimationFrame(raf);
     const from = shown, t0 = performance.now();
-    const tick = (t) => { const k = Math.min(1, (t - t0) / 380), e = 1 - Math.pow(1 - k, 3); shown = Math.round(from + (v - from) * e); $("#money").textContent = (shown >= MAX ? euro(MAX) + "+" : euro(Math.round(shown / 10) * 10)); if (k < 1) raf = requestAnimationFrame(tick); };
+    const tick = (t) => { const k = Math.min(1, (t - t0) / 380), e = 1 - Math.pow(1 - k, 3); shown = Math.round(from + (v - from) * e); $("#money").textContent = euro(Math.round(shown / 10) * 10); if (k < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
   }
-  $("#slider").oninput = (e) => { setMoney(+e.target.value, true); };
+  $("#slider").oninput = (e) => { setMoney(fromP(+e.target.value / 1000), true); };
   $("#slider").onchange = buzz;
   $("#presets").onclick = (e) => { const b = e.target.closest("button"); if (b) { buzz(); setMoney(+b.dataset.v); } };
   // drag on the gauge itself
@@ -426,7 +468,7 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
     const r = gauge.querySelector("svg").getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width * 300 - 150, y = 155 - (e.clientY - r.top) / r.height * 175;
     let a = Math.atan2(Math.max(y, 0), x); // 0..PI
-    setMoney(MIN + (1 - a / Math.PI) * (MAX - MIN));
+    setMoney(fromP(1 - a / Math.PI));
   };
   let dragging = false;
   gauge.addEventListener("pointerdown", (e) => { dragging = true; gauge.setPointerCapture(e.pointerId); fromPointer(e); });
@@ -468,14 +510,14 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   $("#c6b").onclick = () => { state.auto = false; next(); };
 
   // ---------- 7. recap
-  const sectorText = () => state.sectors.length > 2 ? `${state.sectors.slice(0, 2).map((k) => SECTORS[k][1]).join(", ")} +${state.sectors.length - 2}` : state.sectors.map((k) => SECTORS[k][1]).join(", ") || "Tous les secteurs";
+  const placeText = () => { const n = state.cities.map((c) => c[0]); return n.length > 2 ? `${n.slice(0, 2).join(", ")} +${n.length - 2}` : n.join(", ") || "Toute la France"; };
   const bank = () => BANKS.find((b) => b[0] === state.bank) || BANKS[0];
   const sitesNeeded = () => Math.max(1, Math.round(state.money / AVG_SITE));
   function recap(sel) {
     const b = bank();
     const items = [
-      ["Secteur", `${state.sectors.map((k) => SECTORS[k][0]).slice(0, 4).join(" ")} ${sectorText()}`, true],
-      ["Objectif", `${euro(state.money)}${state.money >= MAX ? "+" : ""} / mois`],
+      ["Secteur", `📍 ${placeText()}`, true],
+      ["Objectif", `${euro(state.money)} / mois`],
       ["Paiements", `<img src="${b[2]}" alt="${b[1]}" style="background:${b[3] || "#fff"}" onerror="this.replaceWith(document.createTextNode('${b[1]}'))">`],
       ["1er paiement", WHEN[state.when ?? 1][1]],
       ["Temps", `${TIME[state.time ?? 1][0]} / jour`],
@@ -489,12 +531,12 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   function generate() {
     if (running) return; running = true;
     const b = bank();
-    const n = state.sectors.length || 3;
+    const n = state.cities.length || 3;
     const found = 40 + n * 23 + Math.round(Math.random() * 20);
     const sites = sitesNeeded() + 2;
     const STEPS = [
-      ["🧭", "Analyse de ton marché", sectorText(), 1500],
-      ["🔎", "Recherche des commerces sans site", "", 2600, (p) => `${Math.round(found * p)} commerces trouvés`],
+      ["🧭", "Analyse de ton secteur", placeText(), 1500],
+      ["🔎", "Recherche des commerces sans site", "", 2600, (p) => `${Math.round(found * p)} commerces trouvés${state.cities[0] ? ` autour de ${state.cities[0][0]}` : ""}`],
       ["🎨", "Création de tes premiers sites", "", 2600, null, true],
       ["✉️", "Rédaction de tes messages", "Email, SMS et script d'appel", 1700],
       ["💳", "Paiements", `<img class="mini" src="${b[2]}" alt="${b[1]}" style="background:${b[3] || "#fff"}"> sur ton compte`, 1300],
@@ -536,7 +578,7 @@ h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;back
   }
   function finish() {
     setTimeout(() => {
-      $("#endMoney").textContent = euro(state.money) + (state.money >= MAX ? "+" : "");
+      $("#endMoney").textContent = euro(state.money);
       const s = sitesNeeded();
       $("#endLine").textContent = `par mois, soit environ ${s} site${s > 1 ? "s" : ""} vendu${s > 1 ? "s" : ""}`;
       recap("#recap2");
