@@ -17,8 +17,9 @@ import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
 import AuthStage, { blueButton } from "./AuthStage.jsx";
 import { preloadEarth, useCityPoint } from "./space.jsx";
 
-const STORE_KEY = "movento.onboarding.v2";
-const OLD_STORE_KEY = "movento.onboarding.v1";
+// v3: the trade question is gone, so a step saved by v2 means another screen.
+const STORE_KEY = "movento.onboarding.v3";
+const OLD_STORE_KEY = "movento.onboarding.v2";
 const EASE = [0.22, 1, 0.36, 1];
 // Reduced motion: no staggered delays (MotionConfig already drops the movement).
 const RM = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -73,24 +74,20 @@ const LEVELS = [
   { id: "some", icon: "layers", label: "Quelques-uns", hint: "Tu veux en vendre plus, plus souvent" },
   { id: "pro", icon: "briefcase", label: "C'est mon métier", hint: "Tu veux aller plus vite" },
 ];
-// The trades offered first, among SAAS_TRADES; the rest is one search away in
-// the studio. "all" keeps every trade open.
-const TRADE_TILES = [
-  ["restaurant", "utensils"], ["hairdresser", "scissors"], ["bakery", "bread"], ["beauty", "sparkles"],
-  ["trades", "wrench"], ["garage", "car"], ["cafe", "coffee"], ["florist", "flower"],
-].filter(([id]) => SAAS_TRADES.some((t) => t.id === id));
 const ALL = "all";
 const CITY_IDEAS = ["Paris", "Lyon", "Marseille", "Toulouse", "Nantes", "Lille"];
 
 const INCOME_MIN = 500;
 const INCOME_MAX = 10000;
 const ALL_PRICE = 900;
-const DEFAULTS = { goal: "", level: "", trade: "", city: "", target: 2700 };
+const DEFAULTS = { goal: "", level: "", trade: "all", city: "", target: 2700 };
 const FALLBACK_CITY = "Lyon";
-// Six questions; the loader is the seventh step, the sign-up is not counted.
-const QUESTIONS = 6;
-const LOADER = 6;
-const PLAN = 7;
+// Five questions; the loader is the sixth step, the sign-up is not counted.
+// The trade is not asked: every trade is searched by default (a link's
+// ?trade= still sets one).
+const QUESTIONS = 5;
+const LOADER = 5;
+const PLAN = 6;
 
 // The site's price: the middle of the trade's range, rounded to 10 €.
 const sitePrice = (trade) => {
@@ -118,7 +115,7 @@ function loadState() {
   const answers = { ...DEFAULTS, ...(saved.answers && typeof saved.answers === "object" ? saved.answers : {}) };
   if (!GOALS.some((g) => g.id === answers.goal)) answers.goal = "";
   if (!LEVELS.some((l) => l.id === answers.level)) answers.level = "";
-  if (answers.trade !== ALL && !validTrade(answers.trade)) answers.trade = "";
+  if (answers.trade !== ALL && !validTrade(answers.trade)) answers.trade = ALL;
   answers.city = String(answers.city || "").slice(0, 60);
   answers.target = clampIncome(answers.target);
   const qTrade = q.get("trade");
@@ -130,7 +127,7 @@ function loadState() {
   const qPlan = q.get("plan");
   const plan = PAID_PLANS.includes(qPlan) ? qPlan : PAID_PLANS.includes(saved.plan) ? saved.plan : "";
   // Back where it was left, but never past a question still unanswered.
-  const missing = [answers.goal, answers.level, answers.trade, answers.city.trim().length >= 2 ? "ok" : ""].findIndex((v) => !v);
+  const missing = [answers.goal, answers.level, answers.city.trim().length >= 2 ? "ok" : ""].findIndex((v) => !v);
   let step = Number.isInteger(saved.step) ? Math.min(Math.max(saved.step, 0), PLAN) : 0;
   if (missing >= 0) step = Math.min(step, missing);
   return { answers, plan, step, seen: { trade: qTrade || seen.trade || "", city: qCity || seen.city || "" } };
@@ -211,23 +208,6 @@ function QuizOption({ selected, onClick, icon, label, hint, index, secondary = f
 }
 
 // A trade as a tile: its icon, its name, its estimated price.
-function TradeTile({ id, icon, selected, onClick, index }) {
-  return (
-    <motion.button
-      type="button" onClick={onClick} aria-pressed={selected}
-      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: dl(0.08 + index * 0.04), ease: EASE }}
-      className={`relative flex min-h-[112px] flex-col items-start justify-between gap-3 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] duration-200 ${selected ? "bg-white/[0.09] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
-    >
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/[0.06] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name={icon} className="h-[18px] w-[18px]" /></span>
-      <span className={`absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>
-      <span className="block min-w-0">
-        <span className="block text-[14.5px] font-semibold leading-tight tracking-[-0.01em] text-[#FAFAFA]">{tradeLabel(id)}</span>
-        <span className="mt-1 block text-[12.5px] leading-snug text-white/45">{rangeOf(id)} le site</span>
-      </span>
-    </motion.button>
-  );
-}
-
 // The commitment at the end of the questions: a fingerprint to hold, like a
 // phone's Touch ID. Holding fills it from the bottom; letting go early
 // empties it again. Space or Enter held works the same way.
@@ -411,7 +391,8 @@ function Signup({ answers, plan, me, recommended, onEdit, focus }) {
   const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(dest)}`;
   const city = cityOf(answers);
   const chips = [
-    { icon: "store", text: answers.trade === ALL ? "Tous les commerces" : tradeLabel(answers.trade) },
+    // The trade only when a link set one: it is no longer asked.
+    ...(answers.trade !== ALL ? [{ icon: "store", text: tradeLabel(answers.trade) }] : []),
     { icon: "pin", text: city },
     { icon: "coins", text: `${euros(answers.target)}/mois` },
   ];
@@ -555,19 +536,6 @@ export default function Onboarding() {
   } else if (step === 2) {
     screen = (
       <>
-        {heading("Tes premiers clients", "Quels commerces", "vises-tu en premier ?", "Le prix est une estimation de ce qu'un site se vend pour ce métier.")}
-        <div className="mt-9 grid grid-cols-2 gap-2.5">
-          {TRADE_TILES.map(([id, icon], i) => <TradeTile key={id} id={id} icon={icon} index={i} selected={answers.trade === id} onClick={() => choose("trade", id)} />)}
-        </div>
-        <div className="mt-5 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em] text-white/30"><span className="h-px flex-1 bg-white/[0.08]" />ou<span className="h-px flex-1 bg-white/[0.08]" /></div>
-        <div className="mt-5">
-          <QuizOption index={TRADE_TILES.length} icon="store" label="Tous les commerces" hint={`Les ${SAAS_TRADES.length} métiers du studio : tu choisiras en cherchant`} selected={all} onClick={() => choose("trade", ALL)} />
-        </div>
-      </>
-    );
-  } else if (step === 3) {
-    screen = (
-      <>
         {heading("Ta ville", "Dans quelle ville", "veux-tu commencer ?", "Le studio y cherchera les commerces qui n'ont pas de site.")}
         <form onSubmit={(e) => { e.preventDefault(); if (cityOk) next(); }} className="mt-9">
           <motion.label initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: dl(0.08), ease: EASE }}
@@ -593,7 +561,7 @@ export default function Onboarding() {
         </form>
       </>
     );
-  } else if (step === 4) {
+  } else if (step === 3) {
     screen = (
       <>
         {heading("Ton objectif", "Combien veux-tu", "gagner par mois ?", "Fais glisser le curseur. Vise haut, c'est toi qui décides.")}
@@ -615,7 +583,7 @@ export default function Onboarding() {
         <button type="button" onClick={next} className={`${bigButton} mt-6`}>Continuer <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
       </>
     );
-  } else if (step === 5) {
+  } else if (step === 4) {
     screen = (
       <>
         {heading("Dernière étape", "Pour y arriver, tu vas vendre", sites > 1 ? `${sites} sites par mois.` : "un site par mois.", "C'est la seule règle. La régularité, c'est ce qui fait grandir ton activité.")}
