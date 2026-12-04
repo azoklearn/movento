@@ -1,6 +1,7 @@
 // /app/creation/<siteId>: the site being written by the AI, live, then the
 // assistant to change it by chatting. Full screen: a chat column on the left,
-// a canvas on the right (stacked on phones, the canvas on top).
+// a canvas on the right. On phones the canvas takes the screen under a title
+// ("On crée le site de …"), and the assistant opens as a sheet from below.
 //
 // The canvas goes: our logo → a ring of Movento designs → the chosen one comes
 // forward → the HTML streaming into an editor → the finished site. The chat
@@ -164,10 +165,18 @@ export default function SiteCreation({ id }) {
   const [publishing, setPublishing] = useState(false);
   const [toast, setToast] = useState("");
   const [createdHere, setCreatedHere] = useState(false);
+  const [sheet, setSheet] = useState(false); // phones: the assistant's sheet
 
   const toastTimer = useRef(0);
   const say = useCallback((t) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 2600); }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  useEffect(() => {
+    if (!sheet) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setSheet(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [sheet]);
 
   // ---- the generation job (outlives this screen, see stream.js)
   const unsub = useRef(null);
@@ -450,7 +459,15 @@ export default function SiteCreation({ id }) {
 
   // ---------------------------------------------------------------- chat column
   const chatColumn = (
-    <section aria-label="Assistant Movento" className="flex min-h-0 flex-1 flex-col bg-black lg:w-[372px] lg:flex-none">
+    <section aria-label="Assistant Movento"
+      className={`fixed inset-x-0 bottom-0 z-40 flex h-[86dvh] flex-col rounded-t-[26px] bg-[#0A0A0B] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_-30px_80px_-20px_rgba(0,0,0,0.9)] transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${sheet ? "visible translate-y-0" : "invisible translate-y-full"} lg:visible lg:static lg:z-auto lg:h-auto lg:min-h-0 lg:w-[372px] lg:flex-none lg:translate-y-0 lg:rounded-none lg:bg-black lg:shadow-none lg:transition-none`}>
+      <div className="relative flex h-14 flex-none items-center justify-between gap-2 px-4 lg:hidden">
+        <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/20" aria-hidden="true" />
+        <span className="text-[14px] font-semibold text-white">Assistant Movento</span>
+        <button type="button" onClick={() => setSheet(false)} aria-label="Fermer l'assistant" className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/[0.1] hover:text-white">
+          <Icon name="close" className="h-5 w-5" />
+        </button>
+      </div>
       <header className="hidden h-14 flex-none items-center justify-between gap-2 px-4 lg:flex">
         <a href="/app/sites" className="-ml-1.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-1.5 text-[13px] font-semibold text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
           <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
@@ -514,7 +531,7 @@ export default function SiteCreation({ id }) {
           {ready && createdHere && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex flex-col gap-2.5">
               <AssistantHead tone="ready" />
-              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {readOnly ? "Relis-le à droite. Avec l'offre gratuite, tu le vois ici ; pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à Starter." : "Relis-le à droite, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant."}</p>
+              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {readOnly ? "Relis-le dans l'aperçu. Avec l'offre gratuite, tu le vois ici ; pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à Starter." : "Relis-le dans l'aperçu, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant."}</p>
               {actionsRow}
             </motion.div>
           )}
@@ -552,19 +569,40 @@ export default function SiteCreation({ id }) {
     </section>
   );
 
+  // ---------------------------------------------------------------- phone title
+  const headTitle = mode === "loading" ? "Un instant…"
+    : failed ? "La création s'est interrompue."
+    : ready ? `Le site de ${name} est prêt !`
+    : mode === "spent" ? `Le site de ${name}`
+    : `On crée le site de ${name}…`;
+  const headText = ready
+    ? (readOnly ? "Voici le premier site que tu pourrais vendre. Avec l'offre gratuite, tu le vois ici." : "Voici le premier site que tu pourrais vendre. Relis-le, puis prépare ce que tu vas lui dire.")
+    : failed ? "Réessaie : un essai raté ne compte pas."
+    : "Tu as trouvé ton prospect. Movento crée maintenant le site que tu pourras lui proposer.";
+  const mobileHead = (
+    <header className="relative flex-none px-14 pb-2 pt-[max(10px,env(safe-area-inset-top))] text-center lg:hidden">
+      <a href="/app/sites" aria-label="Retour à mes sites" className="absolute left-2 top-[max(8px,env(safe-area-inset-top))] grid h-10 w-10 place-items-center rounded-full text-white/65 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
+        <Icon name="arrow" className="h-4 w-4 rotate-180" />
+      </a>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={headTitle} initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }} transition={{ duration: 0.3 }}>
+          <h1 className="text-[17px] font-semibold leading-tight tracking-[-0.03em] text-white [overflow-wrap:anywhere]">{headTitle}</h1>
+          <p className="mx-auto mt-1 max-w-[330px] text-[12.5px] leading-[1.45] text-white/50">{headText}</p>
+        </motion.div>
+      </AnimatePresence>
+    </header>
+  );
+
   // ---------------------------------------------------------------- canvas
   const canvasKey = phase === "ring" || phase === "focus" ? "ring" : phase;
   const siteTitle = `Aperçu du site de ${name}`;
   const canvas = (
-    <div className="relative h-[55dvh] flex-none p-2 lg:order-2 lg:h-auto lg:min-w-0 lg:flex-1 lg:py-3 lg:pl-0 lg:pr-3">
+    <div className="relative min-h-0 flex-1 p-2 pt-1 lg:order-2 lg:h-auto lg:min-w-0 lg:flex-1 lg:py-3 lg:pl-0 lg:pr-3">
       <div className="relative flex h-full flex-col overflow-hidden rounded-[20px] bg-[#060608] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] lg:rounded-[24px]">
         <Backdrop />
 
         {phase === "site" && (
           <div className="relative z-10 flex h-14 flex-none items-center gap-2 border-b border-white/[0.06] bg-black/40 px-2.5 backdrop-blur-xl sm:px-3">
-            <a href="/app/sites" aria-label="Retour à mes sites" className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/65 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF] lg:hidden">
-              <Icon name="arrow" className="h-4 w-4 rotate-180" />
-            </a>
             <span className="hidden h-8 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-white sm:inline-flex">Aperçu</span>
             {!readOnly && <span className="hidden min-w-0 max-w-[260px] truncate text-[12px] text-white/40 xl:block" title={url}>{url.replace(/^https?:\/\//, "")}</span>}
             <div className="mx-auto">
@@ -591,12 +629,6 @@ export default function SiteCreation({ id }) {
               </button>
             )}
           </div>
-        )}
-
-        {phase !== "site" && (
-          <a href="/app/sites" aria-label="Retour à mes sites" className="absolute left-2.5 top-2.5 z-20 grid h-10 w-10 place-items-center rounded-full bg-black/50 text-white/70 backdrop-blur-md transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF] lg:hidden">
-            <Icon name="arrow" className="h-4 w-4 rotate-180" />
-          </a>
         )}
 
         <div className="relative min-h-0 flex-1">
@@ -645,11 +677,17 @@ export default function SiteCreation({ id }) {
             </div>
           )}
 
-          {phase === "site" && campaignHref && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 hidden justify-center sm:flex">
-              <a href={campaignHref} className={`${BTN.accent} pointer-events-auto h-11 px-5 shadow-[0_20px_50px_-12px_rgba(194,91,245,0.85)]`}>
-                <Icon name="mail" className="h-4 w-4" />Préparer ma campagne
-              </a>
+          {phase === "site" && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-10 flex justify-center gap-2 px-3 sm:bottom-5">
+              <button type="button" onClick={() => setSheet(true)} aria-label="Ouvrir l'assistant Movento"
+                className={`${btn} pointer-events-auto h-11 bg-black/80 px-4 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_20px_50px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl hover:bg-black lg:hidden`}>
+                <Icon name="spark" className="h-4 w-4" />{campaignHref ? "Assistant" : "Assistant Movento"}
+              </button>
+              {campaignHref && (
+                <a href={campaignHref} className={`${BTN.accent} pointer-events-auto h-11 px-5 shadow-[0_20px_50px_-12px_rgba(194,91,245,0.85)]`}>
+                  <Icon name="mail" className="h-4 w-4" />Préparer ma campagne
+                </a>
+              )}
             </div>
           )}
         </div>
@@ -668,7 +706,9 @@ export default function SiteCreation({ id }) {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-black text-white lg:flex-row">
+      {mobileHead}
       {canvas}
+      {sheet && <button type="button" tabIndex={-1} aria-label="Fermer l'assistant" onClick={() => setSheet(false)} className="fixed inset-0 z-30 cursor-default bg-black/60 backdrop-blur-[2px] lg:hidden" />}
       {chatColumn}
 
       {/* the first second: our mark on black */}

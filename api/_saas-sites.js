@@ -336,9 +336,10 @@ export function defaultSiteData(source, trade) {
 
 const socialKind = (url) => (/facebook\.com|fb\.(com|me)/i.test(url) ? "une page Facebook" : /instagram\.com/i.test(url) ? "un compte Instagram" : "une page sur les réseaux sociaux");
 
-// The email, the call script and the SMS for one prospect. `url` is the
-// preview of its site, when there is one; `sender` the user's first name.
-export function buildOutreach(prospect, { url = "", sender = "" } = {}) {
+// The email, the call script, the SMS and the follow-ups for one prospect.
+// `url` is the preview of its site, when there is one; `sender` the user's
+// first name and `phone` their number, both from their signature.
+export function buildOutreach(prospect, { url = "", sender = "", phone = "" } = {}) {
   const name = prospect.name || "votre commerce";
   const city = prospect.city || "";
   const at = city ? ` à ${city}` : "";
@@ -364,6 +365,7 @@ export function buildOutreach(prospect, { url = "", sender = "" } = {}) {
         "",
         "Bonne journée,",
         me,
+        ...(phone ? [phone] : []),
       ]
     : [
         "Bonjour,",
@@ -376,6 +378,7 @@ export function buildOutreach(prospect, { url = "", sender = "" } = {}) {
         "",
         "Bonne journée,",
         me,
+        ...(phone ? [phone] : []),
       ];
 
   const script = [
@@ -404,7 +407,27 @@ export function buildOutreach(prospect, { url = "", sender = "" } = {}) {
     ? `Bonjour, ici ${me}. J'ai préparé une première version de site pour ${name}, à découvrir ici : ${url} Tout se modifie. Je peux vous appeler pour en parler ?`
     : `Bonjour, ici ${me}. J'ai vu que ${name} n'avait pas encore de site internet. Je peux vous en préparer une maquette sans engagement. Ça vous intéresse ?`;
 
-  return { email: { to: prospect.email || "", subject, body: body.join("\n") }, script, sms };
+  // Sent only if the first message got no answer, a few days apart.
+  const sign = `\n\n${me}${phone ? `\n${phone}` : ""}`;
+  const followups = [
+    {
+      day: 2,
+      title: "Il n'a pas encore regardé",
+      text: `Bonjour, c'est ${me}. Je me permets de revenir vers vous au sujet du site que j'ai préparé pour ${name}${url ? ` : ${url}` : ""}. Vous avez eu l'occasion d'y jeter un œil ?${sign}`,
+    },
+    {
+      day: 5,
+      title: "Une question simple",
+      text: `Bonjour, une question rapide : sur un site pour ${name}, qu'est-ce qui vous serait le plus utile ? Les horaires et l'itinéraire, vos photos, ou un bouton pour vous appeler en un clic ? J'adapte la maquette en fonction.${sign}`,
+    },
+    {
+      day: 10,
+      title: "Dernier message",
+      text: `Bonjour, un dernier message pour ne pas vous déranger : la maquette de ${name} reste disponible${url ? ` ici : ${url}` : ", je peux vous l'envoyer quand vous voulez"}. Si le moment n'est pas le bon, aucun souci. Bonne continuation !${sign}`,
+    },
+  ];
+
+  return { email: { to: prospect.email || "", subject, body: body.join("\n") }, script, sms, followups };
 }
 
 // ---------- onboarding ----------
