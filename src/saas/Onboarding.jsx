@@ -2,8 +2,10 @@
 // (src/App.jsx, StartQuiz): a thin progress line, the question in two tones,
 // big answers that move on by themselves, each screen arriving out of a blur.
 // Six questions (who for, level, trade, city, income goal, commitment), a
-// short loader, then the plan with the sign-up next to it. Answers live in
-// localStorage until the account exists, then go to `onboarding-save`.
+// short loader, then the sign-up on the night-sky stage (AuthStage.jsx), the
+// Earth turned to their city. The detailed plan is /app/plan, built from the
+// saved answers. Answers live in localStorage until the account exists, then
+// go to `onboarding-save`.
 // Nothing is imported from App.jsx (it would pull the whole prompt library
 // into the studio's chunk): the pieces used here are copied.
 import React, { useEffect, useRef, useState } from "react";
@@ -12,6 +14,8 @@ import { PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../
 import { auth, euro, euroRange, saas } from "./api.js";
 import { ErrorNote, Logo, Spinner } from "./ui.jsx";
 import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
+import AuthStage, { blueButton } from "./AuthStage.jsx";
+import { preloadEarth, useCityPoint } from "./space.jsx";
 
 const STORE_KEY = "movento.onboarding.v2";
 const OLD_STORE_KEY = "movento.onboarding.v1";
@@ -83,7 +87,7 @@ const INCOME_MAX = 10000;
 const ALL_PRICE = 900;
 const DEFAULTS = { goal: "", level: "", trade: "", city: "", target: 2700 };
 const FALLBACK_CITY = "Lyon";
-// Six questions; the loader is the seventh step, the plan is not counted.
+// Six questions; the loader is the seventh step, the sign-up is not counted.
 const QUESTIONS = 6;
 const LOADER = 6;
 const PLAN = 7;
@@ -363,14 +367,17 @@ const bigButton = "group flex h-14 w-full items-center justify-center gap-2.5 ro
 
 // ---------------------------------------------------------------- sign-up
 
-function Signup({ answers, plan, me, recommended }) {
+function Signup({ answers, plan, me, recommended, onEdit, focus }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [taken, setTaken] = useState("");
+  const title = useRef(null);
   const dest = destination(answers, plan);
   const planName = plan ? SAAS_PLANS[plan].name : "";
+  // Arriving from the questions, the title takes the focus (read first).
+  useEffect(() => { if (focus) title.current?.focus({ preventScroll: true }); }, [focus]);
 
   async function finish() {
     try { await saas("onboarding-save", { answers: payload(answers, plan) }); } catch { /* the account exists, answers are a bonus */ }
@@ -402,65 +409,78 @@ function Signup({ answers, plan, me, recommended }) {
   }
 
   const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(dest)}`;
-  const recap = [
-    `${answers.trade === ALL ? "Tous les commerces" : tradeLabel(answers.trade)} · ${cityOf(answers)}`,
-    `Objectif ${euros(answers.target)} / mois`,
+  const city = cityOf(answers);
+  const chips = [
+    { icon: "store", text: answers.trade === ALL ? "Tous les commerces" : tradeLabel(answers.trade) },
+    { icon: "pin", text: city },
+    { icon: "coins", text: `${euros(answers.target)}/mois` },
   ];
-  const cta = (label) => (
-    <>
-      <span className="flex-1 text-center">{label}</span>
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-black text-white">{busy ? <Spinner /> : <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" />}</span>
-    </>
-  );
-  const ctaClass = "group mt-2 flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white pl-6 pr-2 text-[16px] font-semibold text-black shadow-[0_24px_70px_-18px_rgba(194,91,245,0.7)] transition duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:hover:translate-y-0";
+  const shownPlan = plan ? SAAS_PLANS[plan] : recommended;
 
   return (
-    <div className="relative">
-      <div aria-hidden="true" className="absolute inset-x-8 -bottom-8 h-24 rounded-full bg-[radial-gradient(closest-side,rgba(124,140,255,0.5),transparent)] blur-2xl" />
-      <div className="relative rounded-[28px] bg-[linear-gradient(160deg,#151a2e,#0a0b12_60%)] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-7">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12.5px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {plan ? `Puis l'offre ${planName}` : "Gratuit, sans carte bancaire"}
-        </span>
-        <h2 className="mt-4 text-[clamp(1.6rem,3.2vw,2rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-[#FAFAFA]">
-          Crée ton compte <span className="text-white/45">pour garder ton plan.</span>
-        </h2>
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {recap.map((r) => <span key={r} className="rounded-full bg-white/[0.06] px-3 py-1.5 text-[12px] text-white/70">{r}</span>)}
-        </div>
+    <>
+      <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12.5px] font-medium text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {plan ? `Puis l'offre ${planName}` : "Gratuit, sans carte bancaire"}
+      </span>
+      <h1 ref={title} tabIndex={-1} style={{ outline: "none" }} className="mt-4 text-[clamp(1.85rem,4vw,2.45rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA] outline-none [text-wrap:balance]">
+        Tes futurs clients <span className="text-white/45">t'attendent à {city}.</span>
+      </h1>
 
-        {me ? (
-          <div className="mt-6">
-            <p className="text-[14px] leading-6 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{me}</span>.</p>
-            <button type="button" disabled={busy} onClick={continueSignedIn} className={`${ctaClass} mt-5`}>{cta("Continuer avec ce compte")}</button>
-          </div>
-        ) : (
-          <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4">
-            <EmailField value={email} onChange={setEmail} required />
-            <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={`${PASSWORD_MIN} caractères minimum`} required minLength={PASSWORD_MIN} />
-            <ErrorNote>{error}</ErrorNote>
-            {taken && (
-              <p className="rounded-xl bg-amber-400/[0.07] px-4 py-3 text-[13px] leading-5 text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.25)]">
-                Cet email a déjà un compte.{" "}
-                <a href={loginHref(taken)} className="font-semibold text-white underline underline-offset-4">Connecte-toi</a> pour retrouver ton studio.
-              </p>
-            )}
-            <button type="submit" disabled={busy} className={ctaClass}>{cta(plan ? "Créer mon compte" : "Créer mon compte gratuit")}</button>
-          </form>
-        )}
-
-        <p className="mt-4 text-center text-[13px] leading-5 text-white/45">
-          {plan
-            ? `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
-            : `Rien à payer aujourd'hui : le compte gratuit inclut ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, que tu vois sans pouvoir le modifier ni le mettre en ligne. La formule ${recommended.name} quand tu veux vendre tes premiers sites.`}
-        </p>
-        {!me && (
-          <p className="mt-2 text-center text-[14px] text-white/55">
-            Déjà un compte ?{" "}
-            <a href={loginHref(email.trim())} className="inline-flex min-h-[40px] items-center font-semibold text-white underline-offset-4 hover:underline">Connexion</a>
-          </p>
-        )}
+      {/* their plan in one line */}
+      <div className="mt-5 flex flex-wrap items-center gap-1.5" aria-label="Ton plan">
+        {chips.map((c) => (
+          <span key={c.icon} className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[12.5px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            <Icon name={c.icon} className="h-3.5 w-3.5 flex-none text-white/45" /><span className="truncate">{c.text}</span>
+          </span>
+        ))}
       </div>
-    </div>
+      <div className="mt-2.5 flex items-center gap-2 text-[13px] text-white/55">
+        <span className="grid h-4 w-4 flex-none place-items-center rounded-full bg-[#4da3ff]/20 text-[#8cc6ff]"><Icon name="tick" className="h-2.5 w-2.5" /></span>
+        <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span></span>
+        {onEdit && <button type="button" onClick={onEdit} className="ml-auto inline-flex min-h-[32px] items-center text-[12.5px] font-semibold text-white/45 underline-offset-4 transition hover:text-white hover:underline">Modifier</button>}
+      </div>
+
+      {me ? (
+        <div className="mt-6">
+          <p className="text-[14px] leading-6 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{me}</span>.</p>
+          <button type="button" disabled={busy} onClick={continueSignedIn} className={`${blueButton} mt-5`}>
+            {busy && <Spinner className="border-white/25 border-t-white" />}Continuer avec ce compte
+            {!busy && <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" />}
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4">
+          <EmailField value={email} onChange={setEmail} required />
+          <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={`${PASSWORD_MIN} caractères minimum`} required minLength={PASSWORD_MIN} />
+          <ErrorNote>{error}</ErrorNote>
+          {taken && (
+            <p className="rounded-xl bg-amber-400/[0.07] px-4 py-3 text-[13px] leading-5 text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.25)]">
+              Cet email a déjà un compte.{" "}
+              <a href={loginHref(taken)} className="font-semibold text-white underline underline-offset-4">Connecte-toi</a> pour retrouver ton studio.
+            </p>
+          )}
+          <button type="submit" disabled={busy} className={`${blueButton} mt-1`}>
+            {busy && <Spinner className="border-white/25 border-t-white" />}{plan ? "Créer mon compte" : "Créer mon compte gratuit"}
+            {!busy && <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" />}
+          </button>
+          <p className="text-center text-[12px] leading-5 text-white/40">
+            En créant ton compte, tu acceptes nos <a href="/cgv" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">conditions</a> et notre <a href="/confidentialite" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">politique de confidentialité</a>.
+          </p>
+        </form>
+      )}
+
+      <p className="mt-4 border-t border-white/[0.07] pt-4 text-center text-[12.5px] leading-5 text-white/45">
+        {plan
+          ? `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
+          : `Rien à payer aujourd'hui : ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, visible sans le modifier ni le mettre en ligne. La formule ${recommended.name} quand tu veux vendre.`}
+      </p>
+      {!me && (
+        <p className="mt-2 text-center text-[14px] text-white/55">
+          Déjà un compte ?{" "}
+          <a href={loginHref(email.trim())} className="inline-flex min-h-[40px] items-center font-semibold text-[#7cbcff] underline-offset-4 hover:text-white hover:underline">Connexion</a>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -504,6 +524,9 @@ export default function Onboarding() {
   const sites = sitesFor(answers.target, answers.trade);
   const recommended = recommendPlan(sites);
   const tradeName = all ? "" : tradeLabel(answers.trade);
+  // Their town on the globe of the sign-up: looked up while the loader runs.
+  const point = useCityPoint(step >= LOADER ? city : "");
+  useEffect(() => { if (step >= LOADER) preloadEarth(); }, [step]);
   const reaction = answers.target <= 1000 ? "Un bon début." : answers.target <= 3000 ? "Un vrai complément de revenu." : answers.target <= 6000 ? "Ambitieux, on aime." : "Un rythme d'agence.";
   const focus = moved.current;
   const heading = (eyebrow, first, second, sub) => <Heading eyebrow={eyebrow} first={first} second={second} sub={sub} focus={focus} />;
@@ -612,53 +635,16 @@ export default function Onboarding() {
       </>
     );
   } else {
-    const goal = GOALS.find((g) => g.id === answers.goal) || GOALS[0];
-    // A plan picked on the pricing page (?plan=) is the one shown; otherwise the one that fits.
-    const shownPlan = plan ? SAAS_PLANS[plan] : recommended;
-    const what = all ? "les commerces" : `les commerces « ${tradeName} »`;
-    const pitch = {
-      never: "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits : tu n'as pas à chercher tes mots.",
-      some: "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits, puis relance ceux qui hésitent.",
-      pro: "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits, que tu adaptes à ta façon de vendre.",
-    }[answers.level] || "Envoie-leur l'aperçu avec l'email ou le script d'appel déjà écrits.";
-    const planSteps = [
-      { title: `Trouve ${what} sans site à ${city}`, text: "Le studio liste ceux qui n'ont pas de site d'après OpenStreetMap, avec leur téléphone ou leur email quand ils y figurent." },
-      { title: "Crée leur site en un clic", text: `Depuis un modèle pensé pour ${all ? "chaque" : "leur"} métier. Tu ajustes le nom, les textes, les photos.` },
-      { title: "Envoie l'aperçu", text: pitch },
-      { title: "Mets-le en ligne et encaisse", text: all ? `Ton objectif : ${sites} vente${sites > 1 ? "s" : ""} par mois, à environ ${euros(price)} le site (estimation).` : `Ton objectif : ${sites} vente${sites > 1 ? "s" : ""} par mois, à ${rangeOf(answers.trade)} le site (estimation).` },
-    ];
-    screen = (
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_0.95fr] lg:gap-14">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Ton plan</span>
-          <PlanTitle focus={focus} />
-          <p className="mt-4 text-[16px] leading-7 text-white/55">Voici comment {goal.plan} à {city}, objectif {euros(answers.target)} par mois.</p>
-          <ol className="mt-7 space-y-2.5">
-            {planSteps.map((s, i) => (
-              <motion.li key={s.title} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.45, delay: dl(0.15 + i * 0.1) }} className="flex items-start gap-3.5 rounded-2xl bg-white/[0.03] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-                <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-white text-[12px] font-bold text-black">{i + 1}</span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold leading-6 tracking-[-0.01em] text-[#FAFAFA]">{s.title}</span>
-                  <span className="mt-0.5 block text-[14px] leading-6 text-white/55">{s.text}</span>
-                </span>
-              </motion.li>
-            ))}
-          </ol>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.45, delay: dl(0.6) }} className="mt-5 flex items-start gap-3 rounded-2xl px-1 py-1">
-            <span className="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-white/10 text-white"><Icon name="tick" className="h-3 w-3" /></span>
-            <p className="text-[14px] leading-6 text-white/60">
-              {plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}, {perMonth(shownPlan.price)}</span>. {shownPlan.sites} sites créés par mois, de quoi en vendre {sites}.
-            </p>
-          </motion.div>
-        </div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: dl(0.2), ease: EASE }} className="lg:sticky lg:top-8">
-          <Signup answers={answers} plan={plan} me={me} recommended={recommended} />
-        </motion.div>
-      </div>
+    // The sign-up, on its own full-screen stage, the Earth turned to their town.
+    return (
+      <MotionConfig reducedMotion="user">
+        <AuthStage globe={{ focus: point, marker: !!point, label: point ? city : "" }}>
+          <Signup answers={answers} plan={plan} me={me} recommended={recommended} focus={focus} onEdit={() => go(2)} />
+        </AuthStage>
+      </MotionConfig>
     );
   }
 
-  const isPlan = step >= PLAN;
   const progress = Math.min(1, (step + 1) / (QUESTIONS + 1));
   const enter = reduce ? { opacity: 0 } : { opacity: 0, y: 18, filter: "blur(10px)" };
   const shown = reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" };
@@ -671,39 +657,25 @@ export default function Onboarding() {
           <Logo />
           <a href="/" className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> Quitter</a>
         </header>
-        <div className={`relative z-10 mx-auto px-5 pb-20 pt-4 sm:px-8 ${isPlan ? "max-w-5xl" : "max-w-[600px]"}`}>
-          {!isPlan && (
-            <>
-              <div className="h-[2px] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={QUESTIONS + 1} aria-valuenow={step + 1} aria-label={`Étape ${step + 1} sur ${QUESTIONS + 1}`}>
-                <div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
-              </div>
-              <div className="mt-4 flex h-6 items-center justify-between text-[13px] text-white/45">
-                {step > 0 && step < LOADER
-                  ? <button type="button" onClick={() => go(step - 1)} className="inline-flex min-h-[32px] items-center gap-1.5 transition hover:text-white"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> Question précédente</button>
-                  : <span />}
-                <span className="font-medium tabular-nums tracking-[0.08em]">{String(Math.min(step + 1, QUESTIONS + 1)).padStart(2, "0")} / {String(QUESTIONS + 1).padStart(2, "0")}</span>
-              </div>
-            </>
-          )}
+        <div className="relative z-10 mx-auto max-w-[600px] px-5 pb-20 pt-4 sm:px-8">
+          <div className="h-[2px] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={QUESTIONS + 1} aria-valuenow={step + 1} aria-label={`Étape ${step + 1} sur ${QUESTIONS + 1}`}>
+            <div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
+          </div>
+          <div className="mt-4 flex h-6 items-center justify-between text-[13px] text-white/45">
+            {step > 0 && step < LOADER
+              ? <button type="button" onClick={() => go(step - 1)} className="inline-flex min-h-[32px] items-center gap-1.5 transition hover:text-white"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> Question précédente</button>
+              : <span />}
+            <span className="font-medium tabular-nums tracking-[0.08em]">{String(Math.min(step + 1, QUESTIONS + 1)).padStart(2, "0")} / {String(QUESTIONS + 1).padStart(2, "0")}</span>
+          </div>
           {/* initial={false}: the first screen is in place when the page opens;
               the move is kept for going from one question to the next. */}
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={step} initial={enter} animate={shown} exit={leave} transition={{ duration: reduce ? 0.15 : 0.38, ease: EASE }} className={isPlan ? "mt-6" : "mt-10"}>
+            <motion.div key={step} initial={enter} animate={shown} exit={leave} transition={{ duration: reduce ? 0.15 : 0.38, ease: EASE }} className="mt-10">
               {screen}
             </motion.div>
           </AnimatePresence>
         </div>
       </main>
     </MotionConfig>
-  );
-}
-
-function PlanTitle({ focus }) {
-  const ref = useRef(null);
-  useEffect(() => { if (focus) ref.current?.focus({ preventScroll: true }); }, [focus]);
-  return (
-    <h1 ref={ref} tabIndex={-1} style={{ outline: "none" }} className="mt-5 text-[clamp(2.2rem,5.6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA] outline-none">
-      Ton plan <span className="text-white/45">est prêt.</span>
-    </h1>
   );
 }

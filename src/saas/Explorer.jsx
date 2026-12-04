@@ -1,19 +1,20 @@
 // /app/explorer: a city + a trade -> the businesses with no website
 // (OpenStreetMap data). The search plays as a short sequence over the whole
-// screen while the real request runs: a starry stage, a globe turning to the
-// city, the map with a radar, then the results on the map. The sequence never
-// outlasts the request by more than about 1.5 s.
+// screen while the real request runs: the night sky and the Earth (Earth.jsx,
+// three.js), the Earth turning to the city and diving in, the map with a
+// radar, then the results on the map. The sequence never outlasts the request
+// by more than about 1.5 s.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import createGlobe from "cobe";
 import { SAAS_TRADES, tradeLabel } from "../../shared/saas-config.js";
 import { euroRange, saas } from "./api.js";
 import { Badge, Button, Card, ErrorNote, Spinner } from "./ui.jsx";
 import { Icon, UpgradeCard, tradeColor, useApp } from "./AppShell.jsx";
 import { SearchBar, validTrade } from "./SearchBar.jsx";
+import { Globe, Starfield } from "./space.jsx";
 
 const STATUS_COLOR = { none: "#FF6A7D", social: "#8E9BFF" };
 const FILTERS = [
@@ -85,18 +86,6 @@ function useDesktop() {
 }
 
 const STAGE_CSS = `
-.mv-stars{background-color:#050508;background-image:
-radial-gradient(1.5px 1.5px at 23px 41px,rgba(255,255,255,.9),transparent 70%),
-radial-gradient(1.2px 1.2px at 131px 87px,rgba(255,255,255,.7),transparent 70%),
-radial-gradient(1.8px 1.8px at 71px 163px,rgba(210,200,255,.95),transparent 70%),
-radial-gradient(1.2px 1.2px at 197px 13px,rgba(255,255,255,.6),transparent 70%),
-radial-gradient(1.2px 1.2px at 59px 227px,rgba(255,255,255,.5),transparent 70%),
-radial-gradient(1.5px 1.5px at 167px 199px,rgba(190,200,255,.8),transparent 70%),
-radial-gradient(1px 1px at 101px 121px,rgba(255,255,255,.55),transparent 70%);
-background-size:239px 241px,239px 241px,239px 241px,311px 307px,311px 307px,173px 179px,127px 131px}
-.mv-stars-glow{background:radial-gradient(60% 45% at 50% 55%,rgba(124,140,255,.13),transparent 70%),radial-gradient(40% 35% at 20% 15%,rgba(194,91,245,.08),transparent 70%)}
-@keyframes mv-twinkle{0%,100%{opacity:.55}50%{opacity:1}}
-.mv-twinkle{animation:mv-twinkle 4.5s ease-in-out infinite}
 .mv-map{background:#0b0b10;font-family:inherit}
 .mv-map .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(88%) contrast(90%) saturate(45%)}
 .mv-map .leaflet-control-attribution{background:rgba(0,0,0,.6);color:rgba(255,255,255,.55);font-size:10px;padding:1px 6px;border-top-left-radius:8px}
@@ -124,99 +113,28 @@ background-size:239px 241px,239px 241px,239px 241px,311px 307px,311px 307px,173p
 @keyframes mv-ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
 @keyframes mv-dots{0%,20%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
 .mv-dot1{animation:mv-dots 1.2s infinite}.mv-dot2{animation:mv-dots 1.2s .2s infinite}.mv-dot3{animation:mv-dots 1.2s .4s infinite}
-@media (prefers-reduced-motion: reduce){.mv-pin.drop{animation:none}.mv-twinkle{animation:none}.mv-dot1,.mv-dot2,.mv-dot3{animation:none;opacity:.8}}
+@media (prefers-reduced-motion: reduce){.mv-pin.drop{animation:none}.mv-dot1,.mv-dot2,.mv-dot3{animation:none;opacity:.8}}
 `;
 
 // ---------------------------------------------------------------- the globe
 
-// cobe's angles for a point: phi turns the globe, theta tilts it.
-const anglesOf = ({ lat, lon }) => [Math.PI - ((lon * Math.PI) / 180 - Math.PI / 2), (lat * Math.PI) / 180];
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-
-// The dotted globe turning to the city. `onArrive` once it faces the city (or
-// at once when WebGL is missing). `hurry` shortens the turn when the answer is in.
-function Globe({ coords, hurry, onArrive, city }) {
-  const wrap = useRef(null);
-  const canvas = useRef(null);
-  const live = useRef({ coords, hurry, onArrive });
-  live.current = { coords, hurry, onArrive };
-  const [arrived, setArrived] = useState(false);
-
-  useEffect(() => {
-    const el = wrap.current;
-    const size = Math.max(200, Math.round(el.offsetWidth));
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const first = live.current.coords || FRANCE;
-    const [tp, tt] = anglesOf(first);
-    const s = { phi: tp - 2.5, theta: 0.08, from: null, to: null, t0: 0, dur: 0, key: "", hurried: false, done: false };
-    let globe;
-    try {
-      globe = createGlobe(canvas.current, {
-        devicePixelRatio: dpr, width: size * dpr, height: size * dpr,
-        phi: s.phi, theta: s.theta, dark: 1, diffuse: 1.3, scale: 1,
-        mapSamples: 18000, mapBrightness: 3.6, mapBaseBrightness: 0.04,
-        baseColor: [0.42, 0.45, 1], markerColor: [1, 0.42, 0.52], glowColor: [0.42, 0.36, 0.95],
-        markers: [{ location: [first.lat, first.lon], size: 0.075 }],
-        markerElevation: 0.01, opacity: 0.92,
-      });
-    } catch {
-      globe = null;
-    }
-    if (!globe) { live.current.onArrive?.(); return undefined; }
-
-    const plan = (point, dur) => {
-      const [p, t] = anglesOf(point);
-      // The same place, a whole turn nearer to where the globe is now.
-      const near = p + 2 * Math.PI * Math.round((s.phi - p) / (2 * Math.PI));
-      s.from = [s.phi, s.theta]; s.to = [near < s.phi - 0.3 ? near + 2 * Math.PI : near, t]; s.t0 = now(); s.dur = dur;
-    };
-    s.key = `${first.lat},${first.lon}`;
-    plan(first, 1700);
-
-    let raf = 0;
-    const frame = () => {
-      const c = live.current.coords;
-      const key = c ? `${c.lat},${c.lon}` : s.key;
-      if (key !== s.key && c && !s.done) {
-        s.key = key;
-        const left = Math.max(450, s.dur - (now() - s.t0));
-        plan(c, live.current.hurry ? 300 : left);
-        globe.update({ markers: [{ location: [c.lat, c.lon], size: 0.075 }] });
-      }
-      if (live.current.hurry && !s.hurried && !s.done) {
-        s.hurried = true;
-        const left = s.dur - (now() - s.t0);
-        if (left > 300) plan(live.current.coords || FRANCE, 300);
-      }
-      const k = Math.min(1, (now() - s.t0) / s.dur);
-      const e = easeInOut(k);
-      s.phi = s.from[0] + (s.to[0] - s.from[0]) * e;
-      s.theta = s.from[1] + (s.to[1] - s.from[1]) * e;
-      // Still turning a little once there, so it never looks frozen.
-      globe.update({ phi: s.done ? s.phi + (now() - s.doneAt) * 0.00004 : s.phi, theta: s.theta });
-      if (k >= 1 && !s.done) {
-        s.done = true; s.doneAt = now();
-        setArrived(true);
-        live.current.onArrive?.();
-      }
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(raf); globe.destroy(); };
-  }, []);
-
+// The Earth of the search: over the Atlantic while the bar is shown, then
+// turning to the city (`coords`, France until the city is placed), its name
+// beside the marker, then diving in (`zoom`). `onArrive` once it faces the
+// city (at once without WebGL). `hurry` shortens the turn when the answer is in.
+const ATLANTIC = { lat: 24, lon: -38 };
+function SearchGlobe({ coords, turning, hurry, onArrive, city, zoom, zoomMs }) {
+  // The canvas covers the whole screen, so the dive is never cut square; the
+  // planet itself is about 0.8 × min(96vw, 86vh, 860px) across.
+  const [fit] = useState(() => {
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    return Math.min(0.9, (Math.min(0.96 * w, 0.86 * h, 860) * 0.8) / Math.min(w, h));
+  });
   return (
-    <div ref={wrap} className="relative aspect-square w-[min(88vw,68vh,620px)]">
-      <div aria-hidden="true" className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_50%_50%,rgba(124,140,255,0.16),transparent_68%)] blur-2xl" />
-      <canvas ref={canvas} className="relative h-full w-full" style={{ contain: "layout paint size" }} />
-      <AnimatePresence>
-        {arrived && (
-          <motion.span initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: EASE }}
-            className="pointer-events-none absolute left-1/2 top-1/2 ml-3 mt-3 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold text-[#0B0B10] shadow-[0_12px_30px_-10px_rgba(0,0,0,0.8)]">
-            <Icon name="pin" className="h-4 w-4 text-[#C25BF5]" strokeWidth={2} />{city}
-          </motion.span>
-        )}
-      </AnimatePresence>
+    <div className="absolute inset-0">
+      <Globe focus={turning ? coords || FRANCE : null} home={ATLANTIC} idle="sway" latFactor={1} turnMs={1700} hurry={hurry} onArrive={onArrive}
+        marker label={city} zoom={zoom} zoomMs={zoomMs} interactive={false} fit={fit} />
     </div>
   );
 }
@@ -553,6 +471,13 @@ function SearchStage({ run, phase, setPhase, reduced, onClose, onEdit, panel }) 
     // A short look at the city, then into the map.
     setTimeout(() => setGlobeZoom(true), late.current ? 0 : 380);
   }, []);
+  // Should the globe never arrive (its code or image slow to come), the
+  // answer is not kept waiting.
+  useEffect(() => {
+    if (phase !== "globe" || !data) return undefined;
+    const t = setTimeout(() => setGlobeZoom(true), 2600);
+    return () => clearTimeout(t);
+  }, [phase, data]);
 
   // The count: up to the real number once the answer is in, then the results.
   useEffect(() => {
@@ -601,8 +526,7 @@ function SearchStage({ run, phase, setPhase, reduced, onClose, onEdit, panel }) 
 
       {/* the sky */}
       <motion.div aria-hidden="true" className="absolute inset-0" animate={{ opacity: showMap ? 0 : 1 }} transition={{ duration: 0.6 }}>
-        <div className="mv-stars mv-twinkle absolute inset-0" />
-        <div className="mv-stars-glow absolute inset-0" />
+        <Starfield />
       </motion.div>
 
       {/* the map, under everything, fading in as the globe zooms */}
@@ -621,27 +545,28 @@ function SearchStage({ run, phase, setPhase, reduced, onClose, onEdit, panel }) 
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[440] shadow-[inset_0_0_160px_40px_rgba(0,0,0,0.75)]" />
       </motion.div>
 
-      {/* intro: the line and the bar, as on the explorer */}
+      {/* the Earth: behind the line and the bar, then turning to the city and diving in */}
       <AnimatePresence>
-        {phase === "intro" && (
-          <motion.div key="intro" className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: reduced ? 0 : -36, filter: reduced ? "none" : "blur(6px)" }} transition={{ duration: 0.45, ease: EASE }}>
-            <h2 className="max-w-[16ch] text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-white [text-wrap:balance]">Trouve les premiers clients de ton business</h2>
-            <p className="mt-3 text-[15px] text-white/55">On repère les commerces sans site à {run.city}.</p>
-            <div className="mt-7 w-full max-w-[760px]"><SearchBar city={run.city} trade={run.trade} readOnly busy idPrefix="stage" /></div>
+        {(phase === "intro" || phase === "globe") && (
+          <motion.div key="globe" className="pointer-events-none absolute inset-0 grid place-items-center"
+            initial={{ opacity: 0, scale: reduced ? 1 : 0.94 }}
+            animate={globeZoom ? { opacity: 0, scale: reduced ? 1 : 1.35 } : { opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={globeZoom ? { duration: late.current ? 0.42 : 0.65, ease: [0.55, 0, 0.75, 0.3] } : { duration: 0.7, ease: EASE }}
+            onAnimationComplete={() => { if (globeZoom) setPhase("radar"); }}>
+            <SearchGlobe coords={center} turning={phase === "globe"} hurry={!!data} onArrive={arrive} city={run.city} zoom={globeZoom} zoomMs={late.current ? 420 : 650} />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* the globe */}
+      {/* intro: the line and the bar, as on the explorer */}
       <AnimatePresence>
-        {phase === "globe" && (
-          <motion.div key="globe" className="pointer-events-none absolute inset-0 grid place-items-center"
-            initial={{ opacity: 0, scale: 0.7, y: 40 }}
-            animate={globeZoom ? { opacity: 0, scale: 3.4, y: 0 } : { opacity: 1, scale: 1, y: 0 }}
-            transition={globeZoom ? { duration: late.current ? 0.42 : 0.65, ease: [0.55, 0, 0.75, 0.3] } : { duration: 0.7, ease: EASE }}
-            onAnimationComplete={() => { if (globeZoom) setPhase("radar"); }}>
-            <Globe coords={center} hurry={!!data} onArrive={arrive} city={run.city} />
+        {phase === "intro" && (
+          <motion.div key="intro" className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_46%_32%_at_50%_50%,rgba(0,0,0,0.55),transparent_75%)] px-4 text-center"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: reduced ? 0 : -36, filter: reduced ? "none" : "blur(6px)" }} transition={{ duration: 0.45, ease: EASE }}>
+            <h2 className="max-w-[16ch] text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.6)] [text-wrap:balance]">Trouve les premiers clients de ton business</h2>
+            <p className="mt-3 text-[15px] text-white/70 [text-shadow:0_1px_12px_rgba(0,0,0,0.8)]">On repère les commerces sans site à {run.city}.</p>
+            <div className="mt-7 w-full max-w-[760px]"><SearchBar city={run.city} trade={run.trade} readOnly busy idPrefix="stage" /></div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -914,18 +839,21 @@ export default function Explorer() {
   return (
     <div className="flex flex-col gap-5">
       {/* the starry stage, where every search starts */}
-      <section aria-labelledby="explorer-title" className="relative isolate overflow-hidden rounded-[28px] bg-[#050508] px-4 pb-8 pt-12 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] sm:px-8 sm:pb-10 sm:pt-16">
+      <section aria-labelledby="explorer-title" className="relative isolate flex min-h-[600px] flex-col justify-center overflow-hidden rounded-[28px] bg-black px-4 py-12 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] sm:px-8 sm:py-14 lg:min-h-[min(calc(100dvh-4rem),900px)]">
         <style>{STAGE_CSS}</style>
-        <div aria-hidden="true" className="mv-stars mv-twinkle absolute inset-0 -z-10" />
-        <div aria-hidden="true" className="mv-stars-glow absolute inset-0 -z-10" />
-        <div aria-hidden="true" className="absolute -bottom-[340px] left-1/2 -z-10 h-[520px] w-[820px] -translate-x-1/2 rounded-full shadow-[0_-2px_0_rgba(142,155,255,0.45),0_-30px_90px_rgba(124,140,255,0.22)]" />
-        <div className="mx-auto flex max-w-[780px] flex-col items-center text-center">
-          <h1 id="explorer-title" className="max-w-[17ch] text-[clamp(1.9rem,4.4vw,3.1rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-white [text-wrap:balance]">Trouve les premiers clients de ton business</h1>
-          <p className="mt-3 max-w-md text-[15px] leading-6 text-white/55">Choisis une ville et un métier : on repère les commerces qui n'ont pas de site.</p>
+        <Starfield className="-z-10" />
+        {/* the Earth, Europe and Africa facing, under the line and the bar */}
+        <div aria-hidden="true" className="absolute left-1/2 top-1/2 -z-10 aspect-square w-[122%] -translate-x-1/2 -translate-y-1/2 sm:w-[min(112%,880px)] lg:w-[min(100%,calc(100dvh-10px),1000px)]">
+          <Globe home={{ lat: 32, lon: 10 }} idle="sway" paused={!!phase} fit={0.86} />
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_42%_at_50%_48%,rgba(0,0,0,0.62),transparent_80%)] sm:bg-[radial-gradient(ellipse_52%_34%_at_50%_50%,rgba(0,0,0,0.6),transparent_78%)]" />
+        <div className="mx-auto flex w-full max-w-[780px] flex-col items-center text-center">
+          <h1 id="explorer-title" className="max-w-[17ch] text-[clamp(1.9rem,4.4vw,3.1rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.6)] [text-wrap:balance]">Trouve les premiers clients de ton business</h1>
+          <p className="mt-3 max-w-md text-[15px] leading-6 text-white/75 [text-shadow:0_1px_12px_rgba(0,0,0,0.85)]">Choisis une ville et un métier : on repère les commerces qui n'ont pas de site.</p>
           <div className="mt-7 w-full">
             <SearchBar city={city} trade={trade} onCity={setCity} onTrade={setTrade} onSubmit={() => start(trade, city)} busy={!!phase && !result} inputRef={cityInput} idPrefix="explorer" />
           </div>
-          <p className="mt-4 text-[12px] text-white/45">
+          <p className="mt-4 rounded-full bg-black/45 px-3 py-1 text-[12px] text-white/65 backdrop-blur-sm">
             {plan.searches ? <>Il te reste <span className="font-semibold text-white/75">{plural(left, "recherche", "recherches")}</span> ce mois-ci (formule {plan.name}). Rouvrir une recherche de ce mois ne compte pas.</> : "Recherche incluse dans les formules payantes."}
           </p>
           {!!history?.length && (
@@ -935,7 +863,7 @@ export default function Explorer() {
                 return (
                   <button key={`${s.trade}-${s.city}-${i}`} type="button" onClick={() => start(s.trade, s.city)}
                     title={thisMonth ? "Déjà faite ce mois-ci : gratuite" : "Faite un mois précédent : compte comme une nouvelle recherche"}
-                    className="inline-flex min-h-[38px] flex-none items-center gap-2 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur transition hover:bg-white/[0.1] hover:text-white">
+                    className="inline-flex min-h-[38px] flex-none items-center gap-2 rounded-full bg-black/55 px-3.5 text-[13px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-md transition hover:bg-black/70 hover:text-white">
                     <span className="h-2 w-2 rounded-full" style={{ background: tradeColor(s.trade) }} />
                     {tradeLabel(s.trade)} · {s.city}
                     {thisMonth && <span className="text-[12px] text-emerald-300/80">gratuit</span>}

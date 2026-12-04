@@ -1,9 +1,19 @@
-// /connexion: sign in to the studio. Also exports the password field shared
+// /connexion: sign in to the studio, on the same night-sky stage as the
+// sign-up (AuthStage.jsx). Also exports the email and password fields shared
 // with the onboarding's sign-up screen.
 import React, { useEffect, useId, useState } from "react";
-import { MotionConfig, motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { auth } from "./api.js";
-import { Button, Card, ErrorNote, Input, Label, Logo, Spinner } from "./ui.jsx";
+import { ErrorNote, Input, Label, Spinner } from "./ui.jsx";
+import AuthStage, { blueButton } from "./AuthStage.jsx";
+
+const Eye = ({ off }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-[18px] w-[18px]">
+    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <path d="m3 3 18 18" />}
+  </svg>
+);
 
 export const PASSWORD_MIN = 8;
 
@@ -21,10 +31,11 @@ export function PasswordField({ value, onChange, autoComplete = "current-passwor
     <div>
       <label htmlFor={id} className="block"><Label hint={hint}>{label}</Label></label>
       <div className="relative">
-        <Input id={id} type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} className="h-12 pr-[88px] text-[16px] sm:text-[15px]" {...rest} />
+        <Input id={id} type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} className="h-12 pr-12 text-[16px] sm:text-[15px]" {...rest} />
         <button type="button" onClick={() => setShown((s) => !s)} aria-pressed={shown} aria-label={shown ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-          className="absolute right-1 top-1/2 inline-flex h-10 -translate-y-1/2 items-center rounded-full px-3 text-[12px] font-semibold text-white/60 transition hover:text-white">
-          {shown ? "Masquer" : "Afficher"}
+          title={shown ? "Masquer" : "Afficher"}
+          className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-white/50 transition hover:text-white">
+          <Eye off={shown} />
         </button>
       </div>
     </div>
@@ -74,48 +85,35 @@ export default function Login() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-black font-sans text-white antialiased">
-        <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_60%_at_50%_0%,rgba(194,91,245,0.14),transparent_70%)]" />
-        <header className="relative z-10 mx-auto flex w-full max-w-[1100px] items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Logo />
-          <a href="/onboarding" className="inline-flex min-h-[40px] items-center rounded-full px-3 text-[13px] font-semibold text-white/60 transition hover:text-white">Commencer</a>
-        </header>
+      <AuthStage>
+        <h1 className="text-[clamp(1.9rem,4.2vw,2.5rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
+          Content de <span className="text-white/45">te revoir.</span>
+        </h1>
+        <p className="mt-2.5 text-[14.5px] leading-6 text-white/55">Tes prospects, tes sites et tes messages t'attendent là où tu les as laissés.</p>
 
-        <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-16 pt-6 sm:px-6">
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="w-full max-w-[420px]">
-            <h1 className="text-center text-[clamp(2rem,7vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
-              Connexion <span className="text-white/40">à ton studio.</span>
-            </h1>
-            <p className="mx-auto mt-3 max-w-[320px] text-center text-[14px] leading-6 text-white/55">Retrouve tes prospects, tes sites et tes messages là où tu les as laissés.</p>
+        {signedIn && (
+          <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white/[0.04] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 text-[13px] leading-5 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{signedIn}</span>.</p>
+            <a href={next} className="inline-flex h-10 flex-none items-center justify-center rounded-full bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/90">Ouvrir le studio</a>
+          </div>
+        )}
 
-            {signedIn && (
-              <Card className="mt-7 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <p className="min-w-0 text-[13px] leading-5 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{signedIn}</span>.</p>
-                <Button as="a" href={next} size="sm" className="h-10 flex-none">Ouvrir le studio</Button>
-              </Card>
-            )}
-
-            <Card className="mt-7 p-5 sm:p-7">
-              <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-                <EmailField value={email} onChange={setEmail} autoFocus={!email} required />
-                <PasswordField value={password} onChange={setPassword} autoFocus={!!email} required />
-                <ErrorNote>{error}</ErrorNote>
-                <Button type="submit" size="lg" disabled={busy} className="mt-1 w-full">
-                  {busy && <Spinner className="border-black/15 border-t-black/70" />}Se connecter
-                </Button>
-              </form>
-              <p className="mt-5 text-center text-[13px] leading-5 text-white/45">
-                Mot de passe oublié ? Écris-nous depuis la <a href="/account" className="font-semibold text-white/70 underline-offset-4 hover:text-white hover:underline">page Contact</a>.
-              </p>
-            </Card>
-
-            <p className="mt-6 text-center text-[14px] text-white/55">
-              Pas encore de compte ?{" "}
-              <a href="/onboarding" className="inline-flex min-h-[40px] items-center font-semibold text-white underline-offset-4 hover:underline">Commencer</a>
-            </p>
-          </motion.div>
-        </main>
-      </div>
+        <form onSubmit={submit} noValidate className="mt-7 flex flex-col gap-4">
+          <EmailField value={email} onChange={setEmail} autoFocus={!email} required />
+          <PasswordField value={password} onChange={setPassword} autoFocus={!!email} required />
+          <ErrorNote>{error}</ErrorNote>
+          <button type="submit" disabled={busy} className={`${blueButton} mt-1`}>
+            {busy && <Spinner className="border-white/25 border-t-white" />}Se connecter
+          </button>
+        </form>
+        <p className="mt-5 text-center text-[12.5px] leading-5 text-white/40">
+          Mot de passe oublié ? Écris-nous depuis la <a href="/account" className="font-semibold text-white/65 underline-offset-4 hover:text-white hover:underline">page Contact</a>.
+        </p>
+        <p className="mt-3 text-center text-[14px] text-white/55">
+          Pas encore de compte ?{" "}
+          <a href="/onboarding" className="inline-flex min-h-[40px] items-center font-semibold text-[#7cbcff] underline-offset-4 hover:text-white hover:underline">Commencer</a>
+        </p>
+      </AuthStage>
     </MotionConfig>
   );
 }
