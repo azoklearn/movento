@@ -10,6 +10,8 @@ const Explorer = lazy(() => import("./Explorer.jsx"));
 const AppSites = lazy(() => import("./AppSites.jsx"));
 const SiteEditor = lazy(() => import("./SiteEditor.jsx"));
 const Billing = lazy(() => import("./Billing.jsx"));
+const SiteCreation = lazy(() => import("./SiteCreation.jsx"));
+const Plan = lazy(() => import("./Plan.jsx"));
 
 export const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -187,6 +189,9 @@ function routeOf(pathname) {
   if (p === "/app/sites") return { name: "sites", section: "/app/sites", title: "Mes sites" };
   if (p.startsWith("/app/sites/")) return { name: "site", section: "/app/sites", title: "Éditeur", id: decode(p.slice(11)) };
   if (p === "/app/abonnement") return { name: "billing", section: "/app/abonnement", title: "Abonnement" };
+  if (p === "/app/plan") return { name: "plan", section: "/app/plan", title: "Ton plan 30 jours" };
+  // The site being made: full screen, outside the shell's sidebar and tab bar.
+  if (p.startsWith("/app/creation/")) return { name: "creation", section: "/app/sites", title: "Création du site", id: decode(p.slice(14)), fullscreen: true };
   return { name: "notfound", section: "", title: "Page introuvable" };
 }
 
@@ -386,7 +391,22 @@ export default function AppShell({ path }) {
   else if (route.name === "sites") page = <AppSites />;
   else if (route.name === "site") page = <SiteEditor key={route.id} id={route.id} />;
   else if (route.name === "billing") page = <Billing />;
+  else if (route.name === "plan") page = <Plan />;
+  else if (route.name === "creation") page = <SiteCreation key={route.id} id={route.id} />;
   else page = <NotFound />;
+
+  if (route.fullscreen) {
+    return (
+      <AppContext.Provider value={ctx}>
+        <div onClickCapture={onClickCapture} className="min-h-[100dvh] bg-black font-sans text-white antialiased">
+          <PageBoundary key={route.name}>
+            <Suspense fallback={<PageLoading />}>{page}</Suspense>
+          </PageBoundary>
+          {plans && <PlansModal message={plans.message} current={me.plan?.id} onClose={() => setPlans(null)} />}
+        </div>
+      </AppContext.Provider>
+    );
+  }
 
   return (
     <AppContext.Provider value={ctx}>
