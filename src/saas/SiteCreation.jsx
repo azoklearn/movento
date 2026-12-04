@@ -6,9 +6,14 @@
 // forward → the HTML streaming into an editor → the finished site. The chat
 // column fills in from the same stream: colours, fonts, sections, and a status
 // line that follows how far the writing has got.
+//
+// On the free plan the site is readOnly (site.readOnly from the server): the
+// whole creation plays, then the site is shown from its inline page (srcdoc,
+// its /s/<slug> link shows a neutral page), and every change, publishing and
+// sharing open the plans instead.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { tradeLabel } from "../../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, tradeLabel } from "../../shared/saas-config.js";
 import { saas } from "./api.js";
 import { copyText, Icon, useApp } from "./AppShell.jsx";
 import { analyzeHtml } from "./creation/analyze.js";
@@ -16,7 +21,7 @@ import { forgetGeneration, generationJob, startGeneration, streamSaas, subscribe
 import Ring, { designName } from "./creation/Ring.jsx";
 import CodeWindow from "./creation/CodeWindow.jsx";
 import SitePreview from "./creation/SitePreview.jsx";
-import { AssistantHead, Composer, FontsCard, PaletteCard, StatusLine, StructureCard, StyleCard, UserBubble } from "./creation/Chat.jsx";
+import { AssistantHead, Composer, FontsCard, LockedComposer, PaletteCard, StatusLine, StructureCard, StyleCard, UserBubble } from "./creation/Chat.jsx";
 import "./creation/creation.css";
 
 const MAX_GENERATIONS = 3;
@@ -96,7 +101,7 @@ function Prelude({ text }) {
       <div className="flex flex-col items-center gap-5">
         <div className="relative">
           <div className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(194,91,245,0.45),transparent_70%)] blur-xl" />
-          <img src="/logo.png?v=3" alt="" className="relative h-14 w-14 rounded-[16px] shadow-[0_0_0_1px_rgba(255,255,255,0.14)]" />
+          <img src="/logo.png?v=4" alt="" className="relative h-14 w-14 rounded-[16px] shadow-[0_0_0_1px_rgba(255,255,255,0.14)]" />
         </div>
         <p className="text-[13px] font-medium text-white/55">{text}</p>
       </div>
@@ -291,6 +296,8 @@ export default function SiteCreation({ id }) {
   const editHref = `/app/sites/${encodeURIComponent(id)}`;
   const campaignHref = prospectId ? `/app/prospects/${encodeURIComponent(prospectId)}` : "";
   const left = assistantLeft(me, chatLeft);
+  const readOnly = !!site?.readOnly;
+  const unlock = useCallback((message) => openPlans?.(typeof message === "string" && message ? message : FREE_LOCKED_MESSAGE), [openPlans]);
 
   // ---- chat
   const chatAbort = useRef(null);
@@ -300,6 +307,7 @@ export default function SiteCreation({ id }) {
   async function send(text) {
     const message = String(text || "").trim();
     if (!message || chatBusy || !ready) return;
+    if (readOnly) { unlock(); return; }
     const history = messages.filter((m) => (m.role === "user" || m.role === "assistant") && m.content && !m.error && !m.note).slice(-12).map(({ role, content }) => ({ role, content }));
     const uid = `u${Date.now()}`;
     const aid = `a${Date.now()}`;
@@ -370,6 +378,7 @@ export default function SiteCreation({ id }) {
 
   async function publish() {
     if (publishing || site?.published) return;
+    if (readOnly) { unlock(); return; }
     setPublishing(true);
     try {
       const { site: s } = await saas("site-publish", { id, published: true });
@@ -384,7 +393,7 @@ export default function SiteCreation({ id }) {
   }
 
   async function share() {
-    if (!url) return;
+    if (!url || readOnly) return;
     say((await copyText(url)) ? "Lien de l'aperçu copié." : "Copie impossible. Le lien : " + url);
   }
 
@@ -431,7 +440,9 @@ export default function SiteCreation({ id }) {
 
   const actionsRow = (
     <div className="flex flex-wrap gap-2 pt-1">
-      <a href={editHref} className={BTN.ghost}><Icon name="layout" className="h-4 w-4" />Modifier à la main</a>
+      {readOnly
+        ? <button type="button" onClick={() => unlock()} className={BTN.ghost}><Icon name="lock" className="h-4 w-4" />Modifier à la main</button>
+        : <a href={editHref} className={BTN.ghost}><Icon name="layout" className="h-4 w-4" />Modifier à la main</a>}
       {campaignHref && <a href={campaignHref} className={BTN.ghost}><Icon name="mail" className="h-4 w-4" />Préparer ma campagne</a>}
     </div>
   );
@@ -444,7 +455,7 @@ export default function SiteCreation({ id }) {
           <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
         </a>
         <span className="flex items-center gap-2">
-          <img src="/logo.png?v=3" alt="" className="h-6 w-6 rounded-[7px]" />
+          <img src="/logo.png?v=4" alt="" className="h-6 w-6 rounded-[7px]" />
           <span className="text-[14px] font-bold tracking-[-0.03em] text-white">movento.dev</span>
         </span>
       </header>
@@ -467,12 +478,12 @@ export default function SiteCreation({ id }) {
               {mode === "waiting" && <p className="text-[13.5px] leading-[1.55] text-white/75">Une création est déjà en cours pour <span className="font-semibold text-white">{name}</span>. Je t'affiche le site dès qu'il est prêt, tu peux rester ici ou revenir plus tard.</p>}
               {mode === "spent" && (
                 <>
-                  <p className="text-[13.5px] leading-[1.55] text-white/75">Les {MAX_GENERATIONS} créations automatiques de ce site sont utilisées. Tu peux toujours le remplir et l'ajuster à la main dans l'éditeur.</p>
+                  <p className="text-[13.5px] leading-[1.55] text-white/75">Les {MAX_GENERATIONS} créations automatiques de ce site sont utilisées. {readOnly ? "Avec une formule payante, tu peux le remplir et l'ajuster à la main dans l'éditeur." : "Tu peux toujours le remplir et l'ajuster à la main dans l'éditeur."}</p>
                   {actionsRow}
                 </>
               )}
               {ready && !createdHere && (
-                <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. Dis-moi ce que tu veux changer, je m'en occupe : couleurs, textes, sections, tout se fait ici.</p>
+                <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {readOnly ? "Avec l'offre gratuite, tu le vois ici. Pour le modifier et le mettre en ligne, passe à Starter." : "Dis-moi ce que tu veux changer, je m'en occupe : couleurs, textes, sections, tout se fait ici."}</p>
               )}
             </motion.div>
           )}
@@ -495,7 +506,7 @@ export default function SiteCreation({ id }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {canRetry && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
                 {gen?.errorStatus === 402 && <button type="button" onClick={() => openPlans?.(gen.error)} className={BTN.accent}>Voir les formules</button>}
-                <a href={editHref} className={BTN.ghost}>Modifier à la main</a>
+                {!readOnly && <a href={editHref} className={BTN.ghost}>Modifier à la main</a>}
               </div>
             </motion.div>
           )}
@@ -503,7 +514,7 @@ export default function SiteCreation({ id }) {
           {ready && createdHere && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex flex-col gap-2.5">
               <AssistantHead tone="ready" />
-              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. Relis-le à droite, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant.</p>
+              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {readOnly ? "Relis-le à droite. Avec l'offre gratuite, tu le vois ici ; pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à Starter." : "Relis-le à droite, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant."}</p>
               {actionsRow}
             </motion.div>
           )}
@@ -519,7 +530,7 @@ export default function SiteCreation({ id }) {
               ) : <span className="mv-cr-dots text-white/50" aria-label="Movento écrit"><i /><i /><i /></span>}
             </motion.div>
           )))}
-          {canUndo && !chatBusy && (
+          {canUndo && !chatBusy && !readOnly && (
             <button type="button" onClick={undo} disabled={undoing} className={`${BTN.ghost} self-start`}>
               {undoing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/20 border-t-white" /> : <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               {undone ? "Rétablir la modification" : "Annuler la dernière modification"}
@@ -531,10 +542,12 @@ export default function SiteCreation({ id }) {
       <div className="flex-none px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
         {generating && <div className="mb-2"><StatusLine text={statusText} /></div>}
         {chatBusy && <div className="mb-2"><StatusLine text="Movento modifie le site…" /></div>}
-        <Composer value={draft} onChange={setDraft} onSend={send} onChip={send}
-          disabled={!ready} busy={chatBusy} chips={ready && !chatBusy && messages.length < 2}
-          placeholder="Demande à Movento…"
-          hint={ready && left !== null ? `${left} demande${left > 1 ? "s" : ""} à l'assistant restante${left > 1 ? "s" : ""} ce mois-ci` : ""} />
+        {ready && readOnly ? <LockedComposer onUnlock={() => unlock()} /> : (
+          <Composer value={draft} onChange={setDraft} onSend={send} onChip={send}
+            disabled={!ready} busy={chatBusy} chips={ready && !chatBusy && messages.length < 2}
+            placeholder="Demande à Movento…"
+            hint={ready && left !== null ? `${left} demande${left > 1 ? "s" : ""} à l'assistant restante${left > 1 ? "s" : ""} ce mois-ci` : ""} />
+        )}
       </div>
     </section>
   );
@@ -553,19 +566,25 @@ export default function SiteCreation({ id }) {
               <Icon name="arrow" className="h-4 w-4 rotate-180" />
             </a>
             <span className="hidden h-8 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-white sm:inline-flex">Aperçu</span>
-            <span className="hidden min-w-0 max-w-[260px] truncate text-[12px] text-white/40 xl:block" title={url}>{url.replace(/^https?:\/\//, "")}</span>
+            {!readOnly && <span className="hidden min-w-0 max-w-[260px] truncate text-[12px] text-white/40 xl:block" title={url}>{url.replace(/^https?:\/\//, "")}</span>}
             <div className="mx-auto"><DeviceToggle device={device} setDevice={setDevice} /></div>
-            <span className="hidden md:contents"><a href={editHref} className={BTN.ghost}>Modifier à la main</a></span>
-            <button type="button" onClick={share} disabled={!url} className={BTN.ghost} aria-label="Partager : copier le lien de l'aperçu">
-              <Icon name="link" className="h-4 w-4" /><span className="hidden sm:inline">Partager</span>
-            </button>
+            <span className="hidden md:contents">
+              {readOnly
+                ? <button type="button" onClick={() => unlock()} className={BTN.ghost}><Icon name="lock" className="h-4 w-4" />Modifier à la main</button>
+                : <a href={editHref} className={BTN.ghost}>Modifier à la main</a>}
+            </span>
+            {!readOnly && (
+              <button type="button" onClick={share} disabled={!url} className={BTN.ghost} aria-label="Partager : copier le lien de l'aperçu">
+                <Icon name="link" className="h-4 w-4" /><span className="hidden sm:inline">Partager</span>
+              </button>
+            )}
             {site?.published ? (
               <a href={url} target="_blank" rel="noopener noreferrer" className={`${btn} bg-emerald-400/10 text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)]`}>
                 <Icon name="check" className="h-4 w-4" />En ligne
               </a>
             ) : (
-              <button type="button" onClick={publish} disabled={publishing} className={BTN.accent}>
-                {publishing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Icon name="globe" className="h-4 w-4" />}Publier
+              <button type="button" onClick={publish} disabled={publishing} className={BTN.accent} aria-label={readOnly ? "Publier : inclus dans les formules payantes" : undefined}>
+                {publishing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Icon name={readOnly ? "lock" : "globe"} className="h-4 w-4" />}Publier
               </button>
             )}
           </div>
@@ -594,8 +613,8 @@ export default function SiteCreation({ id }) {
 
             {phase === "site" && (
               <motion.div key="site" className="absolute inset-0 p-2.5 sm:p-4" initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-                {html || previewUrl || url ? (
-                  <SitePreview html={html} url={previewUrl || url} rev={rev} device={device} title={siteTitle} reduced={reduced} />
+                {html || (!readOnly && (previewUrl || url)) ? (
+                  <SitePreview html={html} url={readOnly ? "" : previewUrl || url} rev={rev} device={device} title={siteTitle} reduced={reduced} />
                 ) : <div className="grid h-full place-items-center text-[13px] text-white/50">Aperçu indisponible.</div>}
               </motion.div>
             )}
@@ -603,17 +622,25 @@ export default function SiteCreation({ id }) {
             {phase === "error" && (
               <CanvasNote key="error" title="La création s'est interrompue." text={gen?.error}>
                 {canRetry && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
-                <a href={editHref} className={BTN.ghost}>Modifier à la main</a>
+                {!readOnly && <a href={editHref} className={BTN.ghost}>Modifier à la main</a>}
               </CanvasNote>
             )}
 
             {phase === "note" && mode === "waiting" && <Prelude key="waiting" text="Création en cours dans un autre onglet…" />}
             {phase === "note" && mode === "spent" && (
-              <CanvasNote key="spent" title="Plus de création automatique." text="Ce site a utilisé ses 3 créations. Remplis-le à la main, l'aperçu se met à jour à chaque frappe.">
-                <a href={editHref} className={BTN.white}>Ouvrir l'éditeur</a>
+              <CanvasNote key="spent" title="Plus de création automatique." text={readOnly ? "Ce site a utilisé ses 3 créations. Avec une formule payante, tu le remplis à la main dans l'éditeur." : "Ce site a utilisé ses 3 créations. Remplis-le à la main, l'aperçu se met à jour à chaque frappe."}>
+                {readOnly ? <button type="button" onClick={() => unlock()} className={BTN.white}>Voir les formules</button> : <a href={editHref} className={BTN.white}>Ouvrir l'éditeur</a>}
               </CanvasNote>
             )}
           </AnimatePresence>
+
+          {phase === "site" && readOnly && (
+            <div className="pointer-events-none absolute bottom-4 left-4 z-10 sm:bottom-6 sm:left-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-[11.5px] font-semibold text-white/85 shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_10px_30px_-10px_rgba(0,0,0,0.8)] backdrop-blur-md">
+                <Icon name="lock" className="h-3.5 w-3.5 text-white/60" />Aperçu · offre gratuite
+              </span>
+            </div>
+          )}
 
           {phase === "site" && campaignHref && (
             <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 hidden justify-center sm:flex">
@@ -647,7 +674,7 @@ export default function SiteCreation({ id }) {
           <motion.div key="intro" className="fixed inset-0 z-50 grid place-items-center bg-black" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.2 : 0.55, ease: [0.4, 0, 0.2, 1] }} aria-hidden="true">
             <motion.div initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.86, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} transition={{ duration: reduced ? 0.2 : 0.7, ease: [0.16, 1, 0.3, 1] }} className="relative flex flex-col items-center gap-6">
               <div className="absolute -inset-10 rounded-full bg-[radial-gradient(circle,rgba(194,91,245,0.35),transparent_65%)] blur-2xl" />
-              <img src="/logo.png?v=3" alt="" className="relative h-16 w-16 rounded-[18px]" />
+              <img src="/logo.png?v=4" alt="" className="relative h-16 w-16 rounded-[18px]" />
               <div className="relative h-[2px] w-24 overflow-hidden rounded-full bg-white/10">
                 <div className="mv-cr-indeterminate absolute inset-y-0 left-0 w-1/2 rounded-full bg-[linear-gradient(90deg,#FF6A7D,#C25BF5,#7C8CFF)]" />
               </div>

@@ -424,7 +424,7 @@ function PopupCard({ lead, trade, busy, freePlan, onClose, onCreate, onSave }) {
         </button>
         {lead.map && <a href={lead.map} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[40px] items-center gap-1 px-2 text-[12px] font-medium text-white/45 hover:text-white">OpenStreetMap<Icon name="external" className="h-3.5 w-3.5" /></a>}
       </div>
-      {freePlan && <p className="mt-1 text-[12px] leading-5 text-white/40">La création de sites est incluse dans les formules payantes.</p>}
+      {freePlan && <p className="mt-1 text-[12px] leading-5 text-white/40">Offre gratuite : 1 site créé par mois, à voir dans l'app. Pour le modifier et le mettre en ligne, il faut une formule payante.</p>}
     </div>
   );
 }
@@ -887,9 +887,10 @@ export default function Explorer() {
   }
 
   // "Créer son site": the site is made from the business (kept as a prospect
-  // on the way, by site-create), then its creation screen opens.
+  // on the way, by site-create), then its creation screen opens. The server
+  // decides (the free plan has one a month): a 402 opens the plans with its
+  // message.
   async function create(lead) {
-    if (!(plan.sites > 0) && !lead.saved) return openPlans("La création de sites est incluse dans les formules payantes. Choisis-en une pour générer ce site.");
     setLeadBusy(lead.id, "create"); setStageError("");
     try {
       const { site } = await saas("site-create", { lead, trade: result.trade, city: result.city });
@@ -908,7 +909,7 @@ export default function Explorer() {
   const close = useCallback(() => { setPhase(null); setSelected(null); if (!run?.data) { seq.current += 1; setRun(null); } }, [run]);
   const edit = useCallback(() => { close(); setTimeout(() => cityInput.current?.focus(), 60); }, [close]);
 
-  const panel = { result, leads, shown, selected, busy, onSelect, onSave: save, onCreate: create, filter, setFilter, query, setQuery, cards, freePlan: !(plan.sites > 0), stageError, setStageError };
+  const panel = { result, leads, shown, selected, busy, onSelect, onSave: save, onCreate: create, filter, setFilter, query, setQuery, cards, freePlan: plan.id === "free", stageError, setStageError };
 
   return (
     <div className="flex flex-col gap-5">

@@ -9,9 +9,15 @@
 //
 // site-get answers { site, url, previewUrl, html? }: site carries hasHtml,
 // design ({ file, title, preview, tags } or null), generations,
-// generationsLeft, canUndo and previewUrl, the page on this deployment for an
-// <iframe sandbox="allow-scripts">; html is the generated page when it is
-// under 300 KB.
+// generationsLeft, canUndo, readOnly and previewUrl, the page on this
+// deployment for an <iframe sandbox="allow-scripts">; html is the generated
+// page when it is under 300 KB (always, for a readOnly site).
+//
+// The free plan creates one site a month and sees it (site-create, then
+// site-generate for its first page), but the site is readOnly: site-save,
+// site-publish, site-domain, site-chat, site-undo and a second site-generate
+// answer 402 { upgrade: true } with FREE_LOCKED_MESSAGE. site-delete and
+// unpublishing stay allowed.
 //
 // site-generate { id, design? } writes the site's page with Claude from a
 // design of its trade (shared/studio-designs.js); at most 3 per site, one at a
@@ -31,7 +37,7 @@ import { methodNotAllowed } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
 import { siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
-import { PAID_PLANS, SAAS_PLANS, priceRange, templateForTrade } from "../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, PAID_PLANS, SAAS_PLANS, priceRange, siteReadOnly, templateForTrade } from "../shared/saas-config.js";
 import { readyTemplate } from "../shared/templates/index.js";
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
@@ -50,6 +56,7 @@ async function accountOf(email) {
 
 function quotaMessage(kind, plan, limit) {
   if (!limit) return kind === "searches" ? "La recherche de commerces est incluse dans les formules payantes. Choisis-en une pour continuer." : "La création de sites est incluse dans les formules payantes. Choisis-en une pour générer ce site.";
+  if (plan.id === "free" && kind === "sites") return `Tu as déjà créé ${limit > 1 ? `tes ${limit} sites gratuits` : "ton site gratuit"} ce mois-ci. Pour en créer d'autres, et les modifier et les mettre en ligne, passe à Starter.`;
   if (plan.id === "free") {
     return kind === "searches"
       ? `Tu as utilisé ${limit > 1 ? `tes ${limit} recherches gratuites` : "ta recherche gratuite"} du mois. Choisis une formule pour continuer.`
@@ -232,12 +239,16 @@ export default async function handler(req, res) {
       const site = prospect.siteId ? await getOwnSite(email, prospect.siteId) : null;
       const onboarding = (await getOnboarding(email)) || {};
       const sender = line(onboarding.firstName || onboarding.prenom || onboarding.name || "", 40);
-      return res.json(buildOutreach(prospect, { url: site ? siteUrl(site.slug) : "", sender }));
+      // A free plan's unpublished site has no working link (api/site.js shows
+      // a neutral page): the texts are written without one.
+      const linked = site && (site.published || !siteReadOnly(effectivePlan(await getSaasAccount(email))));
+      return res.json(buildOutreach(prospect, { url: linked ? siteUrl(site.slug) : "", sender }));
     }
 
     if (action === "sites") {
       const [account, sites] = await Promise.all([getSaasAccount(email), listSites(email)]);
-      return res.json({ sites: sites.map(siteSummary), hosted: countPublished(sites), plan: effectivePlan(account) });
+      const plan = effectivePlan(account);
+      return res.json({ sites: sites.map((s) => siteSummary(s, plan)), hosted: countPublished(sites), plan });
     }
 
     if (action === "site-create") {
@@ -253,7 +264,7 @@ export default async function handler(req, res) {
       // One site per prospect: asked again (from the explorer, a double
       // click), its site is opened rather than made and paid a second time.
       const existing = prospect?.siteId ? await getOwnSite(email, prospect.siteId) : null;
-      if (existing) return res.json({ site: publicSite(existing), existing: true });
+      if (existing) return res.json({ site: publicSite(existing, effectivePlan(await getSaasAccount(email))), existing: true });
       const trade = String(body.trade || prospect?.trade || "");
       if (!isTrade(trade)) return fail(res, 400, "Choisis le métier de ce commerce.");
       if (body.template !== undefined && body.template !== "" && !isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
@@ -277,7 +288,7 @@ export default async function handler(req, res) {
         await putSite(site);
         await redis().sadd(`saas:sites:${email}`, id);
         if (prospect) await putProspect(email, { ...prospect, siteId: id, updatedAt: now });
-        return res.json({ site: publicSite(site) });
+        return res.json({ site: publicSite(site, plan) });
       } catch (error) {
         await refundQuota(email, "sites");
         throw error;
@@ -292,8 +303,15 @@ export default async function handler(req, res) {
       const site = await getOwnSite(email, body.id);
       if (!site) return fail(res, 404, "Site introuvable.");
       const now = new Date().toISOString();
+      const plan = effectivePlan(await getSaasAccount(email));
+      const readOnly = siteReadOnly(plan);
 
-      if (action === "site-get") return res.json(await sitePayload(site));
+      if (action === "site-get") return res.json(await sitePayload(site, { plan }));
+
+      // On the free plan the site is only seen: no saving, no publishing, no
+      // domain. Taking a site offline (and deleting it) is always allowed.
+      const unpublishing = action === "site-publish" && body.published !== true;
+      if (readOnly && (action === "site-save" || action === "site-domain" || (action === "site-publish" && !unpublishing))) return upgrade(res, FREE_LOCKED_MESSAGE);
 
       if (action === "site-save") {
         if (body.template !== undefined && body.template !== "") {
@@ -306,7 +324,7 @@ export default async function handler(req, res) {
         }
         site.updatedAt = now;
         await putSite(site);
-        return res.json({ site: publicSite(site) });
+        return res.json({ site: publicSite(site, plan) });
       }
 
       if (action === "site-publish") {
@@ -315,22 +333,21 @@ export default async function handler(req, res) {
           site.published = published;
           site.updatedAt = now;
           await putSite(site);
-          return res.json({ site: publicSite(site) });
+          return res.json({ site: publicSite(site, plan) });
         }
         // One publication at a time per account: two at once could both
         // take the last place online.
         const lock = `saas:publock:${email}`;
         if (!(await redis().set(lock, 1, { nx: true, ex: 15 }))) return fail(res, 409, "Une autre mise en ligne est en cours. Réessaie dans un instant.");
         try {
-          const [account, sites] = await Promise.all([getSaasAccount(email), listSites(email)]);
-          const plan = effectivePlan(account);
+          const sites = await listSites(email);
           if (!plan.hosted) return upgrade(res, "La mise en ligne est incluse dans les formules payantes. Choisis-en une pour publier ce site.");
           if (countPublished(sites.filter((s) => s.id !== site.id)) >= plan.hosted) return upgrade(res, `Tu as déjà ${plan.hosted} sites en ligne, le maximum de la formule ${plan.name}. Dépublie-en un ou passe à la formule supérieure.`);
           site.publishedAt = now;
           site.published = true;
           site.updatedAt = now;
           await putSite(site);
-          return res.json({ site: publicSite(site) });
+          return res.json({ site: publicSite(site, plan) });
         } finally {
           await redis().del(lock);
         }
@@ -345,7 +362,6 @@ export default async function handler(req, res) {
       }
 
       // site-domain
-      const plan = effectivePlan(await getSaasAccount(email));
       if (!plan.domains) return upgrade(res, "Les noms de domaine personnalisés sont inclus dans les formules Pro et Agence.");
       const r = redis();
       const removeOld = async () => {

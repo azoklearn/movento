@@ -1,7 +1,7 @@
 // /app/sites/<id>: edit a site with a live preview, autosaved, then publish it.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { SAAS_TEMPLATES, SITE_LIMITS, templateForTrade, tradeLabel } from "../../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, SAAS_TEMPLATES, SITE_LIMITS, templateForTrade, tradeLabel } from "../../shared/saas-config.js";
 import { hasTemplate, readyTemplate, renderSite } from "../../shared/templates/index.js";
 import { saas } from "./api.js";
 import { Badge, Button, Card, ErrorNote, Input, Label, Spinner, Textarea, GRADIENT } from "./ui.jsx";
@@ -92,7 +92,8 @@ export function Dialog({ open, onClose, title, tail, wide = false, children }) {
   );
 }
 
-export const siteStatus = (published) => (published ? <Badge tone="green">En ligne</Badge> : <Badge tone="amber">Aperçu</Badge>);
+// A readOnly site (free plan, see shared/saas-config.js) is only seen in the app.
+export const siteStatus = (published, readOnly = false) => (published ? <Badge tone="green">En ligne</Badge> : readOnly ? <Badge tone="violet">Aperçu · offre gratuite</Badge> : <Badge tone="amber">Aperçu</Badge>);
 
 // ---------------------------------------------------------------- preview
 
@@ -441,13 +442,63 @@ function DomainDialog({ open, onClose, site, canUse, current, onDomain, beforeLe
   );
 }
 
+// ---------------------------------------------------------------- view-only
+
+// A readOnly site (free plan): the page as it was made, a banner, and the
+// plans. Nothing here saves: the server refuses it anyway (402).
+function ReadOnlyView({ site, html, device, setDevice, onUnlock }) {
+  const name = site.data?.name || "Sans nom";
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        <a href="/app/sites" className="-ml-2 inline-flex min-h-[40px] items-center gap-1.5 self-start rounded-full px-2 text-[13px] font-semibold text-white/55 hover:text-white">
+          <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
+        </a>
+        <div className="min-w-0">
+          <h1 className="truncate text-[clamp(1.5rem,3vw,2.1rem)] font-semibold leading-[1.1] tracking-[-0.04em] text-white">
+            {name} <span className="text-white/40">{tradeLabel(site.trade)}{site.data?.city ? `, ${site.data.city}` : ""}</span>
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">{siteStatus(site.published, true)}</div>
+        </div>
+      </div>
+
+      <Card className="relative overflow-hidden p-4 sm:p-5">
+        <div aria-hidden="true" className={`pointer-events-none absolute -right-14 -top-14 h-32 w-32 rounded-full opacity-25 blur-3xl ${GRADIENT}`} />
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.06] text-white/80"><Icon name="lock" className="h-[18px] w-[18px]" /></span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold tracking-[-0.02em] text-white">Aperçu de l'offre gratuite</p>
+              <p className="mt-1 max-w-xl text-[13px] leading-5 text-white/55">{FREE_LOCKED_MESSAGE} Tu pourras aussi le changer avec l'assistant IA et envoyer son lien au commerçant.</p>
+            </div>
+          </div>
+          <Button variant="accent" size="md" className="flex-none" onClick={onUnlock}><Icon name="spark" className="h-4 w-4" />Débloquer avec Starter</Button>
+        </div>
+      </Card>
+
+      <div className="flex h-[calc(100dvh-300px)] min-h-[440px] flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <DeviceToggle device={device} setDevice={setDevice} />
+          <a href={`/app/creation/${encodeURIComponent(site.id)}`} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-white/65 hover:text-white">
+            Écran de création<Icon name="arrow" className="h-4 w-4" />
+          </a>
+        </div>
+        <div className="min-h-0 flex-1 rounded-[18px] bg-[#0c0c0e] p-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] sm:p-3">
+          {html ? <PreviewViewport html={html} device={device} resetKey={site.id} /> : <div className="grid h-full place-items-center"><Spinner /></div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- the editor
 
 const SAVE_LABEL = { saved: "Enregistré", dirty: "Modifié", saving: "Enregistrement…", error: "Non enregistré" };
 
 export default function SiteEditor({ id }) {
-  const { me, refreshMe, navigate, signIn } = useApp() || {};
+  const { me, refreshMe, navigate, signIn, openPlans } = useApp() || {};
   const [site, setSite] = useState(null);
+  const [page, setPage] = useState("");
   const [draft, setDraft] = useState(null);
   const [template, setTemplate] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -475,9 +526,10 @@ export default function SiteEditor({ id }) {
   useEffect(() => {
     let alive = true;
     saas("site-get", { id })
-      .then(({ site: s, url }) => {
+      .then(({ site: s, url, html: generated }) => {
         if (!alive) return;
         setSite({ ...s, url: s.url || url });
+        setPage(typeof generated === "string" ? generated : "");
         setDraft(normalize(s.data));
         setTemplate(readyTemplate(s.template));
       })
@@ -556,6 +608,7 @@ export default function SiteEditor({ id }) {
     );
   }
   if (!site || !draft) return <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-6 w-6" /></div>;
+  if (site.readOnly) return <ReadOnlyView site={site} html={page || html} device={device} setDevice={setDevice} onUnlock={() => openPlans?.(FREE_LOCKED_MESSAGE)} />;
 
   const url = site.url || "";
   const plan = me?.plan || {};

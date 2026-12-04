@@ -1,6 +1,7 @@
 // The studio's plans: /tarifs, and the cards the app's billing page reuses.
 // Also the top bar, FAQ and footer shared with the landing page.
 import React, { useEffect, useState } from "react";
+import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { SAAS_PLANS, PAID_PLANS } from "../../shared/saas-config.js";
 import { euro } from "./api.js";
@@ -38,17 +39,13 @@ export function LightButton({ as = "button", variant = "primary", size = "md", c
 // The logo for light pages: a navy mark drawn inline, crisp at any size, and
 // the wordmark in navy.
 export const LightLogo = ({ className = "" }) => (
-  <a href="/" className={`flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[#5B6CFF] ${className}`} aria-label="movento.dev">
-    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" className="h-[30px] w-[30px] flex-none">
-      <rect width="32" height="32" rx="9" fill="#0B1530" />
-      <path d="M8 22.5c1.2-4.6 2.4-8.6 4.1-11.2.9-1.4 2.2-1.3 3 .2l1.9 3.6c.7 1.3 1.6 1.3 2.3 0l1-1.8c.9-1.6 2.5-1.4 3 .5.6 2.4.8 5.3.7 8.7" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-    <span className="text-[18px] font-semibold tracking-[-0.03em] text-[#0B1530]">movento.dev</span>
+  <a href="/" className={`flex items-center rounded-lg text-[#0B1530] outline-none focus-visible:ring-2 focus-visible:ring-[#5B6CFF] ${className}`} aria-label="movento">
+    <MoventoLogo className="h-[24px] w-auto" />
   </a>
 );
 
 const PLAN_FEATURES = {
-  starter: (p) => [`Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
+  starter: (p) => ["Tes sites modifiables, en ligne et à partager", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
   pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Domaines personnalisés"],
   agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Support prioritaire"],
 };
@@ -139,7 +136,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark" }) {
         })}
       </div>
       <p className={`mt-5 text-center text-[13px] leading-5 ${t.note}`}>
-        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches par mois pour repérer tes clients. La création de sites commence avec Starter. Sans carte bancaire.
+        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches et {SAAS_PLANS.free.sites} site créé par mois. Tu vois le site ; pour le modifier et le mettre en ligne, il faut une formule payante. Sans carte bancaire.
       </p>
     </div>
   );
@@ -332,7 +329,7 @@ const BILLING_FAQ = [
   ["Comment se fait le paiement ?", "Par Mollie, un prestataire de paiement européen. Tes coordonnées bancaires ne passent pas par nos serveurs."],
   ["Les prix sont TTC ?", "Oui, tous les prix sont en euros, toutes taxes comprises. TVA non applicable, article 293 B du CGI."],
   ["Comment se comptent les quotas ?", "Par mois calendaire. Un site compte quand tu le crées. Une recherche compte la première fois que tu lances un métier dans une ville ce mois-ci : la relancer ensuite ne coûte rien."],
-  ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches par mois, sans carte bancaire : tu vois les commerces sans site de ta ville et tu les gardes dans tes prospects. Pour créer leurs sites, il faut une offre payante.`],
+  ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, sans carte bancaire : tu trouves les commerces sans site de ta ville, tu les gardes dans tes prospects et tu vois le site que l'IA crée pour l'un d'eux. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, il faut une offre payante.`],
 ];
 
 // A field of fine navy dots fading out, behind the top of the page.

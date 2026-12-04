@@ -196,7 +196,7 @@ export default function Billing() {
 
             {!paid && (
               <p className="mt-3 max-w-md text-[14px] leading-6 text-white/60">
-                Tu peux chercher des commerces et garder tes prospects. Pour créer leurs sites et les mettre en ligne, choisis une formule ci-dessous.
+                {SAAS_PLANS.free.searches} recherches et {SAAS_PLANS.free.sites} site créé par mois : tu vois le site, sans pouvoir le modifier ni le mettre en ligne. Pour vendre tes sites, choisis une formule ci-dessous.
               </p>
             )}
 
@@ -255,7 +255,7 @@ export default function Billing() {
           <p className="text-[15px] font-semibold tracking-[-0.02em] text-white">Ce mois-ci</p>
           <div className="mt-4 flex flex-col gap-5">
             <Meter label="Recherches" used={usage.searches || 0} limit={plan.searches || 0} note="Relancer une recherche déjà faite ce mois-ci est gratuit." />
-            <Meter label="Sites créés" used={usage.sites || 0} limit={plan.sites || 0} note={plan.sites ? null : "Inclus dans les formules payantes."} />
+            <Meter label="Sites créés" used={usage.sites || 0} limit={plan.sites || 0} note={plan.id === "free" ? "À voir dans l'app : le modifier et le publier demandent une formule payante." : plan.sites ? null : "Inclus dans les formules payantes."} />
             <Meter label="Sites en ligne" used={me?.hosted || 0} limit={plan.hosted || 0} note={plan.hosted ? "En même temps. Dépublier un site libère une place." : "Inclus dans les formules payantes."} />
           </div>
         </Card>

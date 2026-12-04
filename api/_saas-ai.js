@@ -15,10 +15,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { extractPrompt, fetchPromptMarkdown, isSafePromptFile } from "./_shared.js";
 import { consumeQuota, effectivePlan, getSaasAccount, refundQuota } from "./_saas.js";
 import {
-  GENERATIONS_MAX, asObject, generatedHtml, getOwnSite, htmlKey, line, prevHtmlKey, publicSite, putSite, redis, siteUrl, text,
+  GENERATIONS_MAX, asObject, generatedHtml, getOwnSite, hasHtml, htmlKey, line, prevHtmlKey, publicSite, putSite, redis, siteUrl, text,
 } from "./_saas-sites.js";
 import { renderSite } from "../shared/templates/index.js";
-import { tradeLabel } from "../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, siteReadOnly, tradeLabel } from "../shared/saas-config.js";
 import { STUDIO_SCRIPT_HOSTS, designByFile, designsForTrade, ringDesigns } from "../shared/studio-designs.js";
 
 // Chosen by the owner for its price ($2 in / $10 out per million tokens).
@@ -62,17 +62,25 @@ class Unusable extends Error {}
 // ---------- the site as the pages get it ----------
 
 // What site-get answers: the site, its public address, and its page when it is
-// small enough to send along (the editor can also load previewUrl).
-export async function sitePayload(site, { withHtml = true } = {}) {
-  const view = publicSite(site);
+// small enough to send along (the editor can also load previewUrl). A
+// readOnly site (owner on the free plan) always gets its page inline: its
+// /s/<slug> shows a neutral page until it is published, so previewUrl cannot
+// stand in for it. `plan` is the owner's effective plan, read when not given.
+export async function sitePayload(site, { withHtml = true, plan } = {}) {
+  const ownerPlan = plan || effectivePlan(await getSaasAccount(site.owner));
+  const view = publicSite(site, ownerPlan);
   const out = { site: view, url: siteUrl(site.slug), previewUrl: view.previewUrl };
   try { view.generating = Boolean(await redis().get(generatingKey(site.id))); } catch { view.generating = false; }
   if (withHtml && site.htmlAt) {
     const page = asObject(await redis().get(htmlKey(site.id)));
-    if (page?.html && page.html.length <= HTML_INLINE_MAX) out.html = page.html;
+    if (page?.html && (view.readOnly || page.html.length <= HTML_INLINE_MAX)) out.html = page.html;
   }
   return out;
 }
+
+// The free plan sees its site but does not change it (shared/saas-config.js).
+const locked = (res) => fail(res, 402, FREE_LOCKED_MESSAGE, { upgrade: true });
+const ownerReadOnly = async (email) => siteReadOnly(effectivePlan(await getSaasAccount(email)));
 
 // ---------- usage, for watching the costs ----------
 
@@ -318,6 +326,10 @@ function noKey(res) {
 export async function siteGenerate(req, res, email, body) {
   let site = await getOwnSite(email, body.id);
   if (!site) return fail(res, 404, "Site introuvable.");
+  // Free: the first page only (the one the creation screen shows), never a
+  // regeneration.
+  const readOnly = await ownerReadOnly(email);
+  if (readOnly && hasHtml(site)) return locked(res);
   if (!process.env.ANTHROPIC_API_KEY) return noKey(res);
   if ((Number(site.generations) || 0) >= GENERATIONS_MAX) return fail(res, 429, `Ce site a déjà été généré ${GENERATIONS_MAX} fois. Modifie-le avec l'assistant.`, { generationsLeft: 0 });
   const requested = body.design ? String(body.design) : "";
@@ -335,6 +347,7 @@ export async function siteGenerate(req, res, email, body) {
   try {
     site = await getOwnSite(email, siteId);
     if (!site) return fail(res, 404, "Site introuvable.");
+    if (readOnly && hasHtml(site)) return locked(res);
     if ((Number(site.generations) || 0) >= GENERATIONS_MAX) return fail(res, 429, `Ce site a déjà été généré ${GENERATIONS_MAX} fois. Modifie-le avec l'assistant.`, { generationsLeft: 0 });
     const design = await pickDesign(email, site, requested);
     const spec = await designSpec(design.file);
@@ -452,9 +465,10 @@ export async function siteChat(req, res, email, body) {
   if (!request) return fail(res, 400, "Écris ta demande.");
   const site = await getOwnSite(email, body.id);
   if (!site) return fail(res, 404, "Site introuvable.");
+  const plan = effectivePlan(await getSaasAccount(email));
+  if (siteReadOnly(plan)) return locked(res);
   if (!process.env.ANTHROPIC_API_KEY) return noKey(res);
 
-  const plan = effectivePlan(await getSaasAccount(email));
   const quota = await consumeQuota(email, "assistant", plan);
   if (!quota.ok) return fail(res, 402, assistantQuotaMessage(plan, quota.limit), { upgrade: true });
   if (!(await takeLock(siteLock(site.id), LOCK_SECONDS))) {
@@ -564,6 +578,7 @@ export async function siteChat(req, res, email, body) {
 export async function siteUndo(req, res, email, body) {
   const site = await getOwnSite(email, body.id);
   if (!site) return fail(res, 404, "Site introuvable.");
+  if (await ownerReadOnly(email)) return locked(res);
   if (!(await takeLock(siteLock(site.id), 30))) return fail(res, 409, "Ce site est en cours de modification. Réessaie dans un instant.");
   try {
     const r = redis();

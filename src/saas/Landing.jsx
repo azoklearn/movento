@@ -4,7 +4,7 @@
 // band, the questions and the footer.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { SAAS_TEMPLATES, tradeLabel } from "../../shared/saas-config.js";
+import { SAAS_PLANS, SAAS_TEMPLATES, tradeLabel } from "../../shared/saas-config.js";
 import { sampleFor } from "../../shared/templates/_sample.js";
 import { StudioHeader, StudioFooter } from "./Pricing.jsx";
 
@@ -832,7 +832,7 @@ const FAQ = [
   ["Où sont hébergés les sites ? Et le nom de domaine ?", "On les héberge pour toi, à une adresse movento.dev/s/… . Avec Pro et Agence, tu peux brancher le nom de domaine du commerce : on t'indique les réglages DNS à faire chez son registraire."],
   ["À combien vendre un site ?", "Pour chaque commerce, on affiche un prix de vente estimé selon son métier. C'est une indication, pas une promesse : c'est toi qui fixes ton prix et qui le négocies."],
   ["Quel statut pour vendre des sites ?", "Pour facturer tes clients, il te faut un statut, souvent la micro-entreprise pour démarrer. Renseigne-toi sur le site officiel autoentrepreneur.urssaf.fr ou sur service-public.fr avant ta première vente."],
-  ["Je peux essayer gratuitement ?", "Oui. Le compte gratuit donne 2 recherches par mois, sans carte bancaire : tu vois les commerces sans site autour de toi et tu les gardes dans tes prospects. La création de sites commence avec l'offre Starter."],
+  ["Je peux essayer gratuitement ?", `Oui. Le compte gratuit donne ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, sans carte bancaire : tu trouves les commerces sans site autour de toi, tu les gardes dans tes prospects et tu vois le site que l'IA crée pour l'un d'eux. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, il faut l'offre Starter ou une offre supérieure.`],
   ["Je peux arrêter quand je veux ?", "Oui. L'abonnement est mensuel et sans engagement. Tu résilies depuis ton compte, et ton offre reste active jusqu'à la fin de la période payée."],
 ];
 

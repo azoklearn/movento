@@ -1,7 +1,7 @@
 // /app/sites: every site of the account, with a live thumbnail, its link and
 // its status, plus a quick way to start one without a prospect.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { SAAS_TEMPLATES, SAAS_TRADES, tradeLabel } from "../../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, SAAS_TEMPLATES, SAAS_TRADES, tradeLabel } from "../../shared/saas-config.js";
 import { renderSite } from "../../shared/templates/index.js";
 import { saas } from "./api.js";
 import { Button, Card, ErrorNote, Input, Label, PageTitle, Select, Spinner, GRADIENT } from "./ui.jsx";
@@ -66,15 +66,22 @@ function Thumb({ site }) {
   );
 }
 
+// A readOnly site (free plan) is seen on its creation screen; editing, the
+// assistant and its link open the plans. A site published before going back
+// to free keeps its link.
 function SiteCard({ site, onDelete }) {
-  const { navigate } = useApp() || {};
-  const edit = `/app/sites/${encodeURIComponent(site.id)}`;
+  const { navigate, openPlans } = useApp() || {};
+  const readOnly = !!site.readOnly;
+  const view = `/app/creation/${encodeURIComponent(site.id)}`;
+  const edit = readOnly ? view : `/app/sites/${encodeURIComponent(site.id)}`;
+  const linked = !readOnly || site.published;
+  const unlock = () => openPlans?.(FREE_LOCKED_MESSAGE);
   return (
     <Card className="flex min-w-0 flex-col overflow-hidden">
-      <a href={edit} className="group relative block overflow-hidden border-b border-white/[0.06]" aria-label={`Modifier ${site.name || "ce site"}`}>
+      <a href={edit} className="group relative block overflow-hidden border-b border-white/[0.06]" aria-label={`${readOnly ? "Voir" : "Modifier"} ${site.name || "ce site"}`}>
         <Thumb site={site} />
         <span className="pointer-events-none absolute inset-0 bg-black/0 transition group-hover:bg-black/20" />
-        <span className="absolute left-3 top-3 rounded-full bg-black/85 shadow-[0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur">{siteStatus(site.published)}</span>
+        <span className="absolute left-3 top-3 rounded-full bg-black/85 shadow-[0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur">{siteStatus(site.published, readOnly)}</span>
       </a>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="min-w-0">
@@ -84,19 +91,36 @@ function SiteCard({ site, onDelete }) {
             <span className="truncate">{tradeLabel(site.trade)} · Modèle {templateName(site.template)}{site.updatedAt ? ` · modifié le ${fmtDay(site.updatedAt)}` : ""}</span>
           </p>
         </div>
-        <div className="flex min-w-0 items-center gap-1 rounded-full bg-black py-0.5 pl-3.5 pr-0.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-          <span className="min-w-0 flex-1 truncate text-[12px] text-white/65" title={site.url}>{String(site.url || "").replace(/^https?:\/\//, "")}</span>
-          <CopyButton text={site.url} />
-        </div>
+        {linked ? (
+          <div className="flex min-w-0 items-center gap-1 rounded-full bg-black py-0.5 pl-3.5 pr-0.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            <span className="min-w-0 flex-1 truncate text-[12px] text-white/65" title={site.url}>{String(site.url || "").replace(/^https?:\/\//, "")}</span>
+            <CopyButton text={site.url} />
+          </div>
+        ) : (
+          <p className="flex min-h-[40px] items-center gap-2 rounded-full bg-white/[0.03] px-3.5 text-[12px] leading-4 text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+            <Icon name="lock" className="h-4 w-4 text-white/40" />À voir ici. Modifier, publier et partager : formule payante.
+          </p>
+        )}
         <div className="mt-auto flex flex-wrap gap-2">
-          <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>Modifier</Button>
-          <a href={`/app/creation/${encodeURIComponent(site.id)}`} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
-            className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
-            <Icon name="spark" className="h-[18px] w-[18px]" />
-          </a>
-          <Button as="a" href={site.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="h-10">
-            <Icon name="external" className="h-4 w-4" />Ouvrir
-          </Button>
+          {readOnly ? (
+            <>
+              <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(view) : window.location.assign(view)}>Voir le site</Button>
+              <Button variant="accent" size="sm" className="h-10" onClick={unlock}><Icon name="lock" className="h-4 w-4" />Débloquer</Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>Modifier</Button>
+              <a href={view} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
+                className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
+                <Icon name="spark" className="h-[18px] w-[18px]" />
+              </a>
+            </>
+          )}
+          {linked && (
+            <Button as="a" href={site.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm" className="h-10">
+              <Icon name="external" className="h-4 w-4" />Ouvrir
+            </Button>
+          )}
           <button type="button" onClick={() => onDelete(site)} aria-label={`Supprimer ${site.name || "ce site"}`} title="Supprimer"
             className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-red-400/10 hover:text-red-300">
             <Icon name="trash" className="h-[18px] w-[18px]" />
@@ -125,7 +149,9 @@ function NewSiteDialog({ open, onClose, onUpgrade }) {
       refreshMe?.();
       onClose();
       setName(""); setCity(""); setTrade("");
-      const to = `/app/sites/${encodeURIComponent(site.id)}`;
+      // On the free plan the site is seen, not edited: its creation screen
+      // writes and shows it.
+      const to = site.readOnly ? `/app/creation/${encodeURIComponent(site.id)}` : `/app/sites/${encodeURIComponent(site.id)}`;
       if (navigate) navigate(to); else window.location.assign(to);
     } catch (x) {
       if (x.status === 402) { onClose(); onUpgrade(x.message); } else setErr(x.message);
@@ -211,9 +237,10 @@ export default function AppSites() {
   const sites = data?.sites || [];
   const hosted = data?.hosted ?? me?.hosted ?? 0;
 
+  // The server decides (the free plan has one site a month): a 402 from
+  // site-create opens the plans with its message.
   function newSite() {
-    if ((me?.plan?.sites ?? plan.sites) === 0) setUpgrade("Créer des sites pour tes prospects est inclus dans toutes les formules payantes. Choisis la tienne pour générer ton premier site.");
-    else setCreating(true);
+    setCreating(true);
   }
 
   const newButton = (
@@ -222,7 +249,7 @@ export default function AppSites() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle title="Tes sites" tail="en un coup d'œil." lede="Chaque site a son lien d'aperçu à envoyer au commerçant. Publie-le quand il a dit oui." actions={newButton} />
+      <PageTitle title="Tes sites" tail="en un coup d'œil." lede={plan.id === "free" ? "Avec l'offre gratuite, tu crées 1 site par mois et tu le vois ici. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à une formule payante." : "Chaque site a son lien d'aperçu à envoyer au commerçant. Publie-le quand il a dit oui."} actions={newButton} />
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <Stat label="Sites en ligne" value={hosted} limit={plan.hosted ?? 0} />

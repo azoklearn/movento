@@ -8,6 +8,11 @@
 // shown: it is the preview sent to the business. It carries a small bar and is
 // kept out of search engines.
 //
+// Except a site never published whose owner is on the free plan: the free
+// plan sees its site in the app (site-get's inline page), not at a link it
+// could send. That link answers a neutral page, with nothing of the business.
+// A site published on a paid plan and then left on free keeps the bar.
+//
 // A site whose page was written by Claude (api/_saas-ai.js) is served as that
 // page, with the same sandbox and, on top, a list of where it may load from:
 // scripts only from the CDNs of shared/studio-designs.js, fetches only from
@@ -16,6 +21,7 @@
 import { renderSite } from "../shared/templates/index.js";
 import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
+import { siteReadOnly } from "../shared/saas-config.js";
 import { generatedHtml, siteBySlug } from "./_saas-sites.js";
 
 const SANDBOX = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
@@ -36,7 +42,7 @@ const GENERATED_CSP = [
 ].join("; ");
 const BAR = `<div aria-hidden="true" style="height:48px"></div><a href="https://movento.dev/" target="_blank" rel="noopener" style="position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:2147483647;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:8px 16px;border-radius:999px;background:rgba(10,10,11,.92);color:#fff;font:500 13px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 8px 24px rgba(0,0,0,.35);white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis">Aperçu — site créé avec movento.dev</a>`;
 
-const page = (title, message) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0b;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px;box-sizing:border-box;text-align:center}h1{font-size:28px;letter-spacing:-.03em;margin:0 0 8px}p{color:rgba(255,255,255,.6);margin:0 0 24px}a{display:inline-block;padding:12px 20px;border-radius:999px;background:#fff;color:#000;text-decoration:none;font-weight:600}</style></head><body><main><h1>${title}</h1><p>${message}</p><a href="https://movento.dev/">Aller sur movento.dev</a></main></body></html>`;
+const page = (title, message, link = true) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0a0b;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px;box-sizing:border-box;text-align:center}h1{font-size:28px;letter-spacing:-.03em;margin:0 0 8px}p{color:rgba(255,255,255,.6);margin:0 0 24px}a{display:inline-block;padding:12px 20px;border-radius:999px;background:#fff;color:#000;text-decoration:none;font-weight:600}</style></head><body><main><h1>${title}</h1><p>${message}</p>${link ? `<a href="https://movento.dev/">Aller sur movento.dev</a>` : ""}</main></body></html>`;
 
 function send(res, status, html, { index = false, cache = "public, s-maxage=60", csp = CSP } = {}) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -58,6 +64,7 @@ export default async function handler(req, res) {
     const site = await siteBySlug(slug);
     if (!site) return send(res, 404, page("Site introuvable", "Ce site n'existe pas ou a été supprimé."));
     const plan = effectivePlan(await getSaasAccount(site.owner));
+    if (!site.published && siteReadOnly(plan)) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
     const live = Boolean(site.published) && plan.hosted > 0;
     const generated = await generatedHtml(site);
     let html = generated || renderSite(site);

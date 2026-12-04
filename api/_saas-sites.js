@@ -14,7 +14,7 @@
 //   saas:onboarding:<email>                     the questionnaire's answers
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { SAAS_TEMPLATES, SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, priceRange, tradeLabel } from "../shared/saas-config.js";
+import { SAAS_TEMPLATES, SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, priceRange, siteReadOnly, tradeLabel } from "../shared/saas-config.js";
 import { tradeById } from "./_leads.js";
 import { hasTemplate } from "../shared/templates/index.js";
 import { designByFile } from "../shared/studio-designs.js";
@@ -243,7 +243,9 @@ export const previewPath = (site) => `/s/${site.slug}?v=${(Date.parse(site.htmlA
 
 // What the pages get of a site: everything but the owner, plus where its
 // generated page stands. `design` is the design it was generated from.
-export function publicSite(site) {
+// `plan` is the owner's effective plan: on the free plan the site is
+// readOnly (seen, not edited nor published, see siteReadOnly).
+export function publicSite(site, plan) {
   const { owner, design, ...rest } = site;
   const generations = Math.max(0, Number(site.generations) || 0);
   return {
@@ -255,9 +257,10 @@ export function publicSite(site) {
     generations,
     generationsLeft: Math.max(0, GENERATIONS_MAX - generations),
     canUndo: Boolean(site.canUndo),
+    readOnly: siteReadOnly(plan),
   };
 }
-export const siteSummary = (s) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s) });
+export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: siteUrl(s.slug), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), readOnly: siteReadOnly(plan) });
 
 // A business's own domain: "www.chez-lucette.fr" from whatever was typed.
 export function cleanHost(value) {

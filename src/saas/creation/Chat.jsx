@@ -41,7 +41,7 @@ export function AssistantHead({ tone }) {
   const t = TONES[tone] || null;
   return (
     <div className="flex items-center gap-2">
-      <img src="/logo.png?v=3" alt="" width="22" height="22" className="h-[22px] w-[22px] rounded-[6px]" />
+      <img src="/logo.png?v=4" alt="" width="22" height="22" className="h-[22px] w-[22px] rounded-[6px]" />
       <span className="text-[13px] font-semibold text-white">Movento</span>
       {t && (
         <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${t.cls}`}>
@@ -211,6 +211,40 @@ export function Composer({ value, onChange, onSend, disabled, busy, placeholder 
         </button>
       </form>
       {hint && <p className="px-1 text-[11.5px] text-white/35">{hint}</p>}
+    </div>
+  );
+}
+
+// The composer's place on a readOnly site (free plan): the suggestions still
+// show, and they, like the card's button, open the plans.
+export function LockedComposer({ onUnlock }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-24px),transparent)]">
+        {SUGGESTIONS.map((s) => (
+          <button key={s} type="button" onClick={onUnlock} aria-label={`${s} : inclus dans Starter`}
+            className="inline-flex min-h-[34px] flex-none items-center gap-1.5 whitespace-nowrap rounded-full bg-white/[0.05] px-3 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition hover:bg-white/[0.1] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C77DFF]">
+            <svg viewBox="0 0 24 24" className="h-3 w-3 text-white/40" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            {s}
+          </button>
+        ))}
+      </div>
+      <div className="relative overflow-hidden rounded-[18px] bg-[#0f0f12] p-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-12 h-28 w-28 rounded-full bg-[#C25BF5] opacity-25 blur-3xl" />
+        <div className="relative flex items-start gap-3">
+          <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white/[0.07] text-white/80" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="h-4 w-4"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold leading-5 tracking-[-0.02em] text-white">L'assistant IA modifie ton site en une phrase</p>
+            <p className="mt-0.5 text-[12.5px] leading-[1.45] text-white/50">Couleurs, textes, sections : tu demandes, c'est fait. Avec la mise en ligne et le lien à envoyer.</p>
+          </div>
+        </div>
+        <button type="button" onClick={onUnlock}
+          className="relative mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)] px-4 text-[13.5px] font-semibold text-white shadow-[0_14px_40px_-16px_rgba(194,91,245,0.95)] transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          Débloquer avec Starter
+        </button>
+      </div>
     </div>
   );
 }

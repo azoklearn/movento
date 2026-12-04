@@ -1,6 +1,7 @@
 // The studio's building blocks, so every page looks like one product: black
 // stage, white type, one gradient (coral → violet → periwinkle), pill buttons.
 import React from "react";
+import { MoventoLogo } from "../brand.jsx";
 
 export const GRADIENT = "bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)]";
 export const GRADIENT_TEXT = "bg-[linear-gradient(120deg,#FF8A9A,#C77DFF_50%,#8E9BFF)] bg-clip-text text-transparent";
@@ -60,8 +61,7 @@ export const PageTitle = ({ title, tail, lede, actions }) => (
 
 // The site's logo mark and wordmark.
 export const Logo = ({ className = "" }) => (
-  <a href="/" className={`flex items-center gap-2.5 ${className}`} aria-label="movento.dev">
-    <img src="/logo.png?v=3" alt="" width="32" height="32" className="h-8 w-8" />
-    <span className="text-[19px] font-bold tracking-[-0.03em] text-white">movento.dev</span>
+  <a href="/" className={`flex items-center text-white ${className}`} aria-label="movento">
+    <MoventoLogo className="h-[22px] w-auto" />
   </a>
 );

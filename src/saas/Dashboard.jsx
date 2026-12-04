@@ -2,7 +2,7 @@
 // four steps, then this month at a glance, the last searches, sites and the
 // pipeline.
 import React, { useEffect, useRef, useState } from "react";
-import { PROSPECT_STAGES, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, PROSPECT_STAGES, SAAS_TRADES, priceRange, siteReadOnly, tradeLabel } from "../../shared/saas-config.js";
 import { saas } from "./api.js";
 import { Card, ErrorNote, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
 import { Icon, tradeColor, useApp } from "./AppShell.jsx";
@@ -72,7 +72,7 @@ function Hero({ me }) {
       </div>
       <div className="mx-auto flex max-w-[820px] flex-col items-center px-4 pb-10 pt-12 text-center sm:px-8 sm:pb-14 sm:pt-20">
         <p className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-white/90 sm:text-[17px]">
-          <img src="/logo.png?v=3" alt="" width="24" height="24" className="h-6 w-6" />
+          <img src="/logo.png?v=4" alt="" width="24" height="24" className="h-6 w-6" />
           <span className="max-w-[22ch] truncate sm:max-w-[36ch]">{greeting()},{handle ? ` ${handle}` : ""}</span>
         </p>
         <h1 id="home-title" className="mt-4 text-[clamp(2.1rem,5.6vw,4rem)] font-semibold leading-[1.02] tracking-[-0.05em] text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.35)] [text-wrap:balance]">
@@ -103,9 +103,13 @@ function Hero({ me }) {
 
 // ---------------------------------------------------------------- first steps
 
-function FirstSteps({ me, searches, sites }) {
+// On the free plan the last two steps need a paid plan: they say so and
+// open the plans, and the site of step 2 is seen on its creation screen.
+function FirstSteps({ me, searches, sites, openPlans }) {
   const loading = searches === null || sites === null;
   const lastSite = (sites || []).slice().sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))[0];
+  const free = siteReadOnly(me.plan);
+  const unlock = { label: "Débloquer avec Starter", onClick: () => openPlans?.(FREE_LOCKED_MESSAGE) };
   const steps = [
     { title: "Trouve un commerce sans site", text: "Une ville et un métier, dans la barre en haut de cette page.",
       done: (searches || []).length > 0 || (me.usage?.searches || 0) > 0,
@@ -113,12 +117,12 @@ function FirstSteps({ me, searches, sites }) {
     { title: "Crée son site", text: "Clique sur un commerce, puis sur « Créer son site » : l'IA l'écrit pour lui.",
       done: (sites || []).length > 0 || (me.usage?.sites || 0) > 0,
       cta: { label: "Ouvrir l'explorateur", href: "/app/explorer" } },
-    { title: "Change-le avec l'assistant", text: "Demande un texte, une couleur, une photo : l'assistant modifie le site.",
-      done: (me.usage?.assistant || 0) > 0,
-      cta: lastSite ? { label: "Ouvrir mon site", href: `/app/sites/${encodeURIComponent(lastSite.id)}` } : { label: "Mes sites", href: "/app/sites" } },
-    { title: "Publie-le", text: "Un clic sur « Publier » : le site est en ligne, prêt à montrer.",
-      done: (me.hosted || 0) > 0 || (sites || []).some((s) => s.published),
-      cta: lastSite ? { label: "Publier", href: `/app/sites/${encodeURIComponent(lastSite.id)}` } : { label: "Mes sites", href: "/app/sites" } },
+    { title: "Change-le avec l'assistant", text: free ? "Demande un texte, une couleur, une photo : l'assistant modifie le site. Inclus dès Starter." : "Demande un texte, une couleur, une photo : l'assistant modifie le site.",
+      done: (me.usage?.assistant || 0) > 0, locked: free,
+      cta: free ? unlock : lastSite ? { label: "Ouvrir mon site", href: `/app/sites/${encodeURIComponent(lastSite.id)}` } : { label: "Mes sites", href: "/app/sites" } },
+    { title: "Publie-le", text: free ? "Le site en ligne et son lien à envoyer au commerçant. Inclus dès Starter." : "Un clic sur « Publier » : le site est en ligne, prêt à montrer.",
+      done: (me.hosted || 0) > 0 || (sites || []).some((s) => s.published), locked: free,
+      cta: free ? unlock : lastSite ? { label: "Publier", href: `/app/sites/${encodeURIComponent(lastSite.id)}` } : { label: "Mes sites", href: "/app/sites" } },
   ];
   const done = steps.filter((s) => s.done).length;
   const current = steps.findIndex((s) => !s.done);
@@ -139,7 +143,7 @@ function FirstSteps({ me, searches, sites }) {
             <li key={s.title} className={`flex flex-col rounded-[18px] p-4 transition ${active ? "bg-[#C25BF5]/[0.08] shadow-[inset_0_0_0_1.5px_rgba(194,91,245,0.55)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"}`}>
               <div className="flex items-center gap-2.5">
                 <span className={`grid h-6 w-6 flex-none place-items-center rounded-full text-[12px] font-bold ${s.done ? "bg-emerald-400 text-black" : active ? `${GRADIENT} text-white` : "bg-white/[0.08] text-white/60"}`}>
-                  {s.done ? <Icon name="check" className="h-3.5 w-3.5" strokeWidth={2.6} /> : i + 1}
+                  {s.done ? <Icon name="check" className="h-3.5 w-3.5" strokeWidth={2.6} /> : s.locked ? <Icon name="lock" className="h-3.5 w-3.5" strokeWidth={2.2} /> : i + 1}
                 </span>
                 <span className={`text-[14px] font-semibold ${s.done ? "text-white/55 line-through decoration-white/25" : "text-white"}`}>{s.title}</span>
               </div>
@@ -208,7 +212,7 @@ function PlanTeaser({ answers }) {
 }
 
 export default function Dashboard() {
-  const { me } = useApp();
+  const { me, openPlans } = useApp();
   const [searches, setSearches] = useState(null);
   const [prospects, setProspects] = useState(null);
   const [sites, setSites] = useState(null);
@@ -233,7 +237,7 @@ export default function Dashboard() {
     <div className="flex flex-col gap-6">
       <Hero me={me} />
 
-      <FirstSteps me={me} searches={searches} sites={sites} />
+      <FirstSteps me={me} searches={searches} sites={sites} openPlans={openPlans} />
 
       {me.onboarding && (me.onboarding.trade || me.onboarding.city || me.onboarding.target) && <PlanTeaser answers={me.onboarding} />}
 
@@ -241,7 +245,7 @@ export default function Dashboard() {
         <h2 className="mb-3 text-[14px] font-semibold text-white/70">Ce mois-ci <span className="font-normal text-white/40">· formule {plan.name}</span></h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <Meter label="Recherches" used={me.usage?.searches || 0} limit={plan.searches || 0} note="Rouvrir une recherche déjà faite ce mois-ci ne compte pas." />
-          <Meter label="Sites créés" used={me.usage?.sites || 0} limit={plan.sites || 0} note={plan.sites ? "Remis à zéro le 1er du mois." : "Inclus dans les formules payantes."} />
+          <Meter label="Sites créés" used={me.usage?.sites || 0} limit={plan.sites || 0} note={plan.id === "free" ? "Avec l'offre gratuite, tu vois ton site sans le modifier ni le publier." : plan.sites ? "Remis à zéro le 1er du mois." : "Inclus dans les formules payantes."} />
           <Meter label="Sites en ligne" used={me.hosted || 0} limit={plan.hosted || 0} note={plan.hosted ? "En même temps, tous mois confondus." : "La mise en ligne est incluse dans les formules payantes."} />
         </div>
       </section>
@@ -283,11 +287,11 @@ export default function Dashboard() {
             <ul className="mt-2 divide-y divide-white/[0.06]">
               {recentSites.map((s) => (
                 <li key={s.id}>
-                  <a href={`/app/sites/${encodeURIComponent(s.id)}`} className="flex min-h-[52px] items-center gap-3 py-2 transition hover:text-white">
+                  <a href={`/app/${s.readOnly ? "creation" : "sites"}/${encodeURIComponent(s.id)}`} className="flex min-h-[52px] items-center gap-3 py-2 transition hover:text-white">
                     <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: tradeColor(s.trade) }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-medium text-white">{s.name || "Site sans nom"}</span>
-                      <span className="block text-[12px] text-white/45">{s.published ? <span className="text-emerald-300/90">En ligne</span> : "Brouillon"} · modifié {timeAgo(s.updatedAt)}</span>
+                      <span className="block text-[12px] text-white/45">{s.published ? <span className="text-emerald-300/90">En ligne</span> : s.readOnly ? "Aperçu · offre gratuite" : "Brouillon"} · modifié {timeAgo(s.updatedAt)}</span>
                     </span>
                     <Icon name="arrow" className="h-4 w-4 text-white/30" />
                   </a>

@@ -1,6 +1,7 @@
 // /app/*: the signed-in studio. Sidebar on desktop, top bar + tab bar on
 // mobile, client-side navigation between the studio's pages.
 import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { SAAS_PLANS } from "../../shared/saas-config.js";
 import { auth, saas } from "./api.js";
 import { Badge, Button, Card, ErrorNote, Logo, Spinner, GRADIENT } from "./ui.jsx";
 import Dashboard from "./Dashboard.jsx";
@@ -44,6 +45,7 @@ const PATHS = {
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
+  lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3",
 };
 export const Icon = ({ name, className = "h-5 w-5", strokeWidth = 1.7 }) => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`flex-none ${className}`}>
@@ -113,7 +115,8 @@ export function UpgradeCard({ message, className = "" }) {
 
 const PricingCards = lazy(() => import("./Pricing.jsx").then((m) => ({ default: m.PricingCards })));
 
-// Opened on a 402 when creating a site: the three plans, straight to checkout.
+// Opened on a 402 (a quota, or a free site's locked action: editing,
+// publishing, sharing): the three plans, straight to checkout.
 export function PlansModal({ message, current, onClose }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
@@ -156,8 +159,8 @@ export function PlansModal({ message, current, onClose }) {
         <div aria-hidden="true" className={`pointer-events-none absolute -right-24 -top-24 h-60 w-60 rounded-full opacity-20 blur-3xl ${GRADIENT}`} />
         <div className="relative flex items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-7 sm:pt-7">
           <div className="min-w-0">
-            <h2 id="plans-title" className="text-[clamp(1.4rem,3vw,2rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-white">Crée ce site <span className="text-white/40">avec une formule.</span></h2>
-            <p className="mt-2 max-w-xl text-[13px] leading-5 text-white/55">{message || "La création de sites est incluse dans les formules payantes."} Sans engagement, tu peux arrêter quand tu veux.</p>
+            <h2 id="plans-title" className="text-[clamp(1.4rem,3vw,2rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-white">Passe à la suite <span className="text-white/40">avec une formule.</span></h2>
+            <p className="mt-2 max-w-xl text-[13px] leading-5 text-white/55">{message || `L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, à voir sans le modifier ni le mettre en ligne.`} Sans engagement, tu peux arrêter quand tu veux.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/[0.1] hover:text-white">
             <Icon name="close" className="h-5 w-5" />

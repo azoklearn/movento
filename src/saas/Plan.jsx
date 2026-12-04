@@ -214,12 +214,12 @@ export default function Plan() {
             ) : (
               <p className="relative mt-2 text-[15px] leading-6 text-white/65">Pas encore d'objectif. Fixe-le dans les questions du départ : le plan s'adapte au nombre de sites à vendre.</p>
             )}
-            {f.planSites > 0 && f.creates > f.planSites && (
+            {me.plan?.id !== "free" && f.planSites > 0 && f.creates > f.planSites && (
               <p className="relative mt-3 rounded-xl bg-amber-400/[0.08] px-3 py-2 text-[12px] leading-5 text-amber-100/90">Ta formule {me.plan?.name} permet {f.planSites} sites par mois.{recommended && recommended.sites >= f.creates ? ` La formule ${recommended.name} en permet ${recommended.sites}.` : ""}</p>
             )}
-            {!f.planSites && (
+            {(me.plan?.id === "free" || !f.planSites) && (
               <p className="relative mt-3 rounded-xl bg-white/[0.05] px-3 py-2 text-[12px] leading-5 text-white/60">
-                La création et la mise en ligne de sites sont incluses dans les formules payantes{recommended ? ` (pour ce rythme : ${recommended.name})` : ""}. <a href="/app/abonnement" className="font-semibold text-white underline decoration-white/30 underline-offset-2">Voir les formules</a>
+                L'offre gratuite donne {SAAS_PLANS.free.searches} recherches et {SAAS_PLANS.free.sites} site créé par mois, que tu vois sans pouvoir le modifier ni le mettre en ligne. Pour vendre tes sites, passe à une formule payante{recommended ? ` (pour ce rythme : ${recommended.name})` : ""}. <a href="/app/abonnement" className="font-semibold text-white underline decoration-white/30 underline-offset-2">Voir les formules</a>
               </p>
             )}
             <p className="relative mt-4 border-t border-white/[0.07] pt-3 text-[12px] leading-5 text-white/40">C'est un plan, pas une garantie : le résultat dépend de tes appels, de tes relances et de tes prix.</p>

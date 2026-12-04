@@ -184,7 +184,8 @@ function Heading({ eyebrow, first, second, sub, focus }) {
 
 // The entrance is framer-motion's, which writes the transform frame by frame.
 // The CSS transition is therefore limited to the colours.
-function QuizOption({ selected, onClick, icon, label, hint, index }) {
+// `secondary`: a way out rather than an answer (no tick, quieter).
+function QuizOption({ selected, onClick, icon, label, hint, index, secondary = false }) {
   return (
     <motion.button
       type="button"
@@ -192,15 +193,15 @@ function QuizOption({ selected, onClick, icon, label, hint, index }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: dl(0.08 + index * 0.05), ease: EASE }}
-      aria-pressed={selected}
-      className={`group flex w-full items-center gap-4 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] duration-200 ${selected ? "bg-white/[0.08] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
+      aria-pressed={secondary ? undefined : selected}
+      className={`group flex w-full items-center gap-4 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] duration-200 ${secondary ? "bg-transparent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-white/[0.04] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]" : selected ? "bg-white/[0.08] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
     >
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name={icon} className="h-[18px] w-[18px]" /></span>
+      <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] ${secondary ? "bg-white/[0.03] text-white/55" : "bg-white/[0.06] text-white/75"}`}><Icon name={icon} className="h-[18px] w-[18px]" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#FAFAFA]">{label}</span>
-        {hint && <span className="mt-0.5 block text-[13px] text-white/45">{hint}</span>}
+        <span className={`block font-semibold tracking-[-0.01em] ${secondary ? "text-[14px] text-white/75" : "text-[15px] text-[#FAFAFA]"}`}>{label}</span>
+        {hint && <span className={`mt-0.5 block text-[13px] ${secondary ? "text-white/40" : "text-white/45"}`}>{hint}</span>}
       </span>
-      <span className={`grid h-6 w-6 flex-none place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>
+      {!secondary && <span className={`grid h-6 w-6 flex-none place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>}
     </motion.button>
   );
 }
@@ -450,7 +451,7 @@ function Signup({ answers, plan, me, recommended }) {
         <p className="mt-4 text-center text-[13px] leading-5 text-white/45">
           {plan
             ? `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
-            : `Rien à payer aujourd'hui : le compte gratuit inclut ${SAAS_PLANS.free.searches} recherches par mois. La formule ${recommended.name} quand tu crées tes premiers sites.`}
+            : `Rien à payer aujourd'hui : le compte gratuit inclut ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, que tu vois sans pouvoir le modifier ni le mettre en ligne. La formule ${recommended.name} quand tu veux vendre tes premiers sites.`}
         </p>
         {!me && (
           <p className="mt-2 text-center text-[14px] text-white/55">
@@ -513,6 +514,12 @@ export default function Onboarding() {
       <>
         {heading("Faisons connaissance", "Pour qui veux-tu", "vendre des sites ?", "La suite s'adapte à ta réponse.")}
         <div className="mt-9 space-y-2.5">{GOALS.map((o, i) => <QuizOption key={o.id} index={i} {...o} selected={answers.goal === o.id} onClick={() => choose("goal", o.id)} />)}</div>
+        {/* Someone who came for the prompt library skips the studio's
+            questions: straight to the gallery, nothing saved. */}
+        <div className="mt-5 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em] text-white/30" aria-hidden="true"><span className="h-px flex-1 bg-white/[0.08]" />ou<span className="h-px flex-1 bg-white/[0.08]" /></div>
+        <div className="mt-5">
+          <QuizOption index={GOALS.length} icon="arrow" secondary label="Je veux juste la bibliothèque de prompts" hint="Pas de questions : direct à la galerie" onClick={() => window.location.assign("/prompts")} />
+        </div>
       </>
     );
   } else if (step === 1) {
