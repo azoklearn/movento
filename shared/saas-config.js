@@ -99,7 +99,8 @@ export const PROSPECT_STAGES = [
 //   data: {
 //     name, tagline, about, city, address, phone, email, hours (free text, one line per day),
 //     services: [{ title, text, price }], reviews: [{ author, text, rating }],
-//     photos: [url], accent ("#rrggbb"), cta ("Réserver", "Appeler"…), mapUrl, social
+//     photos: [url], accent ("#rrggbb"), cta ("Réserver", "Appeler"…), mapUrl, social,
+//     cuisine ("" or OpenStreetMap's cuisine value, e.g. "sushi", see shared/studio-photos.js)
 //   }
 // }
-export const SITE_LIMITS = { name: 80, tagline: 140, about: 1200, service: 12, review: 8, photo: 8, text: 400 };
+export const SITE_LIMITS = { name: 80, tagline: 140, about: 1200, service: 12, review: 8, photo: 8, text: 400, cuisine: 40 };

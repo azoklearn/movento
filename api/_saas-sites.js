@@ -18,6 +18,7 @@ import { SAAS_TEMPLATES, SAAS_TRADES, SITE_LIMITS, PROSPECT_STAGES, priceRange, 
 import { tradeById } from "./_leads.js";
 import { hasTemplate } from "../shared/templates/index.js";
 import { designByFile } from "../shared/studio-designs.js";
+import { cuisineKey } from "../shared/studio-photos.js";
 
 export const redis = () => Redis.fromEnv();
 export const SITE_ORIGIN = "https://movento.dev";
@@ -82,6 +83,7 @@ export function sanitizeSiteData(input, fallback = {}) {
     cta: line(d.cta, 40) || line(fallback.cta, 40) || "Nous contacter",
     mapUrl: httpUrl(d.mapUrl),
     social: httpUrl(d.social),
+    cuisine: cuisineKey(d.cuisine).slice(0, L.cuisine),
   };
 }
 
@@ -133,6 +135,7 @@ export function prospectFromLead(lead, { trade, city }, now = new Date().toISOSt
     hours: text(l.hours, SITE_LIMITS.text),
     social: httpUrl(l.social),
     map: httpUrl(l.map),
+    cuisine: cuisineKey(l.cuisine).slice(0, SITE_LIMITS.cuisine),
     price: priceRange(trade),
     stage: "new",
     note: "",
@@ -325,6 +328,7 @@ export function defaultSiteData(source, trade) {
     cta: copy.cta,
     mapUrl,
     social: s.social,
+    cuisine: s.cuisine,
   });
 }
 
