@@ -12,6 +12,7 @@
 // its /s/<slug> link shows a neutral page), and every change, publishing and
 // sharing open the plans instead.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FREE_LOCKED_MESSAGE, tradeLabel } from "../../shared/saas-config.js";
 import { saas } from "./api.js";
@@ -454,9 +455,8 @@ export default function SiteCreation({ id }) {
         <a href="/app/sites" className="-ml-1.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-1.5 text-[13px] font-semibold text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
           <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
         </a>
-        <span className="flex items-center gap-2">
-          <img src="/logo.png?v=4" alt="" className="h-6 w-6 rounded-[7px]" />
-          <span className="text-[14px] font-bold tracking-[-0.03em] text-white">movento.dev</span>
+        <span className="flex items-center text-white">
+          <MoventoLogo className="h-[18px] w-auto" />
         </span>
       </header>
 
@@ -567,7 +567,10 @@ export default function SiteCreation({ id }) {
             </a>
             <span className="hidden h-8 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-white sm:inline-flex">Aperçu</span>
             {!readOnly && <span className="hidden min-w-0 max-w-[260px] truncate text-[12px] text-white/40 xl:block" title={url}>{url.replace(/^https?:\/\//, "")}</span>}
-            <div className="mx-auto"><DeviceToggle device={device} setDevice={setDevice} /></div>
+            <div className="mx-auto">
+              <DeviceToggle device={device} setDevice={setDevice} />
+              {readOnly && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[11.5px] font-semibold text-white/85 sm:hidden"><Icon name="lock" className="h-3.5 w-3.5 text-white/60" />Aperçu · offre gratuite</span>}
+            </div>
             <span className="hidden md:contents">
               {readOnly
                 ? <button type="button" onClick={() => unlock()} className={BTN.ghost}><Icon name="lock" className="h-4 w-4" />Modifier à la main</button>
@@ -635,7 +638,7 @@ export default function SiteCreation({ id }) {
           </AnimatePresence>
 
           {phase === "site" && readOnly && (
-            <div className="pointer-events-none absolute bottom-4 left-4 z-10 sm:bottom-6 sm:left-6">
+            <div className="pointer-events-none absolute bottom-6 left-6 z-10 hidden sm:block">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-[11.5px] font-semibold text-white/85 shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_10px_30px_-10px_rgba(0,0,0,0.8)] backdrop-blur-md">
                 <Icon name="lock" className="h-3.5 w-3.5 text-white/60" />Aperçu · offre gratuite
               </span>
