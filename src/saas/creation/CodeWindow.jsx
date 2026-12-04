@@ -126,10 +126,10 @@ export default function CodeWindow({ html, analysis, start, done, reduced, compa
       role="region" aria-label="Code du site en cours d'écriture">
       {/* title bar */}
       <div className="relative flex h-10 flex-none items-center border-b border-white/[0.06] px-3.5">
-        <div className="flex gap-1.5" aria-hidden="true">
+        <div className="hidden gap-1.5 sm:flex" aria-hidden="true">
           <span className="h-3 w-3 rounded-full bg-[#FF5F57]" /><span className="h-3 w-3 rounded-full bg-[#FEBC2E]" /><span className="h-3 w-3 rounded-full bg-[#28C840]" />
         </div>
-        <p className="pointer-events-none absolute inset-x-24 truncate text-center text-[12px] font-medium text-white/40">{name} · site sur mesure</p>
+        <p className="pointer-events-none absolute inset-x-14 truncate text-center text-[12px] font-medium text-white/40 sm:inset-x-24">{name} · site sur mesure</p>
         <span className="ml-auto font-mono text-[11px] tabular-nums text-white/35">{html ? `${kb} Ko` : ""}</span>
       </div>
 

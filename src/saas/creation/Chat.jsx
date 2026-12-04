@@ -84,7 +84,7 @@ export function PaletteCard({ palette }) {
         <span className={`truncate font-mono text-[10.5px] ${isLight(main.hex) ? "text-black/55" : "text-white/65"}`}>{main.name || "couleur principale"}</span>
       </motion.div>
       {rest.length > 0 && (
-        <ul className="mt-2 grid grid-cols-4 gap-1.5">
+        <ul className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(5, rest.length)}, minmax(0, 1fr))` }}>
           <AnimatePresence initial={false}>
             {rest.map((c) => (
               <motion.li key={c.hex} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 26 }} className="min-w-0">
@@ -186,7 +186,7 @@ export function Composer({ value, onChange, onSend, disabled, busy, placeholder 
   return (
     <div className="flex flex-col gap-2">
       {chips && (
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-24px),transparent)]">
           {SUGGESTIONS.map((s) => (
             <button key={s} type="button" onClick={() => onChip(s)} disabled={busy}
               className="min-h-[34px] flex-none whitespace-nowrap rounded-full bg-white/[0.05] px-3 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition hover:bg-white/[0.1] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C77DFF] disabled:opacity-40">

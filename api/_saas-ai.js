@@ -53,6 +53,9 @@ const takeLock = async (key, seconds) => Boolean(await redis().set(key, "1", { n
 const dropLock = async (key) => { try { await redis().del(key); } catch { /* expires by itself */ } };
 const userLock = (email) => `saas:ailock:${email}`;
 const siteLock = (id) => `saas:aisite:${id}`;
+// Set while a site's page is being written, so a reloaded creation screen
+// waits for it (site-get answers site.generating) instead of starting again.
+const generatingKey = (id) => `saas:aigen:${id}`;
 
 class Unusable extends Error {}
 
@@ -63,6 +66,7 @@ class Unusable extends Error {}
 export async function sitePayload(site, { withHtml = true } = {}) {
   const view = publicSite(site);
   const out = { site: view, url: siteUrl(site.slug), previewUrl: view.previewUrl };
+  try { view.generating = Boolean(await redis().get(generatingKey(site.id))); } catch { view.generating = false; }
   if (withHtml && site.htmlAt) {
     const page = asObject(await redis().get(htmlKey(site.id)));
     if (page?.html && page.html.length <= HTML_INLINE_MAX) out.html = page.html;
@@ -327,6 +331,7 @@ export async function siteGenerate(req, res, email, body) {
     return fail(res, 409, "Ce site est déjà en cours de modification. Réessaie dans un instant.");
   }
   const timer = { id: null };
+  await redis().set(generatingKey(siteId), "1", { ex: LOCK_SECONDS }).catch(() => {});
   try {
     site = await getOwnSite(email, siteId);
     if (!site) return fail(res, 404, "Site introuvable.");
@@ -410,6 +415,7 @@ export async function siteGenerate(req, res, email, body) {
     return res.end();
   } finally {
     clearTimeout(timer.id);
+    await dropLock(generatingKey(siteId));
     await dropLock(siteLock(siteId));
     await dropLock(userLock(email));
   }

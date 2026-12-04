@@ -134,12 +134,13 @@ function DeviceToggle({ device, setDevice }) {
 
 export default function SiteCreation({ id }) {
   const app = useApp() || {};
-  const { me, navigate, openPlans, refreshMe, signIn } = app;
+  const { me, openPlans, refreshMe, signIn } = app;
   const reduced = !!useReducedMotion();
 
   const [loadError, setLoadError] = useState("");
   const [site, setSite] = useState(null);
   const [url, setUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [mode, setMode] = useState("loading"); // loading | create | ready | waiting | spent
   const [gen, setGen] = useState(null); // the generation's state, see creation/stream.js
   const [phase, setPhase] = useState("intro"); // intro | prelude | ring | focus | code | site | error | note
@@ -152,12 +153,12 @@ export default function SiteCreation({ id }) {
   const [chatBusy, setChatBusy] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
   const [undoing, setUndoing] = useState(false);
+  const [undone, setUndone] = useState(false);
   const [chatLeft, setChatLeft] = useState(undefined);
   const [publishing, setPublishing] = useState(false);
   const [toast, setToast] = useState("");
   const [createdHere, setCreatedHere] = useState(false);
 
-  const go = useCallback((to) => (navigate ? navigate(to) : window.location.assign(to)), [navigate]);
   const toastTimer = useRef(0);
   const say = useCallback((t) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 2600); }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
@@ -179,19 +180,32 @@ export default function SiteCreation({ id }) {
     attach(startGeneration(id));
   }, [id, attach]);
 
+  // Applies a site-get shaped answer ({ site, url, previewUrl, html }).
+  const takeSite = useCallback((r, { keepHtml = false } = {}) => {
+    const s = r?.site;
+    if (!s) return;
+    setSite((old) => ({ ...(old || {}), ...s }));
+    if (r.url || s.url) setUrl(r.url || s.url);
+    if (r.previewUrl || s.previewUrl) setPreviewUrl(r.previewUrl || s.previewUrl);
+    const h = typeof r.html === "string" ? r.html : typeof s.html === "string" ? s.html : null;
+    if (h !== null) setHtml(h);
+    else if (!keepHtml) setHtml("");
+    if (typeof s.canUndo === "boolean") setCanUndo(s.canUndo);
+  }, []);
+
   // ---- load
   const onAuth = useCallback((e) => { if (e?.status === 401) { signIn?.(); return true; } return false; }, [signIn]);
   useEffect(() => {
     let alive = true;
-    saas("site-get", { id }).then(({ site: s, url: u }) => {
+    saas("site-get", { id }).then((r) => {
       if (!alive) return;
-      setSite(s);
-      setUrl(s?.url || u || "");
+      const s = r.site || {};
+      takeSite(r);
       const running = generationJob(id);
-      if (running && running.state.status !== "done") { setCreatedHere(true); setMode("create"); attach(running); return; }
-      if (s?.html || s?.hasHtml) { setHtml(typeof s.html === "string" ? s.html : ""); setMode("ready"); return; }
-      if (s?.generating) { setMode("waiting"); return; }
-      if (Number.isFinite(s?.generations) && s.generations <= 0) { setMode("spent"); return; }
+      if (running && running.state.status === "running") { setCreatedHere(true); setMode("create"); attach(running); return; }
+      if (s.hasHtml || r.html) { setMode("ready"); return; }
+      if (s.generating) { setMode("waiting"); return; }
+      if (Number.isFinite(s.generationsLeft) && s.generationsLeft <= 0) { setMode("spent"); return; }
       begin();
     }).catch((e) => { if (alive && !onAuth(e)) setLoadError(e.status === 404 ? "Ce site n'existe plus ou n'est pas à toi." : e.message); });
     return () => { alive = false; };
@@ -201,10 +215,10 @@ export default function SiteCreation({ id }) {
   useEffect(() => {
     if (mode !== "waiting") return undefined;
     const t = setInterval(() => {
-      saas("site-get", { id }).then(({ site: s, url: u }) => {
-        setSite(s); setUrl(s?.url || u || "");
-        if (s?.html || s?.hasHtml) { setHtml(typeof s.html === "string" ? s.html : ""); setMode("ready"); setRev((r) => r + 1); }
-        else if (!s?.generating) begin();
+      saas("site-get", { id }).then((r) => {
+        takeSite(r);
+        if (r.site?.hasHtml || r.html) { setMode("ready"); setRev((x) => x + 1); }
+        else if (!r.site?.generating) begin();
       }).catch(() => {});
     }, 5000);
     return () => clearInterval(t);
@@ -235,7 +249,10 @@ export default function SiteCreation({ id }) {
     const s = gen.done.site;
     if (s) setSite((old) => ({ ...(old || {}), ...s }));
     if (gen.done.url || s?.url) setUrl(gen.done.url || s.url);
+    if (gen.done.previewUrl || s?.previewUrl) setPreviewUrl(gen.done.previewUrl || s.previewUrl);
     setHtml(typeof s?.html === "string" && s.html ? s.html : gen.html);
+    // The stored page is the reference (the server may have touched it up).
+    saas("site-get", { id }).then((r) => takeSite(r, { keepHtml: true })).catch(() => {});
     refreshMe?.();
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (phase === "site" && mode === "create") setMode("ready"); }, [phase, mode]);
@@ -247,9 +264,9 @@ export default function SiteCreation({ id }) {
     if (gen?.errorStatus === 401) { signIn?.(); return; }
     if (gen?.errorStatus === 402) openPlans?.(gen.error);
     if (gen?.errorStatus === 409) { setMode("waiting"); return; }
-    saas("site-get", { id }).then(({ site: s }) => {
-      setSite((old) => ({ ...(old || {}), ...s }));
-      if (s?.html || s?.hasHtml) { setHtml(typeof s.html === "string" ? s.html : ""); setMode("ready"); }
+    saas("site-get", { id }).then((r) => {
+      takeSite(r);
+      if (r.site?.hasHtml || r.html) setMode("ready");
     }).catch(() => {});
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -268,7 +285,7 @@ export default function SiteCreation({ id }) {
   const statusText = STATUS[start || analysis.length ? analysis.stage : 0];
   const name = business.name || "ce commerce";
   const design = start?.design || site?.design || null;
-  const generationsLeft = Number.isFinite(site?.generations) ? site.generations : null;
+  const generationsLeft = Number.isFinite(site?.generationsLeft) ? site.generationsLeft : null;
   const ready = mode === "ready";
   const prospectId = site?.prospectId || null;
   const editHref = `/app/sites/${encodeURIComponent(id)}`;
@@ -289,7 +306,6 @@ export default function SiteCreation({ id }) {
     setMessages((list) => [...list, { id: uid, role: "user", content: message }, { id: aid, role: "assistant", content: "", streaming: true }]);
     setDraft("");
     setChatBusy(true);
-    setCanUndo(false);
     const ctrl = new AbortController();
     chatAbort.current = ctrl;
     let acc = "";
@@ -305,12 +321,14 @@ export default function SiteCreation({ id }) {
             cancelAnimationFrame(raf); raf = 0;
             patchMsg(aid, { content: (typeof ev.reply === "string" && ev.reply) || acc || "C'est fait.", streaming: false });
             if (Number.isFinite(ev.left)) setChatLeft(ev.left);
-            if (ev.site) {
+            if (ev.site && ev.changed !== false) {
               changed = true;
               setSite((old) => ({ ...(old || {}), ...ev.site }));
               if (ev.url || ev.site.url) setUrl(ev.url || ev.site.url);
-              setHtml(typeof ev.site.html === "string" ? ev.site.html : "");
-              setRev((r) => r + 1);
+              const h = typeof ev.html === "string" ? ev.html : typeof ev.site.html === "string" ? ev.site.html : null;
+              if (h !== null) { setHtml(h); setRev((r) => r + 1); if (ev.previewUrl || ev.site.previewUrl) setPreviewUrl(ev.previewUrl || ev.site.previewUrl); }
+              // No page in the answer: fetch it, then the frame reloads once.
+              else saas("site-get", { id }).then((r) => { takeSite(r); setRev((x) => x + 1); }).catch(() => { if (ev.previewUrl) { setHtml(""); setPreviewUrl(ev.previewUrl); setRev((x) => x + 1); } });
             }
           } else if (ev.t === "error") {
             cancelAnimationFrame(raf); raf = 0;
@@ -319,7 +337,7 @@ export default function SiteCreation({ id }) {
         },
       });
       setMessages((list) => list.map((m) => (m.id === aid && m.streaming ? { ...m, streaming: false, content: m.content || acc || "Réponse interrompue. Réessaie.", error: !(m.content || acc) } : m)));
-      setCanUndo(changed);
+      if (changed) { setCanUndo(true); setUndone(false); }
     } catch (e) {
       cancelAnimationFrame(raf);
       if (e?.name === "AbortError") return;
@@ -333,18 +351,18 @@ export default function SiteCreation({ id }) {
     }
   }
 
+  // Undoing twice puts the change back: the button says which one it does.
   async function undo() {
     if (undoing) return;
     setUndoing(true);
     try {
-      const { site: s } = await saas("site-undo", { id });
-      if (s) {
-        setSite((old) => ({ ...(old || {}), ...s }));
-        setHtml(typeof s.html === "string" ? s.html : "");
-        setRev((r) => r + 1);
-      }
-      setCanUndo(false);
-      setMessages((list) => [...list, { id: `n${Date.now()}`, role: "assistant", note: true, content: "C'est annulé : le site est revenu à la version précédente." }]);
+      const r = await saas("site-undo", { id });
+      takeSite(r);
+      setRev((x) => x + 1);
+      setCanUndo(r?.site?.canUndo !== false);
+      const redo = undone;
+      setUndone(!redo);
+      setMessages((list) => [...list, { id: `n${Date.now()}`, role: "assistant", note: true, content: redo ? "C'est rétabli : la modification est de retour." : "C'est annulé : le site est revenu à la version précédente." }]);
     } catch (e) {
       if (!onAuth(e)) say(e.message);
     } finally { setUndoing(false); }
@@ -378,6 +396,15 @@ export default function SiteCreation({ id }) {
     const el = thread.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [messages, lastSize, mode, status, canUndo]);
+  // Cards growing or the composer changing height keep the newest in view.
+  useEffect(() => {
+    const el = thread.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => { if (pinned.current) el.scrollTop = el.scrollHeight; });
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
   const onThreadScroll = () => {
     const el = thread.current;
     if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
@@ -400,6 +427,7 @@ export default function SiteCreation({ id }) {
   const showCards = showGeneration || (ready && finalAnalysis);
   const failed = mode === "create" && status === "error";
   const triesLeft = generationsLeft ?? null;
+  const canRetry = (triesLeft === null || triesLeft > 0) && gen?.errorStatus !== 402 && gen?.errorStatus !== 404;
 
   const actionsRow = (
     <div className="flex flex-wrap gap-2 pt-1">
@@ -465,7 +493,7 @@ export default function SiteCreation({ id }) {
                 {triesLeft === null ? `Chaque site peut être créé ${MAX_GENERATIONS} fois.` : triesLeft > 0 ? `Il te reste ${triesLeft} essai${triesLeft > 1 ? "s" : ""} sur ${MAX_GENERATIONS} pour ce site.` : `Les ${MAX_GENERATIONS} essais de ce site sont utilisés.`}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {(triesLeft === null || triesLeft > 0) && gen?.errorStatus !== 402 && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
+                {canRetry && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
                 {gen?.errorStatus === 402 && <button type="button" onClick={() => openPlans?.(gen.error)} className={BTN.accent}>Voir les formules</button>}
                 <a href={editHref} className={BTN.ghost}>Modifier à la main</a>
               </div>
@@ -494,7 +522,7 @@ export default function SiteCreation({ id }) {
           {canUndo && !chatBusy && (
             <button type="button" onClick={undo} disabled={undoing} className={`${BTN.ghost} self-start`}>
               {undoing ? <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/20 border-t-white" /> : <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-              Annuler la dernière modification
+              {undone ? "Rétablir la modification" : "Annuler la dernière modification"}
             </button>
           )}
         </div>
@@ -505,7 +533,7 @@ export default function SiteCreation({ id }) {
         {chatBusy && <div className="mb-2"><StatusLine text="Movento modifie le site…" /></div>}
         <Composer value={draft} onChange={setDraft} onSend={send} onChip={send}
           disabled={!ready} busy={chatBusy} chips={ready && !chatBusy && messages.length < 2}
-          placeholder={ready ? "Demande à Movento…" : "Demande à Movento… (dès que le site est prêt)"}
+          placeholder="Demande à Movento…"
           hint={ready && left !== null ? `${left} demande${left > 1 ? "s" : ""} à l'assistant restante${left > 1 ? "s" : ""} ce mois-ci` : ""} />
       </div>
     </section>
@@ -527,7 +555,7 @@ export default function SiteCreation({ id }) {
             <span className="hidden h-8 items-center rounded-full bg-white/[0.08] px-3 text-[12px] font-semibold text-white sm:inline-flex">Aperçu</span>
             <span className="hidden min-w-0 max-w-[260px] truncate text-[12px] text-white/40 xl:block" title={url}>{url.replace(/^https?:\/\//, "")}</span>
             <div className="mx-auto"><DeviceToggle device={device} setDevice={setDevice} /></div>
-            <a href={editHref} className={`${BTN.ghost} hidden md:inline-flex`}>Modifier à la main</a>
+            <span className="hidden md:contents"><a href={editHref} className={BTN.ghost}>Modifier à la main</a></span>
             <button type="button" onClick={share} disabled={!url} className={BTN.ghost} aria-label="Partager : copier le lien de l'aperçu">
               <Icon name="link" className="h-4 w-4" /><span className="hidden sm:inline">Partager</span>
             </button>
@@ -566,15 +594,15 @@ export default function SiteCreation({ id }) {
 
             {phase === "site" && (
               <motion.div key="site" className="absolute inset-0 p-2.5 sm:p-4" initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
-                {html || url ? (
-                  <SitePreview html={html} url={url} rev={rev} device={device} title={siteTitle} reduced={reduced} />
+                {html || previewUrl || url ? (
+                  <SitePreview html={html} url={previewUrl || url} rev={rev} device={device} title={siteTitle} reduced={reduced} />
                 ) : <div className="grid h-full place-items-center text-[13px] text-white/50">Aperçu indisponible.</div>}
               </motion.div>
             )}
 
             {phase === "error" && (
               <CanvasNote key="error" title="La création s'est interrompue." text={gen?.error}>
-                {(triesLeft === null || triesLeft > 0) && gen?.errorStatus !== 402 && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
+                {canRetry && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
                 <a href={editHref} className={BTN.ghost}>Modifier à la main</a>
               </CanvasNote>
             )}

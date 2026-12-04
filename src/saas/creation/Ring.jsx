@@ -11,28 +11,47 @@ const safeUrl = (u) => (/^https?:\/\//i.test(String(u || "")) || String(u || "")
 export const designName = (title) => String(title || "").split(/\s+[—–-]\s+/)[0].trim();
 
 const TILE_W = 240;
-const TILE_H = 150;
+const TILE_H = 165;
 const GAP = 16;
-const PERSPECTIVE = 2200;
-const TILT_END = -11;
+const PERSPECTIVE = 1500;
+const TILT_END = -14;
 const TILT_START = -32;
 const PLAY_MAX = 5;
 
 export function Media({ src, title, className = "", playing = false, eager = false }) {
   const url = safeUrl(src);
   const ref = useRef(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const v = ref.current;
     if (!v || !isVideo(url)) return;
     if (playing) v.play?.().catch(() => {});
     else v.pause?.();
   }, [playing, url, ref]);
-  if (!url) return <div className={`bg-[linear-gradient(135deg,#1b1420,#0c0c10)] ${className}`} />;
+  // Until (or unless) the media shows, the tile is a soft gradient with the
+  // design's name: never a black box or a broken-image icon.
+  const fallback = (
+    <div className={`flex items-end bg-[linear-gradient(150deg,rgba(255,106,125,0.22),rgba(194,91,245,0.16)_45%,rgba(124,140,255,0.18))] p-3 ${className}`}>
+      <span className="line-clamp-2 text-[13px] font-semibold leading-tight text-white/55">{designName(title)}</span>
+    </div>
+  );
+  if (!url || failed) return fallback;
   if (isVideo(url)) {
-    return <video ref={ref} src={`${url}#t=0.1`} muted playsInline loop preload={eager ? "auto" : "metadata"} aria-hidden="true" tabIndex={-1}
-      className={`object-cover ${className}`} disablePictureInPicture />;
+    return (
+      <div className={`${/\babsolute\b/.test(className) ? "" : "relative "}${className}`}>
+        <div className="absolute inset-0">{fallback}</div>
+        <video ref={ref} src={`${url}#t=0.1`} muted playsInline loop preload={eager ? "auto" : "metadata"} aria-hidden="true" tabIndex={-1}
+          onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" disablePictureInPicture />
+      </div>
+    );
   }
-  return <img src={url} alt="" aria-hidden="true" loading="eager" decoding="async" referrerPolicy="no-referrer" className={`object-cover ${className}`} title={title} />;
+  return (
+    <div className={`${/\babsolute\b/.test(className) ? "" : "relative "}${className}`}>
+      <div className="absolute inset-0">{fallback}</div>
+      <img src={url} alt="" aria-hidden="true" loading="eager" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(true)}
+        className="absolute inset-0 h-full w-full object-cover" />
+    </div>
+  );
 }
 
 function useBox(ref) {
@@ -62,7 +81,7 @@ function fitScale(R, w, h) {
   let hi = 1.6;
   for (let i = 0; i < 24; i += 1) {
     const mid = (lo + hi) / 2;
-    if (width(mid) <= w * 0.94 && height(mid) <= h * 0.8) lo = mid; else hi = mid;
+    if (width(mid) <= w * 1.08 && height(mid) <= h * 0.86) lo = mid; else hi = mid;
   }
   return lo;
 }

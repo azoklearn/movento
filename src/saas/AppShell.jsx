@@ -43,6 +43,7 @@ const PATHS = {
   target: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8zM12 12h.01",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h3",
 };
 export const Icon = ({ name, className = "h-5 w-5", strokeWidth = 1.7 }) => (
   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={`flex-none ${className}`}>
@@ -197,6 +198,8 @@ function routeOf(pathname) {
 
 const NAV = [
   { href: "/app", label: "Tableau de bord", short: "Accueil", icon: "home" },
+  // The sidebar and the account menu only: the phone's tab bar keeps 5 slots.
+  { href: "/app/plan", label: "Plan 30 jours", short: "Plan", icon: "calendar", sidebarOnly: true },
   { href: "/app/explorer", label: "Explorateur", short: "Explorer", icon: "search" },
   { href: "/app/prospects", label: "Prospects", short: "Prospects", icon: "users" },
   { href: "/app/sites", label: "Mes sites", short: "Sites", icon: "layout" },
@@ -280,8 +283,12 @@ function AccountMenu({ me, onLogout, busy }) {
         <div className="absolute right-0 top-12 z-50 w-[min(300px,calc(100vw-32px))] rounded-[20px] bg-[#0c0c0e] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_30px_80px_-20px_rgba(0,0,0,0.9)]">
           <p className="truncate text-[13px] font-semibold text-white">{me.email}</p>
           <div className="mt-3"><PlanBox me={me} compact /></div>
-          <button type="button" onClick={onLogout} disabled={busy}
+          <a href="/app/plan" onClick={() => setOpen(false)}
             className="mt-3 flex min-h-[42px] w-full items-center gap-2 rounded-xl px-3 text-[14px] font-medium text-white/65 transition hover:bg-white/[0.05] hover:text-white">
+            <Icon name="calendar" className="h-[18px] w-[18px]" />Plan 30 jours
+          </a>
+          <button type="button" onClick={onLogout} disabled={busy}
+            className="mt-1 flex min-h-[42px] w-full items-center gap-2 rounded-xl px-3 text-[14px] font-medium text-white/65 transition hover:bg-white/[0.05] hover:text-white">
             {busy ? <Spinner /> : <Icon name="logout" className="h-[18px] w-[18px]" />}Se déconnecter
           </button>
         </div>
@@ -449,7 +456,7 @@ export default function AppShell({ path }) {
         {/* mobile tab bar */}
         <nav aria-label="Studio" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.07] bg-[#0A0A0B]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
           <ul className="grid grid-cols-5">
-            {NAV.map((item) => {
+            {NAV.filter((item) => !item.sidebarOnly).map((item) => {
               const active = route.section === item.href;
               return (
                 <li key={item.href}>

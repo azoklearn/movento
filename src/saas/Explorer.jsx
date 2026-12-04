@@ -86,13 +86,14 @@ function useDesktop() {
 
 const STAGE_CSS = `
 .mv-stars{background-color:#050508;background-image:
-radial-gradient(1px 1px at 23px 41px,rgba(255,255,255,.75),transparent 60%),
-radial-gradient(1px 1px at 131px 87px,rgba(255,255,255,.5),transparent 60%),
-radial-gradient(1.4px 1.4px at 71px 163px,rgba(210,200,255,.8),transparent 60%),
-radial-gradient(1px 1px at 197px 13px,rgba(255,255,255,.45),transparent 60%),
-radial-gradient(1px 1px at 59px 227px,rgba(255,255,255,.35),transparent 60%),
-radial-gradient(1.2px 1.2px at 167px 199px,rgba(255,255,255,.6),transparent 60%);
-background-size:239px 241px,239px 241px,239px 241px,311px 307px,311px 307px,173px 179px}
+radial-gradient(1.5px 1.5px at 23px 41px,rgba(255,255,255,.9),transparent 70%),
+radial-gradient(1.2px 1.2px at 131px 87px,rgba(255,255,255,.7),transparent 70%),
+radial-gradient(1.8px 1.8px at 71px 163px,rgba(210,200,255,.95),transparent 70%),
+radial-gradient(1.2px 1.2px at 197px 13px,rgba(255,255,255,.6),transparent 70%),
+radial-gradient(1.2px 1.2px at 59px 227px,rgba(255,255,255,.5),transparent 70%),
+radial-gradient(1.5px 1.5px at 167px 199px,rgba(190,200,255,.8),transparent 70%),
+radial-gradient(1px 1px at 101px 121px,rgba(255,255,255,.55),transparent 70%);
+background-size:239px 241px,239px 241px,239px 241px,311px 307px,311px 307px,173px 179px,127px 131px}
 .mv-stars-glow{background:radial-gradient(60% 45% at 50% 55%,rgba(124,140,255,.13),transparent 70%),radial-gradient(40% 35% at 20% 15%,rgba(194,91,245,.08),transparent 70%)}
 @keyframes mv-twinkle{0%,100%{opacity:.55}50%{opacity:1}}
 .mv-twinkle{animation:mv-twinkle 4.5s ease-in-out infinite}
@@ -117,6 +118,8 @@ background-size:239px 241px,239px 241px,239px 241px,311px 307px,311px 307px,173p
 .mv-pop .leaflet-popup-content{margin:0;width:auto!important;line-height:inherit;font-size:inherit}
 .mv-pop .leaflet-popup-tip{background:#0e0e12;box-shadow:none}
 .mv-pop a.leaflet-popup-close-button{display:none}
+.mv-pop .leaflet-popup-content p{margin:0}
+.mv-pop .leaflet-popup-content a{color:revert-layer}
 @keyframes mv-sweep{to{transform:rotate(360deg)}}
 @keyframes mv-ping{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
 @keyframes mv-dots{0%,20%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
@@ -151,8 +154,8 @@ function Globe({ coords, hurry, onArrive, city }) {
       globe = createGlobe(canvas.current, {
         devicePixelRatio: dpr, width: size * dpr, height: size * dpr,
         phi: s.phi, theta: s.theta, dark: 1, diffuse: 1.3, scale: 1,
-        mapSamples: 18000, mapBrightness: 7.5, mapBaseBrightness: 0.03,
-        baseColor: [0.5, 0.52, 1], markerColor: [1, 0.42, 0.52], glowColor: [0.42, 0.36, 0.95],
+        mapSamples: 18000, mapBrightness: 3.6, mapBaseBrightness: 0.04,
+        baseColor: [0.42, 0.45, 1], markerColor: [1, 0.42, 0.52], glowColor: [0.42, 0.36, 0.95],
         markers: [{ location: [first.lat, first.lon], size: 0.075 }],
         markerElevation: 0.01, opacity: 0.92,
       });
@@ -225,7 +228,7 @@ const PIN_SVG = (color) => `<svg viewBox="0 0 28 36" aria-hidden="true"><path d=
 // The size of the area on screen: about a third of the shorter side.
 function zoomFor(m, lat, radius) {
   const size = m.getSize();
-  const px = Math.max(80, Math.min(size.x, size.y) * 0.34);
+  const px = Math.max(80, Math.min(size.x, size.y) * (size.x < 640 ? 0.42 : 0.34));
   return Math.max(4, Math.min(16, Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180) * px) / radius)));
 }
 
@@ -603,7 +606,7 @@ function SearchStage({ run, phase, setPhase, reduced, onClose, onEdit, panel }) 
       </motion.div>
 
       {/* the map, under everything, fading in as the globe zooms */}
-      <motion.div className="absolute inset-0" initial={{ opacity: 0, scale: reduced ? 1 : 1.12 }}
+      <motion.div className="absolute inset-0 isolate" initial={{ opacity: 0, scale: reduced ? 1 : 1.12 }}
         animate={showMap ? { opacity: 1, scale: 1 } : { opacity: 0, scale: reduced ? 1 : 1.12 }}
         transition={{ duration: reduced ? 0.4 : 0.75, ease: EASE }}>
         <StageMap center={center} radius={radius} leads={phase === "results" ? shown : data?.leads || []} revealed={revealed} phase={phase}
@@ -673,11 +676,11 @@ function SearchStage({ run, phase, setPhase, reduced, onClose, onEdit, panel }) 
         {phase === "radar" && (
           <motion.div key="count" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.35, ease: EASE }}
             className="absolute inset-x-0 bottom-[max(20px,env(safe-area-inset-bottom))] z-[60] flex justify-center px-3">
-            <p className="inline-flex h-12 max-w-full items-center gap-2.5 rounded-full bg-[#0A0A0B]/90 px-5 text-[14px] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-md" aria-live="polite">
+            <p className="inline-flex h-12 max-w-full items-center gap-2 rounded-full sm:gap-2.5 bg-[#0A0A0B]/90 px-5 text-[14px] text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-md" aria-live="polite">
               <span className="relative grid h-2.5 w-2.5 place-items-center"><span className="h-2.5 w-2.5 rounded-full bg-[#8E9BFF]" />{!reduced && <span className="absolute inset-0 rounded-full bg-[#8E9BFF]" style={{ animation: "mv-ping 1.4s ease-out infinite" }} />}</span>
-              <span className="whitespace-nowrap">Scan en cours…</span>
+              <span className="whitespace-nowrap font-medium text-white/85">Scan en cours…</span>
               {count === null ? (
-                <span className="whitespace-nowrap text-white/55">on compte les commerces sans site<span className="mv-dot1">.</span><span className="mv-dot2">.</span><span className="mv-dot3">.</span></span>
+                <span className="whitespace-nowrap text-white/55"><span className="hidden sm:inline">on compte les commerces sans site</span><span className="sm:hidden">on compte</span><span className="mv-dot1">.</span><span className="mv-dot2">.</span><span className="mv-dot3">.</span></span>
               ) : (
                 <span className="whitespace-nowrap"><span className="inline-block min-w-[2ch] text-right text-[16px] font-semibold tabular-nums text-white">{fmt(count)}</span> {count > 1 ? "commerces" : "commerce"} sans site</span>
               )}
@@ -960,8 +963,10 @@ export default function Explorer() {
 
       {!upgrade && <HowItWorks />}
 
-      {run && phase && (
-        <SearchStage run={run} phase={phase} setPhase={setPhase} reduced={!!reduced} onClose={close} onEdit={edit} panel={panel} />
+      {/* on <body>: the shell's <main> is a stacking context under its sidebar */}
+      {run && phase && createPortal(
+        <SearchStage run={run} phase={phase} setPhase={setPhase} reduced={!!reduced} onClose={close} onEdit={edit} panel={panel} />,
+        document.body,
       )}
     </div>
   );

@@ -66,14 +66,14 @@ function Hero({ me }) {
     <section aria-labelledby="home-title" className="relative isolate -mx-4 -mt-5 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#1b2a44]">
         <img src={SKY(1280, 80)} srcSet={`${SKY(1280, 80)} 1280w, ${SKY(2400)} 2400w`} sizes="(min-width: 1024px) 1100px, 100vw" alt="" fetchpriority="high"
-          className="h-full w-full scale-[1.03] object-cover object-[50%_42%]" />
+          className="h-full w-full scale-[1.03] object-cover object-[50%_62%]" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(5,5,10,0.28)_0%,rgba(5,5,10,0.42)_45%,rgba(0,0,0,0.92)_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_42%,rgba(0,0,0,0.25),transparent_75%)]" />
       </div>
       <div className="mx-auto flex max-w-[820px] flex-col items-center px-4 pb-10 pt-12 text-center sm:px-8 sm:pb-14 sm:pt-20">
         <p className="inline-flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-white/90 sm:text-[17px]">
           <img src="/logo.png?v=3" alt="" width="24" height="24" className="h-6 w-6" />
-          {greeting()}, <span className="max-w-[14ch] truncate sm:max-w-[24ch]">{handle}</span>
+          <span className="max-w-[22ch] truncate sm:max-w-[36ch]">{greeting()},{handle ? ` ${handle}` : ""}</span>
         </p>
         <h1 id="home-title" className="mt-4 text-[clamp(2.1rem,5.6vw,4rem)] font-semibold leading-[1.02] tracking-[-0.05em] text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.35)] [text-wrap:balance]">
           On trouve ton prochain <span className={GRADIENT_TEXT}>client</span> ?

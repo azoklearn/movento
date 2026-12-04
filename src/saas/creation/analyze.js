@@ -97,7 +97,8 @@ export function analyzeHtml(html, business = null) {
   const vars = {};
   const palette = [];
   const seen = new Set();
-  const varRe = /(--[\w-]+)\s*:\s*([^;}\n]+)/g;
+  // Only finished declarations: "--rose: #B4" mid-stream is not a colour yet.
+  const varRe = /(--[\w-]+)\s*:\s*([^;}\n]+)(?=[;}\n])/g;
   let m;
   while ((m = varRe.exec(css))) {
     vars[m[1]] = m[2].trim();
@@ -107,7 +108,7 @@ export function analyzeHtml(html, business = null) {
   }
   if (palette.length < 6) {
     const counts = new Map();
-    const hexRe = /#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
+    const hexRe = /#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?=[^0-9a-zA-Z_-])/g;
     while ((m = hexRe.exec(css))) {
       const h = normHex(m[0]);
       if (h && !seen.has(h)) counts.set(h, (counts.get(h) || 0) + 1);
@@ -118,14 +119,14 @@ export function analyzeHtml(html, business = null) {
   // ---- fonts: the Google Fonts link, then font-family declarations.
   const fonts = [];
   const addFont = (f) => { const n = f.replace(/\+/g, " ").trim(); if (n && !fonts.some((x) => x.toLowerCase() === n.toLowerCase())) fonts.push(n); };
-  const gf = /fonts\.googleapis\.com\/css2?\?([^"'\s>]+)/gi;
+  const gf = /fonts\.googleapis\.com\/css2?\?([^"'\s>]+)(?=["'\s>])/gi;
   while ((m = gf.exec(src))) {
     for (const fam of m[1].split("&")) {
       const v = fam.match(/^family=([^:&]+)/);
       if (v) { try { addFont(decodeURIComponent(v[1])); } catch { addFont(v[1]); } }
     }
   }
-  const ff = /font-family\s*:\s*([^;}\n]+)/gi;
+  const ff = /font-family\s*:\s*([^;}\n]+)(?=[;}\n])/gi;
   while ((m = ff.exec(css))) { const f = firstFamily(m[1], vars); if (f) addFont(f); }
   for (const [k, v] of Object.entries(vars)) if (/font|family|serif|sans|display|heading|body/i.test(k)) { const f = firstFamily(v, vars); if (f && !/^\d/.test(f)) addFont(f); }
 
@@ -151,7 +152,8 @@ export function analyzeHtml(html, business = null) {
     const heading = (chunk.match(/<h[12]\b[^>]*>([\s\S]*?)(?:<\/h[12]>|$)/i) || [])[1];
     // A header that is only the menu bar is not a section of the page.
     if (p.tag === "header" && !id && !heading) return;
-    let label = (id && navLabels[id]) || (id && humanId(id)) || "";
+    const isTop = /^(hero|accueil|home|top|intro|banner)/i.test(fold(id)) || (p.tag === "header" && sections.length === 0);
+    let label = isTop ? "Accueil" : (id && navLabels[id]) || (id && humanId(id)) || "";
     if (!label && p.tag === "header") label = "Accueil";
     if (!label && p.tag === "footer") label = "Pied de page";
     if (!label && heading) label = clip(plainText(heading), 30);
@@ -191,7 +193,7 @@ export function analyzeHtml(html, business = null) {
     call: /href\s*=\s*["']tel:/i.test(body) || (phoneDigits.length >= 8 && body.replace(/\D/g, "").includes(phoneDigits)),
     name: name.length > 1 && text.includes(name),
     address: !!business?.city && text.includes(fold(business.city)),
-    reviews: sections.some((s) => s.label === "Avis") || /avis|temoign/.test(text),
+    reviews: sections.some((s) => s.label === "Avis" || /avis|temoign|review/i.test(s.id)) || /<blockquote\b/i.test(body),
   };
 
   // 0 reads the listing, 1 the brand, 2 the words, 3 the sections, 4 the end.
