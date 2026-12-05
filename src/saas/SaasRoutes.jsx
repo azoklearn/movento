@@ -13,7 +13,7 @@ const Loading = () => <div className="grid min-h-screen place-items-center bg-bl
 
 export function saasPage(path) {
   let page = null;
-  if (path === "/") page = <Landing />;
+  if (path === "/studio" || path === "/studio/") page = <Landing />;
   else if (path === "/tarifs") page = <Pricing />;
   else if (path === "/onboarding") page = <Onboarding />;
   else if (path === "/connexion") page = <Login />;
