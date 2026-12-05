@@ -174,8 +174,8 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
 // ---------------------------------------------------------------- top bar
 
 const navLinks = (home) => [
-  { href: home ? "#comment" : "/studio#comment", label: "Fonctionnalités" },
-  { href: home ? "#modeles" : "/studio#modeles", label: "Modèles" },
+  { href: home ? "#comment" : "/#comment", label: "Fonctionnalités" },
+  { href: home ? "#modeles" : "/#modeles", label: "Modèles" },
   { href: "/tarifs", label: "Tarifs" },
   { href: "/prompts", label: "Prompts" },
 ];
@@ -300,7 +300,7 @@ export function Faq({ items, id }) {
 // ---------------------------------------------------------------- footer
 
 const FOOTER_COLUMNS = [
-  ["Produit", [["/onboarding", "Explorateur"], ["/studio#modeles", "Modèles"], ["/tarifs", "Tarifs"]]],
+  ["Produit", [["/onboarding", "Explorateur"], ["/#modeles", "Modèles"], ["/tarifs", "Tarifs"]]],
   ["Ressources", [["/prompts", "Prompts"], ["/backgrounds", "Backgrounds"]]],
   ["Légal", [["/cgv", "CGV"], ["/confidentialite", "Confidentialité"], ["/mentions-legales", "Mentions légales"]]],
 ];
@@ -470,7 +470,7 @@ export default function Pricing() {
               <h2 className={`relative mx-auto max-w-2xl ${H2}`}>Commence gratuitement. <span className={TAIL}>Passe à une offre quand tu vends.</span></h2>
               <div className="relative mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <LightButton as="a" href="/onboarding" variant="accent" size="lg" className="w-full sm:w-auto">Commencer gratuitement</LightButton>
-                <LightButton as="a" href="/studio" variant="ghost" size="lg" className="w-full sm:w-auto">Voir comment ça marche</LightButton>
+                <LightButton as="a" href="/" variant="ghost" size="lg" className="w-full sm:w-auto">Voir comment ça marche</LightButton>
               </div>
             </LightCard>
           </section>

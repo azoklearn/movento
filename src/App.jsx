@@ -3516,7 +3516,7 @@ function MoventoPages() {
   // Read once, not on every render: opening a card pushes /prompt/<slug> onto
   // the URL, and a flag recomputed from the pathname would swap the page body
   // out from under the open popup.
-  const [isPromptsPage] = useState(() => typeof window !== "undefined" && /^\/prompts\/?$/.test(window.location.pathname));
+  const [isPromptsPage] = useState(() => typeof window !== "undefined" && window.location.pathname === "/prompts");
   const closePreview = () => {
     setPreviewItem(null);
     if (typeof window !== "undefined" && window.location.pathname.startsWith("/prompt/")) {
@@ -3992,19 +3992,11 @@ function MoventoPages() {
       <SiteNav query={query} setQuery={setQuery} onStudio={hasPremiumAccess ? () => setShowStudio(true) : undefined} />
       <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />
 
-      {isPromptsPage && <LandingHero hasPremiumAccess={hasPremiumAccess} />}
+      <LandingHero hasPremiumAccess={hasPremiumAccess} />
 
       {/* Full width, no max: the gallery is the page, and a capped row left a
           band of empty background down each side on anything above 1560. */}
       <section id="prompts" className="relative z-10 mx-auto scroll-mt-24 px-4 pb-16 pt-10 sm:px-6 lg:pt-12">
-        {!isPromptsPage && (
-          <header className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#FAFAFA] sm:text-3xl">{t("Prompt library", "Bibliothèque de prompts")}</h1>
-            <a href="/onboarding" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white/[0.07] px-4 text-sm font-semibold text-[#FAFAFA] transition hover:bg-white/[0.12]">
-              {t("Find clients", "Trouver mes clients")} <Icon name="arrow" className="h-4 w-4" />
-            </a>
-          </header>
-        )}
         {/* Mid-trial: what is open, and what the conversion brings. No link to
             /pricing — they are already on the plan. */}
         {TRIAL_DAYS > 0 && trialActive && !hasPremiumAccess && (
