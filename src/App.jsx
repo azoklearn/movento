@@ -5,6 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
+import { PRICE_LIFETIME } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -1047,20 +1048,12 @@ const discountOf = (id) => {
 // On sale with every processor. Off sale, lifetime members
 // keep their access, their ebook and their support.
 const LIFETIME_RETIRED = false;
-// Two lifetime offers, Black Friday until 30 November: the prompts alone at
-// 89 €, the prompts with every option at 149 €; from 1 December, midnight in
-// Paris, 129 € and 199 €. No struck price: lifetime was sold at 49 € over the
-// last 30 days, so a figure struck above it would be a false reference price
-// (art. L112-1-1, Code de la consommation). The offer is the rise announced
-// ahead, and the rise is real: past the date the page quotes the new prices
-// by itself, and api/_shared.js charges them (LIFETIME_PRICE_RISE there,
-// keep both in step).
+// The archived Black Friday campaign also covered the lifetime + options offer.
 const LIFETIME_RISE_AT = "2026-12-01T00:00:00+01:00";
 const LIFETIME_RISEN = Date.now() >= Date.parse(LIFETIME_RISE_AT);
-const PRICE_LIFETIME = 39.99;
 const PRICE_LIFETIME_PLUS = LIFETIME_RISEN ? 199 : 149;
 // The prices they go up to, while the offer runs; null once they have.
-const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : 129;
+const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : PRICE_LIFETIME;
 const PRICE_LIFETIME_PLUS_NEXT = LIFETIME_RISEN ? null : 199;
 const BLACK_FRIDAY = !LIFETIME_RISEN;
 
@@ -3266,7 +3259,7 @@ function runSelfTests() {
   console.assert(["m1", "m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 29, "the month is 29 €");
-  console.assert(PRICE_LIFETIME === 39.99, "lifetime is 39,99 €");
+  console.assert(PRICE_LIFETIME === 99.99, "lifetime is 99,99 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going

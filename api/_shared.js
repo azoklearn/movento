@@ -1,5 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
+import { PRICE_LIFETIME } from "../shared/prompt-pricing.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
 export const CUSTOM_PROMPTS_REPO = "https://raw.githubusercontent.com/azoklearn/movento/main/prompts/";
@@ -519,9 +520,7 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 // Lifetime is one payment.
 //
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
-//   lifetime                39.99, the one plan on sale (LIFETIME_PRICE_RISE
-//                           below; no environment variable, so the page and
-//                           the checkout cannot quote two different prices)
+//   lifetime                One-time catalogue access, priced in shared/prompt-pricing.js.
 //   m1                      29.00 a month, off sale: the subscriptions
 //                           already running renew at the amount they were
 //                           created with
@@ -530,14 +529,9 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 // The site switches to Mollie with CHECKOUT_PROVIDER=mollie.
 export const mollieReady = () => Boolean(process.env.MOLLIE_API_KEY);
 export const mollieTestMode = () => String(process.env.MOLLIE_API_KEY || "").startsWith("test_");
-// Two lifetime offers. Black Friday until 30 November: the prompts alone at
-// 89 € and the prompts with every option at 149 €; from 1 December, midnight
-// in Paris, 129 € and 199 €. Read at the moment of each checkout, so the rise
-// needs no deploy. Keep in step with LIFETIME_RISE_AT in src/App.jsx and the
-// JSON-LD offers in index.html.
+// Pricing schedule for the retired lifetime + options offer.
 export const LIFETIME_PRICE_RISE = {
   at: Date.parse("2026-12-01T00:00:00+01:00"),
-  lifetime: { before: 39.99, after: 39.99 },
   lifetime_plus: { before: 149, after: 199 },
 };
 export const lifetimeRisen = (now = Date.now()) => now >= LIFETIME_PRICE_RISE.at;
@@ -555,7 +549,7 @@ export const MOLLIE_PRICES = {
   m1: (29).toFixed(2),
   m3: Number(process.env.MOLLIE_M3_PRICE || 109).toFixed(2),
   m12: Number(process.env.MOLLIE_M12_PRICE || 239).toFixed(2),
-  get lifetime() { return lifetimePrice("lifetime"); },
+  lifetime: PRICE_LIFETIME.toFixed(2),
   get lifetime_plus() { return lifetimePrice("lifetime_plus"); },
   // Packs of prompts, paid once: the buyer picks the prompts after paying
   // (/choose) and keeps them. Sizes in MOLLIE_PACK_SIZES.
@@ -723,7 +717,7 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // was itself the offer. A plan with no price here gets no offer; for the
 // month, the price is the price of every month, not of the first only.
 export const MOLLIE_WINBACK = {
-  // None while lifetime is sold at 39,99 €.
+  // No active win-back offers.
   prices: {},
   windowHours: 48,
   minutes: 5,
