@@ -105,12 +105,12 @@ function Hero() {
         </motion.p>
 
         <motion.div {...up(0.36)} className="mt-10 flex flex-wrap items-center justify-center gap-1 min-[380px]:gap-2 sm:gap-3">
-          <a href="/onboarding" className={`group relative inline-flex h-16 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#4D94FF,#1766E8)] px-2 text-sm font-bold tracking-[-0.01em] text-white shadow-[0_0_0_4px_rgba(255,255,255,0.7),0_18px_48px_-10px_rgba(20,88,211,0.9),inset_0_1px_0_rgba(255,255,255,0.45)] transition duration-300 hover:-translate-y-0.5 hover:bg-[linear-gradient(180deg,#3B86F5,#1458D3)] hover:shadow-[0_0_0_5px_rgba(255,255,255,0.85),0_24px_54px_-10px_rgba(20,88,211,1)] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-14 sm:text-[20px] ${FOCUS}`}>
-            Trouver mes clients
+          <a href="/prompts" className={`group relative inline-flex h-16 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#4D94FF,#1766E8)] px-2 text-sm font-bold tracking-[-0.01em] text-white shadow-[0_0_0_4px_rgba(255,255,255,0.7),0_18px_48px_-10px_rgba(20,88,211,0.9),inset_0_1px_0_rgba(255,255,255,0.45)] transition duration-300 hover:-translate-y-0.5 hover:bg-[linear-gradient(180deg,#3B86F5,#1458D3)] hover:shadow-[0_0_0_5px_rgba(255,255,255,0.85),0_24px_54px_-10px_rgba(20,88,211,1)] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-14 sm:text-[20px] ${FOCUS}`}>
+            Explorer les prompts
             <Arrow className="hidden h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 sm:block" />
           </a>
-          <a href="/prompts" className={`inline-flex h-16 items-center justify-center whitespace-nowrap rounded-full bg-[#0B1530] px-2 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_16px_38px_-16px_rgba(11,21,48,0.8),inset_0_0_0_1px_rgba(255,255,255,0.15)] transition hover:-translate-y-0.5 hover:bg-[#19335C] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-10 sm:text-[20px] ${FOCUS}`}>
-            Explorer les prompts
+          <a href="/onboarding" className={`inline-flex h-16 items-center justify-center whitespace-nowrap rounded-full bg-[#0B1530] px-2 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_16px_38px_-16px_rgba(11,21,48,0.8),inset_0_0_0_1px_rgba(255,255,255,0.15)] transition hover:-translate-y-0.5 hover:bg-[#19335C] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-10 sm:text-[20px] ${FOCUS}`}>
+            Trouver mes clients
           </a>
         </motion.div>
       </motion.div>
