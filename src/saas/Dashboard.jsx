@@ -95,6 +95,7 @@ function Hero({ me }) {
         </ul>
         <p className="mt-4 text-[12px] text-white/55">
           {me.plan?.searches ? `${Math.max(0, me.plan.searches - (me.usage?.searches || 0))} recherche${me.plan.searches - (me.usage?.searches || 0) > 1 ? "s" : ""} restante${me.plan.searches - (me.usage?.searches || 0) > 1 ? "s" : ""} ce mois-ci.` : ""}
+          {me.plan?.resultsPerSearch && <> Jusqu’à {me.plan.resultsPerSearch} commerces par recherche.</>}
         </p>
       </div>
     </section>

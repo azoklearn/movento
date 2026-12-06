@@ -10,7 +10,7 @@ export const SAAS_PLANS = {
   // Free: sign up, explore, keep prospects, and create one site a month to
   // see it made. That site is view-only: editing, publishing, a domain and a
   // working public link need a paid plan (see siteReadOnly below).
-  free: { id: "free", name: "Gratuit", price: 0, sites: 1, searches: 2, hosted: 0, assistant: 0, domains: false, priority: false },
+  free: { id: "free", name: "Gratuit", price: 0, sites: 1, searches: 2, resultsPerSearch: 3, hosted: 0, assistant: 0, domains: false, priority: false },
   starter: { id: "starter", name: "Starter", price: 27.99, sites: 35, searches: 12, hosted: 30, assistant: 100, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
   pro: { id: "pro", name: "Pro", price: 41.99, sites: 85, searches: 20, hosted: 100, assistant: 300, domains: true, siteDelivery: true, studioSubdomains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
   agence: { id: "agence", name: "Agence", price: 69.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, siteDelivery: true, priority: true, pitch: "Pour multiplier tes opportunités" },

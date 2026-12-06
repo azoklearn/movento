@@ -187,6 +187,7 @@ export default async function handler(req, res) {
       const country = LEAD_COUNTRIES.includes(body.country) ? body.country : LEAD_COUNTRIES[0];
       const cityPart = country === LEAD_COUNTRIES[0] ? cityKey(city) : `${cityKey(city)}@${cityKey(country)}`;
       const key = searchKey(email, parisMonth(), cityPart, trade.id);
+      const plan = effectivePlan(await accountOf(email));
       let entry = asObject(await redis().get(key));
       let cached = Boolean(entry?.leads);
       // One run per search at a time: the same search sent twice (double
@@ -203,7 +204,6 @@ export default async function handler(req, res) {
       }
       if (!cached) {
         try {
-          const plan = effectivePlan(await accountOf(email));
           const quota = await consumeQuota(email, "searches", plan);
           if (!quota.ok) return upgrade(res, quotaMessage("searches", plan, quota.limit));
           try {
@@ -228,23 +228,34 @@ export default async function handler(req, res) {
           await redis().del(lock);
         }
       }
+      const leads = entry.leads.slice(0, plan.resultsPerSearch);
       const saved = await prospectIds(email);
       const item = { trade: trade.id, city: entry.place.name, at: new Date().toISOString(), count: entry.leads.length };
       if (country !== LEAD_COUNTRIES[0]) item.country = country;
       await pushSearch(email, item);
-      await note(email, "search", { trade: trade.id, city: item.city, count: item.count, again: cached });
+      await note(email, "search", { trade: trade.id, city: item.city, count: leads.length, again: cached });
       return res.json({
         place: entry.place,
         trade: trade.id,
         city: entry.place.name,
-        leads: entry.leads.map((l) => ({ ...l, price: priceRange(trade.id), saved: saved.has(l.id) })),
-        counts: entry.counts,
+        leads: leads.map((l) => ({ ...l, price: priceRange(trade.id), saved: saved.has(l.id) })),
+        counts: plan.resultsPerSearch ? {
+          total: leads.length,
+          none: leads.filter((lead) => lead.status === "none").length,
+          social: leads.filter((lead) => lead.status === "social").length,
+        } : entry.counts,
         usage: await getUsage(email),
         cached,
       });
     }
 
-    if (action === "searches") return res.json({ searches: await listSearches(email) });
+    if (action === "searches") {
+      const [account, searches] = await Promise.all([getSaasAccount(email), listSearches(email)]);
+      const { resultsPerSearch } = effectivePlan(account);
+      return res.json({ searches: resultsPerSearch
+        ? searches.map((search) => ({ ...search, count: Math.min(search.count, resultsPerSearch) }))
+        : searches });
+    }
 
     if (action === "prospects") return res.json({ prospects: await listProspects(email) });
 

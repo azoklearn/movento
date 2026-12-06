@@ -856,6 +856,7 @@ export default function Explorer() {
           </div>
           <p className="mt-4 rounded-full bg-black/45 px-3 py-1 text-[12px] text-white/65 backdrop-blur-sm">
             {plan.searches ? <>Il te reste <span className="font-semibold text-white/75">{plural(left, "recherche", "recherches")}</span> ce mois-ci (formule {plan.name}). Rouvrir une recherche de ce mois ne compte pas.</> : "Recherche incluse dans les formules payantes."}
+            {plan.resultsPerSearch && <> Jusqu’à {plan.resultsPerSearch} commerces par recherche.</>}
           </p>
           {!!history?.length && (
             <div className="mt-4 flex w-full justify-start gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center">
