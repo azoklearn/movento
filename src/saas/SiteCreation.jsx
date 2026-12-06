@@ -29,9 +29,41 @@ const STATUS = [
 
 const EMPTY = analyzeHtml("");
 
+function PromptThumbnail({ design, scrollRef }) {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      setVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNear(true);
+        setVisible(true);
+      } else {
+        setVisible(false);
+      }
+    }, { root: scrollRef.current, rootMargin: "240px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [scrollRef]);
+
+  return (
+    <div ref={ref} className="relative aspect-[4/3] overflow-hidden bg-[linear-gradient(150deg,#271b2a,#1c1832_55%,#111827)]">
+      {near && <Media src={design.preview} title={design.title} className="h-full w-full" playing={visible} />}
+    </div>
+  );
+}
+
 function PromptPicker({ trade, onPick }) {
   const [query, setQuery] = useState("");
   const allRef = useRef(null);
+  const scrollRef = useRef(null);
   const suggestions = designsForTrade(trade);
   const needle = query.trim().toLowerCase();
   const suggestionsFiles = new Set(suggestions.map((design) => design.file));
@@ -47,7 +79,7 @@ function PromptPicker({ trade, onPick }) {
           <button type="button" onClick={() => allRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className={BTN.ghost}>Tous les prompts ({STUDIO_PROMPT_CATALOG.length})</button>
         </div>
       </div>
-      <div className="mx-auto mt-4 w-full max-w-5xl min-h-0 flex-1 overflow-y-auto pb-5">
+      <div ref={scrollRef} className="mx-auto mt-4 w-full max-w-5xl min-h-0 flex-1 overflow-y-auto pb-5">
         {!needle && <>
           <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">Suggestions pour ce commerce</h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -60,10 +92,11 @@ function PromptPicker({ trade, onPick }) {
           </div>
         </>}
         <h3 ref={allRef} className="mb-3 mt-7 scroll-mt-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">{needle ? `${shown.length} résultat${shown.length > 1 ? "s" : ""}` : `Tous les prompts · ${STUDIO_PROMPT_CATALOG.length}`}</h3>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((design) => <button key={design.file} type="button" onClick={() => onPick(design.file)} className="flex min-h-[72px] flex-col justify-center rounded-xl bg-white/[0.05] px-4 py-3 text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-fuchsia-400">
-            <span className="line-clamp-1 text-[13px] font-semibold text-white">{design.title}</span>
-            <span className="mt-1 line-clamp-1 text-[11px] text-white/45">{design.category} · {design.tags.slice(0, 2).join(" · ")}</span>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {shown.map((design) => <button key={design.file} type="button" onClick={() => onPick(design.file)} className="group overflow-hidden rounded-2xl bg-white/[0.06] text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-fuchsia-400">
+            <PromptThumbnail design={design} scrollRef={scrollRef} />
+            <span className="block p-3"><span className="line-clamp-2 text-[13px] font-semibold leading-5 text-white">{design.title}</span>
+            <span className="mt-1 block line-clamp-1 text-[11px] text-white/45">{design.category} · {design.tags.slice(0, 2).join(" · ")}</span></span>
           </button>)}
         </div>
       </div>
