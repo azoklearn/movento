@@ -86,29 +86,31 @@ function Hero() {
           <span className="hidden sm:block"><Laurel /></span>
           <p className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/45 px-3.5 py-1.5 text-[13px] font-semibold tracking-[-0.01em] text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.75),0_6px_18px_-12px_rgba(11,21,48,0.4)] backdrop-blur-md sm:text-[15px]">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2E7CF6] shadow-[0_0_0_3px_rgba(46,124,246,0.2)]" />
-            270+ designs premium · un nouveau chaque jour
+            270+ prompts premium · un nouveau chaque jour
           </p>
           <span className="hidden sm:block"><Laurel flip /></span>
         </motion.div>
 
         <h1 id="hero-title" className={`mt-6 font-semibold ${INK} [text-wrap:balance]`}>
-          <motion.span {...up(0.12)} className="block text-[clamp(2.6rem,5.3vw,4.75rem)] leading-[1.02] tracking-[-0.045em]">Trouve les commerces sans site</motion.span>
+          <motion.span {...up(0.12)} className="block text-[clamp(2.6rem,5.3vw,4.75rem)] leading-[1.02] tracking-[-0.045em]">
+            Des sites premium en <span className="bg-[linear-gradient(90deg,#1A62E0,#2E7CF6_50%,#5EA3FF)] bg-clip-text text-transparent">3D</span>.
+          </motion.span>
           <motion.span {...up(0.2)} className="mt-2 block text-[clamp(2rem,4vw,3.6rem)] leading-[1.08] tracking-[-0.04em] text-[#0B1530]/90">
-            Crée et vends leur <span className="bg-[linear-gradient(90deg,#1A62E0,#2E7CF6_50%,#5EA3FF)] bg-clip-text pb-1 text-transparent">site web</span>.
+            Sans coder.
           </motion.span>
         </h1>
 
         <motion.p {...up(0.28)} className="mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.55] text-[#0B1530]/75 sm:text-[20px] md:max-w-none [text-wrap:balance]">
-          Repère-les sur la carte, génère leur site en un clic, envoie-leur l'aperçu.
+          Explore 270+ prompts, crée leur site sans coder et trouve tes prochains clients sur la carte.
         </motion.p>
 
         <motion.div {...up(0.36)} className="mt-10 flex flex-wrap items-center justify-center gap-1 min-[380px]:gap-2 sm:gap-3">
-          <a href="/onboarding" className={`group relative inline-flex h-16 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] px-2 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_22px_44px_-18px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition duration-300 hover:bg-[linear-gradient(180deg,#3B86F5,#1F67E0)] hover:shadow-[0_26px_50px_-18px_rgba(31,103,224,0.95),inset_0_1px_0_rgba(255,255,255,0.3)] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-14 sm:text-[20px] ${FOCUS}`}>
+          <a href="/onboarding" className={`group relative inline-flex h-16 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#4D94FF,#1766E8)] px-2 text-sm font-bold tracking-[-0.01em] text-white shadow-[0_0_0_4px_rgba(255,255,255,0.7),0_18px_48px_-10px_rgba(20,88,211,0.9),inset_0_1px_0_rgba(255,255,255,0.45)] transition duration-300 hover:-translate-y-0.5 hover:bg-[linear-gradient(180deg,#3B86F5,#1458D3)] hover:shadow-[0_0_0_5px_rgba(255,255,255,0.85),0_24px_54px_-10px_rgba(20,88,211,1)] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-14 sm:text-[20px] ${FOCUS}`}>
             Trouver mes clients
             <Arrow className="hidden h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 sm:block" />
           </a>
-          <a href="/prompts" className={`inline-flex h-16 items-center justify-center whitespace-nowrap rounded-full bg-white/80 px-2 text-sm font-semibold tracking-[-0.01em] text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur-md transition hover:bg-white min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-10 sm:text-[20px] ${FOCUS}`}>
-            Voir les prompts
+          <a href="/prompts" className={`inline-flex h-16 items-center justify-center whitespace-nowrap rounded-full bg-[#0B1530] px-2 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_16px_38px_-16px_rgba(11,21,48,0.8),inset_0_0_0_1px_rgba(255,255,255,0.15)] transition hover:-translate-y-0.5 hover:bg-[#19335C] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-10 sm:text-[20px] ${FOCUS}`}>
+            Explorer les prompts
           </a>
         </motion.div>
       </motion.div>
