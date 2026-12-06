@@ -1456,7 +1456,7 @@ const monthlyPlan = plans.find((plan) => plan.id === "monthly" && !plan.hidden);
 // section, /pricing page). Laid out in four quiet bands — identity, price,
 // action, then what you get — separated by hairlines rather than by boxes, so
 // nothing is dropped to make it look calm.
-function PlanCard({ plan, onBuy, loading, featured }) {
+function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
   // The white button: on the plan put forward, or on the only plan there is.
@@ -1470,12 +1470,12 @@ function PlanCard({ plan, onBuy, loading, featured }) {
   return (
     // The site's own card: a near-black panel with a hairline. The plan the
     // page puts forward is lit from the top in the accent colours.
-    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] bg-[#0c0c0e] p-6 sm:p-8 ${highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"}`}>
+    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""}`}>
       {primary && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#FAFAFA]">{plan.name}</h3>
-        {highlight && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
+        {(highlight || pricingPage && plan.badge) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
       {(plan.subtitle || plan.description) && <p className="mt-2 text-sm leading-6 text-white/55">{plan.subtitle || plan.description}</p>}
 
@@ -1492,10 +1492,10 @@ function PlanCard({ plan, onBuy, loading, featured }) {
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
+        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${pricingPage ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
       >
         <span className="flex-1 text-center">{loading ? t("Loading…", "Chargement…") : plan.cta}</span>
-        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
+        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
       </button>
       {/* The guarantee the refund policy (/remboursement) already gives,
           said where the decision is made. */}
@@ -7983,7 +7983,7 @@ function PricingPage() {
   const showPackOffer = Boolean(PROMPT_PACK_ENABLED && fromPrompt && packPlan && !visiblePlans.includes(packPlan));
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
+    <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <WinbackOffer />
       <AnimatePresence>
         {checkoutPlan && (
@@ -7996,13 +7996,12 @@ function PricingPage() {
         )}
       </AnimatePresence>
 
-      {/* The same frame as the rest of the site: its bar, a field of dots
-          fading out behind the title, a pill, a title in two tones. */}
-      <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
+      <div aria-hidden="true" className="pricing-grid pointer-events-none absolute inset-x-0 top-0 h-[900px]" />
+      <div aria-hidden="true" className="pricing-light pointer-events-none absolute inset-x-0 top-0 h-[740px]" />
       <SiteNav />
 
-      <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-5 pb-20 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-3xl flex-col items-center text-center">
+      <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-5 pb-20 pt-8 sm:px-6 sm:pt-24 lg:px-8">
+        <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {/* The reduction, then the promise, then the instruction — in that
               order, because the figure is what earns the next two lines a
               reading. */}
@@ -8021,16 +8020,16 @@ function PricingPage() {
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
           </span>
           )}
-          <h1 className="mt-6 text-[clamp(2.4rem,6.6vw,4.2rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA]">
+          <h1 className="pricing-title mt-4 sm:mt-7 text-[clamp(2.7rem,8vw,7.8rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.065em] text-[#FAFAFA]">
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
             {fromQuiz
-              ? <>{t("We found", "On a trouvé")} <span className="bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_48%,#7C8CFF_100%)] bg-clip-text pb-[0.06em] text-transparent">{t("the right plan for you.", "la bonne formule pour toi.")}</span></>
+              ? <>{t("We found", "On a trouvé")} <span className="pricing-title-accent block">{t("the right plan for you.", "la bonne formule pour toi.")}</span></>
               : isSinglePlan
-              ? <>{t("All of Movento,", "Tout Movento,")} <span className="bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_48%,#7C8CFF_100%)] bg-clip-text pb-[0.06em] text-transparent">{soloTerm ? soloTerm.every : t("for life.", "à vie.")}</span></>
-              : <>{t("Choose your", "Choisis ton")} <span className="bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_48%,#7C8CFF_100%)] bg-clip-text pb-[0.06em] text-transparent">{t("plan.", "plan.")}</span></>}
+              ? <>{t("Unlimited access", "Accès illimité")} <span className="pricing-title-accent block">{CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : soloTerm ? soloTerm.every : t("for life.", "à vie.")}</span></>
+              : <>{t("Choose your", "Choisis ton")} <span className="pricing-title-accent block">{t("plan.", "plan.")}</span></>}
           </h1>
-          <p className="mx-auto mt-5 max-w-[30rem] text-[16px] leading-7 text-white/55 sm:text-[17px]">{/* "The longer the term, the less a day costs" had three terms to prove it
+          <p className="mx-auto mt-3 max-w-[30rem] sm:mt-5 text-[16px] leading-7 text-white/55 sm:text-[17px]">{/* "The longer the term, the less a day costs" had three terms to prove it
               against. With one offer left there is no comparison to draw, so
               the line states what you get and what you are committing to —
               which is the next question a single price raises. */}
@@ -8052,7 +8051,7 @@ function PricingPage() {
           )}
           {/* The rating is declared as AggregateRating in index.html; Google only
               honours that markup when the same figure is visible on the page. */}
-          <div className="mt-6 inline-flex items-center gap-2 text-[13px]">
+          <div className="mt-4 inline-flex items-center gap-2 text-[13px] sm:mt-6">
             <span className="flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" className="h-3.5 w-3.5" />)}</span>
             <span className="font-semibold text-[#FAFAFA]">{RATING_SCORE}/5</span>
             <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
@@ -8061,10 +8060,10 @@ function PricingPage() {
 
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision. */}
-        <div className="mt-12">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
+        <div className="mt-8 sm:mt-16">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={fromQuiz && plan.id === "lifetime" ? { ...plan, badge: t("Recommended for you", "Recommandé pour toi") } : plan} featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={fromQuiz && plan.id === "lifetime" ? { ...plan, badge: t("Recommended for you", "Recommandé pour toi") } : plan} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one
