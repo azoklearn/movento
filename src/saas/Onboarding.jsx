@@ -1,7 +1,7 @@
 import { outreachChoices, outreachChoice } from "./outreachProfile.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
-import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
+import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_PLANS, SAAS_TRADES, founderPrice, priceRange, tradeLabel } from "../../shared/saas-config.js";
 import { auth, euro, libraryEmail, saas } from "./api.js";
 import { ErrorNote, FounderPriceInline, FounderTag, Spinner } from "./ui.jsx";
 import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
@@ -283,9 +283,7 @@ function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus
 
       <p className="mt-4 border-t border-white/[0.07] pt-4 text-center text-[12.5px] leading-5 text-white/45">
         {plan
-          ? founder
-            ? <>Ensuite, tu actives l'offre {planName} (<FounderPriceInline plan={plan} suffix={nb(" / mois")} struckClass="text-white/35" />, −{FOUNDER_DISCOUNT}&nbsp;% membre fondateur).</>
-            : `Ensuite, tu actives l'offre ${planName} (${perMonth(SAAS_PLANS[plan].price)}).`
+          ? <>Ensuite, tu actives l'offre {planName} : {euro(Math.min(founder ? founderPrice(plan) : SAAS_PLANS[plan].price, PROMO.prices[plan]))} le premier mois, puis {perMonth(founder ? founderPrice(plan) : SAAS_PLANS[plan].price)}{founder ? ` (−${FOUNDER_DISCOUNT} % membre fondateur)` : ""}.</>
           : `Rien à payer aujourd'hui : ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, visible sans le modifier ni le mettre en ligne. La formule ${recommended.name} quand tu veux vendre.`}
       </p>
       {!me && (

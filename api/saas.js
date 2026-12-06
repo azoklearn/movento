@@ -8,12 +8,8 @@
 //   site-generate, site-chat, site-undo, checkout, billing, cancel, track,
 //   promo
 //
-// promo answers { promo }: the welcome offer of this account (PROMO in
-// shared/saas-config.js) as { left (ms), minutes, prices }, or null. Called
-// by a page that shows the plans, it opens the offer the first time, for an
-// account it is for; `me` carries the same `promo` without opening anything.
-// checkout { plan, promo: true } charges the offer's price for the first
-// month, and answers 409 { promoEnded: true } once it is over.
+// promo answers the permanent Studio first-month prices. Checkout always
+// applies the best of that price and any founder price for the account.
 //
 // What a user does is written to their journey as it happens (api/_journey.js,
 // read in /admin); track { kind, path?, channel?, message? } adds what only
@@ -137,20 +133,18 @@ export default async function handler(req, res) {
     const email = await sessionEmail(req);
 
     if (action === "me") {
-      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false, libraryAccess: false, promo: null });
+      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false, libraryAccess: false, promo: promoFor() });
       const [account, usage, sites, onboarding] = await Promise.all([getSaasAccount(email), getUsage(email), listSites(email), getOnboarding(email)]);
       // founder: a founding member (prompt-library access), shown the
       // discounted prices; the checkout decides again on its own.
       const founder = await isFoundingMember(email, account);
       const libraryAccess = founder && (await customerAccessLevel(email)) === "full";
-      return res.json({ email, plan: effectivePlan(account), customDomainsEnabled: customDomainsEnabled(), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder, libraryAccess, promo: await promoFor(email, account, founder) });
+      return res.json({ email, plan: effectivePlan(account), customDomainsEnabled: customDomainsEnabled(), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder, libraryAccess, promo: promoFor() });
     }
 
-    // The welcome offer, opened by the first page that shows the plans.
+    // Kept for older clients that ask for the offer separately.
     if (action === "promo") {
-      if (!email) return res.json({ promo: null });
-      const account = await accountOf(email);
-      return res.json({ promo: await promoFor(email, account, await isFoundingMember(email, account), { open: true }) });
+      return res.json({ promo: promoFor() });
     }
 
     if (!email) return fail(res, 401, "Connecte-toi pour continuer.", { auth: "login" });
@@ -555,10 +549,9 @@ export default async function handler(req, res) {
       const plan = String(body.plan || "");
       if (!PAID_PLANS.includes(plan)) return fail(res, 400, "Formule inconnue.");
       await accountOf(email);
-      const promo = body.promo === true;
       const library = body.library === true;
-      await note(email, "checkout", { plan, promo, library });
-      return saasCheckout(req, res, email, plan, { promo, library });
+      await note(email, "checkout", { plan, library });
+      return saasCheckout(req, res, email, plan, { library });
     }
     if (action === "billing") return res.json(await saasBillingInfo(email));
     if (action === "checkout-status") {

@@ -45,8 +45,8 @@ function dropPromptPageviews(event) {
   }
 }
 
-// The studio owns its own paths ("/", /tarifs, /onboarding, /connexion, /app/…);
-// the prompt gallery lives on /prompts and keeps every other path.
+// The prompt gallery is home at "/" and "/prompts". Studio keeps its own
+// routes under /studio, /tarifs, /onboarding, /connexion and /app.
 const studio = typeof window !== "undefined" ? saasPage(window.location.pathname) : null;
 
 ReactDOM.createRoot(document.getElementById("root")).render(

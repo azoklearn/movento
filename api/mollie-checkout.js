@@ -21,6 +21,7 @@
 // to /account.
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -111,7 +112,7 @@ export default async function handler(req, res) {
 
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);
-  if (plan === "addons") return addonsCheckout(req, res, email);
+  if (plan === "addons") return PROMPT_ADDONS_ON_SALE ? addonsCheckout(req, res, email) : res.status(410).json({ error: "Ces options ne sont plus proposées. Découvre Movento Studio pour adapter tes sites et trouver des clients." });
   if (RETIRED_PLANS.has(plan) || checkoutProviderFor(plan) !== "mollie") {
     return res.status(400).json({ error: "Cette offre n'est pas disponible au paiement." });
   }

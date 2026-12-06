@@ -35,34 +35,8 @@ const money = (amount) => `${Number(amount?.value || 0).toFixed(2).replace(".", 
 const description = (plan, founder = false) => `movento.dev — Studio ${SAAS_PLANS[plan].name} (mensuel${founder ? `, membre fondateur −${FOUNDER_DISCOUNT} %` : ""})`;
 const comma = (n) => Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",");
 
-// ---------- the welcome offer (PROMO, shared/saas-config.js) ----------
-//
-//   saas:promo:<email>   when the offer opened for this account (ms), kept
-//                        for good: it opens once.
-//
-// A checkout started a little after the last second shown still gets the
-// price the page showed when the button was pressed.
-const PROMO_GRACE_MS = 20000;
-const promoKey = (email) => `saas:promo:${email}`;
-// Who the offer is for: an account that never paid for a plan, and is not a
-// founding member.
-const promoEligible = (account, founder) => Boolean(account) && !founder && effectivePlan(account).id === "free" && !account.subscriptionId && !account.paymentId;
-const promoView = (left) => (left > 0 ? { left, minutes: PROMO.minutes, prices: PROMO.prices } : null);
-
-// The offer as it stands for this account: { left (ms), minutes, prices }, or
-// null (never opened, over, or not for this account). `open` opens it when it
-// never was.
-export async function promoFor(email, account, founder, { open = false } = {}) {
-  if (!email || !promoEligible(account, founder)) return null;
-  const r = redis();
-  const now = Date.now();
-  let started = Number(await r.get(promoKey(email))) || 0;
-  if (!started && open && (await r.set(promoKey(email), now, { nx: true }))) {
-    started = now;
-    await note(email, "promo-start", { minutes: PROMO.minutes });
-  } else if (!started && open) started = Number(await r.get(promoKey(email))) || 0;
-  return started ? promoView(started + PROMO.minutes * 60000 - now) : null;
-}
+// The Studio promotion has no account, countdown or expiry requirement.
+export const promoFor = () => ({ prices: PROMO.prices });
 
 // The founder terms a payment was made on, read from the metadata our own
 // checkout wrote (Mollie returns it as given; a visitor cannot set it). Null
@@ -145,7 +119,7 @@ async function cancelSubscription(customerId, subscriptionId) {
   }
 }
 
-export async function saasCheckout(req, res, email, plan, { promo = false, library = false } = {}) {
+export async function saasCheckout(req, res, email, plan, { library = false } = {}) {
   res.setHeader("Cache-Control", "no-store");
   if (CHECKOUT_PROVIDER !== "mollie" || !mollieReady()) {
     return res.status(400).json({ error: "Le paiement n'est pas disponible pour le moment." });
@@ -169,24 +143,17 @@ export async function saasCheckout(req, res, email, plan, { promo = false, libra
     // last 30 days), the one shown struck through on the pricing page.
     const base = referencePrice(plan);
     const terms = founder || library ? { base: base.toFixed(2), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(base, FOUNDER_DISCOUNT).toFixed(2) } : null;
-    // The welcome offer, only when the page showed it (`promo`): what is
-    // charged is what was on the button. Over since: said, not charged more.
-    let offer = null;
-    if (promo && !library) {
-      const started = promoEligible(account, founder) ? Number(await redis().get(promoKey(email))) || 0 : 0;
-      if (!started || Date.now() > started + PROMO.minutes * 60000 + PROMO_GRACE_MS) {
-        return res.status(409).json({ error: `L'offre de bienvenue est terminée. La formule ${SAAS_PLANS[plan].name} est à ${comma(terms ? terms.amount : price(plan))} € par mois.`, promoEnded: true });
-      }
-      offer = { amount: Number(PROMO.prices[plan]).toFixed(2) };
-    }
+    const monthlyAmount = Number(terms ? terms.amount : price(plan));
+    const firstMonth = Math.min(monthlyAmount, Number(PROMO.prices[plan]));
+    const offer = firstMonth < monthlyAmount ? { amount: firstMonth.toFixed(2) } : null;
     const customerId = await customerFor(email);
     const receipt = randomBytes(24).toString("base64url");
-    const firstAmount = Number(offer ? offer.amount : terms ? terms.amount : price(plan)) + (library ? STUDIO_LIBRARY_ADDON.price : 0);
+    const firstAmount = firstMonth + (library ? STUDIO_LIBRARY_ADDON.price : 0);
     const payment = await mollieApi("/payments", {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: firstAmount.toFixed(2) },
-        description: library ? `movento.dev — Studio ${SAAS_PLANS[plan].name} + bibliothèque à vie (29 € une fois, puis ${comma(terms.amount)} € / mois)` : offer ? `movento.dev — Studio ${SAAS_PLANS[plan].name} (1er mois à ${comma(offer.amount)} €, puis ${comma(price(plan))} € / mois)` : description(plan, Boolean(terms)),
+        description: library ? `movento.dev — Studio ${SAAS_PLANS[plan].name} + bibliothèque à vie (29 € une fois, puis ${comma(monthlyAmount)} € / mois)` : offer ? `movento.dev — Studio ${SAAS_PLANS[plan].name} (1er mois à ${comma(offer.amount)} €, puis ${comma(monthlyAmount)} € / mois)` : description(plan, Boolean(terms)),
         customerId,
         sequenceType: "first",
         redirectUrl: `${site}/app/abonnement?paid=1&receipt=${receipt}`,
@@ -316,7 +283,7 @@ export async function grantSaasPayment(payment, email) {
   // A renewal carries its subscription's metadata; the account says it too.
   const founderPaid = Boolean(founderTerms(payment, plan)) || (renewal && Boolean(account?.founder) && account.subscriptionId === payment.subscriptionId);
   const promoPaid = !renewal && payment.metadata?.promo === "1";
-  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "") + (promoPaid ? " · offre de bienvenue, 1er mois" : "") + (!renewal && payment.metadata?.library === "1" ? " · bibliothèque à vie" : "");
+  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "") + (promoPaid ? " · offre Movento, 1er mois" : "") + (!renewal && payment.metadata?.library === "1" ? " · bibliothèque à vie" : "");
   const stale = outcome === "stale" ? "\nAncien abonnement : la formule n'a pas changé, à vérifier." : "";
   await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${testTag(payment)}💼 Studio ${SAAS_PLANS[plan].name}${tag} — ${email} — ${money(payment.amount)}${stale}`);
   if (outcome !== "stale") await noteOnce(email, "paid", payment.id, 60 * 86400, { plan, amount: money(payment.amount), renewal, switched: outcome === "switched", founder: founderPaid, promo: promoPaid });

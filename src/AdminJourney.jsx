@@ -84,8 +84,8 @@ function describe(e, ctx) {
     case "site-domain": return { tone: "site", text: `Relie le domaine ${e.domain || ""} à ${q(e.name)}`, detail: e.status === "active" ? "domaine actif" : "en attente du DNS" };
     case "wall": return { tone: "wall", text: "Bloqué par une limite de sa formule", detail: e.error };
     case "promo-start": return { tone: "money", text: "Voit les formules : l'offre de bienvenue démarre", detail: `${e.minutes || 10} minutes pour en profiter` };
-    case "checkout": return { tone: "money", text: `Lance le paiement de la formule ${plan(e.plan)}`, detail: e.promo ? "au prix de l'offre de bienvenue" : "" };
-    case "paid": return { tone: "money", text: `${e.renewal ? "Renouvellement payé" : e.switched ? "Changement de formule payé" : "Paiement reçu"} : formule ${plan(e.plan)}`, detail: [e.amount, e.founder ? "prix fondateur" : "", e.promo ? "offre de bienvenue, 1er mois" : ""].filter(Boolean).join(" · ") };
+    case "checkout": return { tone: "money", text: `Lance le paiement de la formule ${plan(e.plan)}`, detail: e.promo ? "au prix de l'offre Movento" : "" };
+    case "paid": return { tone: "money", text: `${e.renewal ? "Renouvellement payé" : e.switched ? "Changement de formule payé" : "Paiement reçu"} : formule ${plan(e.plan)}`, detail: [e.amount, e.founder ? "prix fondateur" : "", e.promo ? "offre Movento, 1er mois" : ""].filter(Boolean).join(" · ") };
     case "plan-ended": return { tone: "bad", text: `Formule ${plan(e.plan)} arrêtée`, detail: e.reason };
     case "cancel": return { tone: "bad", text: "Résilie son abonnement" };
     case "admin-grant": return { tone: "money", text: `Formule ${plan(e.plan)} offerte depuis l'admin` };

@@ -80,16 +80,13 @@ const TONES = {
 // each card shows the regular price struck through, then the founder price.
 // Display only; the checkout prices it again from the session.
 //
-// While the welcome offer runs for this account (./promo.js; showing the
-// cards is what opens it), each card shows the first month's price, the
-// price after it and the time left, and onChoose(id, { promo: true }) asks
-// for that price.
+// Every new Studio checkout gets the permanent first-month price when it is
+// lower than the user's monthly founder or regular price.
 export function PricingCards({ current, onChoose, busy, tone = "dark", founder = false, libraryAccess = false, hrefSuffix = "" }) {
   const [withLibrary, setWithLibrary] = useState(false);
   const light = tone === "light";
   const t = TONES[light ? "light" : "dark"];
-  const promo = usePromo({ open: true });
-  const offer = promo.active && !founder && !withLibrary && (!current || current === "free") ? promo.prices : null;
+  const promo = usePromo();
   const Btn = light ? LightButton : Button;
   const Shell = light ? LightCard : Card;
   return (
@@ -103,23 +100,22 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
           </span>
         </label>
       )}
-      {offer && (
-        <div data-promo className={`mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl px-4 py-3 sm:px-5 ${light ? "bg-[#0B1530] text-white" : "bg-emerald-400/[0.09] text-emerald-50 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]"}`}>
-          <p className="min-w-0 text-[14px] leading-5">
-            <span className="font-semibold">Offre de bienvenue :</span> ton premier mois à {PAID_PLANS.map((id) => euro(offer[id]).replace(" ", "\u00a0")).join(", ").replace(/, ([^,]*)$/, " ou $1")} selon la formule, puis le prix normal.
-          </p>
-          <p className="text-[14px] font-semibold tabular-nums">Se termine dans {promo.clock}</p>
-        </div>
-      )}
+      <div data-promo className={`mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl px-4 py-3 sm:px-5 ${light ? "bg-[#0B1530] text-white" : "bg-emerald-400/[0.09] text-emerald-50 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]"}`}>
+        <p className="min-w-0 text-[14px] leading-5">
+          <span className="font-semibold">Offre Movento permanente :</span> le meilleur tarif s'applique automatiquement au premier mois de chaque formule.
+        </p>
+      </div>
       <div data-plan-grid className="grid gap-4 md:grid-cols-3 md:gap-5">
         {PAID_PLANS.map((id) => {
           const p = SAAS_PLANS[id];
           const founderPricing = founder || withLibrary;
           const shown = founderPricing ? founderPrice(id) : p.price;
+          const firstMonth = Math.min(shown, promo.prices[id]);
+          const hasFirstMonthOffer = firstMonth < shown;
           const featured = !!p.featured;
           const isCurrent = current === id;
           const isBusy = busy === id || busy === true;
-          const label = isCurrent ? "Ton offre actuelle" : offer ? `Choisir ${p.name} à ${euro(offer[id])}` : `Choisir ${p.name}`;
+          const label = isCurrent ? "Ton offre actuelle" : hasFirstMonthOffer ? `Choisir ${p.name} à ${euro(firstMonth)}` : `Choisir ${p.name}`;
           const btnClass = "mt-6 w-full";
           const variant = featured ? "accent" : "primary";
           return (
@@ -133,12 +129,12 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 {p.pitch && <p className={`mt-1 text-[13px] leading-5 ${t.pitch}`}>{p.pitch}</p>}
                 <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
                   {founderPricing && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix de référence : </span>{euro(referencePrice(id))}</s>}
-                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founderPricing && <span className="sr-only">Ton prix : </span>}{euro(offer ? offer[id] : shown)}</span>
-                  <span className={`text-[13px] ${t.unit}`}>{offer ? "le premier mois" : "/ mois"}</span>
+                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founderPricing && <span className="sr-only">Ton prix : </span>}{euro(firstMonth)}</span>
+                  <span className={`text-[13px] ${t.unit}`}>{hasFirstMonthOffer ? "le premier mois" : "/ mois"}</span>
                 </p>
-                {offer && <p className={`mt-1.5 text-[13px] ${t.unit}`}>puis {euro(p.price)} / mois</p>}
+                {hasFirstMonthOffer && <p className={`mt-1.5 text-[13px] ${t.unit}`}>puis {euro(shown)} / mois</p>}
                 {founder && <FounderTag tone={tone} className="mt-2.5 self-start" />}
-                {withLibrary && <p className={`mt-2 text-[13px] font-medium ${t.unit}`}>Premier paiement : {euro(shown + STUDIO_LIBRARY_ADDON.price)}, puis {euro(shown)} / mois</p>}
+                {withLibrary && <p className={`mt-2 text-[13px] font-medium ${t.unit}`}>Premier paiement : {euro(firstMonth + STUDIO_LIBRARY_ADDON.price)}, puis {euro(shown)} / mois</p>}
                 <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par site</p>
 
                 <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
@@ -160,7 +156,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 </ul>
 
                 {onChoose ? (
-                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id, { promo: Boolean(offer), library: withLibrary })} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
+                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id, { library: withLibrary })} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
                     {isBusy && busy !== true ? <Spinner /> : null}{label}
                   </Btn>
                 ) : (

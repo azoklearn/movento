@@ -5,7 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
-import { christmasPromoActive, lifetimePromptPrice, PRICE_LIFETIME_STANDARD } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, lifetimePromptPrice, PRICE_LIFETIME_STANDARD, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -2320,58 +2320,38 @@ const GIFT_ADDONS = ADDONS.filter((a) => !a.repeat);
 // counted in requests, bought again at will.
 const addonsToOffer = (held) => ADDONS.filter((a) => a.repeat || !(held || []).includes(a.id));
 // Sold on Mollie only: it is the one checkout that adds them to the payment.
-const ADDONS_ON_SALE = CHECKOUT_PROVIDER_PUBLIC === "mollie";
+const ADDONS_ON_SALE = PROMPT_ADDONS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie";
 const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).reduce((sum, a) => sum + a.price, 0);
-// Right after a payment (the month or lifetime), on /success: the options
-// the buyer does not hold, offered once the access is open, each paid once. The payment goes through the account
-// page's checkout (plan "addons") and comes back to /account, which confirms
-// it.
-function PostPurchaseOptions({ email, held = [], className = "" }) {
-  const offer = addonsToOffer(held);
-  const [picked, setPicked] = useState([]);
+function CityTrialForm({ source }) {
+  return (
+    <form action="/onboarding" method="get" onSubmit={() => track("studio_city_trial", { source })} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <label className="sr-only" htmlFor={`studio-city-${source}`}>{t("Your city", "Ta ville")}</label>
+      <input id={`studio-city-${source}`} name="city" type="text" minLength={2} maxLength={60} required autoComplete="address-level2" placeholder={t("Your city (e.g. Paris)", "Ta ville (ex. Metz)")} className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-[15px] text-white outline-none placeholder:text-white/40 focus:border-white/50" />
+      <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[14px] font-semibold text-black transition hover:bg-white/90">{t("Try a free search", "Tester la recherche gratuite")} <Icon name="arrow" className="h-4 w-4" /></button>
+    </form>
+  );
+}
+
+// After prompt access opens, introduce the monthly Studio rather than the
+// retired one-time prompt extras. The free search starts with the buyer's city.
+function PostPurchaseStudio({ email, className = "" }) {
   const [hidden, setHidden] = useState(false);
-  const [pay, setPay] = useState({ loading: false, error: "" });
-  useEffect(() => { track("post_purchase_options_shown", { count: offer.length }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (hidden || !offer.length) return null;
-  const total = addonsTotal(picked);
-  const toggle = (id) => {
-    const on = !picked.includes(id);
-    track("addon_toggled", { addon: id, on, where: "success" });
-    setPicked((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
-    setPay({ loading: false, error: "" });
-  };
-  const buy = async () => {
-    if (!picked.length || pay.loading) return;
-    setPay({ loading: true, error: "" });
-    track("addons_checkout_after_purchase", { addons: picked.join("+") });
-    try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "addons", email, addons: picked }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
-      window.location.assign(d.checkoutUrl);
-    } catch (err) {
-      setPay({ loading: false, error: err.message });
-    }
-  };
+  useEffect(() => { track("post_purchase_studio_shown"); }, []);
+  if (hidden) return null;
   return (
     <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.16),transparent_75%)]" />
       <div className="relative">
         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t("Your access is open", "Ton accès est ouvert")}</span>
-        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Go further,", "Va plus loin,")} <span className="text-white/45">{t("right now.", "dès maintenant.")}</span></h2>
-        <p className="mt-2 text-sm leading-6 text-white/55">{t("Options for your access, each paid once. Tick the ones you want.", "Des options pour ton accès, chacune payée une seule fois. Coche celles qui t'intéressent.")}</p>
-        <div className="mt-5 space-y-2.5">
-          {offer.map((addon) => <AddonOption key={addon.id} addon={addon} on={picked.includes(addon.id)} onToggle={() => toggle(addon.id)} />)}
+        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Your prompts are ready. Find your first clients.", "Tes prompts sont prêts. Trouve tes premiers clients.")}</h2>
+        <p className="mt-2 text-sm leading-6 text-white/65">{t("Movento Studio finds local businesses without a website, adapts a premium prompt to their activity and lets you edit the result in chat.", "Movento Studio repère les commerces sans site, adapte un prompt premium à leur activité et te laisse modifier le résultat dans le chat.")}</p>
+        <p className="mt-3 text-[13px] leading-5 text-emerald-200">{t("Try it free: see 3 businesses per search in your city.", "Teste gratuitement : vois 3 commerces par recherche dans ta ville.")}</p>
+        <CityTrialForm source="post_purchase" />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+          <a href="/tarifs?fondateur=1" onClick={() => track("post_purchase_studio_plans")} className="font-semibold text-white underline decoration-white/35 underline-offset-4 hover:text-[#D5A8FF]">{t("See Studio subscriptions", "Voir les abonnements Studio")}</a>
+          <button type="button" onClick={() => { track("post_purchase_studio_declined"); setHidden(true); }} className="text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Later", "Plus tard")}</button>
         </div>
-        <button type="button" onClick={buy} disabled={!picked.length || pay.loading} className="group mt-5 flex h-14 w-full items-center gap-3 rounded-full bg-white pl-14 pr-2 text-[15px] font-semibold text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] transition duration-300 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50">
-          <span className="flex-1 text-center">{pay.loading ? t("Taking you to the payment…", "Redirection vers le paiement…") : picked.length ? t(`Add for ${eur(money(total))}`, `Ajouter pour ${eur(money(total))}`) : t("Tick an option", "Coche une option")}</span>
-          <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
-        </button>
-        {pay.error && <p className="mt-3 text-sm text-red-300">{pay.error}</p>}
-        <div className="mt-3 flex items-center justify-between gap-3 text-xs text-white/40">
-          <span>{t("Secure payment by Mollie · paid once", "Paiement sécurisé par Mollie · payé une seule fois")}</span>
-          <button type="button" onClick={() => { track("post_purchase_options_declined"); setHidden(true); }} className="flex-none font-medium text-white/55 underline decoration-white/25 underline-offset-4 transition hover:text-white">{t("No thanks", "Non merci")}</button>
-        </div>
+        {email && <p className="mt-3 text-[12px] leading-5 text-white/40">{t(`Use ${email} for your Studio account to keep your founder rate.`, `Utilise ${email} pour ton compte Studio afin de garder ton tarif fondateur.`)}</p>}
       </div>
     </motion.div>
   );
@@ -3992,7 +3972,7 @@ function MoventoPages() {
       <SiteNav query={query} setQuery={setQuery} onStudio={hasPremiumAccess ? () => setShowStudio(true) : undefined} />
       <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />
 
-      <LandingHero hasPremiumAccess={hasPremiumAccess} />
+      <LandingHero />
 
       {/* Full width, no max: the gallery is the page, and a capped row left a
           band of empty background down each side on anything above 1560. */}
@@ -5409,7 +5389,7 @@ function NextDropOverlay({ path }) {
   );
 }
 
-function LandingHero({ hasPremiumAccess }) {
+function LandingHero() {
   return (
     <header className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-8 pt-16 text-center sm:pb-10 sm:pt-24">
       <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="text-[clamp(2.1rem,6.4vw,3.9rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
@@ -5418,18 +5398,15 @@ function LandingHero({ hasPremiumAccess }) {
       <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }} className="mt-5 max-w-md text-[16px] leading-7 text-white/50 sm:text-[17px]">
         {t(`${availablePrompts.length} prompts to paste into Lovable, Cursor or Claude.`, `${availablePrompts.length} prompts à coller dans Lovable, Cursor ou Claude.`)}
       </motion.p>
-      {!hasPremiumAccess && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <a href="#prompts" onClick={() => track("hero_cta_gallery")} className="group inline-flex h-12 items-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold text-black transition duration-300 hover:-translate-y-0.5">
             {t("See the prompts", "Voir les prompts")}
             <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
-          {/* The guided start, offered rather than imposed. */}
-          <a href="/commencer" onClick={() => track("hero_quiz_link")} className="text-[14px] font-medium text-white/55 underline decoration-white/20 underline-offset-4 transition hover:text-white">
-            {t("Want to sell sites? Take the test", "Tu veux vendre des sites ? Fais le test")}
+          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="text-[14px] font-medium text-white/65 underline decoration-white/25 underline-offset-4 transition hover:text-white">
+            {t("Find clients in your city", "Trouver des clients dans ta ville")}
           </a>
         </motion.div>
-      )}
     </header>
   );
 }
@@ -6054,6 +6031,12 @@ function StudioAnnouncement({ open, onClose, email }) {
               ))}
             </ul>
 
+            <div className="relative mt-5 rounded-2xl bg-white/[0.05] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+              <p className="text-[14px] font-semibold text-white">{t("Try finding clients in your city", "Teste la recherche de clients dans ta ville")}</p>
+              <p className="mt-1 text-[13px] leading-5 text-white/55">{t("The free plan shows 3 businesses per search. Enter your city to start.", "L'offre gratuite affiche 3 commerces par recherche. Entre ta ville pour commencer.")}</p>
+              <CityTrialForm source="studio_popup" />
+            </div>
+
             <div className="relative mt-5 rounded-2xl bg-[linear-gradient(120deg,rgba(255,106,125,0.5),rgba(194,91,245,0.5)_50%,rgba(124,140,255,0.5))] p-px">
               <div className="rounded-[15px] bg-[#141416] p-4">
                 <p className="text-sm leading-6 text-white/80">
@@ -6592,9 +6575,7 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && ADDONS_ON_SALE && accessInfo && addonsToOffer(addons).length > 0 && (
-          <PostPurchaseOptions email={clean(email)} held={addons} className="mt-4" />
-        )}
+        {status.ok && <PostPurchaseStudio email={clean(email)} className="mt-4" />}
 
         {/* Bonus ebook — on the plans EBOOK_KINDS grants it to */}
         {status.ok && ebookEarned && <EbookCard className="mt-4" />}
