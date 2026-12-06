@@ -120,7 +120,7 @@ const PricingCards = lazy(() => import("./Pricing.jsx").then((m) => ({ default: 
 
 // Opened on a 402 (a quota, or a free site's locked action: editing,
 // publishing, sharing): the three plans, straight to checkout.
-export function PlansModal({ message, current, onClose, founder = false }) {
+export function PlansModal({ message, current, onClose, founder = false, libraryAccess = false }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const panel = useRef(null);
@@ -145,7 +145,7 @@ export function PlansModal({ message, current, onClose, founder = false }) {
     if (busy) return;
     setBusy(plan); setError("");
     try {
-      const { checkoutUrl } = await saas("checkout", { plan, promo: Boolean(opts?.promo) });
+      const { checkoutUrl } = await saas("checkout", { plan, promo: Boolean(opts?.promo), library: Boolean(opts?.library) });
       if (!checkoutUrl) throw new Error("Paiement indisponible pour le moment. Réessaie dans un instant.");
       window.location.assign(checkoutUrl);
     } catch (e) {
@@ -172,7 +172,7 @@ export function PlansModal({ message, current, onClose, founder = false }) {
         <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 sm:px-7 sm:pb-7">
           {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
           <Suspense fallback={<div className="grid h-60 place-items-center"><Spinner className="h-6 w-6" /></div>}>
-            <PricingCards current={current} onChoose={choose} busy={busy} founder={founder} />
+            <PricingCards current={current} onChoose={choose} busy={busy} founder={founder} libraryAccess={libraryAccess} />
           </Suspense>
         </div>
       </div>
@@ -423,7 +423,7 @@ export default function AppShell({ path }) {
           <PageBoundary key={route.name}>
             <Suspense fallback={<PageLoading />}>{page}</Suspense>
           </PageBoundary>
-          {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} onClose={() => setPlans(null)} />}
+          {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} libraryAccess={Boolean(me.libraryAccess)} onClose={() => setPlans(null)} />}
         </div>
       </AppContext.Provider>
     );
@@ -492,7 +492,7 @@ export default function AppShell({ path }) {
           </ul>
         </nav>
 
-        {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} onClose={() => setPlans(null)} />}
+        {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} libraryAccess={Boolean(me.libraryAccess)} onClose={() => setPlans(null)} />}
       </div>
     </AppContext.Provider>
   );

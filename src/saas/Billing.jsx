@@ -9,8 +9,8 @@ import { PricingCards } from "./Pricing.jsx";
 import SeoOffer from "./SeoOffer.jsx";
 
 // Starts the Mollie payment of a plan and leaves for its checkout page.
-export async function startCheckout(planId, { promo = false } = {}) {
-  const { checkoutUrl } = await saas("checkout", { plan: planId, promo });
+export async function startCheckout(planId, { promo = false, library = false } = {}) {
+  const { checkoutUrl } = await saas("checkout", { plan: planId, promo, library });
   if (!checkoutUrl) throw new Error("Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
   window.location.assign(checkoutUrl);
 }
@@ -306,7 +306,7 @@ export default function Billing() {
         )}
         {checkoutError && <div className="mb-4"><ErrorNote>{checkoutError}</ErrorNote></div>}
         <div ref={plansRef}>
-          <PricingCards current={paid && !isCancelled ? plan.id : null} onChoose={choose} busy={busy} founder={founder} />
+          <PricingCards current={paid && !isCancelled ? plan.id : null} onChoose={choose} busy={busy} founder={founder} libraryAccess={Boolean(me?.libraryAccess)} />
         </div>
       </section>
     </div>

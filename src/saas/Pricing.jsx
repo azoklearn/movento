@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, founderPrice, referencePrice } from "../../shared/saas-config.js";
+import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, STUDIO_LIBRARY_ADDON, founderPrice, referencePrice } from "../../shared/saas-config.js";
 import { euro, libraryEmail, saas, track } from "./api.js";
 import { usePromo } from "./promo.js";
 import { Button, Card, FounderPriceInline, FounderTag, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
@@ -84,15 +84,25 @@ const TONES = {
 // cards is what opens it), each card shows the first month's price, the
 // price after it and the time left, and onChoose(id, { promo: true }) asks
 // for that price.
-export function PricingCards({ current, onChoose, busy, tone = "dark", founder = false, hrefSuffix = "" }) {
+export function PricingCards({ current, onChoose, busy, tone = "dark", founder = false, libraryAccess = false, hrefSuffix = "" }) {
+  const [withLibrary, setWithLibrary] = useState(false);
   const light = tone === "light";
   const t = TONES[light ? "light" : "dark"];
   const promo = usePromo({ open: true });
-  const offer = promo.active && !founder && (!current || current === "free") ? promo.prices : null;
+  const offer = promo.active && !founder && !withLibrary && (!current || current === "free") ? promo.prices : null;
   const Btn = light ? LightButton : Button;
   const Shell = light ? LightCard : Card;
   return (
     <div>
+      {onChoose && !libraryAccess && (
+        <label className={`mb-4 flex cursor-pointer items-start gap-3 rounded-2xl p-4 sm:p-5 ${light ? "bg-white text-[#0B1530] shadow-[0_0_0_1px_rgba(11,21,48,0.12)]" : "bg-white/[0.06] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.13)]"}`}>
+          <input type="checkbox" checked={withLibrary} onChange={(event) => setWithLibrary(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#7B43E8]" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Ajouter la bibliothèque Movento <span className={light ? "text-[#5331C9]" : "text-[#D5A8FF]"}>+{euro(STUDIO_LIBRARY_ADDON.price)} une seule fois</span></span>
+            <span className={`mt-1 block text-[13px] leading-5 ${light ? "text-[#0B1530]/65" : "text-white/60"}`}>Accès à vie aux prompts à copier, en plus de Movento Studio. Le tarif fondateur s’applique à ton abonnement mensuel.</span>
+          </span>
+        </label>
+      )}
       {offer && (
         <div data-promo className={`mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl px-4 py-3 sm:px-5 ${light ? "bg-[#0B1530] text-white" : "bg-emerald-400/[0.09] text-emerald-50 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]"}`}>
           <p className="min-w-0 text-[14px] leading-5">
@@ -104,7 +114,8 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
       <div data-plan-grid className="grid gap-4 md:grid-cols-3 md:gap-5">
         {PAID_PLANS.map((id) => {
           const p = SAAS_PLANS[id];
-          const shown = founder ? founderPrice(id) : p.price;
+          const founderPricing = founder || withLibrary;
+          const shown = founderPricing ? founderPrice(id) : p.price;
           const featured = !!p.featured;
           const isCurrent = current === id;
           const isBusy = busy === id || busy === true;
@@ -121,12 +132,13 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 </div>
                 {p.pitch && <p className={`mt-1 text-[13px] leading-5 ${t.pitch}`}>{p.pitch}</p>}
                 <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                  {founder && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix de référence : </span>{euro(referencePrice(id))}</s>}
-                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founder && <span className="sr-only">Ton prix : </span>}{euro(offer ? offer[id] : shown)}</span>
+                  {founderPricing && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix de référence : </span>{euro(referencePrice(id))}</s>}
+                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founderPricing && <span className="sr-only">Ton prix : </span>}{euro(offer ? offer[id] : shown)}</span>
                   <span className={`text-[13px] ${t.unit}`}>{offer ? "le premier mois" : "/ mois"}</span>
                 </p>
                 {offer && <p className={`mt-1.5 text-[13px] ${t.unit}`}>puis {euro(p.price)} / mois</p>}
                 {founder && <FounderTag tone={tone} className="mt-2.5 self-start" />}
+                {withLibrary && <p className={`mt-2 text-[13px] font-medium ${t.unit}`}>Premier paiement : {euro(shown + STUDIO_LIBRARY_ADDON.price)}, puis {euro(shown)} / mois</p>}
                 <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par site</p>
 
                 <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
@@ -148,7 +160,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 </ul>
 
                 {onChoose ? (
-                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id, { promo: Boolean(offer) })} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
+                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id, { promo: Boolean(offer), library: withLibrary })} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
                     {isBusy && busy !== true ? <Spinner /> : null}{label}
                   </Btn>
                 ) : (

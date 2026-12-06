@@ -17,6 +17,7 @@ export const SAAS_PLANS = {
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
 export const STUDIO_SEO = { name: "Optimisation SEO", price: 19 };
+export const STUDIO_LIBRARY_ADDON = { name: "Bibliothèque Movento", price: 29 };
 
 // The prices went up by 40 % on PRICE_RISE.at; `before` is what they were.
 // A running subscription keeps the amount it was taken at (Mollie charges the

@@ -448,7 +448,7 @@ export function UpgradeDialog({ open, onClose, message, current, beforeLeave, ti
     <Dialog open={open} onClose={onClose} title={title} tail={tail} wide>
       {message && <p className="mb-5 max-w-2xl text-[14px] leading-6 text-white/60">{message}</p>}
       {err && <div className="mb-4"><ErrorNote>{err}</ErrorNote></div>}
-      <PricingCards current={current} onChoose={choose} busy={busy} founder={Boolean(me?.founder)} />
+      <PricingCards current={current} onChoose={choose} busy={busy} founder={Boolean(me?.founder)} libraryAccess={Boolean(me?.libraryAccess)} />
     </Dialog>
   );
 }
