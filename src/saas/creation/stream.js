@@ -74,7 +74,7 @@ export function startGeneration(id, design = "", prompt = "") {
   if (old && old.state.status === "running") return old;
   const job = {
     id,
-    state: { status: "running", start: null, html: "", done: null, error: "", errorStatus: 0, startedAt: Date.now(), firstDeltaAt: 0 },
+    state: { status: "running", start: null, html: "", progressChars: 0, done: null, error: "", errorStatus: 0, startedAt: Date.now(), firstDeltaAt: 0 },
     listeners: new Set(),
   };
   const emit = () => job.listeners.forEach((fn) => fn(job.state));
@@ -101,6 +101,7 @@ export function startGeneration(id, design = "", prompt = "") {
     onEvent: (ev) => {
       if (ev.t === "start") set({ start: { design: ev.design || null, business: ev.business || null, ring: Array.isArray(ev.ring) ? ev.ring : [], template: ev.template && typeof ev.template === "object" ? ev.template : null } });
       else if (ev.t === "delta" && typeof ev.v === "string") { pending += ev.v; schedule(); }
+      else if (ev.t === "progress" && Number.isFinite(ev.chars)) set({ progressChars: Math.max(job.state.progressChars, ev.chars) });
       else if (ev.t === "done") { flushDeltas(); set({ status: "done", done: { site: ev.site || null, url: ev.url || "", previewUrl: ev.previewUrl || "", html: typeof ev.html === "string" ? ev.html : "" } }); }
       else if (ev.t === "error") { flushDeltas(); set({ status: "error", error: ev.error || "La création a échoué. Réessaie dans un instant." }); }
     },

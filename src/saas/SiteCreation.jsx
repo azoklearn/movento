@@ -192,6 +192,78 @@ function CanvasNote({ title, text, children }) {
   );
 }
 
+function FreeBuildWindow({ name, city, design, progress, reduced }) {
+  const lines = [
+    '<!doctype html>',
+    '<html lang="fr">',
+    '  <head>',
+    `    <title>${name}</title>`,
+    '    <meta name="viewport" content="width=device-width">',
+    '    <style>',
+    '      :root { --surface: #0c0c12; --accent: #c25bf5; }',
+    '      .hero { display: grid; min-height: 100vh; }',
+    '      .content { max-width: 1280px; margin: auto; }',
+    '    </style>',
+    '  </head>',
+    '  <body>',
+    '    <header class="navigation">…</header>',
+    `    <main aria-label="${name}">`,
+    '      <section class="hero">…</section>',
+    '      <section class="services">…</section>',
+    '      <section class="contact">…</section>',
+    '    </main>',
+    '  </body>',
+    '</html>',
+  ];
+  const shown = Math.max(9, Math.ceil((progress / 94) * lines.length));
+  const stages = ["Lecture de la fiche du commerce", "Structure et direction artistique", "Écriture des sections", "Adaptation mobile", "Finalisation du site"];
+  const stage = Math.min(stages.length - 1, Math.floor((progress + 10) / 20));
+  return (
+    <motion.div key="free-build" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-2.5 flex flex-col overflow-hidden rounded-[18px] border border-white/10 bg-[#0b0b10]/95 shadow-[0_35px_100px_-25px_rgba(0,0,0,0.9)] sm:inset-5 lg:inset-7" role="region" aria-label="Création du site en cours">
+      <div className="flex h-12 flex-none items-center gap-3 border-b border-white/[0.08] px-4">
+        <div className="hidden gap-1.5 sm:flex" aria-hidden="true"><i className="h-2.5 w-2.5 rounded-full bg-[#ff6868]" /><i className="h-2.5 w-2.5 rounded-full bg-[#ffc260]" /><i className="h-2.5 w-2.5 rounded-full bg-[#58d69a]" /></div>
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/55">movento-studio / {name}</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-emerald-300"><span className="mv-cr-live" /> En cours</span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 font-mono text-[11px] leading-[1.7] sm:p-5 sm:text-[12px]">
+        <p className="mb-4 text-white/35">// Aperçu de construction · le résultat complet sera disponible avec une formule</p>
+        {design?.title && <p className="mb-3 text-fuchsia-200/75">// Design : {designName(design.title)}</p>}
+        {city && <p className="mb-3 text-fuchsia-200/75">// Commerce à {city}</p>}
+        {lines.slice(0, shown).map((line, i) => <p key={i} className={`${line.trim().startsWith("<") ? "text-[#a9b8ff]" : line.includes("--") || line.includes("{") ? "text-[#ffc2da]" : "text-white/65"} whitespace-pre-wrap break-words`}><span className="mr-4 inline-block w-5 select-none text-right text-white/20">{i + 1}</span>{line}{i === shown - 1 && <span className="mv-cr-caret" />}</p>)}
+      </div>
+      <div className="flex-none border-t border-white/[0.08] bg-black/30 px-4 py-4 sm:px-5">
+        <div className="mb-2 flex items-center justify-between gap-3 text-[12px]"><span className="min-w-0 truncate font-medium text-white/75">{stages[stage]}…</span><span className="font-mono tabular-nums text-white/60">{progress} %</span></div>
+        <div role="progressbar" aria-label="Avancement de la création" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[linear-gradient(90deg,#ff6a7d,#c25bf5_55%,#7c8cff)] transition-[width] duration-700" style={{ width: `${progress}%` }} /></div>
+        <p className="mt-2 text-[11px] text-white/35">La progression est une estimation. Movento continue jusqu’à la fin de la génération.</p>
+      </div>
+    </motion.div>
+  );
+}
+
+function LockedPreview({ name, design, teaser, onUnlock }) {
+  const visual = teaser?.image || design?.preview;
+  return (
+    <motion.div key="locked" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 overflow-hidden">
+      <div aria-hidden="true" className="absolute -inset-5 scale-105 blur-[8px] brightness-[0.8] saturate-[0.9]">
+        {visual ? <Media src={visual} title={design?.title || name} className="h-full w-full" playing /> : <div className="h-full w-full bg-[linear-gradient(135deg,#402030,#241944,#10182c)]" />}
+        <div className="absolute inset-x-7 top-8 flex items-center justify-between border-b border-white/60 pb-4 text-[16px] font-semibold text-white"><span>{name}</span><span className="text-[12px]">MENU &nbsp; ☰</span></div>
+        {teaser?.headline && <p className="absolute left-7 right-7 top-[24%] max-w-2xl text-[clamp(2rem,7vw,5rem)] font-bold leading-[0.95] tracking-[-0.06em] text-white drop-shadow-lg">{teaser.headline}</p>}
+      </div>
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.02),rgba(4,4,8,0.48))]" />
+      <div className="relative z-10 flex h-full flex-col items-center justify-end px-5 pb-5 text-center lg:justify-center lg:pb-0">
+        <div className="w-full max-w-[410px] rounded-[26px] border border-white/15 bg-[#09090d]/75 p-6 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-8">
+          <div className="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-fuchsia-200"><Icon name="lock" className="h-5 w-5" /></div>
+          <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-fuchsia-200">Création terminée</p>
+          <h2 className="mt-2 text-[clamp(1.45rem,4vw,2.1rem)] font-semibold leading-tight tracking-[-0.04em] text-white">Le site de {name} est prêt</h2>
+          <p className="mt-3 text-[13px] leading-5 text-white/65">Découvre le résultat complet, puis adapte les textes et le design dans le chat Movento Studio.</p>
+          <button type="button" onClick={onUnlock} className={`${BTN.accent} mt-6 w-full min-h-12`}>Voir le site et les formules <Icon name="arrow" className="h-4 w-4" /></button>
+          <p className="mt-3 text-[11px] text-white/40">Aperçu flouté du site créé</p>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 function DeviceToggle({ device, setDevice }) {
   return (
     <div role="group" aria-label="Taille de l'aperçu" className="hidden rounded-full bg-white/[0.05] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] sm:inline-flex">
@@ -234,6 +306,7 @@ export default function SiteCreation({ id }) {
   const [toast, setToast] = useState("");
   const [createdHere, setCreatedHere] = useState(false);
   const [selectedPrompt, setSelectedPrompt] = useState("");
+  const [freeProgress, setFreeProgress] = useState(3);
   const [sheet, setSheet] = useState(false); // phones: the assistant's sheet
 
   const toastTimer = useRef(0);
@@ -269,6 +342,7 @@ export default function SiteCreation({ id }) {
     forgetGeneration(id);
     setCreatedHere(true);
     setMode("create");
+    setFreeProgress(3);
     setPhase((p) => (p === "intro" ? p : "prelude"));
     const design = wanted.current || "";
     wanted.current = "";
@@ -407,6 +481,20 @@ export default function SiteCreation({ id }) {
   const readOnly = !!site?.readOnly;
   const lockedResult = readOnly && !!site?.promptLocked;
   const unlock = useCallback((message) => openPlans?.(typeof message === "string" && message ? message : lockedResult ? "Choisis une formule pour découvrir le site créé avec ton prompt et le modifier dans Movento Studio." : FREE_LOCKED_MESSAGE), [openPlans, lockedResult]);
+
+  useEffect(() => {
+    if (status === "done") { setFreeProgress(100); return undefined; }
+    if (mode !== "create" || !lockedResult || status !== "running") return undefined;
+    const update = () => {
+      const elapsed = Math.max(0, Date.now() - (gen?.startedAt || Date.now()));
+      const byTime = 4 + 66 * (1 - Math.exp(-elapsed / 40000));
+      const byOutput = 4 + (Math.max(0, gen?.progressChars || 0) / 45000) * 87;
+      setFreeProgress((old) => Math.max(old, Math.min(94, Math.round(Math.max(byTime, byOutput)))));
+    };
+    update();
+    const timer = setInterval(update, 750);
+    return () => clearInterval(timer);
+  }, [mode, lockedResult, status, gen?.startedAt, gen?.progressChars]);
 
   // ---- chat
   const chatAbort = useRef(null);
@@ -591,7 +679,8 @@ export default function SiteCreation({ id }) {
               {showGeneration && (
                 <div className="flex flex-col gap-2 text-[13.5px] leading-[1.55] text-white/75">
                   <p>C'est parti pour le site de <span className="font-semibold text-white">{name}</span>{business.city ? <>, à {business.city}</> : null}. Je pars {design?.title ? <>du prompt <span className="text-white">« {designName(design.title)} »</span></> : "d'un design Movento"} pour {business.tradeLabel ? <>un commerce de type <span className="text-white">{business.tradeLabel.toLowerCase()}</span></> : "ce métier"}.</p>
-                  <p>J'écris chaque texte avec sa fiche : adresse, téléphone, horaires. Je n'invente ni prix ni avis. Tu suis l'écriture en direct, compte environ une minute.</p>
+                  <p>J'écris chaque texte avec sa fiche : adresse, téléphone, horaires. Je n'invente ni prix ni avis. Tu suis la construction en direct, compte environ une minute.</p>
+                  {lockedResult && mode === "create" && !failed && <div className="mt-1 rounded-xl border border-white/10 bg-white/[0.04] p-3" role="status"><div className="mb-2 flex justify-between gap-2 text-[12px]"><span>Création en cours</span><span className="font-mono tabular-nums text-fuchsia-200">{freeProgress} %</span></div><div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[linear-gradient(90deg,#ff6a7d,#c25bf5,#7c8cff)] transition-[width] duration-700" style={{ width: `${freeProgress}%` }} /></div></div>}
                 </div>
               )}
               {mode === "waiting" && <p className="text-[13.5px] leading-[1.55] text-white/75">Une création est déjà en cours pour <span className="font-semibold text-white">{name}</span>. Je t'affiche le site dès qu'il est prêt, tu peux rester ici ou revenir plus tard.</p>}
@@ -672,14 +761,15 @@ export default function SiteCreation({ id }) {
   );
 
   // ---------------------------------------------------------------- phone title
+  const resultVisible = ready || phase === "locked" || phase === "site";
   const headTitle = mode === "loading" ? "Un instant…"
     : mode === "choose" ? "Movento Studio"
     : failed ? "La création s'est interrompue."
-    : ready ? `Le site de ${name} est prêt !`
+    : resultVisible ? `Le site de ${name} est prêt !`
     : mode === "spent" ? `Le site de ${name}`
     : `On crée le site de ${name}…`;
   const headText = mode === "choose" ? "Choisis un prompt pour créer le site de ce commerce."
-    : ready
+    : resultVisible
     ? (lockedResult ? "Choisis une formule pour découvrir le résultat." : readOnly ? "Voici le premier site que tu pourrais vendre. Avec l'offre gratuite, tu le vois ici." : "Voici le premier site que tu pourrais vendre. Relis-le, puis prépare ce que tu vas lui dire.")
     : failed ? "Réessaie : un essai raté ne compte pas."
     : "Tu as trouvé ton prospect. Movento crée maintenant le site que tu pourras lui proposer.";
@@ -748,13 +838,11 @@ export default function SiteCreation({ id }) {
             )}
 
             {phase === "code" && (readOnly && site?.promptLocked
-              ? <Prelude key="building" text="Movento Studio crée le site à partir du prompt…" />
+              ? <FreeBuildWindow key="building" name={name} city={business.city} design={design} progress={freeProgress} reduced={reduced} />
               : <CodeWindow key="code" html={streamed} analysis={liveAnalysis} start={start || { business }} done={status === "done"} reduced={reduced} />
             )}
 
-            {phase === "locked" && <CanvasNote key="locked" title={`Le site de ${name} est prêt`} text="Choisis une formule pour découvrir le résultat et le modifier avec Movento Studio.">
-              <button type="button" onClick={() => unlock("Choisis une formule pour découvrir le site créé avec ton prompt.")} className={BTN.accent}>Voir les formules</button>
-            </CanvasNote>}
+            {phase === "locked" && <LockedPreview name={name} design={design} teaser={site?.teaser} onUnlock={() => unlock("Choisis une formule pour découvrir le site créé avec ton prompt.")} />}
 
             {phase === "site" && (
               <motion.div key="site" className="absolute inset-0 p-2.5 sm:p-4" initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>

@@ -75,18 +75,28 @@ class Unusable extends Error {}
 // What site-get answers: the site, its public address and its page (the
 // editor can also load previewUrl). A site made from a template gets its page
 // drawn here; a page of before the templates is sent when it is small enough,
-// and always for a readOnly site (owner on the free plan): its /s/<slug>
-// shows a neutral page until it is published, so previewUrl cannot stand in
-// for it. A site whose page was never written gets none: the creation screen
-// writes it. `plan` is the owner's effective plan, read when not given.
+// or when a readOnly template needs a direct preview because its /s/<slug>
+// shows a neutral page until publication. Locked prompt sites receive only
+// a small visual teaser extracted
+// from their saved page, never the source. `plan` is the owner's effective
+// plan, read when not given.
+function promptTeaser(html) {
+  const source = String(html || "");
+  const heading = source.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "";
+  const text = heading.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160);/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/\s+/g, " ").trim().slice(0, 120);
+  const image = source.match(/<img\b[^>]*\bsrc\s*=\s*["'](https?:\/\/[^"']+)["']/i)?.[1] || "";
+  return { headline: text, image: image.length <= 700 ? image : "" };
+}
+
 export async function sitePayload(site, { withHtml = true, plan } = {}) {
   const ownerPlan = plan || effectivePlan(await getSaasAccount(site.owner));
   const view = publicSite(site, ownerPlan);
   const out = { site: view, url: view.url, previewUrl: view.previewUrl };
   try { view.generating = Boolean(await redis().get(generatingKey(site.id))); } catch { view.generating = false; }
-  if (withHtml && site.htmlAt && !(view.readOnly && site.promptLocked)) {
+  if (withHtml && site.htmlAt) {
     const page = await pageRecord(site);
-    if (isTemplateRecord(page)) out.html = templatePage(site, page, { url: out.url }) || undefined;
+    if (view.readOnly && site.promptLocked) view.teaser = promptTeaser(page?.html);
+    else if (isTemplateRecord(page)) out.html = templatePage(site, page, { url: out.url }) || undefined;
     else if (page?.html && (view.readOnly || page.html.length <= HTML_INLINE_MAX)) out.html = page.html;
   }
   return out;
@@ -175,7 +185,16 @@ async function generatePromptSite(res, email, site, design, readOnly) {
       ] }],
     }, { signal: abort.signal });
     let raw = "";
-    stream.on("text", (delta) => { raw += delta; if (!readOnly || !site.promptLocked) send({ t: "delta", v: delta }); });
+    let lastProgress = 0;
+    stream.on("text", (delta) => {
+      raw += delta;
+      if (!readOnly || !site.promptLocked) send({ t: "delta", v: delta });
+      else if (raw.length - lastProgress >= 1200) {
+        // Share the amount written, never the paid source itself.
+        lastProgress = raw.length;
+        send({ t: "progress", chars: raw.length });
+      }
+    });
     const message = await stream.finalMessage();
     addUsage(usage, message.usage);
     logUsage("prompt-generate", site.id, usage, `${design.file} ${message.stop_reason} ${Math.round((Date.now() - started) / 1000)}s`);
