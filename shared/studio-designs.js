@@ -9,6 +9,8 @@
 // one trade do not all get the same design. To add a design: add it to DESIGNS
 // (its file must be in prompts/), then name it under the trades it fits.
 
+import { STUDIO_PROMPT_CATALOG } from "./studio-prompt-catalog.js";
+
 const d = (file, title, preview, tags) => ({ file, title, preview, tags });
 
 export const DESIGNS = {
@@ -90,7 +92,7 @@ const BY_TRADE = {
 
 export const STUDIO_DESIGNS = Object.fromEntries(Object.entries(BY_TRADE).map(([trade, ids]) => [trade, ids.map((id) => DESIGNS[id])]));
 export const designsForTrade = (trade) => STUDIO_DESIGNS[trade] || STUDIO_DESIGNS.restaurant;
-const BY_FILE = new Map(Object.values(DESIGNS).map((x) => [x.file, x]));
+const BY_FILE = new Map([...STUDIO_PROMPT_CATALOG, ...Object.values(DESIGNS)].map((x) => [x.file, x]));
 export const designByFile = (file) => BY_FILE.get(String(file || "")) || null;
 
 // About 24 designs with a video preview, mixed across trades, for the 3D ring

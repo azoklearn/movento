@@ -359,7 +359,7 @@ export default async function handler(req, res) {
         const source = prospect || { name: body.name, city: body.city };
         const data = defaultSiteData({ ...source, cuisine: source.cuisine || body.lead?.cuisine || "" }, trade);
         const slug = await claimSlug(data.name, data.city, id);
-        const site = { id, slug, owner: email, template: "", trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
+        const site = { id, slug, owner: email, template: "", promptLocked: true, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
         if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }
         await insertSite(site);
         await redis().sadd(`saas:sites:${email}`, id);

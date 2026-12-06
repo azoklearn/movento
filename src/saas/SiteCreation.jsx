@@ -1,25 +1,13 @@
-// /app/creation/<siteId>: the site being made from its template, live (the AI
-// writes its texts for the business), then the assistant to change it by
-// chatting. /app/creation/<siteId>?modele=<template id> makes it again from
-// that template (its own, to have the texts written again). Full screen: a
-// chat column on the left, a canvas on the right. On phones the canvas takes
-// the screen under a title ("On crée le site de …"), and the assistant opens
-// as a sheet from below.
-//
-// The canvas goes: our logo → a ring of Movento's templates → the chosen one
-// comes forward → the texts streaming into an editor → the finished site. The chat
-// column fills in from the same stream: colours, fonts, sections, and a status
-// line that follows how far the writing has got.
-//
-// On the free plan the site is readOnly (site.readOnly from the server): the
-// whole creation plays, then the site is shown from its inline page (srcdoc,
-// its /s/<slug> link shows a neutral page), and every change, publishing and
-// sharing open the plans instead.
+// /app/creation/<siteId>: choose a Studio prompt, generate the business site,
+// then edit it through chat. The canvas and chat share the full screen on
+// desktop; on phones the assistant opens as a sheet. New free-plan sites show
+// the creation sequence and a plan choice before their result is revealed.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FREE_LOCKED_MESSAGE, tradeLabel } from "../../shared/saas-config.js";
-import { DESIGNS, designsForTrade } from "../../shared/studio-designs.js";
+import { designsForTrade } from "../../shared/studio-designs.js";
+import { STUDIO_PROMPT_CATALOG } from "../../shared/studio-prompt-catalog.js";
 import { saas } from "./api.js";
 import { copyText, Icon, useApp } from "./AppShell.jsx";
 import { analyzeFill, analyzeHtml } from "./creation/analyze.js";
@@ -33,7 +21,7 @@ import "./creation/creation.css";
 const MAX_GENERATIONS = 3;
 const STATUS = [
   "Movento lit la fiche du commerce…",
-  "Movento prépare le modèle…",
+  "Movento prépare le prompt…",
   "Movento rédige les textes…",
   "Movento assemble les sections…",
   "Movento finalise le site…",
@@ -42,11 +30,12 @@ const STATUS = [
 const EMPTY = analyzeHtml("");
 
 function PromptPicker({ trade, onPick }) {
-  const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
+  const allRef = useRef(null);
   const suggestions = designsForTrade(trade);
-  const choices = all || query ? Object.values(DESIGNS) : suggestions;
-  const shown = choices.filter((design) => `${design.title} ${design.tags.join(" ")}`.toLowerCase().includes(query.toLowerCase()));
+  const needle = query.trim().toLowerCase();
+  const suggestionsFiles = new Set(suggestions.map((design) => design.file));
+  const shown = STUDIO_PROMPT_CATALOG.filter((design) => `${design.title} ${design.category} ${design.tags.join(" ")}`.toLowerCase().includes(needle) && (needle || !suggestionsFiles.has(design.file)));
   return (
     <div className="relative z-10 flex h-full flex-col overflow-hidden p-4 sm:p-7">
       <div className="mx-auto w-full max-w-5xl">
@@ -55,16 +44,28 @@ function PromptPicker({ trade, onPick }) {
         <p className="mt-1 text-[13px] leading-5 text-white/55">Movento adaptera ce design au commerce, puis tu pourras lui demander des modifications dans le chat.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un prompt" aria-label="Rechercher un prompt" className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 text-[13px] text-white outline-none placeholder:text-white/40 focus:border-fuchsia-400" />
-          <button type="button" onClick={() => setAll((value) => !value)} className={BTN.ghost}>{all ? "Suggestions" : `Designs Studio (${Object.keys(DESIGNS).length})`}</button>
+          <button type="button" onClick={() => allRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className={BTN.ghost}>Tous les prompts ({STUDIO_PROMPT_CATALOG.length})</button>
         </div>
       </div>
-      <div className="mx-auto mt-4 grid w-full max-w-5xl min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto pb-5 sm:grid-cols-3 lg:grid-cols-4">
-        {shown.map((design) => (
-          <button key={design.file} type="button" onClick={() => onPick(design.file)} className="group overflow-hidden rounded-2xl bg-white/[0.06] text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-fuchsia-400">
-            <div className="relative aspect-[4/3] overflow-hidden"><Media src={design.preview} title={design.title} className="h-full w-full" playing={suggestions.includes(design)} /></div>
-            <div className="p-3"><span className="line-clamp-2 text-[13px] font-semibold leading-5 text-white">{design.title}</span><span className="mt-1 block text-[11px] text-white/45">{design.tags.slice(0, 2).join(" · ")}</span></div>
-          </button>
-        ))}
+      <div className="mx-auto mt-4 w-full max-w-5xl min-h-0 flex-1 overflow-y-auto pb-5">
+        {!needle && <>
+          <h3 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">Suggestions pour ce commerce</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {suggestions.map((design) => (
+              <button key={design.file} type="button" onClick={() => onPick(design.file)} className="group overflow-hidden rounded-2xl bg-white/[0.06] text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-fuchsia-400">
+                <div className="relative aspect-[4/3] overflow-hidden"><Media src={design.preview} title={design.title} className="h-full w-full" playing /></div>
+                <div className="p-3"><span className="line-clamp-2 text-[13px] font-semibold leading-5 text-white">{design.title}</span><span className="mt-1 block text-[11px] text-white/45">{design.tags.slice(0, 2).join(" · ")}</span></div>
+              </button>
+            ))}
+          </div>
+        </>}
+        <h3 ref={allRef} className="mb-3 mt-7 scroll-mt-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/60">{needle ? `${shown.length} résultat${shown.length > 1 ? "s" : ""}` : `Tous les prompts · ${STUDIO_PROMPT_CATALOG.length}`}</h3>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((design) => <button key={design.file} type="button" onClick={() => onPick(design.file)} className="flex min-h-[72px] flex-col justify-center rounded-xl bg-white/[0.05] px-4 py-3 text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-fuchsia-400">
+            <span className="line-clamp-1 text-[13px] font-semibold text-white">{design.title}</span>
+            <span className="mt-1 line-clamp-1 text-[11px] text-white/45">{design.category} · {design.tags.slice(0, 2).join(" · ")}</span>
+          </button>)}
+        </div>
       </div>
     </div>
   );
@@ -139,6 +140,7 @@ function Prelude({ text }) {
           <img src="/logo.png?v=4" alt="" className="relative h-14 w-14 rounded-[16px] shadow-[0_0_0_1px_rgba(255,255,255,0.14)]" />
         </div>
         <p className="text-[13px] font-medium text-white/55">{text}</p>
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/15 border-t-fuchsia-300" aria-hidden="true" />
       </div>
     </motion.div>
   );
@@ -299,7 +301,7 @@ export default function SiteCreation({ id }) {
   const status = gen?.status || "";
   useEffect(() => {
     if (!introDone) return undefined;
-    if (mode === "ready") { setPhase("site"); return undefined; }
+    if (mode === "ready") { setPhase(site?.readOnly && site?.promptLocked ? "locked" : "site"); return undefined; }
     if (mode === "choose") { setPhase("choose"); return undefined; }
     if (mode === "waiting" || mode === "spent") { setPhase("note"); return undefined; }
     if (mode !== "create") return undefined;
@@ -308,9 +310,9 @@ export default function SiteCreation({ id }) {
     if (phase === "prelude" && start) { setPhase(start.ring?.length ? "ring" : "code"); return undefined; }
     if (phase === "ring") return sleepish(reduced ? 1000 : 4300, () => setPhase(start?.design?.preview ? "focus" : "code"));
     if (phase === "focus") return sleepish(reduced ? 1100 : 2500, () => setPhase("code"));
-    if (phase === "code" && status === "done") return sleepish(reduced ? 500 : 1100, () => setPhase("site"));
+    if (phase === "code" && status === "done") return sleepish(reduced ? 500 : 1100, () => setPhase(gen?.done?.site?.readOnly && gen?.done?.site?.promptLocked ? "locked" : "site"));
     return undefined;
-  }, [introDone, mode, phase, start, status, reduced]);
+  }, [introDone, mode, phase, start, status, reduced, site?.readOnly, site?.promptLocked, gen?.done?.site?.readOnly, gen?.done?.site?.promptLocked]);
 
   // The generation finished: the site is the real thing from now on.
   useEffect(() => {
@@ -327,7 +329,7 @@ export default function SiteCreation({ id }) {
     saas("site-get", { id }).then((r) => takeSite(r, { keepHtml: true })).catch(() => {});
     refreshMe?.();
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (phase === "site" && mode === "create") setMode("ready"); }, [phase, mode]);
+  useEffect(() => { if ((phase === "site" || phase === "locked") && mode === "create") setMode("ready"); }, [phase, mode]);
 
   // A failed run: the attempts left come from the server, and a 402 opens
   // the plans.
@@ -370,7 +372,8 @@ export default function SiteCreation({ id }) {
   const campaignHref = prospectId ? `/app/prospects/${encodeURIComponent(prospectId)}` : "";
   const left = assistantLeft(me, chatLeft);
   const readOnly = !!site?.readOnly;
-  const unlock = useCallback((message) => openPlans?.(typeof message === "string" && message ? message : FREE_LOCKED_MESSAGE), [openPlans]);
+  const lockedResult = readOnly && !!site?.promptLocked;
+  const unlock = useCallback((message) => openPlans?.(typeof message === "string" && message ? message : lockedResult ? "Choisis une formule pour découvrir le site créé avec ton prompt et le modifier dans Movento Studio." : FREE_LOCKED_MESSAGE), [openPlans, lockedResult]);
 
   // ---- chat
   const chatAbort = useRef(null);
@@ -507,12 +510,14 @@ export default function SiteCreation({ id }) {
 
   const showGeneration = createdHere && (mode === "create" || ready);
   const items = styleItems(analysis, business, ready);
-  const showCards = showGeneration || (ready && finalAnalysis);
+  const showCards = !lockedResult && (showGeneration || (ready && finalAnalysis));
   const failed = mode === "create" && status === "error";
   const triesLeft = generationsLeft ?? null;
   const canRetry = (triesLeft === null || triesLeft > 0) && gen?.errorStatus !== 402 && gen?.errorStatus !== 404;
 
-  const actionsRow = (
+  const actionsRow = lockedResult ? (
+    <button type="button" onClick={() => unlock("Choisis une formule pour découvrir le site créé avec ton prompt.")} className={BTN.accent}>Choisir une formule pour voir le site</button>
+  ) : (
     <div className="flex flex-wrap gap-2 pt-1">
       {readOnly
         ? <button type="button" onClick={() => unlock()} className={BTN.ghost}><Icon name="lock" className="h-4 w-4" />Modifier à la main</button>
@@ -564,7 +569,7 @@ export default function SiteCreation({ id }) {
                 </>
               )}
               {ready && !createdHere && (
-                <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {readOnly ? "Avec l'offre gratuite, tu le vois ici. Pour le modifier et le mettre en ligne, passe à Starter." : "Dis-moi ce que tu veux changer, je m'en occupe : couleurs, textes, sections, tout se fait ici."}</p>
+                <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {lockedResult ? "Choisis une formule pour découvrir le résultat, puis ajuste-le avec Movento Studio." : readOnly ? "Avec l'offre gratuite, tu le vois ici. Pour le modifier et le mettre en ligne, passe à Starter." : "Dis-moi ce que tu veux changer, je m'en occupe : couleurs, textes, sections, tout se fait ici."}</p>
               )}
             </motion.div>
           )}
@@ -595,7 +600,7 @@ export default function SiteCreation({ id }) {
           {ready && createdHere && (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="flex flex-col gap-2.5">
               <AssistantHead tone="ready" />
-              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {readOnly ? "Relis-le dans l'aperçu. Avec l'offre gratuite, tu le vois ici ; pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à Starter." : "Relis-le dans l'aperçu, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant."}</p>
+              <p className="text-[13.5px] leading-[1.55] text-white/75">Le site de <span className="font-semibold text-white">{name}</span> est prêt. {lockedResult ? "Choisis une formule pour découvrir le résultat et l'ajuster dans le chat." : readOnly ? "Relis-le dans l'aperçu. Avec l'offre gratuite, tu le vois ici ; pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à Starter." : "Relis-le dans l'aperçu, puis demande-moi ce que tu veux changer. Quand il te plaît, envoie l'aperçu au commerçant."}</p>
               {actionsRow}
             </motion.div>
           )}
@@ -642,7 +647,7 @@ export default function SiteCreation({ id }) {
     : `On crée le site de ${name}…`;
   const headText = mode === "choose" ? "Choisis un prompt pour créer le site de ce commerce."
     : ready
-    ? (readOnly ? "Voici le premier site que tu pourrais vendre. Avec l'offre gratuite, tu le vois ici." : "Voici le premier site que tu pourrais vendre. Relis-le, puis prépare ce que tu vas lui dire.")
+    ? (lockedResult ? "Choisis une formule pour découvrir le résultat." : readOnly ? "Voici le premier site que tu pourrais vendre. Avec l'offre gratuite, tu le vois ici." : "Voici le premier site que tu pourrais vendre. Relis-le, puis prépare ce que tu vas lui dire.")
     : failed ? "Réessaie : un essai raté ne compte pas."
     : "Tu as trouvé ton prospect. Movento crée maintenant le site que tu pourras lui proposer.";
   const mobileHead = (
@@ -709,9 +714,14 @@ export default function SiteCreation({ id }) {
               </motion.div>
             )}
 
-            {phase === "code" && (
-              <CodeWindow key="code" html={streamed} analysis={liveAnalysis} start={start || { business }} done={status === "done"} reduced={reduced} />
+            {phase === "code" && (readOnly && site?.promptLocked
+              ? <Prelude key="building" text="Movento Studio crée le site à partir du prompt…" />
+              : <CodeWindow key="code" html={streamed} analysis={liveAnalysis} start={start || { business }} done={status === "done"} reduced={reduced} />
             )}
+
+            {phase === "locked" && <CanvasNote key="locked" title={`Le site de ${name} est prêt`} text="Choisis une formule pour découvrir le résultat et le modifier avec Movento Studio.">
+              <button type="button" onClick={() => unlock("Choisis une formule pour découvrir le site créé avec ton prompt.")} className={BTN.accent}>Voir les formules</button>
+            </CanvasNote>}
 
             {phase === "site" && (
               <motion.div key="site" className="absolute inset-0 p-2.5 sm:p-4" initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>

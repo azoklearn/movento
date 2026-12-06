@@ -40,6 +40,9 @@ function pump() {
 // A template site shows its template's picture: drawing every site live
 // would start a dozen pages at once.
 function Thumb({ site }) {
+  if (site.readOnly && site.promptLocked && site.hasHtml) {
+    return <div className="grid aspect-[16/10] w-full place-items-center bg-[radial-gradient(circle_at_50%_35%,rgba(194,91,245,0.22),#0b0b10_68%)] text-center text-[13px] font-semibold text-white/75"><span><Icon name="lock" className="mx-auto mb-2 h-5 w-5" />Site prêt · choisis une formule pour le voir</span></div>;
+  }
   if (site.engine === "template" && site.preview) {
     return (
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-white/[0.04]">
@@ -89,7 +92,7 @@ function SiteCard({ site, onDelete }) {
   const view = `/app/creation/${encodeURIComponent(site.id)}`;
   const edit = readOnly || site.engine === "legacy" ? view : `/app/sites/${encodeURIComponent(site.id)}`;
   const linked = !readOnly || site.published;
-  const unlock = () => openPlans?.(FREE_LOCKED_MESSAGE);
+  const unlock = () => openPlans?.(site.promptLocked ? "Choisis une formule pour découvrir le site créé avec ton prompt." : FREE_LOCKED_MESSAGE);
   return (
     <Card className="flex min-w-0 flex-col overflow-hidden">
       <a href={edit} className="group relative block overflow-hidden border-b border-white/[0.06]" aria-label={`${readOnly ? "Voir" : "Modifier"} ${site.name || "ce site"}`}>

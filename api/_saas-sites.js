@@ -349,7 +349,7 @@ export function publicSite(site, plan) {
     readOnly: siteReadOnly(plan),
   };
 }
-export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, engine: isTemplateSite(s) ? "template" : "legacy", preview: isTemplateSite(s) ? templatePreview(s.template) : "", trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: publishedSiteUrl(s, plan), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), readOnly: siteReadOnly(plan) });
+export const siteSummary = (s, plan) => ({ id: s.id, slug: s.slug, name: s.data?.name || "", template: s.template, engine: isTemplateSite(s) ? "template" : "legacy", preview: isTemplateSite(s) ? templatePreview(s.template) : "", trade: s.trade, published: Boolean(s.published), domain: s.domain || "", url: publishedSiteUrl(s, plan), updatedAt: s.updatedAt, prospectId: s.prospectId || s.leadId || null, hasHtml: hasHtml(s), promptLocked: Boolean(s.promptLocked), readOnly: siteReadOnly(plan) });
 
 // A business's own domain: "www.chez-lucette.fr" from whatever was typed.
 export function cleanHost(value) {
