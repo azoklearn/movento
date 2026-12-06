@@ -73,14 +73,14 @@ import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsag
 import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, studioCheckoutStatus } from "./_saas-billing.js";
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
-import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade, templatesForTrade } from "../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
 import { customDomainsEnabled, vercelDomainClient } from "./_site-domains.js";
 import { acceptTransfer, exportSite, readTransferInvite, setTransferInvite } from "./_site-delivery.js";
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
-  getOwnSite, getProspect, hoursText, insertSite, isStage, isTemplate, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
+  getOwnSite, getProspect, hoursText, insertSite, isStage, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
   prospectIds, publicSite, publishedSiteUrl, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
   searchKey, siteSummary, siteUrl, text,
 } from "./_saas-sites.js";
@@ -343,7 +343,6 @@ export default async function handler(req, res) {
       if (!asked) return fail(res, 400, "Choisis le métier de ce commerce.");
       const trade = isTrade(asked) ? asked : studioTrade(asked)?.id || "";
       if (!trade) return fail(res, 400, asked === prospect?.trade ? NO_TEMPLATE_MESSAGE : "Choisis le métier de ce commerce.");
-      if (body.template !== undefined && body.template !== "" && !isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
       if (fromLead) {
         prospect = prospectFromLead(body.lead, { trade, city: body.city });
         if (!prospect.name) return fail(res, 400, "Le nom du commerce manque.");
@@ -359,27 +358,13 @@ export default async function handler(req, res) {
         // prospect saved before cuisines were kept has none).
         const source = prospect || { name: body.name, city: body.city };
         const data = defaultSiteData({ ...source, cuisine: source.cuisine || body.lead?.cuisine || "" }, trade);
-        // The template: the one asked for, else the one its name calls for,
-        // else the trade's, taken in turn so a user's sites of one trade differ.
-        let template = body.template || "";
-        if (!template) {
-          const list = templatesForTrade(trade, data).map((t) => t.id);
-          if (!list.length) { await refundQuota(email, "sites"); return fail(res, 400, NO_TEMPLATE_MESSAGE); }
-          template = list[0];
-          if (list.length > 1) {
-            const turn = `saas:tplrot:${email}:${trade}`;
-            const n = Number(await redis().incr(turn)) || 1;
-            if (n === 1) await redis().expire(turn, 365 * 86400);
-            template = list[(n - 1) % list.length];
-          }
-        }
         const slug = await claimSlug(data.name, data.city, id);
-        const site = { id, slug, owner: email, template, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
+        const site = { id, slug, owner: email, template: "", trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
         if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }
         await insertSite(site);
         await redis().sadd(`saas:sites:${email}`, id);
         if (prospect) await putProspect(email, { ...prospect, siteId: id, updatedAt: now });
-        await note(email, "site-create", { site: id, name: data.name, trade, template });
+        await note(email, "site-create", { site: id, name: data.name, trade });
         return res.json({ site: publicSite(site, plan) });
       } catch (error) {
         await refundQuota(email, "sites");

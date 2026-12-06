@@ -69,7 +69,7 @@ export function generationJob(id) {
 }
 
 // `design`: the template to make the site from, when the user picked another.
-export function startGeneration(id, design = "") {
+export function startGeneration(id, design = "", prompt = "") {
   const old = jobs.get(id);
   if (old && old.state.status === "running") return old;
   const job = {
@@ -97,7 +97,7 @@ export function startGeneration(id, design = "") {
   };
 
   jobs.set(id, job);
-  streamSaas("site-generate", design ? { id, design } : { id }, {
+  streamSaas("site-generate", { id, ...(design ? { design } : {}), ...(prompt ? { prompt } : {}) }, {
     onEvent: (ev) => {
       if (ev.t === "start") set({ start: { design: ev.design || null, business: ev.business || null, ring: Array.isArray(ev.ring) ? ev.ring : [], template: ev.template && typeof ev.template === "object" ? ev.template : null } });
       else if (ev.t === "delta" && typeof ev.v === "string") { pending += ev.v; schedule(); }

@@ -42,7 +42,7 @@ export function AssistantHead({ tone }) {
   return (
     <div className="flex items-center gap-2">
       <img src="/logo.png?v=4" alt="" width="22" height="22" className="h-[22px] w-[22px] rounded-[6px]" />
-      <span className="text-[13px] font-semibold text-white">Movento</span>
+      <span className="text-[13px] font-semibold text-white">Movento Studio</span>
       {t && (
         <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${t.cls}`}>
           {tone === "live" || tone === "working" ? <span className="mv-cr-live" aria-hidden="true" /> : <span className={`h-2 w-2 rounded-full ${tone === "ready" ? "bg-emerald-400" : "bg-red-400"}`} aria-hidden="true" />}

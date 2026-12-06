@@ -19,11 +19,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FREE_LOCKED_MESSAGE, tradeLabel } from "../../shared/saas-config.js";
+import { DESIGNS, designsForTrade } from "../../shared/studio-designs.js";
 import { saas } from "./api.js";
 import { copyText, Icon, useApp } from "./AppShell.jsx";
 import { analyzeFill, analyzeHtml } from "./creation/analyze.js";
 import { forgetGeneration, generationJob, startGeneration, streamSaas, subscribe } from "./creation/stream.js";
-import Ring, { designName } from "./creation/Ring.jsx";
+import Ring, { Media, designName } from "./creation/Ring.jsx";
 import CodeWindow from "./creation/CodeWindow.jsx";
 import SitePreview from "./creation/SitePreview.jsx";
 import { AssistantHead, Composer, FontsCard, LockedComposer, PaletteCard, StatusLine, StructureCard, StyleCard, UserBubble } from "./creation/Chat.jsx";
@@ -39,6 +40,35 @@ const STATUS = [
 ];
 
 const EMPTY = analyzeHtml("");
+
+function PromptPicker({ trade, onPick }) {
+  const [all, setAll] = useState(false);
+  const [query, setQuery] = useState("");
+  const suggestions = designsForTrade(trade);
+  const choices = all || query ? Object.values(DESIGNS) : suggestions;
+  const shown = choices.filter((design) => `${design.title} ${design.tags.join(" ")}`.toLowerCase().includes(query.toLowerCase()));
+  return (
+    <div className="relative z-10 flex h-full flex-col overflow-hidden p-4 sm:p-7">
+      <div className="mx-auto w-full max-w-5xl">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-fuchsia-300">Movento Studio</p>
+        <h2 className="mt-2 text-[clamp(1.7rem,4vw,2.7rem)] font-semibold tracking-[-0.05em] text-white">Choisis le prompt de ton site</h2>
+        <p className="mt-1 text-[13px] leading-5 text-white/55">Movento adaptera ce design au commerce, puis tu pourras lui demander des modifications dans le chat.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un prompt" aria-label="Rechercher un prompt" className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-3 text-[13px] text-white outline-none placeholder:text-white/40 focus:border-fuchsia-400" />
+          <button type="button" onClick={() => setAll((value) => !value)} className={BTN.ghost}>{all ? "Suggestions" : `Designs Studio (${Object.keys(DESIGNS).length})`}</button>
+        </div>
+      </div>
+      <div className="mx-auto mt-4 grid w-full max-w-5xl min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto pb-5 sm:grid-cols-3 lg:grid-cols-4">
+        {shown.map((design) => (
+          <button key={design.file} type="button" onClick={() => onPick(design.file)} className="group overflow-hidden rounded-2xl bg-white/[0.06] text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:-translate-y-0.5 hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-fuchsia-400">
+            <div className="relative aspect-[4/3] overflow-hidden"><Media src={design.preview} title={design.title} className="h-full w-full" playing={suggestions.includes(design)} /></div>
+            <div className="p-3"><span className="line-clamp-2 text-[13px] font-semibold leading-5 text-white">{design.title}</span><span className="mt-1 block text-[11px] text-white/45">{design.tags.slice(0, 2).join(" · ")}</span></div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // Re-reads a fast-changing value at most every `ms`, always ending on the last.
 function useThrottled(value, ms) {
@@ -168,6 +198,7 @@ export default function SiteCreation({ id }) {
   const [publishing, setPublishing] = useState(false);
   const [toast, setToast] = useState("");
   const [createdHere, setCreatedHere] = useState(false);
+  const [selectedPrompt, setSelectedPrompt] = useState("");
   const [sheet, setSheet] = useState(false); // phones: the assistant's sheet
 
   const toastTimer = useRef(0);
@@ -199,7 +230,7 @@ export default function SiteCreation({ id }) {
     try { v = new URLSearchParams(window.location.search).get("modele") || ""; } catch { /* no address */ }
     wanted.current = /^[a-z0-9-]{1,40}$/.test(v) ? v : "";
   }
-  const begin = useCallback(() => {
+  const begin = useCallback((prompt = selectedPrompt) => {
     forgetGeneration(id);
     setCreatedHere(true);
     setMode("create");
@@ -207,8 +238,9 @@ export default function SiteCreation({ id }) {
     const design = wanted.current || "";
     wanted.current = "";
     if (design) { try { window.history.replaceState(null, "", window.location.pathname); } catch { /* kept */ } }
-    attach(startGeneration(id, design));
-  }, [id, attach]);
+    if (prompt) setSelectedPrompt(prompt);
+    attach(startGeneration(id, design, prompt));
+  }, [id, attach, selectedPrompt]);
 
   // Applies a site-get shaped answer ({ site, url, previewUrl, html }).
   const takeSite = useCallback((r, { keepHtml = false } = {}) => {
@@ -238,6 +270,7 @@ export default function SiteCreation({ id }) {
       if ((s.hasHtml || r.html) && !again) { setMode("ready"); return; }
       if (s.generating) { setMode("waiting"); return; }
       if (Number.isFinite(s.generationsLeft) && s.generationsLeft <= 0) { setMode("spent"); return; }
+      if (!s.template) { setMode("choose"); setPhase("choose"); return; }
       begin();
     }).catch((e) => { if (alive && !onAuth(e)) setLoadError(e.status === 404 ? "Ce site n'existe plus ou n'est pas à toi." : e.message); });
     return () => { alive = false; };
@@ -250,11 +283,14 @@ export default function SiteCreation({ id }) {
       saas("site-get", { id }).then((r) => {
         takeSite(r);
         if (r.site?.hasHtml || r.html) { setMode("ready"); setRev((x) => x + 1); }
-        else if (!r.site?.generating) begin();
+        else if (!r.site?.generating) {
+          if (!r.site?.template && !selectedPrompt) { setMode("choose"); setPhase("choose"); }
+          else begin();
+        }
       }).catch(() => {});
     }, 5000);
     return () => clearInterval(t);
-  }, [mode, id, begin]);
+  }, [mode, id, begin, selectedPrompt]);
 
   // ---- the canvas timeline
   useEffect(() => sleepish(mode === "ready" ? 650 : reduced ? 350 : 1100, () => setIntroDone(true)), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -264,11 +300,12 @@ export default function SiteCreation({ id }) {
   useEffect(() => {
     if (!introDone) return undefined;
     if (mode === "ready") { setPhase("site"); return undefined; }
+    if (mode === "choose") { setPhase("choose"); return undefined; }
     if (mode === "waiting" || mode === "spent") { setPhase("note"); return undefined; }
     if (mode !== "create") return undefined;
     if (status === "error") { setPhase("error"); return undefined; }
     if (phase === "intro" || phase === "error") { setPhase(start ? (start.ring?.length ? "ring" : "code") : "prelude"); return undefined; }
-    if (phase === "prelude" && start) { setPhase(start.ring?.length ? "ring" : start.design?.preview ? "focus" : "code"); return undefined; }
+    if (phase === "prelude" && start) { setPhase(start.ring?.length ? "ring" : "code"); return undefined; }
     if (phase === "ring") return sleepish(reduced ? 1000 : 4300, () => setPhase(start?.design?.preview ? "focus" : "code"));
     if (phase === "focus") return sleepish(reduced ? 1100 : 2500, () => setPhase("code"));
     if (phase === "code" && status === "done") return sleepish(reduced ? 500 : 1100, () => setPhase("site"));
@@ -486,11 +523,11 @@ export default function SiteCreation({ id }) {
 
   // ---------------------------------------------------------------- chat column
   const chatColumn = (
-    <section aria-label="Assistant Movento"
+    <section aria-label="Movento Studio"
       className={`fixed inset-x-0 bottom-0 z-40 flex h-[86dvh] flex-col rounded-t-[26px] bg-[#0A0A0B] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_-30px_80px_-20px_rgba(0,0,0,0.9)] transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${sheet ? "visible translate-y-0" : "invisible translate-y-full"} lg:visible lg:static lg:z-auto lg:h-auto lg:min-h-0 lg:w-[372px] lg:flex-none lg:translate-y-0 lg:rounded-none lg:bg-black lg:shadow-none lg:transition-none`}>
       <div className="relative flex h-14 flex-none items-center justify-between gap-2 px-4 lg:hidden">
         <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/20" aria-hidden="true" />
-        <span className="text-[14px] font-semibold text-white">Assistant Movento</span>
+        <span className="text-[14px] font-semibold text-white">Movento Studio</span>
         <button type="button" onClick={() => setSheet(false)} aria-label="Fermer l'assistant" className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.06] text-white/70 transition hover:bg-white/[0.1] hover:text-white">
           <Icon name="close" className="h-5 w-5" />
         </button>
@@ -499,8 +536,8 @@ export default function SiteCreation({ id }) {
         <a href="/app/sites" className="-ml-1.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-1.5 text-[13px] font-semibold text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
           <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
         </a>
-        <span className="flex items-center text-white">
-          <MoventoLogo className="h-[18px] w-auto" />
+        <span className="flex items-center gap-2 text-white">
+          <MoventoLogo className="h-[18px] w-auto" /><span className="text-[12px] font-semibold">Studio</span>
         </span>
       </header>
 
@@ -515,7 +552,7 @@ export default function SiteCreation({ id }) {
               <AssistantHead tone={failed ? "error" : generating || mode === "waiting" ? "live" : ready ? "ready" : mode === "spent" ? null : "live"} />
               {showGeneration && (
                 <div className="flex flex-col gap-2 text-[13.5px] leading-[1.55] text-white/75">
-                  <p>C'est parti pour le site de <span className="font-semibold text-white">{name}</span>{business.city ? <>, à {business.city}</> : null}. Je pars {design?.title ? <>du modèle <span className="text-white">« {designName(design.title)} »</span>, choisi</> : "d'un modèle Movento, choisi"} pour {business.tradeLabel ? <>un commerce de type <span className="text-white">{business.tradeLabel.toLowerCase()}</span></> : "ce métier"}.</p>
+                  <p>C'est parti pour le site de <span className="font-semibold text-white">{name}</span>{business.city ? <>, à {business.city}</> : null}. Je pars {design?.title ? <>du prompt <span className="text-white">« {designName(design.title)} »</span></> : "d'un design Movento"} pour {business.tradeLabel ? <>un commerce de type <span className="text-white">{business.tradeLabel.toLowerCase()}</span></> : "ce métier"}.</p>
                   <p>J'écris chaque texte avec sa fiche : adresse, téléphone, horaires. Je n'invente ni prix ni avis. Tu suis l'écriture en direct, compte environ une minute.</p>
                 </div>
               )}
@@ -548,7 +585,7 @@ export default function SiteCreation({ id }) {
                 {triesLeft === null ? `Chaque site peut être créé ${MAX_GENERATIONS} fois.` : triesLeft > 0 ? `Il te reste ${triesLeft} essai${triesLeft > 1 ? "s" : ""} sur ${MAX_GENERATIONS} pour ce site.` : `Les ${MAX_GENERATIONS} essais de ce site sont utilisés.`}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {canRetry && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
+                {canRetry && <button type="button" onClick={() => begin()} className={BTN.white}>Réessayer</button>}
                 {gen?.errorStatus === 402 && <button type="button" onClick={() => openPlans?.(gen.error)} className={BTN.accent}>Voir les formules</button>}
                 {!readOnly && <a href={editHref} className={BTN.ghost}>Modifier à la main</a>}
               </div>
@@ -598,11 +635,13 @@ export default function SiteCreation({ id }) {
 
   // ---------------------------------------------------------------- phone title
   const headTitle = mode === "loading" ? "Un instant…"
+    : mode === "choose" ? "Movento Studio"
     : failed ? "La création s'est interrompue."
     : ready ? `Le site de ${name} est prêt !`
     : mode === "spent" ? `Le site de ${name}`
     : `On crée le site de ${name}…`;
-  const headText = ready
+  const headText = mode === "choose" ? "Choisis un prompt pour créer le site de ce commerce."
+    : ready
     ? (readOnly ? "Voici le premier site que tu pourrais vendre. Avec l'offre gratuite, tu le vois ici." : "Voici le premier site que tu pourrais vendre. Relis-le, puis prépare ce que tu vas lui dire.")
     : failed ? "Réessaie : un essai raté ne compte pas."
     : "Tu as trouvé ton prospect. Movento crée maintenant le site que tu pourras lui proposer.";
@@ -660,7 +699,8 @@ export default function SiteCreation({ id }) {
 
         <div className="relative min-h-0 flex-1">
           <AnimatePresence initial={false}>
-            {(phase === "prelude" || (phase === "intro" && mode !== "ready")) && <Prelude key="prelude" text="Movento choisit le modèle…" />}
+            {phase === "choose" && <PromptPicker key="choose" trade={site?.trade} onPick={begin} />}
+            {(phase === "prelude" || (phase === "intro" && mode !== "ready")) && <Prelude key="prelude" text="Movento prépare le prompt…" />}
 
             {canvasKey === "ring" && (
               <motion.div key="ring" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
@@ -683,7 +723,7 @@ export default function SiteCreation({ id }) {
 
             {phase === "error" && (
               <CanvasNote key="error" title="La création s'est interrompue." text={gen?.error}>
-                {canRetry && <button type="button" onClick={begin} className={BTN.white}>Réessayer</button>}
+                {canRetry && <button type="button" onClick={() => begin()} className={BTN.white}>Réessayer</button>}
                 {!readOnly && <a href={editHref} className={BTN.ghost}>Modifier à la main</a>}
               </CanvasNote>
             )}
@@ -708,7 +748,7 @@ export default function SiteCreation({ id }) {
             <div className="pointer-events-none absolute inset-x-0 bottom-[max(14px,env(safe-area-inset-bottom))] z-10 flex justify-center gap-2 px-3 sm:bottom-5">
               <button type="button" onClick={() => setSheet(true)} aria-label="Ouvrir l'assistant Movento"
                 className={`${btn} pointer-events-auto h-11 bg-black/80 px-4 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_20px_50px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl hover:bg-black lg:hidden`}>
-                <Icon name="spark" className="h-4 w-4" />{campaignHref ? "Assistant" : "Assistant Movento"}
+                <Icon name="spark" className="h-4 w-4" />{campaignHref ? "Assistant" : "Movento Studio"}
               </button>
               {campaignHref && (
                 <a href={campaignHref} className={`${BTN.accent} pointer-events-auto h-11 px-5 shadow-[0_20px_50px_-12px_rgba(194,91,245,0.85)]`}>

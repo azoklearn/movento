@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { SAAS_PLANS, USABLE_TEMPLATES, templateFilm, templatePreview, tradeLabel } from "../../shared/saas-config.js";
+import { DESIGNS } from "../../shared/studio-designs.js";
 import { StudioHeader, StudioFooter } from "./Pricing.jsx";
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -765,10 +766,31 @@ function Domain() {
 
 // ---------------------------------------------------------------- FAQ
 
+function StudioPrompts() {
+  const examples = [DESIGNS.basilico, DESIGNS.dental, DESIGNS.baseline];
+  return (
+    <section className="py-20 md:py-28" aria-labelledby="studio-prompts-title">
+      <div className={WRAP}>
+        <Reveal>
+          <h2 id="studio-prompts-title" className={H2}>Un prompt pour créer son site</h2>
+          <p className="mx-auto mt-3 max-w-[620px] text-[16px] leading-[1.55] text-[#0B1530]/60 md:text-[17px]">Choisis un design de la bibliothèque Movento. Studio l'adapte au commerce, puis tu ajustes le résultat dans le chat.</p>
+        </Reveal>
+        <div className="mt-9 grid gap-4 md:grid-cols-3">
+          {examples.map((design) => <div key={design.file} className="overflow-hidden rounded-[22px] border border-[#0B1530]/10 bg-[#F8F9FC]">
+            <div className="aspect-[4/3] bg-[#14151D]">{/\.(mp4|webm|mov)(\?|$)/i.test(design.preview) ? <video src={design.preview} muted loop autoPlay playsInline className="h-full w-full object-cover" /> : <img src={design.preview} alt="" loading="lazy" className="h-full w-full object-cover" />}</div>
+            <div className="p-4"><p className="text-[15px] font-semibold text-[#0B1530]">{design.title}</p><p className="mt-1 text-[13px] text-[#0B1530]/55">{design.tags.slice(0, 2).join(" · ")}</p></div>
+          </div>)}
+        </div>
+        <a href="/app/explorer" className="mx-auto mt-8 flex w-fit rounded-full bg-[#0B1530] px-6 py-3 text-[14px] font-semibold text-white">Trouver un commerce et créer son site</a>
+      </div>
+    </section>
+  );
+}
+
 const FAQ = [
-  ["C'est quoi, Movento Studio ?", "Un outil pour vendre des sites aux commerces près de chez toi. Tu repères ceux qui n'ont pas de site, tu crées le leur en un clic à partir d'un modèle fait pour leur métier, tu leur envoies un aperçu, et tu le mets en ligne quand ils disent oui."],
+  ["C'est quoi, Movento Studio ?", "Un outil pour vendre des sites aux commerces près de chez toi. Tu repères ceux qui n'ont pas de site, tu choisis un prompt pour créer leur site, tu ajustes le résultat dans le chat et tu leur envoies un aperçu."],
   ["D'où viennent les commerces ?", "D'OpenStreetMap, la carte libre et collaborative. Ses données peuvent être incomplètes ou pas à jour : un commerce peut avoir fermé ou avoir déjà un site. Vérifie avant de le contacter."],
-  ["Faut-il savoir coder ?", "Non. Le site est généré pour toi et tu le modifies avec des champs simples : textes, services, horaires, couleur, photos."],
+  ["Faut-il savoir coder ?", "Non. Movento Studio génère le site à partir du prompt choisi. Tu peux ensuite demander des changements dans le chat."],
   ["Je peux modifier le site ?", "Oui, autant que tu veux, avant comme après l'avoir envoyé au gérant : textes, services, horaires, couleur, photos."],
   ["Où sont hébergés les sites ? Et le nom de domaine ?", "Movento héberge tes sites à une adresse movento.dev/s/… . Avec Pro, chaque site publié reçoit aussi une adresse en .movento.dev. Pour utiliser le propre domaine du commerçant, tu peux exporter le site avec Pro ou Agence et le publier chez l’hébergeur de ton choix."],
   ["À combien vendre un site ?", "Pour chaque commerce, on affiche un prix de vente estimé selon son métier. C'est une indication, pas une promesse : c'est toi qui fixes ton prix et qui le négocies."],
@@ -833,7 +855,7 @@ export default function Landing() {
           <div className="relative z-10 overflow-clip rounded-t-[28px] bg-white shadow-[0_-24px_60px_-28px_rgba(15,23,42,0.45)] md:rounded-t-[32px]">
             <Demo />
             <HowItWorks />
-            <Templates />
+            <StudioPrompts />
             <Domain />
             <FaqSection />
           </div>

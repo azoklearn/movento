@@ -32,7 +32,7 @@ function pump() {
     const job = queue.shift();
     running += 1;
     saas("site-get", { id: job.id })
-      .then((r) => job.resolve(r.site), job.reject)
+      .then(job.resolve, job.reject)
       .finally(() => { running -= 1; pump(); });
   }
 }
@@ -62,7 +62,7 @@ function LiveThumb({ site }) {
     fetchSite(site.id)
       .then((full) => {
         let out = "";
-        try { out = renderSite(full); } catch (e) { console.error("Thumbnail failed:", e); }
+        try { out = full.site?.engine === "template" ? renderSite(full.site) : full.html || ""; } catch (e) { console.error("Thumbnail failed:", e); }
         if (out) thumbCache.set(key, out);
         if (alive) { setHtml(out); setFailed(!out); }
       })
@@ -87,7 +87,7 @@ function SiteCard({ site, onDelete }) {
   const { navigate, openPlans } = useApp() || {};
   const readOnly = !!site.readOnly;
   const view = `/app/creation/${encodeURIComponent(site.id)}`;
-  const edit = readOnly ? view : `/app/sites/${encodeURIComponent(site.id)}`;
+  const edit = readOnly || site.engine === "legacy" ? view : `/app/sites/${encodeURIComponent(site.id)}`;
   const linked = !readOnly || site.published;
   const unlock = () => openPlans?.(FREE_LOCKED_MESSAGE);
   return (
@@ -123,11 +123,11 @@ function SiteCard({ site, onDelete }) {
             </>
           ) : (
             <>
-              <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>Modifier</Button>
-              <a href={view} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
+              <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>{site.engine === "legacy" ? "Ouvrir Studio" : "Modifier"}</Button>
+              {site.engine === "template" && <a href={view} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
                 className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
                 <Icon name="spark" className="h-[18px] w-[18px]" />
-              </a>
+              </a>}
             </>
           )}
           {linked && (
@@ -174,7 +174,7 @@ function NewSiteDialog({ open, onClose, onUpgrade }) {
 
   return (
     <Dialog open={open} onClose={onClose} title="Nouveau site." tail="En une minute.">
-      <p className="text-[13px] leading-5 text-white/55">Pour un commerce que tu connais déjà. L'IA écrit son site dans le modèle de son métier, tu l'ajustes ensuite.</p>
+      <p className="text-[13px] leading-5 text-white/55">Pour un commerce que tu connais déjà. Choisis un prompt, puis Movento Studio crée son site et t'aide à l'ajuster dans le chat.</p>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
         <label className="block"><Label>Nom du commerce</Label>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Café Martin" autoFocus />
