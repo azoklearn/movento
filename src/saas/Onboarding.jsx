@@ -1,3 +1,4 @@
+import { outreachChoices, outreachChoice } from "./outreachProfile.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
@@ -54,11 +55,11 @@ const INCOME_MAX = 10000;
 const ALL_PRICE = 900;
 const DEFAULTS = { goal: "", level: "", trade: "all", city: "", target: 2700 };
 const FALLBACK_CITY = "Lyon";
-// Five questions; the loader is the sixth step, the sign-up is not counted.
-// The trade is not asked: every trade is searched by default (a link's
-// ?trade= still sets one).
-const LOADER = 5;
-const PLAN = 6;
+const LEGACY_STEPS = ["goal", "level", "city", "target", "commit", "loader", "signup"];
+const PROFILE_KEYS = Object.keys(outreachChoices);
+const STEP_IDS = ["goal", "level", "city", "target", ...PROFILE_KEYS, "commit", "loader"];
+const LOADER = STEP_IDS.indexOf("loader");
+const PLAN = STEP_IDS.length;
 
 // The site's price: the middle of the trade's range, rounded to 10 €.
 const sitePrice = (trade) => {
@@ -89,6 +90,9 @@ function loadState() {
   if (answers.trade !== ALL && !validTrade(answers.trade)) answers.trade = ALL;
   answers.city = String(answers.city || "").slice(0, 60);
   answers.target = clampIncome(answers.target);
+  for (const key of PROFILE_KEYS) {
+    if (!outreachChoice(key, answers[key])) delete answers[key];
+  }
   const qTrade = q.get("trade");
   const qCity = (q.get("city") || "").trim().slice(0, 60);
   // A link's ?trade= / ?city= win once; after that, what was typed here wins.
@@ -99,12 +103,18 @@ function loadState() {
   const plan = PAID_PLANS.includes(qPlan) ? qPlan : PAID_PLANS.includes(saved.plan) ? saved.plan : "";
   // Back where it was left, but never past a question still unanswered.
   const missing = [answers.goal, answers.level, answers.city.trim().length >= 2 ? "ok" : ""].findIndex((v) => !v);
-  let step = Number.isInteger(saved.step) ? Math.min(Math.max(saved.step, 0), PLAN) : 0;
+  // Older drafts stored a numeric index. Keep completed journeys at the signup form.
+  const resumeId = saved.stepId ?? LEGACY_STEPS[saved.step];
+  let step = resumeId === "signup" ? PLAN : Math.max(0, STEP_IDS.indexOf(resumeId));
+  if (step < PLAN) {
+    const unanswered = PROFILE_KEYS.find((key) => !answers[key]);
+    if (unanswered) step = Math.min(step, STEP_IDS.indexOf(unanswered));
+  }
   if (missing >= 0) step = Math.min(step, missing);
   return { answers, plan, step, seen: { trade: qTrade || seen.trade || "", city: qCity || seen.city || "" } };
 }
 const saveState = (s) => {
-  try { window.localStorage.setItem(STORE_KEY, JSON.stringify(s)); window.localStorage.removeItem(OLD_STORE_KEY); } catch { /* private mode */ }
+  try { window.localStorage.setItem(STORE_KEY, JSON.stringify({ ...s, stepId: STEP_IDS[s.step] ?? "signup" })); window.localStorage.removeItem(OLD_STORE_KEY); } catch { /* private mode */ }
 };
 const clearState = () => {
   try { window.localStorage.removeItem(STORE_KEY); window.localStorage.removeItem(OLD_STORE_KEY); } catch { /* private mode */ }
@@ -135,6 +145,7 @@ function payload(answers, plan) {
   return {
     goal: answers.goal,
     level: answers.level,
+    ...Object.fromEntries(PROFILE_KEYS.filter((key) => answers[key]).map((key) => [key, answers[key]])),
     ...(validTrade(answers.trade) ? { trade: answers.trade } : {}),
     allTrades: answers.trade === ALL,
     city: cityOf(answers),
@@ -203,6 +214,7 @@ function Signup({ answers, plan, me, founder = false, recommended, onEdit, focus
     ...(answers.trade !== ALL ? [{ icon: "store", text: tradeLabel(answers.trade) }] : []),
     { icon: "pin", text: city },
     { icon: "coins", text: `${euros(answers.target)}/mois` },
+    ...(answers.availability ? [{ icon: "tick", text: `${outreachChoice("availability", answers.availability).label} / semaine` }] : []),
   ];
   const shownPlan = plan ? SAAS_PLANS[plan] : recommended;
 
@@ -318,7 +330,7 @@ export default function Onboarding() {
   );
 }
 
-const STEP_IDS = ["goal", "level", "city", "target", "commit", "loader"];
+
 
 const reaction = (target) => target <= 1000 ? "Un bon début." : target <= 3000 ? "Un vrai complément de revenu." : target <= 6000 ? "Ambitieux, on aime." : "Un rythme d'agence.";
 
@@ -349,6 +361,7 @@ function quizConfig(draft, me) {
         ...(answers.level && { level: answers.level }),
         ...(answers.city && { city: answers.city }),
         target: answers.target,
+        ...Object.fromEntries(PROFILE_KEYS.filter((key) => answers[key]).map((key) => [key, answers[key]])),
         ...(draft.step >= LOADER && { commit: true }),
       },
     },
@@ -408,6 +421,23 @@ function quizConfig(draft, me) {
         note: (target) => reaction(target),
       },
       {
+        id: "availability", chapter: "goal", type: "choice",
+        lead: "Ton rythme", title: "Combien de temps peux-tu réserver\nchaque semaine ?",
+        body: "Choisis un rythme que tu peux tenir pour chercher et contacter des clients.",
+        options: outreachChoices.availability,
+      },
+      {
+        id: "obstacle", chapter: "goal", type: "choice",
+        lead: "Ta priorité", title: "Pour ton prochain client,\nqu’est-ce qui te freine ?",
+        body: "Ton plan te proposera une première action pour avancer.",
+        options: outreachChoices.obstacle,
+      },
+      {
+        id: "channel", chapter: "goal", type: "choice",
+        lead: "Le premier échange", title: "Comment préfères-tu\naborder un commerce ?",
+        options: outreachChoices.channel,
+      },
+      {
         id: "commit",
         chapter: "goal",
         type: "hold",
@@ -450,7 +480,7 @@ function OnboardingQuiz({ me }) {
   function record(step, values) {
     const current = draft.current;
     const answers = { ...current.answers };
-    for (const key of ["goal", "level", "city", "target"]) {
+    for (const key of ["goal", "level", "city", "target", ...PROFILE_KEYS]) {
       if (Object.hasOwn(values, key)) answers[key] = values[key];
     }
     const next = { ...current, answers, step };
