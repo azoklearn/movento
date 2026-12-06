@@ -1,56 +1,29 @@
-// /onboarding: the studio's guided start, in the manner of the /commencer quiz
-// (src/App.jsx, StartQuiz): a thin progress line, the question in two tones,
-// big answers that move on by themselves, each screen arriving out of a blur.
-// Six questions (who for, level, trade, city, income goal, commitment), a
-// short loader, then the sign-up on the night-sky stage (AuthStage.jsx), the
-// Earth turned to their city. The detailed plan is /app/plan, built from the
-// saved answers. Answers live in localStorage until the account exists, then
-// go to `onboarding-save`.
-// Nothing is imported from App.jsx (it would pull the whole prompt library
-// into the studio's chunk): the pieces used here are copied.
-import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, tradeLabel } from "../../shared/saas-config.js";
-import { auth, euro, euroRange, libraryEmail, saas } from "./api.js";
-import { ErrorNote, FounderPriceInline, FounderTag, Logo, Spinner } from "./ui.jsx";
+import { auth, euro, libraryEmail, saas } from "./api.js";
+import { ErrorNote, FounderPriceInline, FounderTag, Spinner } from "./ui.jsx";
 import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
 import AuthStage, { blueButton } from "./AuthStage.jsx";
 import { preloadEarth, useCityPoint } from "./space.jsx";
 
+import Kit from "./onboarding-kit/react/Onboarding.jsx";
+import { MOVENTO_LOGO_PATH } from "../brand.jsx";
+
 // v3: the trade question is gone, so a step saved by v2 means another screen.
 const STORE_KEY = "movento.onboarding.v3";
 const OLD_STORE_KEY = "movento.onboarding.v2";
-const EASE = [0.22, 1, 0.36, 1];
-// Reduced motion: no staggered delays (MotionConfig already drops the movement).
-const RM = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-const dl = (x) => (RM ? 0 : x);
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const euros = (n) => `${fmt(n)}\u00a0€`;
 // Prices never break across lines: "600–1 200 €" stays whole, so does "19,99 € / mois".
 const nb = (str) => str.replace(/ /g, "\u00a0").replace(/–/g, "–\u2060");
-const rangeOf = (trade) => nb(euroRange(priceRange(trade)));
 const perMonth = (price) => nb(`${euro(price)} / mois`);
 
 // ---------------------------------------------------------------- icons
 
 const ICONS = {
   arrow: <><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>,
-  close: <><path d="M18 6 6 18" /><path d="m6 6 12 12" /></>,
-  zap: <path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z" />,
-  users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
   coins: <><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6" /><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" /></>,
-  search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
-  gift: <><path d="M20 12v10H4V12" /><path d="M2 7h20v5H2z" /><path d="M12 22V7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></>,
-  layers: <><path d="m12 2 10 6-10 6L2 8l10-6z" /><path d="m2 17 10 6 10-6" /><path d="m2 12 10 6 10-6" /></>,
-  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /><path d="M3 13h18" /></>,
-  sparkles: <><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" /></>,
-  utensils: <><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" /></>,
-  scissors: <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.12 15.88" /><path d="M14.47 14.48 20 20" /><path d="M8.12 8.12 12 12" /></>,
-  bread: <><path d="M5 20h14a1 1 0 0 0 1-1v-7.5A3.5 3.5 0 0 0 18 5H6a3.5 3.5 0 0 0-2 6.5V19a1 1 0 0 0 1 1z" /><path d="m9.5 9-1.5 3" /><path d="m13.5 9-1.5 3" /><path d="m17 9-1.5 3" /></>,
-  coffee: <><path d="M10 2v2" /><path d="M14 2v2" /><path d="M6 2v2" /><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /></>,
-  wrench: <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />,
-  car: <><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" /></>,
-  flower: <><path d="M12 22v-9" /><path d="M12 13c-3 0-5-2-5-6l2.5 2L12 5l2.5 4L17 7c0 4-2 6-5 6z" /><path d="M12 19c-2.5 0-4.2-1.4-4.8-3.6 2.6 0 4.4 1.3 4.8 3.6z" /><path d="M12 19c2.5 0 4.2-1.4 4.8-3.6-2.6 0-4.4 1.3-4.8 3.6z" /></>,
   store: <><path d="M4 9l1.5-4.5h13L20 9" /><path d="M4 9v11h16V9" /><path d="M4 9h16" /><path d="M9 20v-5h6v5" /></>,
   pin: <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
 };
@@ -75,7 +48,6 @@ const LEVELS = [
   { id: "pro", icon: "briefcase", label: "C'est mon métier", hint: "Tu veux aller plus vite" },
 ];
 const ALL = "all";
-const CITY_IDEAS = ["Paris", "Lyon", "Marseille", "Toulouse", "Nantes", "Lille"];
 
 const INCOME_MIN = 500;
 const INCOME_MAX = 10000;
@@ -85,7 +57,6 @@ const FALLBACK_CITY = "Lyon";
 // Five questions; the loader is the sixth step, the sign-up is not counted.
 // The trade is not asked: every trade is searched by default (a link's
 // ?trade= still sets one).
-const QUESTIONS = 5;
 const LOADER = 5;
 const PLAN = 6;
 
@@ -175,186 +146,6 @@ function payload(answers, plan) {
     plan: plan || null,
   };
 }
-
-// ---------------------------------------------------------------- pieces
-
-function Heading({ eyebrow, first, second, sub, focus }) {
-  const ref = useRef(null);
-  // Each new screen's question takes the focus, so a screen reader reads it.
-  useEffect(() => { if (focus) ref.current?.focus({ preventScroll: true }); }, [focus]);
-  return (
-    <div className="text-center">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">{eyebrow}</p>
-      <h1 ref={ref} tabIndex={-1} style={{ outline: "none" }} className="mt-5 text-[clamp(2rem,6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA] outline-none">
-        <span className="block">{first}</span>
-        <span className="block text-white/45">{second}</span>
-      </h1>
-      {sub && <p className="mx-auto mt-4 max-w-sm text-[16px] leading-6 text-white/50">{sub}</p>}
-    </div>
-  );
-}
-
-// The entrance is framer-motion's, which writes the transform frame by frame.
-// The CSS transition is therefore limited to the colours.
-// `secondary`: a way out rather than an answer (no tick, quieter).
-function QuizOption({ selected, onClick, icon, label, hint, index, secondary = false }) {
-  return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: dl(0.08 + index * 0.05), ease: EASE }}
-      aria-pressed={secondary ? undefined : selected}
-      className={`group flex w-full items-center gap-4 rounded-2xl p-3.5 text-left transition-[background-color,box-shadow] duration-200 ${secondary ? "bg-transparent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-white/[0.04] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]" : selected ? "bg-white/[0.08] shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]" : "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-white/[0.06] hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}
-    >
-      <span className={`grid h-10 w-10 flex-none place-items-center rounded-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] ${secondary ? "bg-white/[0.03] text-white/55" : "bg-white/[0.06] text-white/75"}`}><Icon name={icon} className="h-[18px] w-[18px]" /></span>
-      <span className="min-w-0 flex-1">
-        <span className={`block font-semibold tracking-[-0.01em] ${secondary ? "text-[14px] text-white/75" : "text-[15px] text-[#FAFAFA]"}`}>{label}</span>
-        {hint && <span className={`mt-0.5 block text-[13px] ${secondary ? "text-white/40" : "text-white/45"}`}>{hint}</span>}
-      </span>
-      {!secondary && <span className={`grid h-6 w-6 flex-none place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>}
-    </motion.button>
-  );
-}
-
-// A trade as a tile: its icon, its name, its estimated price.
-// The commitment at the end of the questions: a fingerprint to hold, like a
-// phone's Touch ID. Holding fills it from the bottom; letting go early
-// empties it again. Space or Enter held works the same way.
-const COMMIT_HOLD_MS = 1400;
-function QuizCommit({ onDone }) {
-  const [progress, setProgress] = useState(0);
-  const [done, setDone] = useState(false);
-  const holding = useRef(false);
-  const frame = useRef(0);
-  const value = useRef(0);
-  const last = useRef(0);
-  const reduced = RM;
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
-  const loop = (now) => {
-    const dt = last.current ? now - last.current : 16;
-    last.current = now;
-    // Fills at the hold's pace, drains three times faster when released.
-    value.current = Math.min(1, Math.max(0, value.current + (holding.current ? dt / COMMIT_HOLD_MS : -dt / (COMMIT_HOLD_MS / 3))));
-    setProgress(value.current);
-    if (value.current >= 1) {
-      holding.current = false;
-      setDone(true);
-      try { navigator.vibrate?.(40); } catch { /* no vibration here */ }
-      setTimeout(onDone, reduced ? 200 : 900);
-      return;
-    }
-    if (holding.current || value.current > 0) frame.current = requestAnimationFrame(loop);
-    else last.current = 0;
-  };
-  const press = (e) => {
-    if (done) return;
-    e?.preventDefault?.();
-    holding.current = true;
-    last.current = 0;
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(loop);
-  };
-  const release = () => { holding.current = false; };
-  const r = 58;
-  const c = 2 * Math.PI * r;
-  const print = (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="h-[64px] w-[64px]">
-      <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" /><path d="M14 13.12c0 2.38 0 6.38-1 8.88" /><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" /><path d="M2 12a10 10 0 0 1 18-6" /><path d="M2 16h.01" /><path d="M21.8 16c.2-2 .131-5.354 0-6" /><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" /><path d="M8.65 22c.21-.66.45-1.32.57-2" /><path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
-    </svg>
-  );
-  return (
-    <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: dl(0.18) }} className="mt-8 flex flex-col items-center text-center">
-      <button
-        type="button"
-        data-commit
-        aria-label="Maintiens pour t'engager à te donner à fond pour atteindre ton objectif"
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); press(e); }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onLostPointerCapture={release}
-        onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) press(e); }}
-        onKeyUp={(e) => { if (e.key === " " || e.key === "Enter") release(); }}
-        onContextMenu={(e) => e.preventDefault()}
-        className={`relative grid h-[148px] w-[148px] touch-none select-none place-items-center rounded-full transition-transform duration-200 [-webkit-touch-callout:none] ${progress > 0 && !done ? "scale-[0.96]" : ""}`}
-        style={{ WebkitTapHighlightColor: "transparent" }}
-      >
-        <span aria-hidden="true" className={`absolute inset-3 rounded-full transition-colors duration-500 ${done ? "bg-emerald-400/15" : "bg-white/[0.04]"} shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]`} />
-        <span aria-hidden="true" className="absolute inset-0 rounded-full blur-2xl transition-opacity duration-300" style={{ opacity: done ? 0.55 : progress * 0.5, background: done ? "radial-gradient(closest-side,rgba(52,211,153,0.6),transparent)" : "radial-gradient(closest-side,rgba(194,91,245,0.6),transparent)" }} />
-        <svg viewBox="0 0 132 132" aria-hidden="true" className="absolute inset-0 h-full w-full -rotate-90">
-          <circle cx="66" cy="66" r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
-          <circle cx="66" cy="66" r={r} fill="none" stroke={done ? "#34d399" : "url(#ob-commit-ring)"} strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - progress)} />
-          <defs><linearGradient id="ob-commit-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF6A7D" /><stop offset="0.5" stopColor="#C25BF5" /><stop offset="1" stopColor="#7C8CFF" /></linearGradient></defs>
-        </svg>
-        <span aria-hidden="true" className="relative grid place-items-center">
-          <span className="text-white/25">{print}</span>
-          {/* The same print in colour, revealed from the bottom as it fills. */}
-          <span className={`absolute inset-0 grid place-items-center ${done ? "text-emerald-300" : "text-[#d9a6ff]"}`} style={{ clipPath: `inset(${(1 - progress) * 100}% 0 0 0)` }}>{print}</span>
-          {done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute -bottom-2 -right-3 grid h-8 w-8 place-items-center rounded-full bg-emerald-400 text-[#04150d] shadow-[0_8px_24px_-6px_rgba(52,211,153,0.8)]"><Icon name="tick" className="h-4 w-4" /></motion.span>}
-        </span>
-      </button>
-      <p className="mt-6 max-w-xs text-[15.5px] font-semibold leading-6 tracking-[-0.01em] text-white">
-        {done ? "Engagement pris. C'est parti." : "Je m'engage à me donner à fond pour atteindre mon objectif."}
-      </p>
-      <p className="mt-2 text-[13px] text-white/45" aria-live="polite">{done ? "" : progress > 0 ? "Garde le doigt…" : "Maintiens ton doigt sur l'empreinte"}</p>
-    </motion.div>
-  );
-}
-
-// The screen between the questions and the plan: a ring filling up while the
-// lines of the plan are ticked one by one, in about three seconds.
-const LOADER_LINES = ["Ton objectif", "Ton expérience", "Les commerces de ta ville", "Ton plan", "Ta formule"];
-function QuizLoader({ onDone }) {
-  const [pct, setPct] = useState(0);
-  useEffect(() => {
-    const started = performance.now();
-    const total = RM ? 600 : 3200;
-    let frame = 0;
-    let timer = 0;
-    const tick = (now) => {
-      const p = Math.min(1, (now - started) / total);
-      // Eased, so it starts briskly and settles at the end.
-      setPct(Math.round((1 - Math.pow(1 - p, 2.2)) * 100));
-      if (p < 1) frame = requestAnimationFrame(tick);
-      else timer = setTimeout(onDone, 350);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const share = 100 / LOADER_LINES.length;
-  return (
-    <div className="mt-10 flex flex-col items-center">
-      <div className="relative grid h-36 w-36 place-items-center" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Préparation de ton plan">
-        <svg viewBox="0 0 120 120" aria-hidden="true" className="absolute inset-0 -rotate-90">
-          <circle cx="60" cy="60" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
-          <circle cx="60" cy="60" r={r} fill="none" stroke="url(#ob-quiz-ring)" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-          <defs><linearGradient id="ob-quiz-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF6A7D" /><stop offset="0.5" stopColor="#C25BF5" /><stop offset="1" stopColor="#7C8CFF" /></linearGradient></defs>
-        </svg>
-        <span className="text-[34px] font-semibold tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{pct}<span className="text-lg text-white/45">%</span></span>
-      </div>
-      <ul className="mt-9 space-y-3">
-        {LOADER_LINES.map((line, i) => {
-          const done = pct >= (i + 1) * share;
-          const active = !done && pct >= i * share;
-          return (
-            <li key={line} className={`flex items-center gap-3 text-[15px] transition-colors duration-300 ${done ? "text-white/85" : active ? "text-white/60" : "text-white/25"}`}>
-              <span className={`grid h-5 w-5 flex-none place-items-center rounded-full transition duration-300 ${done ? "bg-emerald-400 text-[#04150d]" : active ? "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.45)]" : "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.14)]"}`}>
-                {done ? <Icon name="tick" className="h-3 w-3" /> : active ? <span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-white/20 border-t-white/80 motion-safe:animate-spin" /> : null}
-              </span>
-              {line}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-const bigButton = "group flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-white text-[16px] font-semibold tracking-[-0.005em] text-black shadow-[0_24px_60px_-22px_rgba(255,255,255,0.45)] transition duration-300 hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-40 motion-reduce:hover:translate-y-0";
 
 // ---------------------------------------------------------------- sign-up
 
@@ -521,191 +312,175 @@ export default function Onboarding() {
     <main className="grid min-h-screen place-items-center bg-black px-5 text-center text-white">
       {error ? <div className="max-w-sm">
         <ErrorNote>{error}</ErrorNote>
-        <button type="button" className={`mt-4 ${bigButton}`} onClick={() => { setError(""); setAttempt((n) => n + 1); }}>Réessayer</button>
+        <button type="button" className={`mt-4 ${blueButton}`} onClick={() => { setError(""); setAttempt((n) => n + 1); }}>Réessayer</button>
       </div> : <span role="status" aria-label="Vérification de la connexion"><Spinner /></span>}
     </main>
   );
 }
 
+const STEP_IDS = ["goal", "level", "city", "target", "commit", "loader"];
+
+const reaction = (target) => target <= 1000 ? "Un bon début." : target <= 3000 ? "Un vrai complément de revenu." : target <= 6000 ? "Ambitieux, on aime." : "Un rythme d'agence.";
+
+function quizConfig(draft, me) {
+  const { answers } = draft;
+  return {
+    brand: { name: "Movento", logo: `<svg viewBox="55 185 1895 297" fill="currentColor" fill-rule="evenodd"><path d="${MOVENTO_LOGO_PATH}"/></svg>` },
+    theme: {
+      bg: "#000",
+      surface: "#26262c",
+      text: "#FAFAFA",
+      dim: "#86868d",
+      accent: "#C25BF5",
+      accentInk: "#fff",
+      radius: "18px",
+      // The fonts are the site's own (self-hosted there); the kit fetches none.
+      font: '"Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      fontDisplay: '"Instrument Serif", Georgia, serif',
+    },
+    locale: "fr",
+    strings: { held: "Engagement pris. C'est parti." },
+    storagePrefix: "movento.studio",
+    resume: false,
+    initialState: {
+      step: STEP_IDS[draft.step],
+      answers: {
+        ...(answers.goal && { goal: answers.goal }),
+        ...(answers.level && { level: answers.level }),
+        ...(answers.city && { city: answers.city }),
+        target: answers.target,
+        ...(draft.step >= LOADER && { commit: true }),
+      },
+    },
+    chapters: [
+      { id: "you", label: "Toi" },
+      { id: "goal", label: "Objectif" },
+      { id: "plan", label: "Ton plan" },
+    ],
+    steps: [
+      {
+        id: "goal",
+        chapter: "you",
+        type: "choice",
+        lead: "Faisons connaissance",
+        title: "Pour qui veux-tu\nvendre des sites ?",
+        body: "La suite s'adapte à ta réponse.",
+        options: GOALS,
+        links: [
+          ...(!me ? [{ label: "J’ai déjà un compte", href: `/connexion?next=${encodeURIComponent(memberDestination(readParams()))}` }] : []),
+          { label: "Voir la bibliothèque de prompts", href: "/prompts" },
+        ],
+      },
+      {
+        id: "level",
+        chapter: "you",
+        type: "choice",
+        lead: "Ton expérience",
+        title: "As-tu déjà\nvendu un site ?",
+        body: "Sois honnête : l'email et le script d'appel sont déjà écrits.",
+        options: LEVELS,
+      },
+      {
+        id: "city",
+        chapter: "you",
+        type: "text",
+        lead: "Ta ville",
+        title: "Dans quelle ville\nveux-tu commencer ?",
+        body: "Le studio y cherchera les commerces qui n'ont pas de site.",
+        placeholder: "Ta ville",
+        autocomplete: "off",
+        maxLength: 60,
+        validate: (value) => (String(value).trim().length >= 2 ? null : "Deux lettres au moins."),
+      },
+      {
+        id: "target",
+        chapter: "goal",
+        type: "ruler",
+        lead: "Ton objectif",
+        title: "Combien veux-tu\ngagner par mois ?",
+        body: "Fais glisser le curseur. Vise haut, c'est toi qui décides.",
+        min: INCOME_MIN,
+        max: INCOME_MAX,
+        step: 100,
+        initial: DEFAULTS.target,
+        unit: "€",
+        format: fmt,
+        note: (target) => reaction(target),
+      },
+      {
+        id: "commit",
+        chapter: "goal",
+        type: "hold",
+        lead: "Dernière étape",
+        title: (answers) => {
+          const sites = sitesFor(answers.target, draft.answers.trade);
+          return `Pour y arriver, tu vas vendre\n${sites > 1 ? `${sites} sites par mois.` : "un site par mois."}`;
+        },
+        body: "C'est la seule règle. La régularité, c'est ce qui fait grandir ton activité.\nUn exemple de calcul, pas une promesse de revenu : ce que tu vends dépend de toi et de tes clients.",
+        cta: "Je m'engage à me donner à fond pour atteindre mon objectif.",
+        ms: 1400,
+      },
+      {
+        id: "loader",
+        chapter: "plan",
+        type: "loader",
+        lead: "Calcul en cours",
+        title: (answers) => `On prépare\nton plan pour ${cityOf(answers)}.`,
+        lines: ["Ton objectif", "Ton expérience", "Les commerces de ta ville", "Ton plan", "Ta formule"],
+        ms: 3200,
+      },
+    ],
+  };
+}
+
 function OnboardingQuiz({ me }) {
-  const [state, setState] = useState(loadState);
+  // Remount the kit only when switching between the quiz and the account form.
+  const [entry, setEntry] = useState(loadState);
+  const draft = useRef(entry);
+  const config = useMemo(() => quizConfig(entry, me), [entry, me]);
   const [founder, setFounder] = useState(false);
-  const reduce = useReducedMotion();
-  const moved = useRef(false);
-  const timer = useRef(null);
-  const { answers, plan, step } = state;
-
-  useEffect(() => { saveState(state); }, [state]);
+  const [lookupCity, setLookupCity] = useState(() => entry.step >= LOADER ? cityOf(entry.answers) : "");
+  const point = useCityPoint(lookupCity);
   useEffect(() => {
-    let live = true;
-    if (me) saas("me").then((s) => { if (live) setFounder(Boolean(s?.founder)); }).catch(() => {});
-    return () => { live = false; clearTimeout(timer.current); };
+    let active = true;
+    if (me) saas("me").then((data) => { if (active) setFounder(Boolean(data?.founder)); }).catch(() => {});
+    return () => { active = false; };
   }, [me]);
-  useEffect(() => { if (moved.current) window.scrollTo(0, 0); }, [step]);
 
-  const set = (patch) => setState((s) => ({ ...s, answers: { ...s.answers, ...patch } }));
-  const go = (to) => {
-    clearTimeout(timer.current);
-    moved.current = true;
-    setState((s) => ({ ...s, step: Math.min(Math.max(to, 0), PLAN) }));
-  };
-  const next = () => go(step + 1);
-  // An answer shows as chosen for a beat, then the next question comes.
-  const choose = (key, value) => {
-    set({ [key]: value });
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => { moved.current = true; setState((s) => ({ ...s, step: Math.min(s.step + 1, PLAN) })); }, 340);
-  };
+  function record(step, values) {
+    const current = draft.current;
+    const answers = { ...current.answers };
+    for (const key of ["goal", "level", "city", "target"]) {
+      if (Object.hasOwn(values, key)) answers[key] = values[key];
+    }
+    const next = { ...current, answers, step };
+    draft.current = next;
+    saveState(next);
+    return next;
+  }
 
-  const city = cityOf(answers);
-  const cityOk = answers.city.trim().length >= 2;
-  const all = answers.trade === ALL;
-  const price = sitePrice(answers.trade);
-  const sites = sitesFor(answers.target, answers.trade);
-  const recommended = recommendPlan(sites);
-  const tradeName = all ? "" : tradeLabel(answers.trade);
-  // Their town on the globe of the sign-up: looked up while the loader runs.
-  const point = useCityPoint(step >= LOADER ? city : "");
-  useEffect(() => { if (step >= LOADER) preloadEarth(); }, [step]);
-  const reaction = answers.target <= 1000 ? "Un bon début." : answers.target <= 3000 ? "Un vrai complément de revenu." : answers.target <= 6000 ? "Ambitieux, on aime." : "Un rythme d'agence.";
-  const focus = moved.current;
-  const heading = (eyebrow, first, second, sub) => <Heading eyebrow={eyebrow} first={first} second={second} sub={sub} focus={focus} />;
-
-  let screen;
-  if (step === 0) {
-    screen = (
-      <>
-        {heading("Faisons connaissance", "Pour qui veux-tu", "vendre des sites ?", "La suite s'adapte à ta réponse.")}
-        <div className="mt-9 space-y-2.5">{GOALS.map((o, i) => <QuizOption key={o.id} index={i} {...o} selected={answers.goal === o.id} onClick={() => choose("goal", o.id)} />)}</div>
-        {/* Someone who came for the prompt library skips the studio's
-            questions: straight to the gallery, nothing saved. */}
-        <div className="mt-5 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em] text-white/30" aria-hidden="true"><span className="h-px flex-1 bg-white/[0.08]" />ou<span className="h-px flex-1 bg-white/[0.08]" /></div>
-        <div className="mt-5">
-          <QuizOption index={GOALS.length} icon="arrow" secondary label="Je veux juste la bibliothèque de prompts" hint="Pas de questions : direct à la galerie" onClick={() => window.location.assign("/prompts")} />
-        </div>
-      </>
-    );
-  } else if (step === 1) {
-    screen = (
-      <>
-        {heading("Ton expérience", "As-tu déjà", "vendu un site ?", "Sois honnête : l'email et le script d'appel sont déjà écrits.")}
-        <div className="mt-9 space-y-2.5">{LEVELS.map((o, i) => <QuizOption key={o.id} index={i} {...o} selected={answers.level === o.id} onClick={() => choose("level", o.id)} />)}</div>
-      </>
-    );
-  } else if (step === 2) {
-    screen = (
-      <>
-        {heading("Ta ville", "Dans quelle ville", "veux-tu commencer ?", "Le studio y cherchera les commerces qui n'ont pas de site.")}
-        <form onSubmit={(e) => { e.preventDefault(); if (cityOk) next(); }} className="mt-9">
-          <motion.label initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: dl(0.08), ease: EASE }}
-            className="flex h-16 items-center gap-3 rounded-2xl bg-white/[0.03] px-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-[background-color,box-shadow] duration-200 focus-within:bg-white/[0.06] focus-within:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.9)]">
-            <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name="pin" className="h-[18px] w-[18px]" /></span>
-            <span className="sr-only">Ta ville</span>
-            <input
-              value={answers.city} onChange={(e) => set({ city: e.target.value.slice(0, 60) })} maxLength={60}
-              placeholder="Lyon, Nantes, Lille…" autoComplete="address-level2" enterKeyHint="next" autoFocus={!answers.city}
-              style={{ outline: "none" }}
-              className="min-w-0 flex-1 bg-transparent text-[18px] font-semibold tracking-[-0.01em] text-[#FAFAFA] outline-none placeholder:font-medium placeholder:text-white/30"
-            />
-          </motion.label>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: dl(0.16) }} className="mt-4 flex flex-wrap justify-center gap-1.5">
-            {CITY_IDEAS.map((c) => (
-              <button key={c} type="button" onClick={() => set({ city: c })} aria-pressed={answers.city.trim() === c}
-                className={`h-9 rounded-full px-3.5 text-[13px] font-medium transition-[background-color,box-shadow,color] duration-200 ${answers.city.trim() === c ? "bg-white text-black" : "bg-white/[0.04] text-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"}`}>
-                {c}
-              </button>
-            ))}
-          </motion.div>
-          <button type="submit" disabled={!cityOk} className={`${bigButton} mt-8`}>Continuer <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
-        </form>
-      </>
-    );
-  } else if (step === 3) {
-    screen = (
-      <>
-        {heading("Ton objectif", "Combien veux-tu", "gagner par mois ?", "Fais glisser le curseur. Vise haut, c'est toi qui décides.")}
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: dl(0.1) }} className="mt-9 rounded-[26px] bg-[#0a0a0c] px-6 pb-7 pt-8 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Chaque mois</p>
-          <p className="mt-3 text-[56px] font-semibold leading-none tracking-[-0.05em] tabular-nums text-[#FAFAFA] sm:text-[72px]">{euros(answers.target)}</p>
-          <p className="mt-4 text-[15px] font-semibold text-[#FFD98A]" aria-live="polite">{reaction}</p>
-          <input type="range" min={INCOME_MIN} max={INCOME_MAX} step="100" value={answers.target} onChange={(e) => set({ target: clampIncome(e.target.value) })}
-            aria-label="Revenu par mois" aria-valuetext={`${fmt(answers.target)} euros par mois`}
-            className="mv-range mt-8 w-full" style={{ "--fill": `${((answers.target - INCOME_MIN) / (INCOME_MAX - INCOME_MIN)) * 100}%` }} />
-          <div className="mt-2 flex justify-between text-xs text-white/35"><span>{euros(INCOME_MIN)}</span><span>{euros(INCOME_MAX)}</span></div>
-          {/* Then the same goal counted in sites: what it takes. */}
-          <div className="mt-6 flex items-center justify-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
-            <span className="text-[28px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white">{sites}</span>
-            <span className="text-left text-[13.5px] leading-5 text-white/60">{sites > 1 ? "sites par mois" : "site par mois"}<br /><span className="text-white/40">à {euros(price)} le site (estimation{tradeName ? `, ${tradeName.toLowerCase()}` : ""})</span></span>
-          </div>
-        </motion.div>
-        <p className="mx-auto mt-4 max-w-md text-center text-[12px] leading-5 text-white/35">Un exemple de calcul, pas une promesse de revenu : ce que tu vends dépend de toi et de tes clients.</p>
-        <button type="button" onClick={next} className={`${bigButton} mt-6`}>Continuer <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
-      </>
-    );
-  } else if (step === 4) {
-    screen = (
-      <>
-        {heading("Dernière étape", "Pour y arriver, tu vas vendre", sites > 1 ? `${sites} sites par mois.` : "un site par mois.", "C'est la seule règle. La régularité, c'est ce qui fait grandir ton activité.")}
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: dl(0.1) }} className="mt-8 rounded-[22px] bg-[#0a0a0c] px-5 py-4 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Ton objectif</p>
-          <p className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-white">{euros(answers.target)} par mois</p>
-          <p className="mt-1 text-[13.5px] text-white/50">{sites} site{sites > 1 ? "s" : ""} à {euros(price)} · {all ? "tous les commerces" : tradeName.toLowerCase()} · {city}</p>
-        </motion.div>
-        <QuizCommit onDone={next} />
-      </>
-    );
-  } else if (step === LOADER) {
-    screen = (
-      <>
-        {heading("Calcul en cours", "On prépare", `ton plan pour ${city}.`, "")}
-        <QuizLoader onDone={next} />
-      </>
-    );
-  } else {
-    // The sign-up, on its own full-screen stage, the Earth turned to their town.
+  if (entry.step === PLAN) {
+    const { answers, plan } = entry;
     return (
       <MotionConfig reducedMotion="user">
-        <AuthStage globe={{ focus: point, marker: !!point, label: point ? city : "" }}>
-          <Signup answers={answers} plan={plan} me={me} founder={founder} recommended={recommended} focus={focus} onEdit={() => go(2)} />
+        <AuthStage globe={{ focus: point, marker: !!point, label: point ? cityOf(answers) : "" }}>
+          <Signup answers={answers} plan={plan} me={me} founder={founder} focus
+            recommended={recommendPlan(sitesFor(answers.target, answers.trade))}
+            onEdit={() => setEntry(record(STEP_IDS.indexOf("city"), {}))}
+          />
         </AuthStage>
       </MotionConfig>
     );
   }
-
-  const progress = Math.min(1, (step + 1) / (QUESTIONS + 1));
-  const enter = reduce ? { opacity: 0 } : { opacity: 0, y: 18, filter: "blur(10px)" };
-  const shown = reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: "blur(0px)" };
-  const leave = reduce ? { opacity: 0 } : { opacity: 0, y: -14, filter: "blur(8px)" };
   return (
-    <MotionConfig reducedMotion="user">
-      <main data-quiz className="relative min-h-[100dvh] overflow-x-clip bg-black font-sans text-[#FAFAFA] antialiased">
-        <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
-        <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
-          <Logo />
-          <div className="flex items-center gap-4">
-            {!me && <a href={`/connexion?next=${encodeURIComponent(memberDestination(readParams()))}`} className="inline-flex min-h-[40px] items-center text-sm font-semibold text-[#7cbcff] hover:text-white">J’ai déjà un compte</a>}
-            <a href={me ? "/app/plan" : "/"} className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> Quitter</a>
-          </div>
-        </header>
-        <div className="relative z-10 mx-auto max-w-[600px] px-5 pb-20 pt-4 sm:px-8">
-          <div className="h-[2px] overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuemin={1} aria-valuemax={QUESTIONS + 1} aria-valuenow={step + 1} aria-label={`Étape ${step + 1} sur ${QUESTIONS + 1}`}>
-            <div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
-          </div>
-          <div className="mt-4 flex h-6 items-center justify-between text-[13px] text-white/45">
-            {step > 0 && step < LOADER
-              ? <button type="button" onClick={() => go(step - 1)} className="inline-flex min-h-[32px] items-center gap-1.5 transition hover:text-white"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> Question précédente</button>
-              : <span />}
-            <span className="font-medium tabular-nums tracking-[0.08em]">{String(Math.min(step + 1, QUESTIONS + 1)).padStart(2, "0")} / {String(QUESTIONS + 1).padStart(2, "0")}</span>
-          </div>
-          {/* initial={false}: the first screen is in place when the page opens;
-              the move is kept for going from one question to the next. */}
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={step} initial={enter} animate={shown} exit={leave} transition={{ duration: reduce ? 0.15 : 0.38, ease: EASE }} className="mt-10">
-              {screen}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </main>
-    </MotionConfig>
+    <Kit config={config}
+      onStep={(step, values) => {
+        record(STEP_IDS.indexOf(step.id), values);
+        if (step.id === "loader") { setLookupCity(cityOf(draft.current.answers)); preloadEarth(); }
+      }}
+      onAnswer={(_id, _value, values) => record(draft.current.step, values)}
+      onComplete={(values) => setEntry(record(PLAN, values))}
+      onExit={() => window.location.assign(me ? "/app/plan" : "/")}
+    />
   );
 }

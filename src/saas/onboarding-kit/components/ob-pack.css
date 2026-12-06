@@ -1,0 +1,632 @@
+/* Booster pack for an onboarding's reveal (ob-pack.js). Every rule sits under .obp, the root the
+   script puts in the stage, or under .obp-card, the card's own root: the card keeps its look if the
+   page moves it out of the stage after the reveal. Sizes and positions come from the script as
+   custom properties (--obp-*). Only opacity, transform and filter change while it plays (plus
+   visibility, to drop layers nobody sees).
+
+   Theme, each with its original value as fallback: --ob-bg (the stage, #000), --ob-surface (the
+   card #19191c, the tap hint's circle #1c1c1f), --ob-text (#f5f5f7), --ob-dim (hint and button,
+   #8a8a8f), --ob-radius (the card's corners, 18px), --ob-font and --ob-font-display (system font).
+   The light itself stays white: the show is made for a dark stage. On a light page, set the dark
+   values on the stage element itself (e.g. .my-stage { --ob-bg: #000; --ob-text: #f5f5f7 }). */
+
+.obp {
+  position: absolute;
+  inset: 0;
+  /* clip, where supported: unlike hidden, focus or scrollIntoView can never scroll the scene. */
+  overflow: hidden;
+  overflow: clip;
+  background: var(--ob-bg, #000);
+  color: var(--ob-text, #f5f5f7);
+  font-family: var(--ob-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  contain: layout paint style;
+  opacity: 0;
+}
+
+.obp .obp-bg,
+.obp .obp-bloom,
+.obp .obp-god,
+.obp .obp-corr,
+.obp .obp-rays,
+.obp .obp-cardwrap,
+.obp .obp-cam,
+.obp .obp-fx,
+.obp .obp-laser,
+.obp .obp-hit,
+.obp .obp-ui {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* The grey vignette the pack spins in; it goes pure black once the pack moves closer. */
+.obp .obp-bg {
+  inset: 0;
+  background: radial-gradient(ellipse 85% 58% at 50% 46%, #333336 0%, #1a1a1c 40%, #070708 76%, #000 100%);
+}
+
+/* The burst floods the screen white-grey behind the torn halves. */
+.obp .obp-bloom {
+  inset: 0;
+  opacity: 0;
+  transform-origin: 50% 85%;
+  background: radial-gradient(ellipse 90% 72% at 50% 52%, #fff 0%, #ececec 24%, #b4b4b6 58%, #6b6b6e 100%);
+  will-change: opacity, transform;
+}
+
+/* Two diagonal god-ray cones fanning up from the opening. */
+.obp .obp-god {
+  left: calc(50% - var(--obp-w) * 1.2);
+  width: calc(var(--obp-w) * 2.4);
+  top: calc(var(--obp-gy) - var(--obp-h) * 1.5);
+  height: calc(var(--obp-h) * 1.5);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  /* Two wide cones of light in a V, brightest along their middle and near where they start. */
+  background: conic-gradient(
+    from 0deg at 50% 100%,
+    rgba(255, 255, 255, 0) 0deg 11deg,
+    rgba(255, 255, 255, 0.28) 19deg,
+    rgba(255, 255, 255, 0.72) 29deg,
+    rgba(255, 255, 255, 0.34) 38deg,
+    rgba(255, 255, 255, 0.08) 48deg,
+    rgba(255, 255, 255, 0) 56deg 304deg,
+    rgba(255, 255, 255, 0.08) 312deg,
+    rgba(255, 255, 255, 0.34) 322deg,
+    rgba(255, 255, 255, 0.72) 331deg,
+    rgba(255, 255, 255, 0.28) 341deg,
+    rgba(255, 255, 255, 0) 349deg
+  );
+  -webkit-mask-image: radial-gradient(ellipse 58% 100% at 50% 100%, #000 0%, rgba(0, 0, 0, 0.82) 30%, rgba(0, 0, 0, 0.35) 66%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 100% at 50% 100%, #000 0%, rgba(0, 0, 0, 0.82) 30%, rgba(0, 0, 0, 0.35) 66%, transparent 100%);
+  will-change: opacity, transform;
+}
+
+/* The lit corridor the card rises in (an SVG drawn by the script for the stage's size). */
+.obp .obp-corr {
+  inset: 0;
+  opacity: 0;
+  background: var(--obp-corr) 0 0 / 100% 100% no-repeat;
+}
+
+/* Faint radial rays behind the revealed card. */
+.obp .obp-rays {
+  left: 50%;
+  top: var(--obp-cardy);
+  width: var(--obp-rs);
+  height: var(--obp-rs);
+  margin: calc(var(--obp-rs) / -2) 0 0 calc(var(--obp-rs) / -2);
+  opacity: 0;
+  background: repeating-conic-gradient(from 3deg, rgba(255, 255, 255, 0.075) 0deg 1.3deg, rgba(255, 255, 255, 0) 1.3deg 9deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 9%, #000 16%, rgba(0, 0, 0, 0.45) 30%, transparent 48%);
+  mask-image: radial-gradient(circle, transparent 9%, #000 16%, rgba(0, 0, 0, 0.45) 30%, transparent 48%);
+}
+
+/* ---- the card ---------------------------------------------------------------------------- */
+
+.obp .obp-cardwrap {
+  left: 50%;
+  top: var(--obp-cardy);
+  width: var(--obp-cw);
+  height: var(--obp-ch);
+  margin: calc(var(--obp-ch) / -2) 0 0 calc(var(--obp-cw) / -2);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.obp .obp-cardglow {
+  position: absolute;
+  inset: -32% -48%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.38) 42%, rgba(255, 255, 255, 0.08) 75%, rgba(255, 255, 255, 0) 100%);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.obp-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--ob-radius, 18px);
+  overflow: hidden;
+  isolation: isolate;
+  /* The surface colour, lit from the top left: about #2d2d32 -> #19191c -> #101012 by default. */
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 48%, rgba(0, 0, 0, 0.36) 100%),
+    var(--ob-surface, #19191c);
+  color: var(--ob-text, #f5f5f7);
+  font-family: var(--ob-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  text-align: left;
+  pointer-events: auto;
+}
+
+/* The card takes focus after a keyboard opening (tabindex -1, not a control): no ring. */
+.obp-card:focus {
+  outline: none;
+}
+
+.obp-card .obp-card-face {
+  position: absolute;
+  inset: 0;
+}
+
+.obp-card .obp-card-rim,
+.obp-card .obp-card-rimw,
+.obp-card .obp-card-veil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The border once it has cooled, kept for good. */
+.obp-card .obp-card-rim {
+  border: 3px solid rgba(210, 210, 218, 0.55);
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.07);
+}
+
+/* The thick white glowing border at the snap; it fades into the grey one. */
+.obp-card .obp-card-rimw {
+  border: 4px solid #fff;
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.8), inset 0 0 5px #fff;
+  opacity: 0;
+}
+
+.obp-card .obp-card-veil {
+  background: #fff;
+}
+
+/* ---- the pack ---------------------------------------------------------------------------- */
+
+.obp .obp-cam {
+  inset: 0;
+  transform-origin: var(--obp-camo);
+  will-change: transform;
+}
+
+.obp .obp-glow {
+  position: absolute;
+  left: 50%;
+  top: var(--obp-cy0);
+  width: var(--obp-gs);
+  height: var(--obp-gs);
+  margin: calc(var(--obp-gs) / -2) 0 0 calc(var(--obp-gs) / -2);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.62) 17%,
+    rgba(255, 255, 255, 0.22) 38%,
+    rgba(255, 255, 255, 0.06) 56%,
+    rgba(255, 255, 255, 0) 70%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.obp .obp-fly {
+  position: absolute;
+  left: 50%;
+  top: var(--obp-cy0);
+  width: var(--obp-pw);
+  height: var(--obp-ph);
+  margin: calc(var(--obp-ph) / -2) 0 0 calc(var(--obp-pw) / -2);
+  will-change: transform, filter;
+}
+
+.obp .obp-pack {
+  /* Built --obp-q times bigger, then scaled down by the script (see layout() in ob-pack.js). */
+  --obp-qw: calc(var(--obp-pw) * var(--obp-q, 1));
+  --obp-qh: calc(var(--obp-ph) * var(--obp-q, 1));
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--obp-qw);
+  height: var(--obp-qh);
+  margin: calc(var(--obp-qh) / -2) 0 0 calc(var(--obp-qw) / -2);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.obp .obp-face,
+.obp .obp-half,
+.obp .obp-inside,
+.obp .obp-side {
+  position: absolute;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.obp .obp-face,
+.obp .obp-half {
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+.obp .obp-front {
+  background-image: var(--obp-front);
+  overflow: hidden;
+  -webkit-mask: var(--obp-mask) center / 100% 100% no-repeat;
+  mask: var(--obp-mask) center / 100% 100% no-repeat;
+}
+
+.obp .obp-back {
+  background-image: var(--obp-back);
+}
+
+/* The pouch's thickness, seen when it turns edge-on. */
+.obp .obp-side {
+  left: 50%;
+  top: 4%;
+  width: calc(var(--obp-t) * var(--obp-q, 1) * 1.2);
+  height: 92%;
+  margin-left: calc(var(--obp-t) * var(--obp-q, 1) * -0.6);
+  border-radius: 50% / 6%;
+  background: linear-gradient(90deg, #0a0a0b, #3a3a3f 28%, #d9d9de 50%, #3a3a3f 72%, #0a0a0b);
+}
+
+/* The inside of the pack, pure white once it rips. */
+.obp .obp-inside {
+  left: 5%;
+  right: 5%;
+  top: 4%;
+  bottom: 3%;
+  border-radius: calc(8px * var(--obp-q, 1));
+  background: radial-gradient(ellipse 75% 60% at 50% 42%, #fff 0%, #fff 58%, #ececef 100%);
+  box-shadow: 0 0 calc(46px * var(--obp-q, 1)) calc(12px * var(--obp-q, 1)) rgba(255, 255, 255, 0.85);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.obp .obp-half {
+  background-image: var(--obp-half);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.obp .obp-refract,
+.obp .obp-seam,
+.obp .obp-sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.obp .obp-refract {
+  left: 0;
+  right: 0;
+  background: var(--obp-refr) center / 100% 100% no-repeat;
+  opacity: 0;
+  will-change: opacity;
+}
+
+/* A soft highlight band that slides across the foil as the pack turns. */
+.obp .obp-sheen {
+  left: 0;
+  width: 100%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 22%,
+    rgba(255, 255, 255, 0.04) 37%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.04) 63%,
+    rgba(255, 255, 255, 0) 78%
+  );
+  will-change: transform;
+}
+
+.obp .obp-seam {
+  left: 0;
+  right: 0;
+  background: var(--obp-seam) center / 100% 100% no-repeat;
+  transform-origin: 50% 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* The volumetric light column that rises from the seam. */
+.obp .obp-column {
+  position: absolute;
+  left: 50%;
+  width: var(--obp-colw);
+  margin-left: calc(var(--obp-colw) / -2);
+  top: calc(var(--obp-h) * -0.3);
+  height: calc(var(--obp-colb) + var(--obp-h) * 0.3);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.92) 7%,
+    rgba(255, 255, 255, 0.5) 30%,
+    rgba(255, 255, 255, 0.16) 66%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 42%, #000 58%, rgba(0, 0, 0, 0.35) 78%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.35) 22%, #000 42%, #000 58%, rgba(0, 0, 0, 0.35) 78%, transparent 100%);
+  will-change: transform, opacity;
+}
+
+.obp .obp-fx {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- the laser ---------------------------------------------------------------------------- */
+
+.obp .obp-laser {
+  inset: 0;
+  opacity: 0;
+}
+
+.obp .obp-laser-line,
+.obp .obp-laser-head {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 0;
+}
+
+.obp .obp-laser-line {
+  width: 2px;
+  height: var(--obp-h);
+  transform-origin: 50% 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 22%, rgba(255, 255, 255, 0.95) 80%, #fff 100%);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.75), 0 0 14px rgba(255, 255, 255, 0.25);
+  will-change: transform;
+}
+
+.obp .obp-laser-head {
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff 0 4px,
+    rgba(255, 255, 255, 0.85) 6px,
+    rgba(255, 255, 255, 0.36) 15px,
+    rgba(255, 255, 255, 0.1) 32px,
+    rgba(255, 255, 255, 0) 60px
+  );
+  will-change: transform;
+}
+
+/* A thin horizontal lens streak through the head. */
+.obp .obp-laser-head::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 59px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0));
+}
+
+/* ---- the drag surface and the words ------------------------------------------------------- */
+
+.obp .obp-hit {
+  left: var(--obp-hx);
+  top: var(--obp-hy);
+  width: var(--obp-hw);
+  height: var(--obp-hh);
+  overflow: hidden;
+  overflow: clip;
+  border-radius: 18px;
+  touch-action: none;
+  outline: none;
+  pointer-events: auto;
+}
+
+.obp .obp-hit[tabindex="0"] {
+  cursor: grab;
+}
+
+.obp .obp-hit[tabindex="0"]:active {
+  cursor: grabbing;
+}
+
+.obp .obp-hit:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.obp .obp-ui {
+  inset: 0;
+}
+
+.obp .obp-head {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: var(--obp-ty);
+  text-align: center;
+}
+
+.obp .obp-title,
+.obp .obp-hint {
+  margin: 0;
+  opacity: 0;
+  transform: translateY(6px);
+  filter: blur(4px);
+  transition: opacity 0.08s ease, transform 0.08s ease, filter 0.08s ease;
+}
+
+.obp .obp-title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ob-text, #f5f5f7);
+  font-family: var(--ob-font-display, inherit);
+}
+
+.obp .obp-hint {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ob-dim, #8a8a8f);
+}
+
+.obp .obp-chev {
+  position: absolute;
+  left: 50%;
+  top: var(--obp-chy);
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  opacity: 0;
+  transition: opacity 0.08s ease;
+}
+
+/* Too short a screen for the words and the chevron both (see layout() in ob-pack.js). */
+.obp.obp-tight .obp-chev {
+  display: none;
+}
+
+/* A dark circle that stays put; the dot inside pulses like a tap and fades, every 1.2 s. */
+.obp .obp-chev i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ob-surface, #1c1c1f);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13);
+  overflow: hidden;
+}
+
+.obp .obp-chev svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  fill: var(--ob-text, #f5f5f7);
+  stroke: none;
+  animation: obp-tap 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes obp-tap {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  88%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* A visible way to open it without dragging (also Enter or Space on the pack). */
+.obp .obp-open {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ob-dim, #8a8a8f);
+  font: 500 14px/20px var(--ob-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.08s ease, visibility 0s linear 0.08s, color 0.15s ease;
+}
+
+.obp .obp-open:hover {
+  color: var(--ob-text, #f5f5f7);
+}
+
+.obp .obp-open:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 2px;
+}
+
+.obp.obp-ui-on .obp-title,
+.obp.obp-ui-on .obp-hint,
+.obp.obp-ui-on .obp-chev {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition-duration: 0.34s;
+  transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.obp.obp-ui-on .obp-hint {
+  transition-delay: 0.06s;
+}
+
+.obp.obp-ui-on .obp-chev {
+  transition-delay: 0.14s;
+}
+
+.obp.obp-ui-on .obp-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.34s ease 0.26s, visibility 0s linear 0s, color 0.15s ease;
+}
+
+/* ---- reduced motion: the card is simply there ------------------------------------------------ */
+
+.obp.obp-still {
+  opacity: 1;
+}
+
+.obp.obp-still .obp-bg,
+.obp.obp-still .obp-bloom,
+.obp.obp-still .obp-god,
+.obp.obp-still .obp-corr,
+.obp.obp-still .obp-cam,
+.obp.obp-still .obp-fx,
+.obp.obp-still .obp-laser,
+.obp.obp-still .obp-hit,
+.obp.obp-still .obp-ui {
+  display: none;
+}
+
+.obp.obp-still .obp-cardwrap {
+  opacity: 1;
+}
+
+.obp.obp-still .obp-cardglow {
+  opacity: 0.25;
+}
+
+.obp.obp-still .obp-rays {
+  opacity: 0.6;
+}
+
+.obp.obp-still .obp-card-veil,
+.obp.obp-still .obp-card-rimw {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obp .obp-chev svg {
+    animation: none;
+    opacity: 1;
+  }
+}

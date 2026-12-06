@@ -1,0 +1,9 @@
+/* obFeel draws nothing that should be seen. Its haptic overlays on iPhone (label.obf-tap over a
+   button, div.obf-drag over a drag surface) carry their own inline styles, so a page that forgets
+   this file can never show a stray switch. Here they only stay out of print. */
+@media print {
+  .obf-tap,
+  .obf-drag {
+    display: none !important;
+  }
+}

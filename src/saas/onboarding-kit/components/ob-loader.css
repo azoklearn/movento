@@ -1,0 +1,31 @@
+/* The kit's particle loader (ob-loader.js). A square, 260px unless the page or
+   mount({ size }) says otherwise, never wider than its column. The canvas is transparent and
+   decorative: the page says in words what is happening.
+
+   Theme: the dots are drawn in --ob-text (white when it is not set), read by the script at
+   mount; mount({ color }) overrides it, mount({ tint }) warms the lit dots towards a colour. */
+.ob-loader {
+  position: relative;
+  display: block;
+  /* width + max-width (not min()): a percentage inside min() collapses in a shrink-to-fit parent. */
+  width: var(--ob-loader-size, 260px);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  contain: layout paint;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ob-loader .ob-loader__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* When mount() is given the canvas itself, the canvas is the square. */
+.ob-loader.ob-loader--canvas {
+  height: auto;
+  pointer-events: none;
+}

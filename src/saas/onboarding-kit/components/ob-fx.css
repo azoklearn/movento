@@ -1,0 +1,431 @@
+/* Onboarding kit: the look of the shared motion effects (ob-fx.js, window.obFx).
+   Every rule sits under one of the effects' own classes (obfx-…), which the script puts on the
+   elements it is given or creates, so nothing here reaches the rest of the page.
+
+   Theme: the slide reads the kit's shared variables, each with its original value as fallback:
+     --ob-surface (track #141414), --ob-text (shine #fff, chevrons #f5f5f7), --ob-dim (label
+     #5a5a5e), --ob-accent (focus ring #ff6a2b), --ob-font (label font, inherited by default).
+   Private, optional: --obfx-knob (the round thumb; by default a hair lighter than the track),
+   --obfx-done and --obfx-done-ink (the green done state, #28c94c with #052b10). */
+
+/* ---- typeIn: one span per letter, transparent and blurred until its turn ---------------- */
+.obfx-type .obfx-g {
+  animation: obfx-type-in var(--obfx-dur, 150ms) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes obfx-type-in {
+  from {
+    opacity: 0;
+    filter: blur(var(--obfx-blur, 4px));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* The whole line (or counter value) for screen readers; the animated letters are hidden from them. */
+.obfx-type > .obfx-sr,
+.obfx-roll > .obfx-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- roll: one cell per character; the old character leaves as an absolute ghost -------- */
+.obfx-roll .obfx-rb {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+  font-variant-numeric: tabular-nums;
+}
+
+.obfx-roll .obfx-c {
+  position: relative;
+  display: inline-block;
+}
+
+.obfx-roll .obfx-gl {
+  display: inline-block;
+}
+
+/* Each character is drawn from its data-g, so the counter's own text is only its value. */
+.obfx-roll .obfx-gl::before {
+  content: attr(data-g);
+}
+
+.obfx-roll .obfx-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.obfx-roll .obfx-out {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ---- morph: the old label sits on top of the new one while it blurs away ----------------- */
+.obfx-morph .obfx-mb {
+  position: relative;
+  display: inline-block;
+}
+
+.obfx-morph .obfx-mghost {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.obfx-morph .obfx-mghost.is-start {
+  left: 0;
+  translate: none;
+}
+
+.obfx-morph .obfx-mghost.is-end {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+
+/* ---- blend: both texts stacked in one grid cell, so the box never jumps while scrubbing -- */
+.obfx-blend .obfx-bl {
+  display: inline-grid;
+}
+
+/* Centred on each other, so a short new title does not hang at the top of a taller old one. */
+.obfx-blend .obfx-bl > span {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+
+/* ---- flight: the flying copy, above everything, never in the way of a tap ---------------- */
+.obfx-flight {
+  position: fixed !important;
+  left: 0 !important;
+  top: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  z-index: 2147483001;
+  visibility: visible !important;
+  pointer-events: none;
+  transform-origin: 0 0;
+  /* The copy is placed by its transform alone: a translate, rotate or scale from the
+     original's classes would move it off the slot. */
+  translate: none !important;
+  rotate: none !important;
+  scale: none !important;
+  transition: none !important;
+  animation: none !important;
+  will-change: transform, opacity;
+}
+
+/* ---- bloom: a soft disc of light (with a faint blue rim) scaled up from a point ---------- */
+.obfx-bloom {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #111;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+.obfx-bloom.is-full {
+  background: var(--obfx-bloom, #fff);
+  pointer-events: auto;
+}
+
+/* Under the layer's own content (z-index -1 inside the layer's stacking context), so a title
+   appended while the light grows shows on top of it. */
+.obfx-bloom .obfx-bloom-disc {
+  position: absolute;
+  z-index: -1;
+  width: 240px;
+  height: 240px;
+  margin: -120px 0 0 -120px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, transparent 60%, rgba(156, 196, 255, 0.5) 71%, rgba(156, 196, 255, 0.16) 81%, transparent 92%),
+    radial-gradient(closest-side, var(--obfx-bloom, #fff) 60%, transparent 90%);
+  transform: scale(0.02);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.obfx-bloom.is-tint .obfx-bloom-disc {
+  background: radial-gradient(closest-side, var(--obfx-bloom) 60%, transparent 90%);
+}
+
+.obfx-bloom.is-full .obfx-bloom-disc {
+  display: none;
+}
+
+/* ---- zoomBlurIn: the stretched copies laid over the element ------------------------------ */
+.obfx-zghost {
+  position: fixed !important;
+  margin: 0 !important;
+  z-index: 2147483001;
+  visibility: visible !important;
+  pointer-events: none;
+  /* Placed at the element's measured box, which already counts its own transforms. */
+  transform: none !important;
+  translate: none !important;
+  rotate: none !important;
+  transition: none !important;
+  animation: none !important;
+  will-change: scale, opacity, filter;
+}
+
+/* ---- slide: slide to confirm ------------------------------------------------------------- */
+.obfx-slide {
+  --obfx-p: 0;
+  position: relative;
+  display: block;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.obfx-slide .obfx-sl-track {
+  position: relative;
+  height: 62px;
+  border-radius: 999px;
+  background: var(--ob-surface, #141414);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -10px 24px rgba(0, 0, 0, 0.35);
+  touch-action: pan-y;
+}
+
+.obfx-slide .obfx-sl-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+/* The lit part of the track, from the left edge to the thumb. */
+.obfx-slide .obfx-sl-trail {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.1) 100%);
+  transform: translate3d(calc(-100% + 59px), 0, 0);
+  will-change: transform;
+}
+
+.obfx-slide .obfx-sl-label {
+  position: absolute;
+  inset: 0 18px 0 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ob-dim, #5a5a5e);
+  font-family: var(--ob-font, inherit);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  opacity: calc(1 - var(--obfx-p) * 2.2);
+  transform: translateX(calc(var(--obfx-p) * 26px));
+  pointer-events: none;
+}
+
+.obfx-slide .obfx-sl-words {
+  position: relative;
+  display: inline-block;
+}
+
+/* The shimmer: a white copy of the label seen through a moving soft window. The window moves
+   one way and the copy the other, so the letters stay put; both are plain transforms. */
+.obfx-slide .obfx-sl-shine {
+  position: absolute;
+  inset: 0;
+  color: var(--ob-text, #fff);
+  -webkit-mask-image: linear-gradient(90deg, transparent 37%, #000 50%, transparent 63%);
+  mask-image: linear-gradient(90deg, transparent 37%, #000 50%, transparent 63%);
+  animation: obfx-shine-window 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.obfx-slide .obfx-sl-shine-in {
+  display: block;
+  animation: obfx-shine-text 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes obfx-shine-window {
+  from {
+    transform: translateX(-68%);
+  }
+  to {
+    transform: translateX(68%);
+  }
+}
+
+@keyframes obfx-shine-text {
+  from {
+    transform: translateX(68%);
+  }
+  to {
+    transform: translateX(-68%);
+  }
+}
+
+.obfx-slide.is-held .obfx-sl-shine,
+.obfx-slide.is-held .obfx-sl-shine-in,
+.obfx-slide.is-away .obfx-sl-shine,
+.obfx-slide.is-away .obfx-sl-shine-in,
+.obfx-slide.is-done .obfx-sl-shine,
+.obfx-slide.is-done .obfx-sl-shine-in {
+  animation-play-state: paused;
+}
+
+.obfx-slide .obfx-sl-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 1;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+
+.obfx-slide.is-held .obfx-sl-thumb {
+  cursor: grabbing;
+}
+
+.obfx-slide.is-done .obfx-sl-thumb {
+  cursor: default;
+}
+
+.obfx-slide .obfx-sl-knob {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ob-text, #f5f5f7);
+  background: radial-gradient(110% 110% at 30% 18%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0) 75%),
+    var(--obfx-knob, var(--obfx-knob-auto, #1b1b1d));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 0 14px rgba(255, 255, 255, 0.07),
+    0 8px 22px rgba(0, 0, 0, 0.55);
+  /* No backdrop-filter: the knob is opaque, and a blur behind a moving thumb costs every frame. */
+  transition:
+    transform 0.34s var(--obfx-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    background-color 0.2s ease,
+    box-shadow 0.25s ease;
+}
+
+.obfx-slide.is-held .obfx-sl-knob {
+  transform: scale(1.15);
+}
+
+.obfx-slide .obfx-sl-thumb:focus-visible .obfx-sl-knob {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    0 0 0 3px var(--obfx-ring, rgba(255, 106, 43, 0.7));
+}
+
+.obfx-slide .obfx-sl-ico {
+  grid-area: 1 / 1;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.55));
+  transition:
+    opacity 0.18s ease,
+    filter 0.18s ease,
+    transform 0.34s var(--obfx-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+.obfx-slide .obfx-sl-check {
+  opacity: 0;
+  filter: none;
+  transform: scale(0.4);
+}
+
+.obfx-slide.is-done .obfx-sl-knob {
+  color: var(--obfx-done-ink, #052b10);
+  background: var(--obfx-done, #28c94c);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 22px var(--obfx-done-glow, rgba(40, 201, 76, 0.55));
+}
+
+.obfx-slide.is-done .obfx-sl-chev {
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateX(6px) scale(0.6);
+}
+
+.obfx-slide.is-done .obfx-sl-check {
+  opacity: 1;
+  transform: none;
+}
+
+.obfx-slide.is-done .obfx-sl-label {
+  opacity: 0;
+}
+
+/* Where color-mix() exists, the knob, the focus ring and the done glow follow the theme: the
+   knob is the track mixed with 3% of the text colour (#1b1b1b on the default #141414), the ring
+   is the accent at 70%, the glow the done colour at 55%. Older browsers keep the fixed values. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .obfx-slide {
+    --obfx-knob-auto: color-mix(in srgb, var(--ob-surface, #141414) 97%, var(--ob-text, #f5f5f7));
+    --obfx-ring: color-mix(in srgb, var(--ob-accent, #ff6a2b) 70%, transparent);
+    --obfx-done-glow: color-mix(in srgb, var(--obfx-done, #28c94c) 55%, transparent);
+  }
+}
+
+/* ---- less motion: everything appears at once, nothing loops --------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .obfx-type .obfx-g,
+  .obfx-slide .obfx-sl-shine,
+  .obfx-slide .obfx-sl-shine-in {
+    animation: none;
+  }
+
+  .obfx-slide .obfx-sl-shine {
+    display: none;
+  }
+
+  .obfx-slide .obfx-sl-label {
+    transform: none;
+  }
+
+  .obfx-slide .obfx-sl-knob,
+  .obfx-slide .obfx-sl-ico {
+    transition: none;
+  }
+}
