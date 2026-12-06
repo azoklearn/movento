@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { PRICE_LIFETIME } from "../shared/prompt-pricing.js";
+import { lifetimePromptPrice } from "../shared/prompt-pricing.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
 export const CUSTOM_PROMPTS_REPO = "https://raw.githubusercontent.com/azoklearn/movento/main/prompts/";
@@ -549,7 +549,7 @@ export const MOLLIE_PRICES = {
   m1: (29).toFixed(2),
   m3: Number(process.env.MOLLIE_M3_PRICE || 109).toFixed(2),
   m12: Number(process.env.MOLLIE_M12_PRICE || 239).toFixed(2),
-  lifetime: PRICE_LIFETIME.toFixed(2),
+  get lifetime() { return lifetimePromptPrice().toFixed(2); },
   get lifetime_plus() { return lifetimePrice("lifetime_plus"); },
   // Packs of prompts, paid once: the buyer picks the prompts after paying
   // (/choose) and keeps them. Sizes in MOLLIE_PACK_SIZES.

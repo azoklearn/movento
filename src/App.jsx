@@ -5,7 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
-import { PRICE_LIFETIME } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, lifetimePromptPrice, PRICE_LIFETIME_STANDARD } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -136,6 +136,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "VANTA R — Sports Car Configurator", category: "E-commerce", type: "Page", file: "Vanta_R_Car_Configurator.md", preview: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_062437_2a8444f8-f6f6-4207-8a98-89a8abfe8f20.png", tags: ["Car Configurator", "Circle Reveal", "Canvas"], gradient: "from-[#8c1526] via-[#2b1017] to-[#080606]" },
   // Display order is by git add date (see availablePrompts), newest first;
   // this array's order only breaks ties. New entries still go at the top.
   // `pinned` overrides all of it and leads the gallery — for the prompts worth
@@ -494,6 +495,7 @@ const prompts = [
 // Only prompts whose .md is actually hosted in azoklearn/movento/prompts/ (or that open an
 // external link) are shown. Add a filename here as its content is added to the repo.
 const AVAILABLE_FILES = new Set([
+  "Vanta_R_Car_Configurator.md",
   "Fennec_3D_Fox_Hero.md",
   "Folio_3D_Bookshelf_Hero.md",
   "Found_Curiosity_Cabinet_Spider.md",
@@ -1051,6 +1053,8 @@ const LIFETIME_RETIRED = false;
 // The archived Black Friday campaign also covered the lifetime + options offer.
 const LIFETIME_RISE_AT = "2026-12-01T00:00:00+01:00";
 const LIFETIME_RISEN = Date.now() >= Date.parse(LIFETIME_RISE_AT);
+const CHRISTMAS_PROMO = christmasPromoActive();
+const PRICE_LIFETIME = lifetimePromptPrice();
 const PRICE_LIFETIME_PLUS = LIFETIME_RISEN ? 199 : 149;
 // The prices they go up to, while the offer runs; null once they have.
 const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : PRICE_LIFETIME;
@@ -1315,13 +1319,16 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Every prompt, for life", "Tous les prompts, à vie"),
     price: eur(PRICE_LIFETIME),
+    originalPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
     // beside the terms', and the card sells on "paid once" instead.
     period: t("forever", "à vie"),
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
-    billedNote: BLACK_FRIDAY
+    billedNote: CHRISTMAS_PROMO
+      ? t("Christmas offer · €219 is the price from 26 December. One payment, no subscription.", "Promo de Noël · 219 € est le tarif prévu dès le 26 décembre. Paiement unique, sans abonnement.")
+      : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
     cta: t("Pay once, enjoy for life", "Paie une fois, profite à vie"),
@@ -1329,7 +1336,7 @@ const plans = [
     // the one worth steering a buyer to, and "best value" is arithmetic anyone
     // can check against the card beside it — unlike "most chosen", which would
     // be a claim about other buyers that nothing here measures.
-    badge: BLACK_FRIDAY ? "Black Friday" : undefined,
+    badge: CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : BLACK_FRIDAY ? "Black Friday" : undefined,
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows.
@@ -3259,7 +3266,7 @@ function runSelfTests() {
   console.assert(["m1", "m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 29, "the month is 29 €");
-  console.assert(PRICE_LIFETIME === 99.99, "lifetime is 99,99 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 219), "lifetime price follows the Christmas offer");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -7720,7 +7727,7 @@ function PricingBanner({ onPick }) {
           <div className="pointer-events-auto flex w-full max-w-[600px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
               {/* The plan the page puts forward, priced exactly as its card is. */}
-              {BLACK_FRIDAY && <><span className="font-semibold text-white">Black Friday</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span>{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
+              {CHRISTMAS_PROMO && <><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span>{CHRISTMAS_PROMO && <span className="mr-2 text-white/45 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span>}<span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span>{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
             </p>
             <button
               onClick={() => {
@@ -8007,7 +8014,9 @@ function PricingPage() {
           ) : (
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
-            {BLACK_FRIDAY
+            {CHRISTMAS_PROMO
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="text-white/45 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>
+              : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
           </span>

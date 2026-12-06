@@ -1,1 +1,4 @@
-export const PRICE_LIFETIME = 99.99;
+export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
+export const PRICE_LIFETIME_STANDARD = 219;
+export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
+export const lifetimePromptPrice = (now = Date.now()) => christmasPromoActive(now) ? 99 : PRICE_LIFETIME_STANDARD;
