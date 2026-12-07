@@ -5,7 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
-import { christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -1033,7 +1033,8 @@ const PLAN_TERMS = [
   { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: false, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // Anchors: the same span bought quarter by quarter at the 3-month price.
   { id: "m3", price: 109, anchor: 109, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
-  { id: "m12", price: 239, anchor: 436, days: 365, retired: true, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
+  // The year: 79 € unlimited, no anchor above its own price (nothing struck).
+  { id: "m12", price: PROMPT_YEAR_PRICE, anchor: PROMPT_YEAR_PRICE, days: 365, retired: false, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
 ];
 const termOf = (id) => PLAN_TERMS.find((term) => term.id === id);
 const discountOf = (id) => {
@@ -1080,7 +1081,8 @@ const BEST_DISCOUNT = LIVE_DISCOUNTS.length ? Math.max(...LIVE_DISCOUNTS) : 0;
 // The month is on sale but is not what the page pushes while lifetime is: at
 // 89 € once, lifetime costs about three months, and the hero, the featured
 // card and the anchor all lead with it.
-const FEATURED_TERM = LIVE_TERMS.find((term) => term.id === "m12") || (LIFETIME_RETIRED ? LIVE_TERMS[0] : null) || null;
+// Lifetime is the offer pushed: no term is featured while it is on sale.
+const FEATURED_TERM = LIFETIME_RETIRED ? LIVE_TERMS.find((term) => term.id === "m12") || LIVE_TERMS[0] || null : null;
 // Falls back to the lifetime only because something has to be quoted when no
 // term is on sale. While the lifetime is retired too, nothing is for sale at
 // all and the sticky bar is moot.
@@ -3244,8 +3246,9 @@ async function copyTextToClipboard(text) {
 
 function runSelfTests() {
   // One offer, lifetime, mirroring RETIRED_PLANS in api/_shared.js.
-  console.assert(validatePlanId("lifetime") && validatePlanId("m1") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "lifetime and the month must be purchasable");
-  console.assert(["m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
+  console.assert(validatePlanId("lifetime") && validatePlanId("m1") && validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 4 : 3), "lifetime, the year and the month must be purchasable");
+  console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
+  console.assert(termOf("m12").price === 79 && discountOf("m12") === 0, "the year is 79 €, with no reduction shown");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 39, "the month is 39 €");
   console.assert(PRICE_LIFETIME === 99 && !CHRISTMAS_PROMO, "lifetime is 99 €");
@@ -7260,9 +7263,10 @@ function CgvPage() {
         <ul>
           <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements mensuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
+          <li><strong className="text-white/75">Annuel : {eur(termOf("m12").price)} par an</strong>, copies illimitées, renouvelé chaque année et résiliable à tout moment. Les abonnements annuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix de leur souscription.</li>
           <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
-          <li>Les abonnements de 3 mois et annuel, ainsi que les packs de prompts, ne sont plus proposés à l'achat. Ceux déjà souscrits restent valables aux conditions de leur souscription : les abonnements se renouvellent jusqu'à résiliation, et les prompts d'un pack restent accessibles sans limite de durée.</li>
+          <li>L'abonnement de 3 mois, ainsi que les packs de prompts, ne sont plus proposés à l'achat. Ceux déjà souscrits restent valables aux conditions de leur souscription : les abonnements se renouvellent jusqu'à résiliation, et les prompts d'un pack restent accessibles sans limite de durée.</li>
         </ul>
         <p>Les prix sont indiqués en euros, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
       </div>
