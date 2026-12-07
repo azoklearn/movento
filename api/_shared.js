@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { lifetimePromptPrice } from "../shared/prompt-pricing.js";
+import { MONTHLY_DAILY_COPIES, PRICE_MONTHLY, lifetimePromptPrice } from "../shared/prompt-pricing.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
 export const CUSTOM_PROMPTS_REPO = "https://raw.githubusercontent.com/azoklearn/movento/main/prompts/";
@@ -521,9 +521,10 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
 //   lifetime                One-time catalogue access, priced in shared/prompt-pricing.js.
-//   m1                      29.00 a month, off sale: the subscriptions
-//                           already running renew at the amount they were
-//                           created with
+//   m1                      39.00 a month (PRICE_MONTHLY), on sale again from
+//                           7 Dec 2026 with 3 prompt copies a day (fairUse on
+//                           the record). The 29.00 subscriptions taken before
+//                           renew at their own amount, unlimited.
 // (3 months, 109.00, and the year, 239.00, are off sale; MOLLIE_M3_PRICE and
 // MOLLIE_M12_PRICE stay for their renewals.)
 // The site switches to Mollie with CHECKOUT_PROVIDER=mollie.
@@ -546,7 +547,7 @@ export const LIFETIME_PLANS = new Set(["lifetime", "lifetime_plus"]);
 // them all).
 export const LIFETIME_ALL_OPTIONS_BEFORE = Date.parse("2026-11-23T05:00:00Z");
 export const MOLLIE_PRICES = {
-  m1: (29).toFixed(2),
+  m1: PRICE_MONTHLY.toFixed(2),
   m3: Number(process.env.MOLLIE_M3_PRICE || 109).toFixed(2),
   m12: Number(process.env.MOLLIE_M12_PRICE || 239).toFixed(2),
   get lifetime() { return lifetimePromptPrice().toFixed(2); },
@@ -706,7 +707,9 @@ export const MOLLIE_GRACE_DAYS = 5;
 // Fair use on the 3-month plan: this many different prompts copied a day
 // (api/prompt.js). The year and lifetime are unlimited. Keep in step with the
 // card in src/App.jsx.
-export const FAIR_USE_DAILY_COPIES = 3;
+// The daily allowance: the 3-month plan sold before, and the month at 39 €
+// (its records carry fairUse: true; the month taken at 29 € stays unlimited).
+export const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 export const FAIR_USE_KINDS = new Set(["m3"]);
 
 // The win-back offer: someone who opened a Mollie payment and left without
@@ -893,7 +896,7 @@ export function bestCheckoutUrl(plan) {
 // their renewals.
 // lifetime_plus (lifetime with every option) is off sale: the options are
 // offered after the lifetime payment instead; its buyers keep them.
-export const RETIRED_PLANS = new Set(["m1", "m3", "m12", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus"]);
+export const RETIRED_PLANS = new Set(["m3", "m12", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus"]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a

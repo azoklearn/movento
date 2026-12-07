@@ -129,7 +129,7 @@ export async function ensureSubscription(payment, email) {
         startDate: nextChargeDate(payment.paidAt, months),
         description: `Movento — ${MOLLIE_PLAN_LABELS[plan]}`,
         webhookUrl: payment.webhookUrl,
-        metadata: { plan, ...(email ? { email } : {}) },
+        metadata: { plan, ...(email ? { email } : {}), ...(payment.metadata?.fairUse === "1" ? { fairUse: "1" } : {}) },
       },
     });
     await r.set(doneKey, sub.id).catch(() => {});
@@ -195,7 +195,13 @@ export async function grantPaid(payment, email) {
   const kind = mollieSubscriptionPlans.has(plan) ? plan : "m1";
   await redisSetAccess(email, mollieAccessRecord(
     { kind, paymentId: payment.id, customerId: payment.customerId, subscriptionId, accessUntil: mollieAccessUntil(MOLLIE_PLAN_MONTHS[kind], new Date(payment.paidAt || Date.now())) },
-    previous?.provider === "mollie" && previous.grantedAt ? { grantedAt: previous.grantedAt } : {},
+    {
+      ...(previous?.provider === "mollie" && previous.grantedAt ? { grantedAt: previous.grantedAt } : {}),
+      // The month at 39 € and its renewals: 3 copies a day. Read from the
+      // payment (first one, or a renewal carrying the subscription's
+      // metadata), else kept from the same subscription's record.
+      ...(payment.metadata?.fairUse === "1" || (previous?.fairUse && previous.subscriptionId && previous.subscriptionId === subscriptionId) ? { fairUse: true } : {}),
+    },
   ));
   return { plan, renewal, subscriptionId };
 }

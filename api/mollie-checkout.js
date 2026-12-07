@@ -164,7 +164,9 @@ export default async function handler(req, res) {
         locale: "fr_FR",
         // `base`: the plan's own price, which the renewals charge; the
         // options are paid once, with this first payment only.
-        metadata: { plan, claim, base: String(base), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
+        // copies a day (api/prompt.js), carried to the subscription.
+        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.

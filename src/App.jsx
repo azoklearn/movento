@@ -5,7 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
-import { christmasPromoActive, lifetimePromptPrice, PRICE_LIFETIME_STANDARD, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -1026,9 +1026,11 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // subscribers keep renewing. Mirror any change in RETIRED_PLANS
 // (api/_shared.js).
 const PLAN_TERMS = [
-  // On sale: the month, beside lifetime. 3 months and the year are off sale;
-  // their subscribers keep renewing on the terms they took.
-  { id: "m1", price: 29, anchor: 29, days: 30, retired: true, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
+  // On sale: the month at 39 € with 3 prompt copies a day (MONTHLY_DAILY_COPIES,
+  // enforced by api/prompt.js), beside lifetime at 99 €, which the page pushes.
+  // 3 months and the year are off sale; their subscribers keep renewing on the
+  // terms they took (the month taken at 29 € stays unlimited).
+  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: false, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // Anchors: the same span bought quarter by quarter at the 3-month price.
   { id: "m3", price: 109, anchor: 109, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
   { id: "m12", price: 239, anchor: 436, days: 365, retired: true, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
@@ -1160,9 +1162,9 @@ const PROMPT_PACK_PRICE = 19.99;
 const CATALOGUE_COUNT = `${Math.floor(availablePrompts.length / 10) * 10}+`;
 const FEATURE_BACKGROUNDS = t("Animated backgrounds", "Backgrounds animés");
 const FEATURE_APPS = t("Access to apps", "Accès aux apps");
-// Fair use on the 3-month plan, enforced by api/prompt.js
-// (FAIR_USE_DAILY_COPIES in api/_shared.js): keep the two in step.
-const FAIR_USE_DAILY_COPIES = 3;
+// Fair use on the month (and the old 3-month plan), enforced by api/prompt.js
+// from the same MONTHLY_DAILY_COPIES (shared/prompt-pricing.js).
+const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 const FEATURE_FAIR_USE = t(`${FAIR_USE_DAILY_COPIES} prompt copies / day`, `${FAIR_USE_DAILY_COPIES} copies de prompts / jour`);
 const FEATURE_UNLIMITED = t("Unlimited prompts access", "Accès illimité aux prompts");
 const FEATURE_CLIENT_WORK = t("For personal & client work", "Pour tes projets perso & clients");
@@ -1213,7 +1215,7 @@ const plans = [
     // button the checkout refuses.
     hidden: Boolean(termOf("m1").retired),
     name: t("Monthly", "Mensuel"),
-    subtitle: t("Unlimited prompts, month by month", "Prompts illimités, au mois"),
+    subtitle: FEATURE_FAIR_USE,
     price: eur(termOf("m1").price),
     period: t("/ mo", "/ mois"),
     perDay: perDayOf("m1"),
@@ -1231,9 +1233,9 @@ const plans = [
       ? t(`Start the ${TRIAL_DAYS} free days`, `Commencer les ${TRIAL_DAYS} jours gratuits`)
       : t("Get the monthly plan", "Prendre l'offre mensuelle"),
     featured: false,
-    features: TRIAL_DAYS > 0
-      ? [...CATALOGUE_FEATURES, t(`Cancel before day ${TRIAL_DAYS} and pay nothing`, `Résilie avant le ${TRIAL_DAYS}e jour, tu ne paies rien`)]
-      : BASE_FEATURES,
+    // The catalogue with 3 copies a day in place of "unlimited": the
+    // unlimited copies are what lifetime sells on.
+    features: BASE_FEATURES.map((f) => (f === FEATURE_UNLIMITED ? FEATURE_FAIR_USE : f)),
     // Both used to be withheld here, to leave the annual something to sell.
     // With the month as the only offer there is nothing to hold them back for,
     // and its Whop product was sold carrying the ebook. EBOOK_KINDS and
@@ -1317,7 +1319,7 @@ const plans = [
     // api/_shared.js, which would refuse the checkout while this is hidden.
     hidden: LIFETIME_RETIRED,
     name: t("Lifetime access", "Accès à vie"),
-    subtitle: t("Every prompt, for life", "Tous les prompts, à vie"),
+    subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
     originalPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
     // No struck price: see LIFETIME_RISE_AT.
@@ -1336,7 +1338,7 @@ const plans = [
     // the one worth steering a buyer to, and "best value" is arithmetic anyone
     // can check against the card beside it — unlike "most chosen", which would
     // be a claim about other buyers that nothing here measures.
-    badge: CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : BLACK_FRIDAY ? "Black Friday" : undefined,
+    badge: CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : BLACK_FRIDAY ? "Black Friday" : t("Best value", "Le plus avantageux"),
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows.
@@ -1492,7 +1494,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${pricingPage ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
+        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${pricingPage && primary ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
       >
         <span className="flex-1 text-center">{loading ? t("Loading…", "Chargement…") : plan.cta}</span>
         <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
@@ -3242,11 +3244,11 @@ async function copyTextToClipboard(text) {
 
 function runSelfTests() {
   // One offer, lifetime, mirroring RETIRED_PLANS in api/_shared.js.
-  console.assert(validatePlanId("lifetime") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "the lifetime offer must be purchasable");
-  console.assert(["m1", "m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
+  console.assert(validatePlanId("lifetime") && validatePlanId("m1") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "lifetime and the month must be purchasable");
+  console.assert(["m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-  console.assert(termOf("m1").price === 29, "the month is 29 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 39 : 219), "lifetime price follows the Christmas offer");
+  console.assert(termOf("m1").price === 39, "the month is 39 €");
+  console.assert(PRICE_LIFETIME === 99 && !CHRISTMAS_PROMO, "lifetime is 99 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -7256,9 +7258,9 @@ function CgvPage() {
       <div>
         <h2>3. Offres et prix</h2>
         <ul>
-          <li>L'abonnement mensuel ({eur(termOf("m1").price)} par mois) n'est plus proposé à l'achat. Ceux déjà souscrits continuent de se renouveler chaque mois jusqu'à résiliation, au prix de leur souscription.</li>
+          <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements mensuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
-          <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement.</li>
+          <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
           <li>Les abonnements de 3 mois et annuel, ainsi que les packs de prompts, ne sont plus proposés à l'achat. Ceux déjà souscrits restent valables aux conditions de leur souscription : les abonnements se renouvellent jusqu'à résiliation, et les prompts d'un pack restent accessibles sans limite de durée.</li>
         </ul>
