@@ -1327,7 +1327,6 @@ const plans = [
     // The promotional price is paid once for lifetime access.
     nextPrice: undefined,
     nextWhen: t("From 26 December, lifetime access will cost", "À partir du 26 décembre, l'accès à vie coûtera"),
-    saveNote: CHRISTMAS_PROMO ? t(`${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} less than after Christmas`, `${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} de moins qu'après Noël`) : undefined,
     deadline: CHRISTMAS_PROMO ? CHRISTMAS_PROMO_END : undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
