@@ -1541,10 +1541,11 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
           was never charged). Said about the offer, so nobody reads it as a
           second payment. */}
       {plan.nextPrice && (
-        <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5 text-[14px] text-white/55">
-          <span>{plan.nextWhen}</span>
-          <span className="text-[26px] font-semibold leading-none tracking-[-0.04em] text-white/75">{plan.nextPrice}</span>
-        </p>
+        <div className="mt-4">
+          <p className="text-[14px] text-white/55">{plan.nextWhen}</p>
+          {/* The same size as the price paid, so the gap reads at a glance. */}
+          <p className="mt-1.5 text-[40px] font-semibold leading-none tracking-[-0.045em] text-white/40 sm:text-[52px]">{plan.nextPrice}</p>
+        </div>
       )}
       {plan.saveNote && (
         <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]">
