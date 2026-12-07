@@ -5,7 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
-import { christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -1324,8 +1324,14 @@ const plans = [
     subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
     // No struck price: 399 € is the price from 26 December, never charged
-    // before, so it is announced beside the price, not struck above it.
+    // before, so it is announced beside the price (nextPrice), not struck
+    // above it. The saving is against that real future price, and the
+    // countdown runs to the real end of the offer.
     originalPrice: undefined,
+    nextPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
+    nextWhen: t("from 26 Dec.", "dès le 26 déc."),
+    saveNote: CHRISTMAS_PROMO ? t(`${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} less than after Christmas`, `${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} de moins qu'après Noël`) : undefined,
+    deadline: CHRISTMAS_PROMO ? CHRISTMAS_PROMO_END : undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
     // beside the terms', and the card sells on "paid once" instead.
@@ -1333,7 +1339,7 @@ const plans = [
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
     billedNote: CHRISTMAS_PROMO
-      ? t(`Christmas offer until 25 December, then ${eur(PRICE_LIFETIME_STANDARD)}. One payment, no subscription.`, `Promo de Noël jusqu'au 25 décembre, puis ${eur(PRICE_LIFETIME_STANDARD)}. Paiement unique, sans abonnement.`)
+      ? t("Christmas offer until 25 December. One payment, no subscription.", "Promo de Noël jusqu'au 25 décembre. Paiement unique, sans abonnement.")
       : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
@@ -1462,6 +1468,43 @@ const monthlyPlan = plans.find((plan) => plan.id === "monthly" && !plan.hidden);
 // section, /pricing page). Laid out in four quiet bands — identity, price,
 // action, then what you get — separated by hairlines rather than by boxes, so
 // nothing is dropped to make it look calm.
+// The time left on an offer, to its real end (the price changes by itself at
+// that moment: lifetimePromptPrice). Gone once the offer is over.
+function useTimeLeft(end) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!end) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [end]);
+  const ms = Math.max(0, (end || 0) - now);
+  const s = Math.floor(ms / 1000);
+  return { over: !end || ms <= 0, d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
+function PromoCountdown({ end, className = "" }) {
+  const left = useTimeLeft(end);
+  if (left.over) return null;
+  const cells = [[left.d, t("days", "jours")], [pad2(left.h), t("hrs", "h")], [pad2(left.m), t("min", "min")], [pad2(left.s), t("sec", "s")]];
+  return (
+    <div className={`rounded-2xl bg-white/[0.04] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] ${className}`} role="timer" aria-label={t("Time left on the Christmas offer", "Temps restant sur la promo de Noël")}>
+      <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white/45">{t("Offer ends in", "Fin de l'offre dans")}</p>
+      <div className="mt-2 grid grid-cols-4 gap-1.5">
+        {cells.map(([v, label]) => (
+          <div key={label} className="rounded-xl bg-black/40 py-1.5 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+            <span className="block text-[20px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-white">{v}</span>
+            <span className="mt-1 block text-[10.5px] font-medium text-white/45">{label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function PromoTimeLeftInline({ end }) {
+  const left = useTimeLeft(end);
+  if (left.over) return null;
+  return <span className="tabular-nums">{left.d > 0 ? `${left.d} ${t("d", "j")} ` : ""}{pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>;
+}
+
 function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
@@ -1492,7 +1535,21 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {plan.originalPrice && <span className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-white/25 line-through decoration-2 sm:text-[52px]">{plan.originalPrice}</span>}
         <span className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-[#FAFAFA] sm:text-[52px]">{plan.price}</span>
+        {/* The price it goes up to, announced (never struck: it was never charged). */}
+        {plan.nextPrice && (
+          <span className="flex items-baseline gap-1.5 text-white/45">
+            <span className="text-[15px] font-medium">{t("then", "puis")}</span>
+            <span className="text-[28px] font-semibold leading-none tracking-[-0.04em] text-white/70 sm:text-[34px]">{plan.nextPrice}</span>
+            <span className="text-[13px] font-medium">{plan.nextWhen}</span>
+          </span>
+        )}
       </div>
+      {plan.saveNote && (
+        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]">
+          <Icon name="gift" className="h-3.5 w-3.5" />{plan.saveNote}
+        </p>
+      )}
+      {plan.deadline && <PromoCountdown end={plan.deadline} className="mt-4" />}
       {plan.billedNote && <p className="mt-3 text-sm text-white/50">{plan.billedNote}</p>}
 
       <button
@@ -8003,7 +8060,7 @@ function PricingPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {CHRISTMAS_PROMO
-              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access, then ${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `l'accès à vie, puis ${eur(PRICE_LIFETIME_STANDARD)} dès le 26 déc.`)}</>
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access, then ${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `l'accès à vie, puis ${eur(PRICE_LIFETIME_STANDARD)} dès le 26 déc.`)} <span className="text-white/40">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></>
               : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
