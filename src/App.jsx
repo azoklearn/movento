@@ -2936,13 +2936,12 @@ function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, a
 
   const isFree = FREE_PROMPT_FILES.has(item.file);
   const unlocked = access.hasPremiumAccess || access.owned;
-  const locked = !unlocked && !isFree && access.credits === 0;
   const label = copied
     ? [<Icon key="i" name="check" className="h-4 w-4" />, t("Copied", "Copié")]
     : unlocked ? [<Icon key="i" name="copy" className="h-4 w-4" />, t("Copy prompt", "Copier le prompt")]
     : isFree ? [<Icon key="i" name="gift" className="h-4 w-4" />, t("Copy for free", "Copier gratuitement")]
     : access.credits > 0 ? [<Icon key="i" name="gift" className="h-4 w-4" />, t("Choose it", "Le choisir")]
-    : [<Icon key="i" name="lock" className="h-4 w-4" />, t("Unlock", "Débloquer")];
+    : [<svg key="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 text-amber-500"><path d="M2 7.5 6.5 11 12 4l5.5 7L22 7.5 20 19H4L2 7.5Zm2.5 13h15v1h-15z" /></svg>, t("Unlock", "Débloquer")];
 
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col overflow-hidden rounded-2xl bg-[#101012] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_50px_120px_-60px_rgba(0,0,0,1)] md:flex-row">
@@ -2985,13 +2984,6 @@ function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, a
         {SHOW_DEMO_LINKS && item.demo && (
           <a href={item.demo} target="_blank" rel="noopener noreferrer" onClick={() => track("prompt_demo_opened", { prompt: item.title, category: item.category })} className="-mt-2 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-white/70 transition hover:text-white">
             {t("See the live site", "Voir le site en ligne")} <Icon name="arrow" className="h-3.5 w-3.5 -rotate-45" />
-          </a>
-        )}
-        {locked && (
-          <a href={`/pricing?from=${encodeURIComponent(slugify(item.title))}`} onClick={() => track("paywall_shown", { prompt: item.title, category: item.category, source: "prompt_panel", ...refProps() })} className="group rounded-2xl bg-[linear-gradient(100deg,#ef6f5c_0%,#e0625f_14%,#5f6ff2_44%,#7a63ef_62%,#a874f0_80%,#d79bf5_100%)] p-4 transition hover:brightness-110">
-            <span className="block text-sm font-bold text-white">{t("Unlock every prompt", "Débloque tous les prompts")}</span>
-            <span className="mt-0.5 block text-xs leading-5 text-white/85">{t(`All ${availablePrompts.length} prompts + free ebook + support.`, `Les ${availablePrompts.length} prompts + ebook offert + support.`)}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-white">{t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
           </a>
         )}
         <div className="border-t border-white/[0.07] pt-4">
