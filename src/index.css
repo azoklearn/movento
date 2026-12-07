@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+.pricing-grid {
+  background-color: #080508;
+  background-image:
+    linear-gradient(rgba(242, 74, 145, .16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(242, 74, 145, .16) 1px, transparent 1px);
+  background-size: 88px 88px;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 58%, transparent 100%);
+}
+
+.pricing-light {
+  overflow: hidden;
+  background: radial-gradient(ellipse 42% 34% at 50% 37%, rgba(245, 24, 105, .33), transparent 80%);
+}
+
+.pricing-light::before,
+.pricing-light::after {
+  content: "";
+  position: absolute;
+  left: 3%;
+  top: 31%;
+  width: 110%;
+  height: 42px;
+  transform: rotate(-24deg);
+  background: linear-gradient(to bottom, transparent, rgba(251, 29, 113, .16), rgba(251, 29, 113, .03), transparent);
+  filter: blur(7px);
+}
+
+.pricing-light::after {
+  top: 40%;
+  height: 8px;
+  background: rgba(253, 58, 140, .22);
+  filter: blur(12px);
+}
+
+.pricing-title {
+  text-shadow: 0 0 24px rgba(249, 49, 130, .72), 0 0 80px rgba(233, 34, 103, .32);
+}
+
+.pricing-title-accent {
+  color: #ffc2d9;
+  text-shadow: 0 0 24px rgba(255, 57, 138, .8), 0 0 80px rgba(255, 33, 118, .45);
+}
+
 @theme {
   --font-sans: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
   --font-display: "Instrument Serif", Georgia, serif;

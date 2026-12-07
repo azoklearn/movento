@@ -1,0 +1,2962 @@
+// Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
+export const STUDIO_PROMPT_CATALOG = [
+  {
+    "file": "Vanta_R_Car_Configurator.md",
+    "title": "VANTA R — Sports Car Configurator",
+    "category": "E-commerce",
+    "preview": "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_062437_2a8444f8-f6f6-4207-8a98-89a8abfe8f20.png",
+    "tags": [
+      "Car Configurator",
+      "Circle Reveal",
+      "Canvas"
+    ]
+  },
+  {
+    "file": "Ciao_Energy_3D_Can_Carousel.md",
+    "title": "Ciao Energy — 3D Can Carousel",
+    "category": "E-commerce",
+    "preview": "https://res.cloudinary.com/rkke23vr/image/upload/v1793821572/Capture_d_e%CC%81cran_2026-11-04_a%CC%80_20.44.41.png",
+    "tags": [
+      "Three.js",
+      "Scroll Camera",
+      "3D Cans"
+    ]
+  },
+  {
+    "file": "Record_Wall_Vinyl_Shelf.md",
+    "title": "Record Wall — Pull-Out Vinyl Shelf",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/record-wall.mp4",
+    "tags": [
+      "Vinyl Shelf",
+      "Unfolding Sleeve",
+      "Web Audio"
+    ]
+  },
+  {
+    "file": "Finance_Hand_3D_Hero.md",
+    "title": "Finance Hand — 3D Device Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/finance-hand.mp4",
+    "tags": [
+      "Cursor-Turned Video",
+      "Green-Screen Key",
+      "Tilt Cards"
+    ]
+  },
+  {
+    "file": "Sky_Tear_Torn_Paper_CRM.md",
+    "title": "Sky Tear — Torn Paper CRM",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-tear.mp4",
+    "tags": [
+      "WebGL Paper Tear",
+      "Cursor Rips",
+      "Feature Tabs"
+    ]
+  },
+  {
+    "file": "Pearl_Tea_Boba_Pour.md",
+    "title": "Pearl Tea — Boba Cup Pour",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pearl-tea-v2.mp4",
+    "tags": [
+      "Three.js Cup",
+      "Liquid Wipe",
+      "Topping Physics"
+    ]
+  },
+  {
+    "file": "Halden_Glowing_Stoneware_Gallery.md",
+    "title": "Halden — Glowing Stoneware Gallery",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glow-object-gallery.mp4",
+    "tags": [
+      "WebGL Turntable",
+      "Drag Gallery",
+      "Depth Parallax"
+    ]
+  },
+  {
+    "file": "Litho_Particle_Architecture.md",
+    "title": "LITHO — Particle Architecture Morph",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/litho-particle-scroll.mp4",
+    "tags": [
+      "60k Particles",
+      "Shape Morph",
+      "GSAP SplitText"
+    ]
+  },
+  {
+    "file": "Qasr_Lantern_Arcade_Hero.md",
+    "title": "Qasr — Lantern Arcade Hero",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/qasr-lantern-arcade.mp4",
+    "tags": [
+      "Lantern Reveal",
+      "Layer Parallax",
+      "Cursor Mask"
+    ]
+  },
+  {
+    "file": "Helio_Hot_Sauce_Glass_Bottle.md",
+    "title": "Helio & Co — Glass Hot Sauce Bottle",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pinned-bottle-warp.mp4",
+    "tags": [
+      "Three.js Glass",
+      "Refraction",
+      "Liquid Wipe"
+    ]
+  },
+  {
+    "file": "Lumen_Wick_Forming_Candle.md",
+    "title": "Lumen & Wick — Forming Candle",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/lumen-wick-forming.mp4",
+    "tags": [
+      "Particle Video",
+      "Rising Panel",
+      "Lenis Scroll"
+    ]
+  },
+  {
+    "file": "Savarra_Safari_Lodge_Slat_Renderer.md",
+    "title": "Savarra — Safari Lodge Slat Renderer",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/line-scan-retreat.mp4",
+    "tags": [
+      "WebGL Slats",
+      "Scroll Dolly",
+      "GSAP + Lenis"
+    ]
+  },
+  {
+    "file": "Deepfrost_Arctic_Cabin_Walkthrough.md",
+    "title": "Deepfrost — Arctic Cabin Walkthrough",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/deepfrost-hero.mp4",
+    "tags": [
+      "Frame Scrub",
+      "Camera Walk",
+      "Masked Title"
+    ]
+  },
+  {
+    "file": "Ombry_Print_Ring_Portfolio.md",
+    "title": "OMBRY — 3D Ring of Prints Portfolio",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ombry-print-ring.mp4",
+    "tags": [
+      "WebGL2 Ring",
+      "Paper Physics",
+      "Ink-Soak Transition"
+    ]
+  },
+  {
+    "file": "Gelato_Lab_Flavour_Carousel.md",
+    "title": "Gelato Lab — Marble Flavour Carousel",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/gelato-lab-recording.mp4",
+    "tags": [
+      "Auto Carousel",
+      "Colour Crossfade",
+      "Flat-Lay"
+    ]
+  },
+  {
+    "file": "Embers_Foundry_Two_State_Gate.md",
+    "title": "Embers Foundry — Two-State Courtyard Gate",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sanctum-gate-scroll.mp4",
+    "tags": [
+      "Camera Scrub",
+      "Masked Text",
+      "Two-State Scroll"
+    ]
+  },
+  {
+    "file": "Sunfizz_Soda_Bottle_Story.md",
+    "title": "SUNFIZZ — Fruit Soda Bottle Story",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sunfizz-soda-bottle-story.mp4",
+    "tags": [
+      "Three.js Bottles",
+      "Drag Carousel",
+      "Back-Label Story"
+    ]
+  },
+  {
+    "file": "Reshoot_AI_Beauty_Photography.md",
+    "title": "Reshoot — AI Beauty Photography",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/reshoot-landing.mp4",
+    "tags": [
+      "Orbiting Photo Ring",
+      "Preloader",
+      "Pinned 3D Steps"
+    ]
+  },
+  {
+    "file": "Pente_Fino_Barbershop_Spotlight.md",
+    "title": "Pente Fino — Barbershop Under One Spotlight",
+    "category": "Landing Page",
+    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/pente-fino/preview.mp4",
+    "tags": [
+      "Barbershop",
+      "Mirror Lights",
+      "Pinned Hero Dissolve"
+    ]
+  },
+  {
+    "file": "Capia_Burger_Torn_Paper_Menu.md",
+    "title": "Capiá — Burger Joint, Torn-Paper Menu",
+    "category": "Landing Page",
+    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/capia/preview.mp4",
+    "tags": [
+      "Restaurant",
+      "Exploded Menu Picker",
+      "Torn Paper Edges"
+    ]
+  },
+  {
+    "file": "Crimson_Rite_Tattoo_Scenes.md",
+    "title": "Crimson Rite — Tattoo Studio in Five Scenes",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/crimson-rite.mp4",
+    "tags": [
+      "Tattoo Studio",
+      "Word Behind Statue",
+      "Scroll Scenes"
+    ]
+  },
+  {
+    "file": "Rastro_Night_Test_Drive.md",
+    "title": "Rastro — Night Test Drive",
+    "category": "Automotive",
+    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/rastro/preview.mp4",
+    "tags": [
+      "Scroll Film",
+      "Tachometer Needle",
+      "Road Drawing"
+    ]
+  },
+  {
+    "file": "Vaultline_Crystal_Cube_Scroll.md",
+    "title": "Vaultline — Crystal in a Glass Cube",
+    "category": "Fintech",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/crystal-scroll.mp4",
+    "tags": [
+      "CSS 3D Cube",
+      "Water Caustics",
+      "Dotted Terrain"
+    ]
+  },
+  {
+    "file": "Keel_Chrome_Pear_Scroll_Film.md",
+    "title": "Keel — Chrome Pear Scroll Film",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/keel-landing.mp4",
+    "tags": [
+      "Scroll Film",
+      "Pixel Dissolve",
+      "Chrome Clouds"
+    ]
+  },
+  {
+    "file": "Uvra_Scroll_Harvest_Film.md",
+    "title": "Uvra — Scroll-Scrubbed Harvest Film",
+    "category": "Landing Page",
+    "preview": "https://www.profitizebuild.com/media/7f57314f-1772-4e8f-a25f-1dabac20f9b7/en/previa-card-d73bdc1d.mp4",
+    "tags": [
+      "Scroll Film",
+      "Canvas Frame Sequence",
+      "Chapter Nav"
+    ]
+  },
+  {
+    "file": "Kromo_Photography_Scroll_Scenes.md",
+    "title": "Kromo Photography — Seven Scroll Scenes",
+    "category": "Portfolio",
+    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/kromo/preview.mp4",
+    "tags": [
+      "Lens Zoom Intro",
+      "Sideways Gallery",
+      "Slanted Wipes"
+    ]
+  },
+  {
+    "file": "Lumen_Co_Podcast_Studio.md",
+    "title": "Lumen & Co. — Podcast Growth Studio",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/lumen-podcast-landing.mp4",
+    "tags": [
+      "3D Stat Block",
+      "Cover Fly-through",
+      "Drawn Route"
+    ]
+  },
+  {
+    "file": "Vektor_Lab_Curved_Gallery.md",
+    "title": "VEKTOR LAB — Curved WebGL Gallery",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/vektor-lab-gallery.mp4",
+    "tags": [
+      "Glass Refraction",
+      "Smile Strip",
+      "Code Scramble"
+    ]
+  },
+  {
+    "file": "Folio_Room_Book_Orbit.md",
+    "title": "Folio Room — 3D Book Orbit",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/folio-room-library.mp4",
+    "tags": [
+      "CSS 3D Books",
+      "Spring Physics",
+      "Drag & Throw"
+    ]
+  },
+  {
+    "file": "Mons_Unmask_Trail_Hero.md",
+    "title": "MONS — Unmask Trail Hero",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/mons-unmask-hero.mp4",
+    "tags": [
+      "WebGL Reveal",
+      "Magnetic Parallax",
+      "Glitch Loader"
+    ]
+  },
+  {
+    "file": "Logios_Dithered_Bust_Hero.md",
+    "title": "Logios — Dithered Marble Bust",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/logios-hero.mp4",
+    "tags": [
+      "WebGL Dither",
+      "Sprite Turntable",
+      "Pointer Wake"
+    ]
+  },
+  {
+    "file": "Avelon_Drive_Scroll_Film.md",
+    "title": "Avelon Drive — Scroll Film Car Rental",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/avelon-drive-landing.mp4",
+    "tags": [
+      "Frame Sequence",
+      "GSAP ScrollTrigger",
+      "Fleet Carousel"
+    ]
+  },
+  {
+    "file": "Sunbrew_Bottle_Wheel.md",
+    "title": "Sunbrew — Kombucha Bottle Wheel",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sunbrew-bottle-arc.mp4",
+    "tags": [
+      "Bottle Wheel",
+      "Shared Element",
+      "Drag Gallery"
+    ]
+  },
+  {
+    "file": "Verane_Invest_In_Skyline.md",
+    "title": "Verane — Invest in Skyline",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/skyline-window-estate.mp4",
+    "tags": [
+      "Window Pull-back",
+      "Chroma Key",
+      "Property Cards"
+    ]
+  },
+  {
+    "file": "Kyne_Aero_Vision_Sunglasses.md",
+    "title": "KYNE AERO.VISION — Chrome Sunglasses",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kyne-vision-hero.mp4",
+    "tags": [
+      "Chroma Key",
+      "Scene Transitions",
+      "Bubble Morph"
+    ]
+  },
+  {
+    "file": "Unit0_Robot_Eye_Loader.md",
+    "title": "UNIT/0 — Robot-Eye ASCII Loader",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/unit0-eye-loader.mp4",
+    "tags": [
+      "ASCII Canvas",
+      "Pixel Dissolve",
+      "Magazine Covers"
+    ]
+  },
+  {
+    "file": "Tidewell_Tides_In_Motion.md",
+    "title": "Tidewell — Tides in Motion",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/tides-in-motion.mp4",
+    "tags": [
+      "Pixel Icons",
+      "Card Wheel",
+      "Scroll Story"
+    ]
+  },
+  {
+    "file": "Stride_Protein_Bar_3D_Traveller.md",
+    "title": "Stride — Travelling 3D Protein Bar",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/protein-bars.mp4",
+    "tags": [
+      "Three.js",
+      "3D Wrapper",
+      "Scroll Journey"
+    ]
+  },
+  {
+    "file": "Blendy_Smoothie_Flavour_Slider.md",
+    "title": "Blendy — Smoothie Flavour Slider",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/blendy-smoothie-slider.mp4",
+    "tags": [
+      "Panel Wipe",
+      "Parallax",
+      "Product Slider"
+    ]
+  },
+  {
+    "file": "KV_Freight_Globe_Landing.md",
+    "title": "KV Freight — Rotating Globe",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kv-globe-freight.mp4",
+    "tags": [
+      "Dotted Globe",
+      "Horizon Glow",
+      "Scrubbed Video"
+    ]
+  },
+  {
+    "file": "Harborlux_Claim_Your_Summit.md",
+    "title": "Harborlux — Claim Your Summit",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/harborlux-hero.mp4",
+    "tags": [
+      "Door Reveal",
+      "Layer Parallax",
+      "Rain Loop"
+    ]
+  },
+  {
+    "file": "Letterbloom_Poppy_Type_Garden.md",
+    "title": "Letterbloom — Poppy Type Garden",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/letterbloom-poppy.mp4",
+    "tags": [
+      "Generative Type",
+      "Canvas",
+      "Poster Export"
+    ]
+  },
+  {
+    "file": "Krung_Travel_Bangkok.md",
+    "title": "Krung Travel — Welcome to Bangkok",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/bangkok-travel-hero.mp4",
+    "tags": [
+      "Misty Wipe",
+      "Cloud Layers",
+      "Shared Element"
+    ]
+  },
+  {
+    "file": "Night_26_Shell_Runway_Look.md",
+    "title": "Night ’26 Shell — Shop the Look",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/runway-look-hero.mp4",
+    "tags": [
+      "Depth Carousel",
+      "Skeleton Swap",
+      "Add to Bag"
+    ]
+  },
+  {
+    "file": "Noa_Ellsworth_Point_Cloud_Portrait.md",
+    "title": "Noa Ellsworth — 66,000 Dots",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/noa-made-of-dots.mp4",
+    "tags": [
+      "Point Cloud",
+      "Three.js",
+      "Cursor Light"
+    ]
+  },
+  {
+    "file": "Glyph_Animals_New_Tab.md",
+    "title": "Glyph Animals — ASCII New Tab",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glyph-animals.mp4",
+    "tags": [
+      "ASCII Canvas",
+      "Liquid Glass",
+      "Live Tweaks"
+    ]
+  },
+  {
+    "file": "Poke_Pal_Build_Your_Bowl.md",
+    "title": "Poke Pal — Build Your Bowl",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/poke-pal-hero.mp4",
+    "tags": [
+      "Drag & Drop",
+      "Glove Cursor",
+      "Sauce Drawing"
+    ]
+  },
+  {
+    "file": "Ovra_Every_Workout.md",
+    "title": "OVRA — Every Workout",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ovra-full.mp4",
+    "tags": [
+      "Strip Reveal",
+      "Stencil Type",
+      "Marquee Card"
+    ]
+  },
+  {
+    "file": "Glaze_Crafted_For_Motion.md",
+    "title": "Glaze — Crafted for Motion",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glaze-motion.mp4",
+    "tags": [
+      "3D Keychain",
+      "Physics",
+      "Timeline FLIP"
+    ]
+  },
+  {
+    "file": "Nectarline_Koi_Supply_Studio.md",
+    "title": "Nectarline — Crystal Koi Studio",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/nectarline-landing.mp4",
+    "tags": [
+      "3D Koi",
+      "Ripple Lens",
+      "Dashboard"
+    ]
+  },
+  {
+    "file": "Foldwild_Paper_Craft_Studio.md",
+    "title": "Foldwild — Paper Craft Studio",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/foldwild-tour-b.mp4",
+    "tags": [
+      "Slider Morph",
+      "Intro Film",
+      "Paper 3D"
+    ]
+  },
+  {
+    "file": "Kolibrie_Studio_Golden_Hour.md",
+    "title": "Kolibrie — Golden Hour Studio",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kolibrie-landing.mp4",
+    "tags": [
+      "3D Card Stack",
+      "Cursor Card",
+      "Scroll Theme"
+    ]
+  },
+  {
+    "file": "Lune_Bag_Slots_Story.md",
+    "title": "LUNE — Bag Slots Story",
+    "category": "Social",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/bag-slots-hero.mp4",
+    "tags": [
+      "Slot Reels",
+      "Frame Scrub",
+      "Packshot"
+    ]
+  },
+  {
+    "file": "Main_Character_Mode_Life_Sim.md",
+    "title": "Main Character Mode — Life-Sim Post",
+    "category": "Social",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/main-character-hero.mp4",
+    "tags": [
+      "Pie Menu",
+      "Spinning Gem",
+      "Game UI"
+    ]
+  },
+  {
+    "file": "Haldoren_Laptop_Dive_Portfolio.md",
+    "title": "Haldoren — Laptop Dive Portfolio",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/laptop-portfolio.mp4",
+    "tags": [
+      "Scroll Dive",
+      "Video Scrub",
+      "Lanyard Badge"
+    ]
+  },
+  {
+    "file": "Nowhere_Circle_Lookbook.md",
+    "title": "NOWHERE® — Stay Out of the Loop",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/look-circle-hero.mp4",
+    "tags": [
+      "Spring Ring",
+      "FLIP Focus",
+      "Receipt Slip"
+    ]
+  },
+  {
+    "file": "Mossline_Floating_Island_Scroll.md",
+    "title": "Mossline — Floating Moss Island",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/mossline-hero.mp4",
+    "tags": [
+      "Video Scrub",
+      "Fly-In",
+      "Hotspots"
+    ]
+  },
+  {
+    "file": "VirtualFit_Spatial_TryOn_Arc.md",
+    "title": "VirtualFit — Spatial Try-On Arc",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/virtualfit-arc-hero.mp4",
+    "tags": [
+      "Spatial UI",
+      "Glass Arc",
+      "Scan Reveal"
+    ]
+  },
+  {
+    "file": "Leon_Vasari_Curved_VHS_Archive.md",
+    "title": "Leon Vasari — Curved VHS Archive",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/vhs-arc-hero.mp4",
+    "tags": [
+      "Curved Arc",
+      "Timeline",
+      "Ink Reveal"
+    ]
+  },
+  {
+    "file": "Found_Curiosity_Cabinet_Spider.md",
+    "title": "Found — Curiosity Cabinet Spider",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/found-spider.mp4",
+    "tags": [
+      "Canvas 2D",
+      "Verlet Silk",
+      "IK Legs"
+    ]
+  },
+  {
+    "file": "Petalyx_Cherry_Blossom_SaaS.md",
+    "title": "Petalyx — Cherry Blossom SaaS",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/petalyx-nature-landing.mp4",
+    "tags": [
+      "GSAP",
+      "Lenis",
+      "Watercolor"
+    ]
+  },
+  {
+    "file": "Fennec_3D_Fox_Hero.md",
+    "title": "Fennec — 3D Fox Workflow Hero",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/autumn-fox-hero.mp4",
+    "tags": [
+      "Three.js",
+      "GLB Model",
+      "Video BG"
+    ]
+  },
+  {
+    "file": "Folio_3D_Bookshelf_Hero.md",
+    "title": "Folio — Rising Books Hero",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/folio-books-hero.mp4",
+    "tags": [
+      "Three.js",
+      "3D Books",
+      "Spring Wave"
+    ]
+  },
+  {
+    "file": "Halo_P3_Prism_Hero.md",
+    "title": "halo — Glass Prism P3 Kit",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sweifsArea.mp4",
+    "tags": [
+      "Three.js",
+      "Glass Prism",
+      "Refraction"
+    ]
+  },
+  {
+    "file": "Nova_Agent_3D_Robot_Hero.md",
+    "title": "Nova Agent — Thinking Machines",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/nova-agent-hero.mp4",
+    "tags": [
+      "Three.js",
+      "3D Robot",
+      "Scroll Camera"
+    ]
+  },
+  {
+    "file": "Halden_Port_Bowl_Glow_Hero.md",
+    "title": "Halden — Port AI Bowl Glow",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/halden-port-hero.mp4",
+    "tags": [
+      "Canvas Glow",
+      "Letter Reveal",
+      "Scroll Pin"
+    ]
+  },
+  {
+    "file": "Maison_Vell_Runway_Lookbook.md",
+    "title": "Maison Vell — Runway Depth Lookbook",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/vell-lookbook.mp4",
+    "tags": [
+      "Depth Line",
+      "Sprite Crop",
+      "Drag Scroll"
+    ]
+  },
+  {
+    "file": "Lumen_Roof_Fog_Toggle_Hero.md",
+    "title": "Lumen Roof — Morning / Night Fog",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/lumen-roof-hero.mp4",
+    "tags": [
+      "WebGL Fog",
+      "Day / Night",
+      "Image Swap"
+    ]
+  },
+  {
+    "file": "Saltwake_Pirate_Two_Scene_Hero.md",
+    "title": "Saltwake — Pirate Two-Scene Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/saltwake-pirate-hero.mp4",
+    "tags": [
+      "SVG Waves",
+      "Scene Change",
+      "Game Art"
+    ]
+  },
+  {
+    "file": "Hollowmere_Halloween_Descent.md",
+    "title": "Hollowmere — A Night of Lanterns",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/hollowmere-halloween.mp4",
+    "tags": [
+      "Scroll Descent",
+      "Canvas Falls",
+      "Halloween"
+    ]
+  },
+  {
+    "file": "Redline_Mars_Three_Step_Hero.md",
+    "title": "Redline — Mars Trips 3D Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/redline-mars-hero.mp4",
+    "tags": [
+      "Three.js",
+      "Planet Shader",
+      "Three Step"
+    ]
+  },
+  {
+    "file": "Mina_3D_Creator_Living_Portrait.md",
+    "title": "Mina — 3D Creator Living Portrait",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/living-portrait-hero.mp4",
+    "tags": [
+      "WebGL",
+      "Living Portrait",
+      "Framer Motion"
+    ]
+  },
+  {
+    "file": "Leon_Vasari_VHS_Filmography_Hero.md",
+    "title": "Leon Vasari — VHS Filmography Shelf",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/vasari-vhs-hero.mp4",
+    "tags": [
+      "3D Shelf",
+      "Custom Cursor",
+      "Ink Reveal"
+    ]
+  },
+  {
+    "file": "Oda_Nobunaga_Unifiers_Hero.md",
+    "title": "Oda Nobunaga — Unifiers of Japan",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/oda-nobunaga-hero.mp4",
+    "tags": [
+      "WebGL",
+      "Scroll Build",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Orvante_Branding_Agency.md",
+    "title": "Orvante — Monochrome Branding Agency",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/orvante-agency.mp4",
+    "tags": [
+      "Editorial",
+      "Monochrome",
+      "Scroll Fill"
+    ]
+  },
+  {
+    "file": "Norva_Night_City_Staffing_Hero.md",
+    "title": "NORVA — Night City Staffing Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/norva-staffing-hero.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Isometric 3D",
+      "Video"
+    ]
+  },
+  {
+    "file": "Wild_Pill_Hero.md",
+    "title": "Wild — Pill Reveal Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/wild-pill-hero.mp4",
+    "tags": [
+      "Reveal",
+      "Travel",
+      "Video"
+    ]
+  },
+  {
+    "file": "Freight_Scroll_Hero.md",
+    "title": "Logistics — Aerial Climb Scroll Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/logistics-freight-hero.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Aerial",
+      "Logistics"
+    ]
+  },
+  {
+    "file": "KV_Freight_Services_Hero.md",
+    "title": "KV — Freight Services Scroll Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/freight-services-hero.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Product Render",
+      "Blend Mode"
+    ]
+  },
+  {
+    "file": "Tana_Camps_Elephant_Sections.md",
+    "title": "Tana Camps — Elephant Editorial",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/tana-elephant-sections.mp4",
+    "tags": [
+      "Editorial",
+      "Didone",
+      "Letter Reveal"
+    ]
+  },
+  {
+    "file": "Melli_Master_3D_Artistry.md",
+    "title": "Melli — Master 3D Artistry",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/honey-bee-melli-landing.mp4",
+    "tags": [
+      "Three.js",
+      "GLB Models",
+      "Scroll Story"
+    ]
+  },
+  {
+    "file": "Meadowbell_Hero.md",
+    "title": "Meadowbell — Plucky Sprout Squad",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/meadowbell-hero.mp4",
+    "tags": [
+      "Anime",
+      "Kids TV",
+      "Video"
+    ]
+  },
+  {
+    "file": "Feather_Atlas_3D_Bird_Guide.md",
+    "title": "Feather Atlas — 3D Bird Field Guide",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/feathers-atlas-3d.mp4",
+    "tags": [
+      "Three.js",
+      "GLB Models",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Axion_Studio.md",
+    "title": "Axion Studio",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(27).webp",
+    "tags": [
+      "Agency",
+      "Shader",
+      "Clean"
+    ]
+  },
+  {
+    "file": "Prisma_Studio.md",
+    "title": "Prisma Studio",
+    "category": "Agency",
+    "preview": "https://motionsites.ai/assets/hero-prisma-preview-D4QeI0Bn.gif",
+    "tags": [
+      "Studio",
+      "Cinematic",
+      "Video"
+    ]
+  },
+  {
+    "file": "MicroVisuals_Hero.md",
+    "title": "MicroVisuals Hero",
+    "category": "AI / SaaS",
+    "preview": "https://image.mux.com/i9kUFJpB6GrWoe2UXRZG4lIP02g00LGulS1GTVrMMwZI00/animated.webp?width=640&fps=15",
+    "tags": [
+      "AI",
+      "Glass",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Urban_Bloom_Hero.md",
+    "title": "Urban Bloom Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(8).webp",
+    "tags": [
+      "Scroll",
+      "Glass",
+      "Video"
+    ]
+  },
+  {
+    "file": "Velora_Luxury_Car_Hero.md",
+    "title": "Velora Luxury Cars",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/55730e98-e8a9-438f-b1d9-92c7a3c3440e.mp4",
+    "tags": [
+      "Automotive",
+      "Luxury",
+      "Video"
+    ]
+  },
+  {
+    "file": "USD_Halo.md",
+    "title": "USD Halo",
+    "category": "Fintech",
+    "preview": "https://motionsites.ai/assets/halo-usd-hero-CtMXOklk.gif",
+    "tags": [
+      "Stablecoin",
+      "DeFi",
+      "Video"
+    ]
+  },
+  {
+    "file": "Halden_Morphing_Dropdown_Hero.md",
+    "title": "Halden — Morphing Dropdown Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/atlsa-nav-hero.mp4",
+    "tags": [
+      "Morphing Menu",
+      "Travel",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Design_World_Glass_Cuboid_Hero.md",
+    "title": "Design World — Glass Cuboid Hero",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260930_010011_68268ffc-ca74-4686-97ce-3f8ddfb1215d.png&w=1280&q=85",
+    "tags": [
+      "Three.js",
+      "Dispersion",
+      "Drag Rotate"
+    ]
+  },
+  {
+    "file": "Stratum_Chapter_Hero.md",
+    "title": "Stratum — We Raise the Spirit of Each Street",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260929_080114_067e2a77-6596-4635-906e-b00a55a20f4a.png&w=1920&q=85",
+    "tags": [
+      "Chapter Video",
+      "Decode Labels",
+      "Cinematic"
+    ]
+  },
+  {
+    "file": "Planet_Jumping_Space_Portal.md",
+    "title": "Planet Jumping — Space Portal",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260914_124045_18663f83-33f3-40f6-821e-40c2a71e41a6.png&w=1920&q=85",
+    "tags": [
+      "Canvas Portal",
+      "Fake 3D",
+      "Cinematic"
+    ]
+  },
+  {
+    "file": "Glass_Menu_Spatial_Scroll.md",
+    "title": "Cubic — Spatial Scroll Glass Cards",
+    "category": "SaaS",
+    "preview": "https://admin.lafys.com/api/media/file/Cubic12.mp4",
+    "tags": [
+      "Spatial Scroll",
+      "Glass",
+      "Magic Border"
+    ]
+  },
+  {
+    "file": "Geptral_Nature_Driven_Landing.md",
+    "title": "Geptral — Preserving Nature",
+    "category": "Landing Page",
+    "preview": "https://admin.lafys.com/api/media/file/giptrac_kwvrPePT.mp4",
+    "tags": [
+      "Three.js",
+      "Drag Collage",
+      "Cinematic"
+    ]
+  },
+  {
+    "file": "Kimi_Grido1_Racing_Systems.md",
+    "title": "KIMI — GRIDO1 Racing Systems",
+    "category": "Automotive",
+    "preview": "https://storage.getlayers.ai/templates/kimi-04a9449ab2-preview.mp4",
+    "tags": [
+      "WebGL",
+      "Three.js",
+      "Sticky Stack"
+    ]
+  },
+  {
+    "file": "MindAI_Scrub_Figure_Hero.md",
+    "title": "MindAI — Where Mind Meets the Impossible",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/mind-ai-hero-3d.mp4",
+    "tags": [
+      "Mouse Scrub",
+      "Video",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Veyra_Interactive_Car.md",
+    "title": "VEYRA — Electric, Inside Out",
+    "category": "Automotive",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/veyra-electric.mp4",
+    "tags": [
+      "Interactive",
+      "Hotspots",
+      "Video"
+    ]
+  },
+  {
+    "file": "Vertex_Shops_Carousel_Hero.md",
+    "title": "Vertex Shops — Streamline the Shop Process",
+    "category": "E-commerce",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260912_163540_9f0f8a66-ec5f-46f7-adf8-e094a211d489.png&w=1920&q=85",
+    "tags": [
+      "3D Carousel",
+      "Glow Button",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Cordex_Scroll_Scrub_Applications.md",
+    "title": "Cordex — Scroll-Scrubbed Product Tour",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/cordex-cabel.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Product",
+      "Video"
+    ]
+  },
+  {
+    "file": "Cast_And_Render_Scroll_Scrub.md",
+    "title": "Cast & Render",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/cast-n-render.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Editorial",
+      "3D"
+    ]
+  },
+  {
+    "file": "Studio_Gaze_Footer.md",
+    "title": "Lavender Gaze Footer",
+    "category": "Component",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260908_075426_d8a1ca55-df38-472c-925d-36a9ba5d6226.png&w=1920&q=85",
+    "tags": [
+      "Footer",
+      "Eye Tracking",
+      "Video"
+    ]
+  },
+  {
+    "file": "Intelligent_Performance_Metric_Cards.md",
+    "title": "Built for Intelligent Performance",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/intelligent_performance_saas_t.mp4",
+    "tags": [
+      "Glass Cards",
+      "LED Dots",
+      "Video"
+    ]
+  },
+  {
+    "file": "Terranova_Liquid_Glass_Landing.md",
+    "title": "Terranova — Signals from the Deep Green",
+    "category": "Hero Section",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260816_131013_d9bf1472-1ae3-4faf-9da6-f0e1b47c9f07.png&w=1280&q=85",
+    "tags": [
+      "Liquid Glass",
+      "SVG Filter",
+      "Video"
+    ]
+  },
+  {
+    "file": "Next_Layer_AI_Infrastructure_Hero.md",
+    "title": "The Next Layer of Intelligence",
+    "category": "AI / SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260811_042402_7cde3e27-e8c9-46aa-b2e6-c93ef1bebe70.png&w=1280&q=85",
+    "tags": [
+      "AI",
+      "Cinematic",
+      "Video"
+    ]
+  },
+  {
+    "file": "Lumen_Index_Private_Banking_Hero.md",
+    "title": "LŪMEN // ÍNDEX",
+    "category": "Fintech",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260815_192259_f95cf2db-af6f-4b84-a678-20b074e50872.png&w=1280&q=85",
+    "tags": [
+      "DeFi",
+      "React",
+      "Grid"
+    ]
+  },
+  {
+    "file": "OceanPulse_Conservation_Hero.md",
+    "title": "OceanPulse Conservation Hero",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/ocean-pulse-environment.mp4",
+    "tags": [
+      "Nonprofit",
+      "Ocean",
+      "Video"
+    ]
+  },
+  {
+    "file": "JungleMind_AI_Hero.md",
+    "title": "JungleMind AI Hero",
+    "category": "AI / SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260901_011928_0d3bbce7-acfd-42b7-a0af-1340eb5113e7.png&w=1920&q=85",
+    "tags": [
+      "AI",
+      "Jungle",
+      "Video"
+    ]
+  },
+  {
+    "file": "Heritage_Grove_Footer.md",
+    "title": "Heritage Grove Footer",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/heritage-grove-crafts.mp4",
+    "tags": [
+      "Footer",
+      "Ink Art",
+      "Video"
+    ]
+  },
+  {
+    "file": "Cyber_Ronin_Spotlight_Hero.md",
+    "title": "Cyber Ronin",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/cyber_ronin_ai_robotics.mp4",
+    "tags": [
+      "Cyberpunk",
+      "Spotlight",
+      "Video"
+    ]
+  },
+  {
+    "file": "SpaceEdu_Planet_Switcher_Hero.md",
+    "title": "SpaceEdu Planet Switcher",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260827_214822_d89eea51-6973-4221-bfdb-85e06b20c25e.png&w=1280&q=85",
+    "tags": [
+      "Space",
+      "Interactive",
+      "Video"
+    ]
+  },
+  {
+    "file": "Ducati_Superleggera_Scroll_Scrub.md",
+    "title": "Ducati Superleggera V4",
+    "category": "Landing Page",
+    "preview": "https://res.cloudinary.com/dk2kai0as/video/upload/vc_h264:baseline:3.1,w_960,q_auto,ac_none/v1787947016/0828_zq63qm.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Cinematic",
+      "Video"
+    ]
+  },
+  {
+    "file": "Fastshot_Composer_Hero.md",
+    "title": "Fastshot Composer",
+    "category": "SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260826_215009_c2ee8663-5c02-4c13-ad50-e578b76c7fb6.png&w=1920&q=85",
+    "tags": [
+      "Composer",
+      "Glassmorphism",
+      "Video"
+    ]
+  },
+  {
+    "file": "Apogee_Data_Hero.md",
+    "title": "Apogee Data Hero",
+    "category": "SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260815_191439_307f1c76-0696-4003-9186-fdd50bb30540.png&w=1280&q=85",
+    "tags": [
+      "Data",
+      "Glassmorphism",
+      "Video"
+    ]
+  },
+  {
+    "file": "Mainframe_ARIA_Hero_Dark.md",
+    "title": "Mainframe A.R.I.A. Dark",
+    "category": "Agency",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2F44eba8ce-fc5f-4fb4-bc19-de013c1d7404.png&w=1920&q=85",
+    "tags": [
+      "Agency",
+      "Scrub Video",
+      "Typewriter"
+    ]
+  },
+  {
+    "file": "SkyElite_Private_Jet_Hero.md",
+    "title": "SkyElite Private Jet",
+    "category": "Landing Page",
+    "preview": "https://motionsites.ai/assets/hero-skyelite-preview-DHaZIgUv.gif",
+    "tags": [
+      "Aviation",
+      "Luxury",
+      "Video"
+    ]
+  },
+  {
+    "file": "Angelo_Elagage_Nancy_Landing.md",
+    "title": "Angelo Élagage Nancy",
+    "category": "Landing Page",
+    "preview": "https://res.cloudinary.com/du0hbrmvw/image/upload/v1787706054/Capture_d_e%CC%81cran_2026-08-26_a%CC%80_02.59.26_q9ouvp.png",
+    "tags": [
+      "Local Business",
+      "Français",
+      "SEO"
+    ]
+  },
+  {
+    "file": "Cyber_Spotlight_Reveal_Hero.md",
+    "title": "Cyber Spotlight Reveal",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(31).webp",
+    "tags": [
+      "Cursor Reveal",
+      "Canvas Mask",
+      "Cyberpunk"
+    ]
+  },
+  {
+    "file": "Vectrus_Scroll_Tied_Video.md",
+    "title": "Vectrus Scroll Video",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/%20%20%20%20Vectrus%20Energynew.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "WebCodecs",
+      "Cinematic"
+    ]
+  },
+  {
+    "file": "Bali_Travel_App_Mockup.md",
+    "title": "Bali Travel App",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/mobile%20apps/balitravel.mp4",
+    "tags": [
+      "Mobile App",
+      "Liquid Glass",
+      "Travel"
+    ]
+  },
+  {
+    "file": "Love_Bag_Hero.md",
+    "title": "Love Bag Hero",
+    "category": "Landing Page",
+    "preview": "https://admin.lafys.com/api/media/file/bags_EV1r0FBY.mp4",
+    "tags": [
+      "E-commerce",
+      "Scroll",
+      "Video"
+    ]
+  },
+  {
+    "file": "Soda_3D_Flavor_Hero.md",
+    "title": "Soda 3D Flavor",
+    "category": "E-commerce",
+    "preview": "https://storage.getlayers.ai/templates/soda-preview.mp4",
+    "tags": [
+      "Three.js",
+      "Product 3D",
+      "Drink"
+    ]
+  },
+  {
+    "file": "Aurevon_Luxury_Brand_Hero.md",
+    "title": "Aurevon Luxury Brand",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260820_090556_3e2783f6-b579-4d92-9a0d-eb720a6f90b9.png&w=1920&q=85",
+    "tags": [
+      "Video",
+      "Overlay Menu",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Targo_Platform_Hero_About.md",
+    "title": "Targo Platform",
+    "category": "SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260823_072718_54380a25-d4e6-4eec-bc9d-198a0159595d.png&w=1920&q=85",
+    "tags": [
+      "Chamfered",
+      "Video",
+      "Cyan"
+    ]
+  },
+  {
+    "file": "JWT_3D_Card_Carousel.md",
+    "title": "JWT 3D Card Carousel",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/animated%20(8).webp",
+    "tags": [
+      "3D",
+      "Carousel",
+      "Cards"
+    ]
+  },
+  {
+    "file": "Vanta_Haute_Horlogerie_Scroll.md",
+    "title": "Vanta Haute Horlogerie",
+    "category": "E-commerce",
+    "preview": "https://res.cloudinary.com/du0hbrmvw/video/upload/vc_h264:baseline:3.1,w_960,q_auto,ac_none/v1787221958/venta_rlsafx.mp4",
+    "tags": [
+      "Three.js",
+      "Scroll Scrub",
+      "Luxury"
+    ]
+  },
+  {
+    "file": "Orbit_Secure_System_Poster.md",
+    "title": "Orbit Secure System",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260813_012454_d8334c3b-0475-40ff-a5e6-483fe41af52d.png&w=1280&q=85",
+    "tags": [
+      "Poster",
+      "Canvas Mask",
+      "Pixel Art"
+    ]
+  },
+  {
+    "file": "Baseline_Tennis_Club.md",
+    "title": "Baseline Tennis Club",
+    "category": "Landing Page",
+    "preview": "https://storage.getlayers.ai/templates/baseline-preview.mp4",
+    "tags": [
+      "Sport",
+      "Club",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Beauty_Categories_Grid.md",
+    "title": "Beauty Categories Grid",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/animated%20(67).webp",
+    "tags": [
+      "Beauty",
+      "Video",
+      "Scroll Reveal"
+    ]
+  },
+  {
+    "file": "Valmax_Hero.md",
+    "title": "Photographer Portfolio",
+    "category": "Portfolio",
+    "preview": "https://admin.lafys.com/api/media/file/valmax_NCXFcrZo.mp4",
+    "tags": [
+      "Photography",
+      "Stars",
+      "Video"
+    ]
+  },
+  {
+    "file": "Nexum_AI_Ops_Hero.md",
+    "title": "Nexum AI Ops",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/Agent%20Grove.mp4",
+    "tags": [
+      "AI Agents",
+      "Glass",
+      "Video"
+    ]
+  },
+  {
+    "file": "Fearless_Studio_Hero.md",
+    "title": "Fearless Studio Hero",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(71).webp",
+    "tags": [
+      "Studio",
+      "Bold",
+      "Video"
+    ]
+  },
+  {
+    "file": "Gulfselite_Jet_Hero.md",
+    "title": "Gulfselite Private Jet",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/42ce5ea2-d807-4a5f-90a9-0f3082988c1b.mov",
+    "tags": [
+      "Luxury",
+      "Aviation",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Velorah.md",
+    "title": "Velorah",
+    "category": "Agency",
+    "preview": "https://motionsites.ai/assets/hero-velorah-preview-CJNTtbpd.gif",
+    "tags": [
+      "Agency",
+      "Premium",
+      "Motion"
+    ]
+  },
+  {
+    "file": "Mostar_Cinematic_Scroll.md",
+    "title": "Mostar Cinematic Scroll",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/CleanShot%202026-07-31%20at%2007.43.14.mp4",
+    "tags": [
+      "Cinematic",
+      "Scroll",
+      "Parallax"
+    ]
+  },
+  {
+    "file": "Hunsy_Car_Rental_Hero.md",
+    "title": "Hunsy Car Rental",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/abaa1a2b-c06b-49d5-a2c9-986674b6cdb7.mp4",
+    "tags": [
+      "Automotive",
+      "Video",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Picway_Gallery_Hero.md",
+    "title": "Picway Gallery",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/picway.mp4",
+    "tags": [
+      "WebGL",
+      "Editorial",
+      "Gallery"
+    ]
+  },
+  {
+    "file": "Lumora_Studio_Landing.md",
+    "title": "Lumora Studio",
+    "category": "Agency",
+    "preview": "https://storage.getlayers.ai/templates/lumora-preview.mp4",
+    "tags": [
+      "Studio",
+      "GSAP",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "NeuralKinetics_Hero.md",
+    "title": "NeuralKinetics Hero",
+    "category": "Fintech",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/prompts%20(i've%20added%20them%20to%20the%20motionsites)/132Area.mp4",
+    "tags": [
+      "Fintech",
+      "Video",
+      "Minimal"
+    ]
+  },
+  {
+    "file": "Vesper_AI_Operational_Infrastructure.md",
+    "title": "Vesper AI Infrastructure",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/darkgradientwhitelineArea.mp4",
+    "tags": [
+      "Liquid Metal",
+      "Video",
+      "Dark"
+    ]
+  },
+  {
+    "file": "CozyPaws_Pet_Store_Hero.md",
+    "title": "CozyPaws Pet Store",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/prompts%20(i've%20added%20them%20to%20the%20motionsites)/petsArea.mp4",
+    "tags": [
+      "Pets",
+      "Serif",
+      "Playful"
+    ]
+  },
+  {
+    "file": "Laocoon_Bronze_Scroll.md",
+    "title": "Laocoön Bronze Scroll",
+    "category": "Portfolio",
+    "preview": "https://storage.getlayers.ai/templates/laocoon-preview.mp4",
+    "tags": [
+      "Three.js",
+      "3D",
+      "Art"
+    ]
+  },
+  {
+    "file": "Dental_Health_Clinic_Landing.md",
+    "title": "Dental Health Clinic",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(12).webp",
+    "tags": [
+      "Health",
+      "Mosaic",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Lithos_Geology_Reveal_Hero.md",
+    "title": "Lithos Geology Reveal",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(7).webp",
+    "tags": [
+      "Spotlight",
+      "Serif",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Jack_3D_Creator.md",
+    "title": "Jack — 3D Creator",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/uploaded/jackportofplio.mp4",
+    "tags": [
+      "3D",
+      "Portfolio",
+      "Video"
+    ]
+  },
+  {
+    "file": "Mapple_Headphone_Store.md",
+    "title": "Mapple Headphones",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/mapple.mp4",
+    "tags": [
+      "E-commerce",
+      "Product",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Coffee_Profile_Screen.md",
+    "title": "Coffee Profile Screen",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/uploaded/coffeorangeArea.mp4",
+    "tags": [
+      "Mobile App",
+      "Liquid Glass",
+      "Warm"
+    ]
+  },
+  {
+    "file": "Vanguard_Agency_Video_Hero.md",
+    "title": "Vanguard Agency Hero",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(10).webp",
+    "tags": [
+      "Agency",
+      "Video",
+      "Bold"
+    ]
+  },
+  {
+    "file": "Serene_Wellness_Landing.md",
+    "title": "Serene Wellness",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/uploaded/planetscrollArea.mp4",
+    "tags": [
+      "Wellness",
+      "Parallax",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Zpeed_Motorsport_Hero.md",
+    "title": "Zpeed Motorsport",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/zpeed.mp4",
+    "tags": [
+      "Sport",
+      "Editorial",
+      "Video"
+    ]
+  },
+  {
+    "file": "Graven_Drafting_Works_Scroll.md",
+    "title": "Graven Drafting Works",
+    "category": "Agency",
+    "preview": "https://www.vividsites.app/media/graven.mp4",
+    "tags": [
+      "Scroll Scrub",
+      "Blueprint",
+      "Sticky"
+    ]
+  },
+  {
+    "file": "Meridian_Revenue_Intelligence.md",
+    "title": "Meridian Revenue",
+    "category": "SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260816_024306_e944b7e6-5f27-4960-8e7c-be1edf8ee0db.png&w=1280&q=85",
+    "tags": [
+      "Video",
+      "Editorial",
+      "Sharp"
+    ]
+  },
+  {
+    "file": "Vantage_Dashboard_Signal_Hero.md",
+    "title": "Vantage Dashboards",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/dataflower.mp4",
+    "tags": [
+      "Glass",
+      "Video",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Signal_Falcon_Login.md",
+    "title": "Signal Falcon Login",
+    "category": "SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd2ol7oe51mr4n9.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Ff97e887b-a455-42d1-950c-98cdd971645e.png&w=1280&q=85",
+    "tags": [
+      "Login",
+      "Video",
+      "Split"
+    ]
+  },
+  {
+    "file": "Evolve_AI_Platform_Hero.md",
+    "title": "Evolve AI Platform",
+    "category": "AI / SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260812_054351_d1d948b3-b00a-4bf2-b434-55f373010de8.png&w=1280&q=85",
+    "tags": [
+      "Dot Matrix",
+      "Video",
+      "Stats"
+    ]
+  },
+  {
+    "file": "Echoid_Voice_Identity.md",
+    "title": "Echoid Voice ID",
+    "category": "SaaS",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260807_021301_8daf3f52-acef-462d-b14c-0aaca9747f87.png&w=1280&q=85",
+    "tags": [
+      "Video",
+      "Waitlist",
+      "Mono"
+    ]
+  },
+  {
+    "file": "Kollektiva_Studio_Team.md",
+    "title": "Kollektiva Studio",
+    "category": "Agency",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260807_033531_2c5d9aeb-d97f-4a16-bef0-2bd850206a50.png&w=1280&q=85",
+    "tags": [
+      "Team",
+      "Portraits",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Beyond_Hero_Stacked_Type.md",
+    "title": "Beyond Stacked Type",
+    "category": "Landing Page",
+    "preview": "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260807_010505_d6d4aff0-9f6c-46ca-a1c7-c487a0d4e86f.png&w=1280&q=85",
+    "tags": [
+      "Typography",
+      "Scroll",
+      "Marquee"
+    ]
+  },
+  {
+    "file": "Basilico_Luxury_Restaurant.md",
+    "title": "Basilico Restaurant",
+    "category": "Landing Page",
+    "preview": "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionitems/1781521132099-basilico_restaurant.webp",
+    "tags": [
+      "Restaurant",
+      "Gold",
+      "GSAP"
+    ]
+  },
+  {
+    "file": "F1_Racing_Hub_Hero.md",
+    "title": "F1 Racing Hub",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/F1%20Racing%20HubArea.mp4",
+    "tags": [
+      "Sport",
+      "Mobile App",
+      "Count-up"
+    ]
+  },
+  {
+    "file": "Flowstate_Fluid_Waitlist.md",
+    "title": "Flowstate Waitlist",
+    "category": "SaaS",
+    "preview": "https://storage.getlayers.ai/templates/flowstate-4c494408e1-preview.mp4",
+    "tags": [
+      "WebGL",
+      "Fluid",
+      "Waitlist"
+    ]
+  },
+  {
+    "file": "Aurora_Weather_Dashboard.md",
+    "title": "Aurora Weather Dashboard",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/wetherappArea.mp4",
+    "tags": [
+      "Dashboard",
+      "Liquid Glass",
+      "Weather"
+    ]
+  },
+  {
+    "file": "Orbis_NFT_Space_Landing.md",
+    "title": "Orbis NFT",
+    "category": "Web3",
+    "preview": "https://motionsites.ai/assets/hero-orbis-nft-preview-C3wvh77a.gif",
+    "tags": [
+      "NFT",
+      "Space",
+      "Liquid Glass"
+    ]
+  },
+  {
+    "file": "SPD_Red_Manifesto.md",
+    "title": "S.P.D Red Manifesto",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/animated%20(48).webp",
+    "tags": [
+      "Editorial",
+      "Bold",
+      "Video"
+    ]
+  },
+  {
+    "file": "Max_Reed_Bento_Features.md",
+    "title": "Max Reed Bento Features",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/animated%20(6).webp",
+    "tags": [
+      "Bento",
+      "Marquee",
+      "Liquid Glass"
+    ]
+  },
+  {
+    "file": "iOS_Dual_Device_Showcase.md",
+    "title": "iOS Dual Device Showcase",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/perplxmobile.mp4",
+    "tags": [
+      "Mobile App",
+      "Paywall",
+      "Video"
+    ]
+  },
+  {
+    "file": "Loopstack_Motion_Landing.md",
+    "title": "Loopstack",
+    "category": "SaaS",
+    "preview": "https://storage.getlayers.ai/templates/loopstack-preview.mp4",
+    "tags": [
+      "Video",
+      "Motion",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Convix_PR_Software_Hero.md",
+    "title": "Convix PR Software",
+    "category": "SaaS",
+    "preview": "https://motionsites.ai/assets/convix-software-hero-B6-tdnN6.gif",
+    "tags": [
+      "SaaS",
+      "Dashboard",
+      "Video"
+    ]
+  },
+  {
+    "file": "Michael_Smith_Portfolio_Landing.md",
+    "title": "Cosmic Portfolio",
+    "category": "Portfolio",
+    "preview": "https://motionsites.ai/assets/hero-portfolio-cosmic-preview-BpvWJ3Nc.gif",
+    "tags": [
+      "Portfolio",
+      "GSAP",
+      "Parallax"
+    ]
+  },
+  {
+    "file": "Atelier_Design_Agency_Hero.md",
+    "title": "Atelier Design Agency",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(67).webp",
+    "tags": [
+      "Agency",
+      "Serif",
+      "Video"
+    ]
+  },
+  {
+    "file": "Sentinel_AI_Spline_Hero.md",
+    "title": "Sentinel AI 3D Hero",
+    "category": "SaaS",
+    "preview": "https://motionsites.ai/assets/hero-sentinel-ai-preview-BXas7Q1_.gif",
+    "tags": [
+      "Security",
+      "Spline 3D",
+      "Dark"
+    ]
+  },
+  {
+    "file": "TinyTrails_404_Screen.md",
+    "title": "TinyTrails 404 Screen",
+    "category": "Component",
+    "preview": "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260714_015111_b6301eeb-0a2c-4b2d-b9d2-238eaa3c099e.mp4",
+    "tags": [
+      "404",
+      "Kids",
+      "Playful"
+    ]
+  },
+  {
+    "file": "Alwayzz_Creative_Agency_Hero.md",
+    "title": "Alwayzz Creative",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/prompts%20(i've%20added%20them%20to%20the%20motionsites)/agencygradientArea.mp4",
+    "tags": [
+      "Agency",
+      "Serif",
+      "Minimal"
+    ]
+  },
+  {
+    "file": "Password_Manager_Video_Hero.md",
+    "title": "Password Vault Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(68).webp",
+    "tags": [
+      "Security",
+      "Video",
+      "Purple"
+    ]
+  },
+  {
+    "file": "VortxLab_Immersive_Landing.md",
+    "title": "VortxLab Immersive",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/buttterflies%20purpleArea.mp4",
+    "tags": [
+      "Studio",
+      "Video",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Halo_Nutrition_Health_Hero.md",
+    "title": "Halo Nutrition Hero",
+    "category": "Landing Page",
+    "preview": "https://cdn.jiro.build/Halo/Video/Nutrition-Health%20Hero%2001%20Halo.mp4",
+    "tags": [
+      "Health",
+      "Marquee",
+      "Green"
+    ]
+  },
+  {
+    "file": "Strip_Juice_Header.md",
+    "title": "Strip Juice Header",
+    "category": "E-commerce",
+    "preview": "https://cdn.jiro.build/videos/header/Juice%20Video%20Header.mp4",
+    "tags": [
+      "E-commerce",
+      "Video",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Kelo_AI_Support_Hero.md",
+    "title": "Kelo AI Support Hero",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.jiro.build/Kelo/video/AI%20Customer%20Support%20Hero%20Kelo.mp4",
+    "tags": [
+      "AI",
+      "Glass",
+      "Dark"
+    ]
+  },
+  {
+    "file": "LGPSM_Future_Forward_Fashion.md",
+    "title": "LGPSM Fashion Reveal",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/synthArea.mp4",
+    "tags": [
+      "Fashion",
+      "Minimal",
+      "Interactive"
+    ]
+  },
+  {
+    "file": "Wallet_Finance_Scroll_Header.md",
+    "title": "Wallet Finance Header",
+    "category": "Web3",
+    "preview": "https://cdn.jiro.build/videos/header/Finance%20Header%20-%20Wallet.mp4",
+    "tags": [
+      "Web3",
+      "Scroll Video",
+      "Space"
+    ]
+  },
+  {
+    "file": "Verto_Scroll_Video_Landing.md",
+    "title": "Verto Agency Scroll",
+    "category": "Agency",
+    "preview": "https://cdn.sceneai.art/landing-pages/f3f4ce4a-8688-4dfc-a147-1ea906ec5a59.mp4",
+    "tags": [
+      "Agency",
+      "Scroll Video",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Dreamy_Journal_Hero.md",
+    "title": "Dreamy Journal Hero",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.5sdesign.art/projects/dreamy.mp4",
+    "tags": [
+      "Wellness",
+      "Glass",
+      "Soft"
+    ]
+  },
+  {
+    "file": "Shelter_Secure_File_Hero.md",
+    "title": "Shelter Secure Files",
+    "category": "SaaS",
+    "preview": "https://cdn.5sdesign.art/projects/shelter.mp4",
+    "tags": [
+      "Typography",
+      "Dark",
+      "GSAP"
+    ]
+  },
+  {
+    "file": "Bingchiling_AI_Hero.md",
+    "title": "Bingchiling AI Images",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.5sdesign.art/projects/bingchiling.mp4",
+    "tags": [
+      "AI",
+      "Cinematic",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Ommod_RWA_Oracle.md",
+    "title": "OMMOD RWA Oracle",
+    "category": "Web3",
+    "preview": "https://cdn.5sdesign.art/projects/ommod.mp4",
+    "tags": [
+      "Web3",
+      "3D",
+      "Hairline"
+    ]
+  },
+  {
+    "file": "Seathe_Underwater_Hero.md",
+    "title": "Seathe Dive Hero",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/seathe.mp4",
+    "tags": [
+      "Underwater",
+      "Serif",
+      "Wearable"
+    ]
+  },
+  {
+    "file": "CloudB_Sneaker_Hero.md",
+    "title": "CloudB Sneakers",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/cloudb.mp4",
+    "tags": [
+      "Sportswear",
+      "GSAP",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Labs_ISP_Hero.md",
+    "title": "Labs ISP Hero",
+    "category": "Hero Section",
+    "preview": "https://cdn.5sdesign.art/projects/labs.mp4",
+    "tags": [
+      "Telecom",
+      "Neon",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Muse_Editorial_Gallery.md",
+    "title": "Muse Art Gallery",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/muse.mp4",
+    "tags": [
+      "Editorial",
+      "Museum",
+      "Archive"
+    ]
+  },
+  {
+    "file": "Portiva_Creative_Agency_Hero.md",
+    "title": "Portiva Agency",
+    "category": "Agency",
+    "preview": "https://cdn.sceneai.art/landing-pages/e2747f38-d1b5-4ec1-92da-74efd97dec38.mp4",
+    "tags": [
+      "Agency",
+      "Minimal",
+      "Video"
+    ]
+  },
+  {
+    "file": "NovaAI_Scroll_Video_Landing.md",
+    "title": "NovaAI Scroll Video",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/preview.mp4",
+    "tags": [
+      "AI",
+      "Scroll Video",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Skybridge_404_Screen.md",
+    "title": "Skybridge 404 Screen",
+    "category": "Component",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/Skybridge%20404Area.mp4",
+    "tags": [
+      "404",
+      "Video",
+      "Mono"
+    ]
+  },
+  {
+    "file": "1Brain_Cinematic_Video_Hero.md",
+    "title": "1Brain Studio",
+    "category": "Agency",
+    "preview": "https://cdn.5sdesign.art/projects/1brain.mp4",
+    "tags": [
+      "Cinematic",
+      "Scroll Video",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Moss_Botanical_Commerce.md",
+    "title": "Moss Sea Moss Store",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/moss.mp4",
+    "tags": [
+      "E-commerce",
+      "Dark",
+      "Wellness"
+    ]
+  },
+  {
+    "file": "Paradiso_Newsletter_CTA.md",
+    "title": "Paradiso Newsletter CTA",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/33ca7181-9976-4d1d-94b1-41b9c5b5e488.mov",
+    "tags": [
+      "CTA",
+      "Real Estate",
+      "Email"
+    ]
+  },
+  {
+    "file": "Amee_Paris_Couture.md",
+    "title": "Amée Paris Couture",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/amee-paris.mp4",
+    "tags": [
+      "Fashion",
+      "Editorial",
+      "Marquee"
+    ]
+  },
+  {
+    "file": "Porgas_Step_Into_Wonder.md",
+    "title": "Porgas Step Into Wonder",
+    "category": "Landing Page",
+    "preview": "https://cdn.5sdesign.art/projects/porgas.mp4",
+    "tags": [
+      "Parallax",
+      "Scroll",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Marcus_Bennet_Portfolio.md",
+    "title": "Marcus Bennet Portfolio",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/showcaseareaArea.mp4",
+    "tags": [
+      "Portfolio",
+      "Editorial",
+      "Marquee"
+    ]
+  },
+  {
+    "file": "Launchpad_Insights_Blog.md",
+    "title": "LaunchPad Blog",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/1947878a-fa95-4ac2-9369-84e343feba2e.mov",
+    "tags": [
+      "Blog",
+      "SaaS",
+      "Cards"
+    ]
+  },
+  {
+    "file": "Synergeus_Fintech_Landing.md",
+    "title": "Synergeus Fintech",
+    "category": "Fintech",
+    "preview": "https://admin.lafys.com/api/media/file/synergeus_JaaqgDoA.mp4",
+    "tags": [
+      "Fintech",
+      "AI",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Pelmatech_Health_Landing.md",
+    "title": "Pelmatech Health",
+    "category": "Landing Page",
+    "preview": "https://admin.lafys.com/api/media/file/Pelmatech1.mp4",
+    "tags": [
+      "Health",
+      "Editorial",
+      "Carousel"
+    ]
+  },
+  {
+    "file": "Azaka_Creative_Director.md",
+    "title": "Azaka Creative Director",
+    "category": "Portfolio",
+    "preview": "https://cdn.5sdesign.art/projects/azaka.mp4",
+    "tags": [
+      "Cinematic",
+      "Cursor",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Metery_Web3_Hero.md",
+    "title": "Metery Web3",
+    "category": "Web3",
+    "preview": "https://cdn.5sdesign.art/projects/metery.mp4",
+    "tags": [
+      "Web3",
+      "Nature",
+      "Video"
+    ]
+  },
+  {
+    "file": "Airlines_Travel_Hero.md",
+    "title": "Airlines Travel",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/9fffaa43-bc70-467c-b53f-f0bd27a5b342.mp4",
+    "tags": [
+      "Travel",
+      "Cinematic",
+      "Video"
+    ]
+  },
+  {
+    "file": "Farcy_AI_Agents_Hero.md",
+    "title": "Farcy AI Agents",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.5sdesign.art/projects/farcy.mp4",
+    "tags": [
+      "AI",
+      "Glass",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Chipmuk_Hero.md",
+    "title": "Chipmuk Studio",
+    "category": "Agency",
+    "preview": "https://cdn.5sdesign.art/projects/chipmuk.mp4",
+    "tags": [
+      "Studio",
+      "Scrub",
+      "Cinematic"
+    ]
+  },
+  {
+    "file": "Relevance_AI_Hero.md",
+    "title": "Relevance AI Search",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/856338f8-bbd7-4522-b55b-856e79fe977b.mp4",
+    "tags": [
+      "AI",
+      "Search",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Ihouse_Smart_Home_Hero.md",
+    "title": "ihouse Smart Home",
+    "category": "SaaS",
+    "preview": "https://cdn.5sdesign.art/projects/ihouse.mp4",
+    "tags": [
+      "Smart Home",
+      "Glass",
+      "3D"
+    ]
+  },
+  {
+    "file": "Norm_Architects_Studio.md",
+    "title": "Norm Architects Studio",
+    "category": "Agency",
+    "preview": "https://cdn.shipper.now/video/users/cmm7biunr0006k1040dpvere0/1785141891816-6fxw1qs5bfb-Video_Project_10_-_Trim.mp4",
+    "tags": [
+      "Studio",
+      "Minimal",
+      "Video"
+    ]
+  },
+  {
+    "file": "Boomerang_Landing.md",
+    "title": "Boomerang",
+    "category": "Fintech",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/trustflowginArea.mp4",
+    "tags": [
+      "Fintech",
+      "AI",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Adam_Roberts_Portfolio.md",
+    "title": "Adam Roberts Portfolio",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/digitaldirector.mp4",
+    "tags": [
+      "Portfolio",
+      "Pixel",
+      "Video"
+    ]
+  },
+  {
+    "file": "Healcure_Medical_Hero.md",
+    "title": "Healcure Medical",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/a2a9ca39-628c-4fc1-b0b3-aff67fedf4c6.mov",
+    "tags": [
+      "Health",
+      "Trust",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "Pizza.md",
+    "title": "Pizza Restaurant",
+    "category": "Landing Page",
+    "preview": "https://i.imgur.com/79tTQ9Y.jpeg",
+    "tags": [
+      "Restaurant",
+      "Food",
+      "Framer"
+    ]
+  },
+  {
+    "file": "Wandor_Hero.md",
+    "title": "Wandor Travel Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/where%20willArea.mp4",
+    "tags": [
+      "Travel",
+      "Glass",
+      "Video"
+    ]
+  },
+  {
+    "file": "Beanro_Coffee_Shop.md",
+    "title": "Beanro Coffee Shop",
+    "category": "Landing Page",
+    "preview": "https://i.postimg.cc/7LKy8X3y/Capture-d-e-cran-2026-07-19-a-16-34-59.png",
+    "tags": [
+      "Coffee Shop",
+      "E-commerce",
+      "Warm"
+    ]
+  },
+  {
+    "file": "Aethera_Lending_Hero.md",
+    "title": "Aethera Lending Hero",
+    "category": "Fintech",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/handstouchgodArea.mp4",
+    "tags": [
+      "Fintech",
+      "Editorial",
+      "Video"
+    ]
+  },
+  {
+    "file": "Globalbank_Project_Hero.md",
+    "title": "GlobalBank Projects",
+    "category": "SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/dcea62ef-17b9-4e8c-8201-2a65f2ed5ef4.mov",
+    "tags": [
+      "SaaS",
+      "Light",
+      "Green"
+    ]
+  },
+  {
+    "file": "NHM_Hero.md",
+    "title": "NHM Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(75).webp",
+    "tags": [
+      "Museum",
+      "Editorial",
+      "Scroll"
+    ]
+  },
+  {
+    "file": "Pallet_Ross_Landing.md",
+    "title": "Pallet Ross",
+    "category": "Landing Page",
+    "preview": "https://admin.lafys.com/api/media/file/4d32e42469657663b66a3c08aeccd70e_1DkflpwZ.mp4",
+    "tags": [
+      "Marketplace",
+      "Scroll",
+      "Video"
+    ]
+  },
+  {
+    "file": "Vibrant_Wellness_Hero.md",
+    "title": "Vibrant Wellness Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/brainhealthArea.mp4",
+    "tags": [
+      "Wellness",
+      "Glass",
+      "Video"
+    ]
+  },
+  {
+    "file": "Coreos_Construction_Hero.md",
+    "title": "CoreOS Construction",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/012e77ab-bb14-48ec-ac1e-a2d050b857e6.mov",
+    "tags": [
+      "Construction",
+      "Bold",
+      "Video"
+    ]
+  },
+  {
+    "file": "Axon_Hero.md",
+    "title": "Axon Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/a/naturezoompuirple.mp4",
+    "tags": [
+      "AI",
+      "Agents",
+      "Video"
+    ]
+  },
+  {
+    "file": "Dot_Hero.md",
+    "title": "dot. Hero",
+    "category": "Landing Page",
+    "preview": "https://motionsites.ai/assets/dot-hero-Csf49OgS.gif",
+    "tags": [
+      "Messaging",
+      "Video",
+      "Minimal"
+    ]
+  },
+  {
+    "file": "Mainframe_ARIA_Hero.md",
+    "title": "Mainframe A.R.I.A. Hero",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(46).webp",
+    "tags": [
+      "Agency",
+      "Typewriter",
+      "Video"
+    ]
+  },
+  {
+    "file": "SynapseX_Hero.md",
+    "title": "SynapseX Hero",
+    "category": "AI / SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(33).webp",
+    "tags": [
+      "AI",
+      "Neural",
+      "Video"
+    ]
+  },
+  {
+    "file": "Aesthetic_Login_Screen.md",
+    "title": "Aesthetic Login",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/f4d65ee1-2ebe-4b2b-b468-f678fa323806.mov",
+    "tags": [
+      "Login",
+      "Glass",
+      "Gradient"
+    ]
+  },
+  {
+    "file": "Flowpath_Hero.md",
+    "title": "Flowpath Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/prompts%20(i've%20added%20them%20to%20the%20motionsites)/Wellbeing%20OS.mp4",
+    "tags": [
+      "SaaS",
+      "Wellness",
+      "Video"
+    ]
+  },
+  {
+    "file": "TerraElix_Hero.md",
+    "title": "TerraElix Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(11).webp",
+    "tags": [
+      "Wellness",
+      "E-commerce",
+      "Clean"
+    ]
+  },
+  {
+    "file": "Aurai_Hero.md",
+    "title": "Aurai Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(32).webp",
+    "tags": [
+      "Wellness",
+      "Glass",
+      "Video"
+    ]
+  },
+  {
+    "file": "Forma_Contact.md",
+    "title": "Forma Contact",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(45).webp",
+    "tags": [
+      "Contact",
+      "Form",
+      "Video"
+    ]
+  },
+  {
+    "file": "Clarion_AI_Landing.md",
+    "title": "Clarion AI Landing",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/b75535b0-ccb0-49aa-b8be-9581250029e8.mov",
+    "tags": [
+      "AI",
+      "Dark",
+      "Full Page"
+    ]
+  },
+  {
+    "file": "Foldcraft_Hero.md",
+    "title": "Foldcraft Hero",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(14).webp",
+    "tags": [
+      "Studio",
+      "Video",
+      "Minimal"
+    ]
+  },
+  {
+    "file": "VaultShield_Hero.md",
+    "title": "VaultShield Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(64).webp",
+    "tags": [
+      "Security",
+      "Video",
+      "Clean"
+    ]
+  },
+  {
+    "file": "CargoX_Group_Hero.md",
+    "title": "CargoX Group Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/prompts%20(i've%20added%20them%20to%20the%20motionsites)/carArea.mp4",
+    "tags": [
+      "Logistics",
+      "Video",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Peakflow_Footer.md",
+    "title": "Peakflow Footer",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/4c8475cc-4811-487f-9386-72a81debca78.mov",
+    "tags": [
+      "Footer",
+      "Contact",
+      "Light"
+    ]
+  },
+  {
+    "file": "Portal_Cinematic.md",
+    "title": "Portal Cinematic",
+    "category": "Landing Page",
+    "preview": "https://motionsites.ai/assets/hero-portal-preview-DEscBr2T.gif",
+    "tags": [
+      "Cinematic",
+      "Streaming",
+      "Video"
+    ]
+  },
+  {
+    "file": "Equilibrium_Hero.md",
+    "title": "Equilibrium Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(93).webp",
+    "tags": [
+      "Wellness",
+      "Glass",
+      "Video"
+    ]
+  },
+  {
+    "file": "Mainframe_Hero.md",
+    "title": "Mainframe Hero",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(42).webp",
+    "tags": [
+      "Interactive",
+      "Typewriter",
+      "Video"
+    ]
+  },
+  {
+    "file": "TOONHUB_Carousel.md",
+    "title": "TOONHUB Carousel",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(24).webp",
+    "tags": [
+      "3D",
+      "Carousel",
+      "Playful"
+    ]
+  },
+  {
+    "file": "Tenlas_Footer.md",
+    "title": "Tenlas Footer",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/b810914e-d5a5-4cec-b72b-147917ca8e6f.mov",
+    "tags": [
+      "Footer",
+      "Neon",
+      "Oversized"
+    ]
+  },
+  {
+    "file": "prmpt_Archive.md",
+    "title": "prmpt Archive",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/fe42Area.mp4",
+    "tags": [
+      "Scroll",
+      "Fashion",
+      "Cursor"
+    ]
+  },
+  {
+    "file": "VEX_Ventures.md",
+    "title": "VEX Ventures",
+    "category": "Landing Page",
+    "preview": "https://motionsites.ai/assets/hero-vex-ventures-preview-BczMFIiw.gif",
+    "tags": [
+      "Ventures",
+      "Video",
+      "Bold"
+    ]
+  },
+  {
+    "file": "Cortexa_FAQ.md",
+    "title": "Cortexa FAQ",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/b64f5a41-4690-4a19-99b3-f6a2f102311f.mov",
+    "tags": [
+      "FAQ",
+      "Accordion",
+      "Editorial"
+    ]
+  },
+  {
+    "file": "LinkFlow_Hero.md",
+    "title": "LinkFlow Hero",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(55).webp",
+    "tags": [
+      "AI",
+      "Workflow",
+      "Video"
+    ]
+  },
+  {
+    "file": "Lumora_Hero.md",
+    "title": "Lumora Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/prompts%20(i've%20added%20them%20to%20the%20motionsites)/endless.mp4",
+    "tags": [
+      "Mindfulness",
+      "Video",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Veldara_Hero.md",
+    "title": "Veldara Hero",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(21).webp",
+    "tags": [
+      "Scroll",
+      "3D",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Aurelion_Blog_Carousel.md",
+    "title": "Aurelion Blog",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/e00d1c5d-731a-48b2-b363-7a6db9cb4027.mov",
+    "tags": [
+      "Blog",
+      "Carousel",
+      "Yellow"
+    ]
+  },
+  {
+    "file": "Creative_Studio_Showcase.md",
+    "title": "Creative Studio Showcase",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/newpsotArea.mp4",
+    "tags": [
+      "Studio",
+      "Creative",
+      "Spotlight"
+    ]
+  },
+  {
+    "file": "PureFlow_Air_Hero.md",
+    "title": "PureFlow Air Hero",
+    "category": "Landing Page",
+    "preview": "https://image.mux.com/WuNDVUgyyrxFhrn2QxrF1LjMS3nBwrD7xjMNnIEn6nU/animated.webp?width=640&fps=15",
+    "tags": [
+      "Product",
+      "Clean",
+      "Spotlight"
+    ]
+  },
+  {
+    "file": "Averra_Testimonials.md",
+    "title": "Averra Testimonials",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/c58dbf45-2f60-40e6-b230-4d4272c9bc56.mov",
+    "tags": [
+      "Testimonials",
+      "Slider",
+      "Sage"
+    ]
+  },
+  {
+    "file": "Aethera_Studio.md",
+    "title": "Aethera Studio",
+    "category": "Hero Section",
+    "preview": "https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif",
+    "tags": [
+      "Studio",
+      "Creative",
+      "Hero"
+    ]
+  },
+  {
+    "file": "Designy_Footer.md",
+    "title": "Designy Footer",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/8fc3fa87-0fe1-464d-8daf-b119a4f9d490.mov",
+    "tags": [
+      "Footer",
+      "Minimal",
+      "Card"
+    ]
+  },
+  {
+    "file": "Bloom_AI.md",
+    "title": "Bloom AI",
+    "category": "Hero Section",
+    "preview": "https://motionsites.ai/assets/hero-bloom-ai-preview-g6RcYLTl.gif",
+    "tags": [
+      "AI",
+      "Hero",
+      "Soft"
+    ]
+  },
+  {
+    "file": "Planor_Planner_Hero.md",
+    "title": "Planor Planner",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/40582b96-cec9-40e6-8d32-d9ecf7399f7a.mov",
+    "tags": [
+      "Planner",
+      "Serif",
+      "Rounded"
+    ]
+  },
+  {
+    "file": "Adventra_Travel_Hero.md",
+    "title": "Adventra Travel",
+    "category": "Landing Page",
+    "preview": "https://cdn.sceneai.art/landing-pages/5c7ef3b2-1bf0-4dc6-b3c9-f1b94f154ffd.mov",
+    "tags": [
+      "Travel",
+      "App",
+      "Cinematic"
+    ]
+  },
+  {
+    "file": "Cliently_Testimonials.md",
+    "title": "Cliently Testimonials",
+    "category": "Component",
+    "preview": "https://cdn.sceneai.art/landing-pages/0009a539-0061-40dd-a795-c970a279ef27.mov",
+    "tags": [
+      "Testimonials",
+      "Carousel",
+      "Agency"
+    ]
+  },
+  {
+    "file": "Zyphor_Productivity_Hero.md",
+    "title": "Zyphor Productivity",
+    "category": "SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/1642e396-b3b0-4de5-b338-c82c2de9ebd8.mov",
+    "tags": [
+      "SaaS",
+      "Dashboard",
+      "Purple"
+    ]
+  },
+  {
+    "file": "Alertix_Price_Alerts_Hero.md",
+    "title": "Alertix Price Alerts",
+    "category": "SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/3c3df161-10a0-466a-86dc-302fe6fb5942.mov",
+    "tags": [
+      "E-commerce",
+      "Dark",
+      "Serif"
+    ]
+  },
+  {
+    "file": "Brightly_Productivity_Hero.md",
+    "title": "Brightly Productivity",
+    "category": "SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/78cdc20b-4df2-471d-a0e0-0c0544c2615a.mov",
+    "tags": [
+      "Productivity",
+      "Cinematic",
+      "Gradient"
+    ]
+  },
+  {
+    "file": "Alumica_Fintech_Hero.md",
+    "title": "Alumica Fintech",
+    "category": "Fintech",
+    "preview": "https://cdn.sceneai.art/landing-pages/4ce5fb8c-0747-4df8-b614-94606be69465.mov",
+    "tags": [
+      "Fintech",
+      "Glass",
+      "Orange"
+    ]
+  },
+  {
+    "file": "Power_AI.md",
+    "title": "Power AI",
+    "category": "Hero Section",
+    "preview": "https://motionsites.ai/assets/hero-power-ai-preview-BqpSbx41.gif",
+    "tags": [
+      "AI",
+      "Hero",
+      "Energy"
+    ]
+  },
+  {
+    "file": "Scene_AI_Hero.md",
+    "title": "Scene AI 3D",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/fc0f74d0-bd55-4ab0-9074-38c7ebbfda7f.mov",
+    "tags": [
+      "AI",
+      "3D",
+      "Glass"
+    ]
+  },
+  {
+    "file": "Lumina_Vision_Hero.md",
+    "title": "Lumina Vision",
+    "category": "Agency",
+    "preview": "https://cdn.sceneai.art/landing-pages/d4d77316-49f3-4238-8ed6-2cb5e7a4a1d5.mov",
+    "tags": [
+      "Cinematic",
+      "Conic",
+      "Dark"
+    ]
+  },
+  {
+    "file": "Qumica_Infrastructure_Hero.md",
+    "title": "Qumica Infrastructure",
+    "category": "AI / SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/9db75e93-c07f-4a60-933c-8a8c6ecb730a.mov",
+    "tags": [
+      "Automation",
+      "Glass",
+      "Marquee"
+    ]
+  },
+  {
+    "file": "Scalable_Saas_Hero.md",
+    "title": "Scalable Analytics",
+    "category": "SaaS",
+    "preview": "https://cdn.sceneai.art/landing-pages/89c8a5cc-2198-4623-afcb-5d020e8e95b6.mov",
+    "tags": [
+      "Analytics",
+      "Dashboard",
+      "oklch"
+    ]
+  },
+  {
+    "file": "Viktor_Portfolio.md",
+    "title": "Viktor Portfolio",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(89).webp",
+    "tags": [
+      "Personal",
+      "Creative",
+      "Motion"
+    ]
+  },
+  {
+    "file": "Maison_Horlogerie_Luxury_Watch.md",
+    "title": "Maison Horlogerie",
+    "category": "E-commerce",
+    "preview": "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionitems/1780917018587-Maison-watch.webp",
+    "tags": [
+      "Luxury",
+      "GSAP",
+      "Pinned Scroll"
+    ]
+  },
+  {
+    "file": "Pixzen_AI_Agency.md",
+    "title": "Pixzen AI Agency",
+    "category": "Agency",
+    "preview": "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionitems/1781522720269-Pixzen.webp",
+    "tags": [
+      "Editorial",
+      "Monochrome",
+      "GSAP"
+    ]
+  },
+  {
+    "file": "Creative_Developer_Portfolio_Hero.md",
+    "title": "Creative Developer Portfolio",
+    "category": "Portfolio",
+    "preview": "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionitems/1782992185168-my_portfolio_hero.webp",
+    "tags": [
+      "Portfolio",
+      "Glass",
+      "Video"
+    ]
+  }
+];

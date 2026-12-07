@@ -1,3 +1,4 @@
+import { outreachChoice } from "./outreachProfile.js";
 // /app/plan: the 30-day plan made from the onboarding answers (me.onboarding:
 // goal, level, trade, allTrades, city, target, sitePrice, sitesPerMonth,
 // recommendedPlan, savedAt). Four weeks of steps; the ones the studio can see
@@ -54,9 +55,14 @@ function figures(ob, plan) {
 function weeks(f, ob, signals) {
   const where = f.city ? ` à ${f.city}` : "";
   const what = f.trade ? `« ${tradeLabel(f.trade)} »` : "un métier";
+  const schedule = outreachChoice("availability", ob.availability);
+  const priority = outreachChoice("obstacle", ob.obstacle);
+  const channel = outreachChoice("channel", ob.channel);
   const s = signals;
   const w = [
     { title: "Trouve tes futurs clients", steps: [
+      ...(schedule ? [{ id: "w1-schedule", title: "Réserve tes créneaux de prospection", text: schedule.action, min: 5 }] : []),
+      ...(priority?.action ? [{ id: "w1-priority-" + priority.id, title: priority.label, text: priority.action, min: 10 }] : []),
       { id: "w1-search", title: `Lance ta recherche : ${what}${where}`, text: "Le studio liste les commerces sans site, avec leur téléphone quand il est connu.", min: 5, auto: [s.searches, 1],
         cta: f.trade && f.city ? { label: "Lancer", href: explorerSearchHref(f.trade, f.city) } : { label: "Explorer", href: "/app/explorer" } },
       { id: "w1-find", title: `Repère ${f.find} commerces sans site`, text: "Si une ville en donne peu, essaie une ville voisine ou un métier proche.", min: 15, auto: [s.found, f.find], cta: { label: "Explorer", href: "/app/explorer" } },
@@ -66,11 +72,11 @@ function weeks(f, ob, signals) {
     { title: "Crée et envoie", steps: [
       { id: "w2-create", title: `Crée ${f.week2} sites`, text: "Sur la carte, ouvre un commerce puis « Créer son site » : l'IA l'écrit en quelques instants.", min: f.week2 * 4, auto: [s.sites, f.week2], cta: { label: "Mes prospects", href: "/app/prospects" } },
       { id: "w2-assistant", title: "Ajuste-les avec l'assistant", text: "Les horaires, une photo, le ton des textes : demande, il modifie le site.", min: 15, auto: [s.assistant, 1], autoNote: "ce mois-ci", cta: { label: "Mes sites", href: "/app/sites" } },
-      ...(ob.level === "never" ? [{ id: "w2-script", title: "Lis le script d'appel une fois à voix haute", text: "Il est prêt dans chaque fiche prospect : tu n'as pas à chercher tes mots.", min: 5 }] : []),
-      { id: "w2-send", title: `Envoie l'aperçu à ${f.week2} commerces`, text: "Le message est écrit dans Prospects (email ou appel). Passe chacun en « Contacté ».", min: 20, auto: [s.contacted, f.week2], cta: { label: "Prospects", href: "/app/prospects" } },
+      ...(ob.level === "never" && (!channel || channel.id === "phone") ? [{ id: "w2-script", title: "Lis le script d'appel une fois à voix haute", text: "Il est prêt dans chaque fiche prospect : tu n'as pas à chercher tes mots.", min: 5 }] : []),
+      { id: "w2-send", title: channel ? `Contacte ${f.week2} commerces avec ton aperçu` : `Envoie l'aperçu à ${f.week2} commerces`, text: channel?.action ?? "Le message est écrit dans Prospects (email ou appel). Passe chacun en « Contacté ».", min: 20, auto: [s.contacted, f.week2], cta: { label: "Prospects", href: "/app/prospects" } },
     ] },
-    { title: "Relance et appelle", steps: [
-      { id: "w3-call", title: "Appelle ceux qui n'ont pas répondu", text: "Deux ou trois jours après l'envoi, à une heure calme pour eux.", min: 30 },
+    { title: channel && channel.id !== "phone" ? "Relance tes prospects" : "Relance et appelle", steps: [
+      { id: "w3-call", title: channel?.id === "written" ? "Relance par message les commerces sans réponse" : channel?.id === "visit" ? "Repasse voir les commerces intéressés" : "Appelle ceux qui n'ont pas répondu", text: "Deux ou trois jours après l'envoi, à une heure calme pour eux.", min: 30 },
       { id: "w3-create", title: `Crée ${f.creates - f.week2} sites de plus`, text: `Pour arriver à ${f.creates} sites ce mois-ci : tous ne se vendent pas.`, min: (f.creates - f.week2) * 4, auto: [s.sites, f.creates], cta: { label: "Explorer", href: "/app/explorer" } },
       { id: "w3-send", title: `Contacte-les tous (${f.creates})`, text: "Même message, même relance : la régularité compte plus que le texte parfait.", min: 25, auto: [s.contacted, f.creates], cta: { label: "Prospects", href: "/app/prospects" } },
       { id: "w3-interested", title: "Note les intéressés dans ton suivi", text: "Passe-les en « Intéressé » pour les retrouver la semaine suivante.", min: 5, auto: [s.interested, 1], cta: { label: "Prospects", href: "/app/prospects" } },
@@ -192,7 +198,7 @@ export default function Plan() {
       {!ob && (
         <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[14px] leading-6 text-white/65"><span className="font-semibold text-white">Ce plan n'est pas encore à ta mesure.</span> Réponds à six questions (objectif, métier, ville) et il se calcule pour toi.</p>
-          <Button as="a" href="/onboarding" variant="accent" size="sm" className="h-10 flex-none">Personnaliser mon plan</Button>
+          <Button as="a" href="/onboarding?personnaliser=1" variant="accent" size="sm" className="h-10 flex-none">Personnaliser mon plan</Button>
         </Card>
       )}
       <ErrorNote>{error}</ErrorNote>

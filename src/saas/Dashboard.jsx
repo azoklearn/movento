@@ -17,7 +17,7 @@ const SKY = (w, q = 85) => `https://images.higgs.ai/?default=1&output=webp&url=h
 const IDEAS = [
   ["hairdresser", "Lyon", "Coiffeurs à Lyon"],
   ["restaurant", "Nantes", "Restaurants à Nantes"],
-  ["bakery", "Lille", "Boulangeries à Lille"],
+  ["cafe", "Lille", "Cafés à Lille"],
   ["garage", "Toulouse", "Garages à Toulouse"],
   ["florist", "Bordeaux", "Fleuristes à Bordeaux"],
 ];
@@ -95,6 +95,7 @@ function Hero({ me }) {
         </ul>
         <p className="mt-4 text-[12px] text-white/55">
           {me.plan?.searches ? `${Math.max(0, me.plan.searches - (me.usage?.searches || 0))} recherche${me.plan.searches - (me.usage?.searches || 0) > 1 ? "s" : ""} restante${me.plan.searches - (me.usage?.searches || 0) > 1 ? "s" : ""} ce mois-ci.` : ""}
+          {me.plan?.resultsPerSearch && <> Jusqu’à {me.plan.resultsPerSearch} commerces par recherche.</>}
         </p>
       </div>
     </section>

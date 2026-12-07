@@ -22,6 +22,16 @@ export async function call(path, body) {
 export const saas = (action, body) => call("/api/saas", { action, ...(body || {}) });
 export const auth = (action, body) => call("/api/auth", { action, ...(body || {}) });
 
+// What only the page knows of what its user does, for their journey in /admin
+// (api/_journey.js): the page opened, the plans shown, a call or an email
+// started, a message copied. Never waited for, never an error.
+export function track(kind, data) {
+  try {
+    const path = typeof window !== "undefined" ? window.location.pathname : "";
+    saas("track", { kind, path, ...(data || {}) }).catch(() => {});
+  } catch { /* the journey is not the page's business */ }
+}
+
 export const euro = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")} €`;
 export const euroRange = ([a, b]) => `${new Intl.NumberFormat("fr-FR").format(a)}–${new Intl.NumberFormat("fr-FR").format(b)} €`;
 

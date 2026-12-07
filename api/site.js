@@ -1,4 +1,4 @@
-// A studio site, served at /s/<slug> (vercel.json rewrites it here).
+// A studio site, served at /s/<slug> or at the root of its public hostname.
 //
 // These pages are on movento.dev, the app's own origin, and hold what users
 // typed: the sandbox CSP gives them an opaque origin, so no script on them can
@@ -13,16 +13,21 @@
 // could send. That link answers a neutral page, with nothing of the business.
 // A site published on a paid plan and then left on free keeps the bar.
 //
-// A site whose page was written by Claude (api/_saas-ai.js) is served as that
-// page, with the same sandbox and, on top, a list of where it may load from:
-// scripts only from the CDNs of shared/studio-designs.js, fetches only from
-// those and the designs' media hosts, pictures, video and fonts from any https
-// host (a business's photos can be anywhere). Without a page, the template.
+// A site made from a template (api/_templates.js) is drawn from it on every
+// request, inside the same sandbox.
+//
+// Sites of before the templates stay as they were: a page written whole by
+// Claude is served as that page, with the sandbox and, on top, a list of where
+// it may load from (scripts only from the CDNs of shared/studio-designs.js,
+// fetches only from those and the designs' media hosts, pictures, video and
+// fonts from any https host); without a page, the site's former renderer.
 import { renderSite } from "../shared/templates/index.js";
 import { STUDIO_MEDIA_HOSTS, STUDIO_SCRIPT_HOSTS, STUDIO_STYLE_HOSTS } from "../shared/studio-designs.js";
 import { effectivePlan, getSaasAccount } from "./_saas.js";
 import { siteReadOnly } from "../shared/saas-config.js";
-import { generatedHtml, siteBySlug } from "./_saas-sites.js";
+import { canUseStudioSubdomain, cleanHost, isTemplateSite, pageRecord, publishedSiteUrl, siteByDomain, siteBySlug, siteByStudioSubdomain, studioSubdomain } from "./_saas-sites.js";
+import { customDomainsEnabled } from "./_site-domains.js";
+import { isTemplateRecord, templatePage } from "./_templates.js";
 
 const SANDBOX = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
 const CSP = SANDBOX;
@@ -60,19 +65,38 @@ export default async function handler(req, res) {
     return res.status(405).send("Méthode non autorisée.");
   }
   const slug = String(req.query?.slug || "").toLowerCase();
+  const subdomain = studioSubdomain(req.headers?.host);
+  const customDomain = !subdomain && req.query?.customDomain === "1";
+  const host = customDomain ? cleanHost(req.headers.host) : null;
+  const delivery = subdomain || customDomain ? { cache: "no-store" } : {};
+  const notFound = () => send(res, 404, page("Site introuvable", "Ce site n'est pas disponible à cette adresse."), delivery);
   try {
-    const site = await siteBySlug(slug);
-    if (!site) return send(res, 404, page("Site introuvable", "Ce site n'existe pas ou a été supprimé."));
+    if (customDomain && !customDomainsEnabled()) return notFound();
+    if (subdomain && req.query?.studioPath) return notFound();
+    const site = subdomain ? await siteByStudioSubdomain(subdomain) : customDomain ? await siteByDomain(host) : await siteBySlug(slug);
+    if (!site) return notFound();
     const plan = effectivePlan(await getSaasAccount(site.owner));
+    if (subdomain && !canUseStudioSubdomain(site, plan)) return notFound();
+    if (customDomain && (!site.published || !plan.domains)) return notFound();
     if (!site.published && siteReadOnly(plan)) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
     const live = Boolean(site.published) && plan.hosted > 0;
-    const generated = await generatedHtml(site);
+    const url = subdomain ? `https://${subdomain}.movento.dev/` : customDomain ? `https://${host}/` : publishedSiteUrl(site, plan);
+    if (!subdomain && !customDomain && live && new URL(url).pathname === "/") res.setHeader("Link", `<${url}>; rel="canonical"`);
+    const record = await pageRecord(site);
+    if (isTemplateRecord(record) || (isTemplateSite(site) && !record?.html)) {
+      // Not written yet: the template still holds its demonstration business.
+      if (!record) return send(res, 200, page("Ce site est en préparation.", "Il sera bientôt disponible.", false), { cache: "no-store" });
+      const html = templatePage(site, record, { url, bar: !live });
+      if (!html) throw new Error(`template missing: ${record?.tpl || site.template}`);
+      return send(res, 200, html, { ...delivery, index: live });
+    }
+    const generated = typeof record?.html === "string" && record.html ? record.html : null;
     let html = generated || renderSite(site);
     if (!live) {
       const at = html.lastIndexOf("</body>");
       html = at === -1 ? html + BAR : html.slice(0, at) + BAR + html.slice(at);
     }
-    return send(res, 200, html, { index: live, csp: generated ? GENERATED_CSP : CSP });
+    return send(res, 200, html, { ...delivery, index: live, csp: generated ? GENERATED_CSP : CSP });
   } catch (error) {
     console.error("Site render failed:", slug, error);
     return send(res, 500, page("Site indisponible", "Ce site ne peut pas s'afficher pour le moment. Réessaie dans un instant."), { cache: "no-store" });

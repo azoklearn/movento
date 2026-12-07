@@ -11,6 +11,11 @@ import "./index.css";
 // appends checkout_status=success. Catch that anywhere and route the buyer to
 // the dedicated /success page — no dependency on the exact Whop redirect setting.
 if (typeof window !== "undefined") {
+  // Keep the private transfer link through sign-in without sending it to analytics.
+  if (window.location.pathname === "/app/sites" && /^#transfert=[A-Za-z][A-Za-z0-9_-]{9}\.[A-Za-z0-9_-]{43}$/.test(window.location.hash)) {
+    try { sessionStorage.setItem("movento.siteTransfer", window.location.hash.slice(11)); } catch { /* storage disabled */ }
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }
   // Before anything is tracked, so the very first event is not dropped. A no-op
   // until VITE_POSTHOG_KEY is set.
   initAnalytics();
@@ -40,8 +45,8 @@ function dropPromptPageviews(event) {
   }
 }
 
-// The studio owns its own paths ("/", /tarifs, /onboarding, /connexion, /app/…);
-// the prompt gallery lives on /prompts and keeps every other path.
+// The prompt gallery is home at "/" and "/prompts". Studio keeps its own
+// routes under /studio, /tarifs, /onboarding, /connexion and /app.
 const studio = typeof window !== "undefined" ? saasPage(window.location.pathname) : null;
 
 ReactDOM.createRoot(document.getElementById("root")).render(

@@ -24,6 +24,7 @@ import {
 import { clearPassword, hasPassword } from "./_auth.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
 import { PAID_PLANS } from "../shared/saas-config.js";
+import { note } from "./_journey.js";
 
 // What an admin may grant: the two plans on sale, and lifetime for a gift.
 const GRANT_PLANS = new Set(["m1", "m3", "m12", "lifetime"]);
@@ -215,9 +216,11 @@ export default async function handler(req, res) {
       const studioPlan = String(req.body?.studioPlan || "agence");
       if (!PAID_PLANS.includes(studioPlan)) return res.status(400).json({ error: "Formule Studio invalide." });
       await setSaasPlan(email, studioPlan, { until: null, adminGrant: new Date().toISOString() });
+      await note(email, "admin-grant", { plan: studioPlan });
       console.log("Studio plan granted via admin lookup:", email, studioPlan);
     } else if (action === "studio-revoke") {
       await clearSaasPlan(email);
+      await note(email, "admin-revoke");
       console.log("Studio plan revoked via admin lookup:", email);
     } else if (action === "reset-password") {
       // The password forgotten: taken off, every browser signed out. The

@@ -1,14 +1,15 @@
-// /app/sites: every site of the account, with a live thumbnail, its link and
-// its status, plus a quick way to start one without a prospect.
+// /app/sites: every site of the account, with a thumbnail (its template's
+// picture; a live one for a site of before the templates), its link and its
+// status, plus a quick way to start one without a prospect.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FREE_LOCKED_MESSAGE, SAAS_TEMPLATES, SAAS_TRADES, tradeLabel } from "../../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, SAAS_TRADES, templateById, tradeLabel } from "../../shared/saas-config.js";
 import { renderSite } from "../../shared/templates/index.js";
 import { saas } from "./api.js";
 import { Button, Card, ErrorNote, Input, Label, PageTitle, Select, Spinner, GRADIENT } from "./ui.jsx";
 import { CopyButton, Icon, tradeColor, useApp } from "./AppShell.jsx";
-import { Dialog, SiteFrame, UpgradeDialog, siteStatus, useInView } from "./SiteEditor.jsx";
+import { Dialog, SiteDelivery, SiteFrame, UpgradeDialog, siteStatus, useInView } from "./SiteEditor.jsx";
 
-const templateName = (id) => SAAS_TEMPLATES.find((t) => t.id === id)?.name || id;
+const templateName = (id) => templateById(id)?.name || "";
 
 const fmtDay = (iso) => {
   const d = new Date(iso);
@@ -31,12 +32,28 @@ function pump() {
     const job = queue.shift();
     running += 1;
     saas("site-get", { id: job.id })
-      .then((r) => job.resolve(r.site), job.reject)
+      .then(job.resolve, job.reject)
       .finally(() => { running -= 1; pump(); });
   }
 }
 
+// A template site shows its template's picture: drawing every site live
+// would start a dozen pages at once.
 function Thumb({ site }) {
+  if (site.readOnly && site.promptLocked && site.hasHtml) {
+    return <div className="grid aspect-[16/10] w-full place-items-center bg-[radial-gradient(circle_at_50%_35%,rgba(194,91,245,0.22),#0b0b10_68%)] text-center text-[13px] font-semibold text-white/75"><span><Icon name="lock" className="mx-auto mb-2 h-5 w-5" />Site prêt · choisis une formule pour le voir</span></div>;
+  }
+  if (site.engine === "template" && site.preview) {
+    return (
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-white/[0.04]">
+        <img src={site.preview} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+    );
+  }
+  return <LiveThumb site={site} />;
+}
+
+function LiveThumb({ site }) {
   const ref = useRef(null);
   const seen = useInView(ref, "300px");
   const key = `${site.id}:${site.updatedAt || ""}`;
@@ -48,7 +65,7 @@ function Thumb({ site }) {
     fetchSite(site.id)
       .then((full) => {
         let out = "";
-        try { out = renderSite(full); } catch (e) { console.error("Thumbnail failed:", e); }
+        try { out = full.site?.engine === "template" ? renderSite(full.site) : full.html || ""; } catch (e) { console.error("Thumbnail failed:", e); }
         if (out) thumbCache.set(key, out);
         if (alive) { setHtml(out); setFailed(!out); }
       })
@@ -73,9 +90,9 @@ function SiteCard({ site, onDelete }) {
   const { navigate, openPlans } = useApp() || {};
   const readOnly = !!site.readOnly;
   const view = `/app/creation/${encodeURIComponent(site.id)}`;
-  const edit = readOnly ? view : `/app/sites/${encodeURIComponent(site.id)}`;
+  const edit = readOnly || site.engine === "legacy" ? view : `/app/sites/${encodeURIComponent(site.id)}`;
   const linked = !readOnly || site.published;
-  const unlock = () => openPlans?.(FREE_LOCKED_MESSAGE);
+  const unlock = () => openPlans?.(site.promptLocked ? "Choisis une formule pour découvrir le site créé avec ton prompt." : FREE_LOCKED_MESSAGE);
   return (
     <Card className="flex min-w-0 flex-col overflow-hidden">
       <a href={edit} className="group relative block overflow-hidden border-b border-white/[0.06]" aria-label={`${readOnly ? "Voir" : "Modifier"} ${site.name || "ce site"}`}>
@@ -88,7 +105,7 @@ function SiteCard({ site, onDelete }) {
           <p className="truncate text-[16px] font-semibold tracking-[-0.02em] text-white" title={site.name}>{site.name || "Sans nom"}</p>
           <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-white/50">
             <span className="h-2 w-2 flex-none rounded-full" style={{ background: tradeColor(site.trade) }} />
-            <span className="truncate">{tradeLabel(site.trade)} · Modèle {templateName(site.template)}{site.updatedAt ? ` · modifié le ${fmtDay(site.updatedAt)}` : ""}</span>
+            <span className="truncate">{tradeLabel(site.trade)}{templateName(site.template) ? ` · Modèle ${templateName(site.template)}` : ""}{site.updatedAt ? ` · modifié le ${fmtDay(site.updatedAt)}` : ""}</span>
           </p>
         </div>
         {linked ? (
@@ -109,11 +126,11 @@ function SiteCard({ site, onDelete }) {
             </>
           ) : (
             <>
-              <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>Modifier</Button>
-              <a href={view} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
+              <Button size="sm" className="h-10 flex-1" onClick={() => navigate ? navigate(edit) : window.location.assign(edit)}>{site.engine === "legacy" ? "Ouvrir Studio" : "Modifier"}</Button>
+              {site.engine === "template" && <a href={view} aria-label={`Ouvrir ${site.name || "ce site"} avec l'assistant`} title="Ouvrir avec l'assistant"
                 className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
                 <Icon name="spark" className="h-[18px] w-[18px]" />
-              </a>
+              </a>}
             </>
           )}
           {linked && (
@@ -121,6 +138,7 @@ function SiteCard({ site, onDelete }) {
               <Icon name="external" className="h-4 w-4" />Ouvrir
             </Button>
           )}
+          <SiteDelivery site={site} size="sm" />
           <button type="button" onClick={() => onDelete(site)} aria-label={`Supprimer ${site.name || "ce site"}`} title="Supprimer"
             className="grid h-10 w-10 flex-none place-items-center rounded-full text-white/50 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-red-400/10 hover:text-red-300">
             <Icon name="trash" className="h-[18px] w-[18px]" />
@@ -149,9 +167,8 @@ function NewSiteDialog({ open, onClose, onUpgrade }) {
       refreshMe?.();
       onClose();
       setName(""); setCity(""); setTrade("");
-      // On the free plan the site is seen, not edited: its creation screen
-      // writes and shows it.
-      const to = site.readOnly ? `/app/creation/${encodeURIComponent(site.id)}` : `/app/sites/${encodeURIComponent(site.id)}`;
+      // Its creation screen writes it into its template and shows it.
+      const to = `/app/creation/${encodeURIComponent(site.id)}`;
       if (navigate) navigate(to); else window.location.assign(to);
     } catch (x) {
       if (x.status === 402) { onClose(); onUpgrade(x.message); } else setErr(x.message);
@@ -160,10 +177,10 @@ function NewSiteDialog({ open, onClose, onUpgrade }) {
 
   return (
     <Dialog open={open} onClose={onClose} title="Nouveau site." tail="En une minute.">
-      <p className="text-[13px] leading-5 text-white/55">Pour un commerce que tu connais déjà. On remplit le site avec un texte de départ adapté à son métier, tu l'ajustes ensuite.</p>
+      <p className="text-[13px] leading-5 text-white/55">Pour un commerce que tu connais déjà. Choisis un prompt, puis Movento Studio crée son site et t'aide à l'ajuster dans le chat.</p>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
         <label className="block"><Label>Nom du commerce</Label>
-          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Boulangerie Martin" autoFocus />
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Café Martin" autoFocus />
         </label>
         <label className="block"><Label>Ville</Label>
           <Input value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} placeholder="Nantes" />
@@ -217,6 +234,44 @@ function Stat({ label, value, limit }) {
   );
 }
 
+function ReceiveSiteDialog({ transfer, onClose, onAccepted }) {
+  const { me } = useApp() || {};
+  const [id, token] = transfer.split(".");
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    saas("site-transfer-info", { id, token }).then(
+      (data) => { if (active) setName(data.name); },
+      (e) => { if (active) setError(e.message); },
+    );
+    return () => { active = false; };
+  }, [id, token]);
+
+  async function accept() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      await saas("site-transfer-accept", { id, token });
+      onAccepted(name);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open onClose={() => { if (!busy) onClose(); }} title="Recevoir un site">
+      <div className="space-y-3">
+        {name ? <p className="text-[14px] leading-6 text-white/75"><strong>{name}</strong> sera ajouté à ton espace en brouillon. Une formule payante te permettra de le publier.</p> : !error && <Spinner />}
+        <p className="break-all text-[13px] text-white/55">Compte connecté {me?.email}</p>
+        <ErrorNote>{error}</ErrorNote>
+        {name && <Button variant="accent" disabled={busy} onClick={accept}>{busy && <Spinner />} Accepter le transfert</Button>}
+      </div>
+    </Dialog>
+  );
+}
+
 export default function AppSites() {
   const { me, refreshMe } = useApp() || {};
   const [data, setData] = useState(null);
@@ -224,6 +279,15 @@ export default function AppSites() {
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState(null);
   const [upgrade, setUpgrade] = useState(null);
+  const [transfer, setTransfer] = useState(() => {
+    try { return sessionStorage.getItem("movento.siteTransfer") || ""; } catch { return ""; }
+  });
+  const [received, setReceived] = useState("");
+
+  function closeTransfer() {
+    try { sessionStorage.removeItem("movento.siteTransfer"); } catch { /* storage disabled */ }
+    setTransfer("");
+  }
 
   const load = useCallback(async () => {
     try {
@@ -250,6 +314,7 @@ export default function AppSites() {
   return (
     <div className="flex flex-col gap-6">
       <PageTitle title="Tes sites" tail="en un coup d'œil." lede={plan.id === "free" ? "Avec l'offre gratuite, tu crées 1 site par mois et tu le vois ici. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, passe à une formule payante." : "Chaque site a son lien d'aperçu à envoyer au commerçant. Publie-le quand il a dit oui."} actions={newButton} />
+      {received && <p role="status" className="rounded-xl bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">{received} a été ajouté à tes sites.</p>}
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <Stat label="Sites en ligne" value={hosted} limit={plan.hosted ?? 0} />
@@ -283,6 +348,9 @@ export default function AppSites() {
         </ul>
       )}
 
+      {transfer && <ReceiveSiteDialog transfer={transfer} onClose={closeTransfer} onAccepted={(name) => {
+        closeTransfer(); setReceived(name); load(); refreshMe?.();
+      }} />}
       <NewSiteDialog open={creating} onClose={() => setCreating(false)} onUpgrade={(m) => setUpgrade(m || "")} />
       <DeleteDialog site={toDelete} onClose={() => setToDelete(null)}
         onDeleted={(s) => {

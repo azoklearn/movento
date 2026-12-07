@@ -1,0 +1,718 @@
+/* OPTIONAL, GAME-FLAVOURED. The kit's 3D block character (window.obAvatar, ob-avatar.js): CSS
+   boxes of matte clay on a slowly turning turntable, with a brick wall or coin stacks beside it,
+   in a blocky video-game style. Load this file only if a screen uses it. Every rule is scoped
+   under .ob-avatar. Sizes are design units: --u is set by the script so the 260 x 190 stage fits
+   the box it is mounted in. Only transform and opacity ever move.
+
+   Colour: the clay is --oba-clay, which defaults to the theme's --ob-accent (#ff6a2b when unset).
+   Every shade of the body (lit top, shaded sides, back, eyes, the glow on the floor) is mixed
+   from it with color-mix(), so one variable recolours the character; browsers without
+   color-mix() keep the original orange. The bricks' palette is in the .oba-brick[data-c] rules
+   (--bt top, --bf/--bf2 front, --bs side, --bk dark side), the coins' gold in .oba-coin.
+   Proportions: --coin-r (coin radius, in units) and --coin-k (how tall a coin's top looks). */
+
+.ob-avatar {
+  --u: 1px;
+  --coin-r: 13;
+  --coin-k: 4.7; /* how tall a coin's top looks from the camera: radius x tan(20deg) */
+  /* --oba-clay can be set by the page on any ancestor; --oba-base is what the rules read. */
+  --oba-base: var(--oba-clay, var(--ob-accent, #ff6a2b));
+  /* The clay's shades: lighter (l) and darker (d) by about the share in their names. These
+     fallbacks are the original orange; the @supports block below mixes them from --oba-clay. */
+  --oba-l40: #ffa57e;
+  --oba-l35: #ff9e74;
+  --oba-l30: #ffa067;
+  --oba-l28: #ff9a62;
+  --oba-l20: #fa8d54;
+  --oba-l10: #ff7b3d;
+  --oba-c: #ff6a2b;
+  --oba-d03: #f86428;
+  --oba-d06: #f15d20;
+  --oba-d09: #ee5b1f;
+  --oba-d11: #e75c20;
+  --oba-d13: #df5a1f;
+  --oba-d16: #d85419;
+  --oba-d22: #c94a17;
+  --oba-d28: #bd4414;
+  --oba-d37: #a63e14;
+  --oba-d41: #9a3a12;
+  --oba-d46: #8e3410;
+  --oba-d55: #7a2a0a;
+  --oba-d65: #5c1f07;
+  --oba-d84: #2a1106;
+  /* soft highlights (a pale clay at four strengths) and the clay's glow on the floor */
+  --oba-hl-a: rgba(255, 196, 158, 0.42);
+  --oba-hl-b: rgba(255, 212, 178, 0.32);
+  --oba-hl-c: rgba(255, 206, 170, 0.2);
+  --oba-hl-d: rgba(255, 170, 128, 0.17);
+  --oba-glow-50: rgba(255, 106, 43, 0.5);
+  --oba-glow-30: rgba(255, 106, 43, 0.3);
+  --oba-glow-16: rgba(255, 106, 43, 0.16);
+  --oba-glow-10: rgba(255, 106, 43, 0.1);
+  --oba-pool: rgba(255, 132, 74, 0.26);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .ob-avatar {
+    --oba-l40: color-mix(in srgb, var(--oba-base) 61%, #fff);
+    --oba-l35: color-mix(in srgb, var(--oba-base) 65%, #fff);
+    --oba-l30: color-mix(in srgb, var(--oba-base) 70%, #fff);
+    --oba-l28: color-mix(in srgb, var(--oba-base) 72%, #fff);
+    --oba-l20: color-mix(in srgb, var(--oba-base) 80%, #fff);
+    --oba-l10: color-mix(in srgb, var(--oba-base) 90%, #fff);
+    --oba-c: var(--oba-base);
+    --oba-d03: color-mix(in srgb, var(--oba-base) 97%, #000);
+    --oba-d06: color-mix(in srgb, var(--oba-base) 94%, #000);
+    --oba-d09: color-mix(in srgb, var(--oba-base) 91%, #000);
+    --oba-d11: color-mix(in srgb, var(--oba-base) 89%, #000);
+    --oba-d13: color-mix(in srgb, var(--oba-base) 87%, #000);
+    --oba-d16: color-mix(in srgb, var(--oba-base) 84%, #000);
+    --oba-d22: color-mix(in srgb, var(--oba-base) 78%, #000);
+    --oba-d28: color-mix(in srgb, var(--oba-base) 72%, #000);
+    --oba-d37: color-mix(in srgb, var(--oba-base) 63%, #000);
+    --oba-d41: color-mix(in srgb, var(--oba-base) 59%, #000);
+    --oba-d46: color-mix(in srgb, var(--oba-base) 54%, #000);
+    --oba-d55: color-mix(in srgb, var(--oba-base) 45%, #000);
+    --oba-d65: color-mix(in srgb, var(--oba-base) 35%, #000);
+    --oba-d84: color-mix(in srgb, var(--oba-base) 16%, #000);
+    --oba-hl-a: color-mix(in srgb, color-mix(in srgb, var(--oba-base) 40%, #fff) 42%, transparent);
+    --oba-hl-b: color-mix(in srgb, color-mix(in srgb, var(--oba-base) 32%, #fff) 32%, transparent);
+    --oba-hl-c: color-mix(in srgb, color-mix(in srgb, var(--oba-base) 36%, #fff) 20%, transparent);
+    --oba-hl-d: color-mix(in srgb, color-mix(in srgb, var(--oba-base) 60%, #fff) 17%, transparent);
+    --oba-glow-50: color-mix(in srgb, var(--oba-base) 50%, transparent);
+    --oba-glow-30: color-mix(in srgb, var(--oba-base) 30%, transparent);
+    --oba-glow-16: color-mix(in srgb, var(--oba-base) 16%, transparent);
+    --oba-glow-10: color-mix(in srgb, var(--oba-base) 10%, transparent);
+    --oba-pool: color-mix(in srgb, color-mix(in srgb, var(--oba-base) 88%, #fff) 26%, transparent);
+  }
+}
+
+.ob-avatar *,
+.ob-avatar *::before,
+.ob-avatar *::after {
+  box-sizing: border-box;
+}
+
+/* ---- light behind the stage: a soft cone from above, a warm pool on the floor ----------
+   Clipped to the box: the pool is wider than the stage, and in a wide box it would push the
+   page sideways. */
+.ob-avatar .oba-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* the cone: brightest high up, fading out at the stage's top edge and to the sides (its box
+   starts at that edge, so the clip above never cuts it) */
+.ob-avatar .oba-spot {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - var(--u) * 95);
+  width: calc(var(--u) * 230);
+  height: calc(var(--u) * 179);
+  margin-left: calc(var(--u) * -115);
+  background:
+    radial-gradient(34% 68% at 50% -1%, rgba(255, 240, 230, 0.1), rgba(255, 240, 230, 0) 100%),
+    radial-gradient(50% 109.5% at 50% -9.5%, rgba(255, 238, 226, 0.07), rgba(255, 238, 226, 0.02) 60%, rgba(255, 238, 226, 0) 86%);
+  -webkit-mask: linear-gradient(180deg, transparent 0%, #000 19%, #000 67%, transparent 100%);
+  mask: linear-gradient(180deg, transparent 0%, #000 19%, #000 67%, transparent 100%);
+}
+
+.ob-avatar .oba-pool {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + var(--u) * 52);
+  width: calc(var(--u) * 300);
+  height: calc(var(--u) * 96);
+  margin: calc(var(--u) * -48) 0 0 calc(var(--u) * -150);
+  background: radial-gradient(closest-side, var(--oba-pool), var(--oba-glow-10) 48%, transparent 100%);
+}
+
+/* ---- the 3D stage ------------------------------------------------------------------ */
+.ob-avatar .oba-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * 260);
+  height: calc(var(--u) * 190);
+  margin: calc(var(--u) * -95) 0 0 calc(var(--u) * -130);
+  perspective: calc(var(--u) * 640);
+  perspective-origin: 50% 36%;
+}
+
+/* A group: a point in space that children are placed around (no size, keeps 3D). */
+.ob-avatar .oba-g {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  transform-origin: 0 0 0;
+}
+
+/* Groups whose idle animation moves them by a percentage get a 10-unit box (10% = 1 unit), so
+   their keyframes need no var() and can run on the compositor. Children still hang from (0, 0).
+   The box stays small so it never reaches out of the component and adds page scroll. */
+.ob-avatar .oba-g.oba-sized {
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+}
+
+.ob-avatar .oba-world {
+  left: 50%;
+  top: calc(var(--u) * 142);
+  transform: rotateX(-14deg);
+}
+
+/* The turntable swings +-35deg; the coin stacks counter-turn so they always face the camera. */
+@keyframes oba-turn {
+  from {
+    transform: rotateY(-35deg);
+  }
+  to {
+    transform: rotateY(35deg);
+  }
+}
+
+@keyframes oba-unturn {
+  from {
+    transform: rotateY(35deg);
+  }
+  to {
+    transform: rotateY(-35deg);
+  }
+}
+
+.ob-avatar .oba-turn {
+  animation: oba-turn 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) -1.9s infinite alternate;
+}
+
+.ob-avatar .oba-bill {
+  animation: oba-unturn 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) -1.9s infinite alternate;
+}
+
+/* A face of a box: centred on its group, turned outwards, back side never drawn. */
+.ob-avatar .oba-f {
+  position: absolute;
+  left: 0;
+  top: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* ---- turntable: a lit disc that turns, on a dark plinth with a thin clay-coloured ring ---- */
+.ob-avatar .oba-disc,
+.ob-avatar .oba-plinth {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 184);
+  height: calc(var(--u) * 184);
+  margin: calc(var(--u) * -92) 0 0 calc(var(--u) * -92);
+  border-radius: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ob-avatar .oba-disc {
+  transform: rotateX(90deg);
+  background:
+    radial-gradient(circle at 50% 44%, rgba(255, 240, 230, 0.2), rgba(255, 240, 230, 0.06) 30%, rgba(255, 240, 230, 0) 52%),
+    radial-gradient(circle at 50% 55%, #2f2927 0%, #262120 52%, #1b1817 80%, #141110 100%);
+  box-shadow:
+    inset 0 0 0 calc(var(--u) * 0.9) rgba(255, 236, 222, 0.2),
+    inset 0 0 0 calc(var(--u) * 2.4) rgba(0, 0, 0, 0.35);
+}
+
+/* fine tick marks near the rim, so the turn reads */
+.ob-avatar .oba-disc::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * 5);
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.16) 0deg 0.8deg, rgba(255, 255, 255, 0) 0.8deg 6deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 90%, #000 91%, #000 97%, transparent 98%);
+  mask: radial-gradient(closest-side, transparent 90%, #000 91%, #000 97%, transparent 98%);
+}
+
+.ob-avatar .oba-plinth-1 {
+  transform: translateY(calc(var(--u) * 2.4)) rotateX(90deg);
+  background: radial-gradient(circle at 50% 100%, #3a3230, #211c1b 62%);
+}
+
+.ob-avatar .oba-plinth-2 {
+  transform: translateY(calc(var(--u) * 4.8)) rotateX(90deg);
+  background: radial-gradient(circle at 50% 100%, #2c2523, #181514 62%);
+  box-shadow:
+    0 0 0 calc(var(--u) * 0.7) var(--oba-glow-50),
+    0 0 calc(var(--u) * 9) var(--oba-glow-30);
+}
+
+.ob-avatar .oba-plinth-3 {
+  transform: translateY(calc(var(--u) * 7.2)) rotateX(90deg);
+  background: #0e0c0b;
+  box-shadow: 0 0 calc(var(--u) * 26) calc(var(--u) * 4) var(--oba-glow-16);
+}
+
+/* ---- the character -------------------------------------------------------------------- */
+.ob-avatar .oba-char {
+  transition: translate 0.5s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.ob-avatar[data-scene="build"] .oba-char {
+  translate: calc(var(--u) * -40) 0 calc(var(--u) * 2);
+}
+
+.ob-avatar[data-scene="earn"] .oba-char {
+  translate: calc(var(--u) * -28) 0 0;
+}
+
+/* soft contact shadow, darker right under each foot */
+.ob-avatar .oba-cshadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 92);
+  height: calc(var(--u) * 62);
+  margin: calc(var(--u) * -31) 0 0 calc(var(--u) * -46);
+  transform: translateY(calc(var(--u) * -0.6)) rotateX(90deg);
+  background:
+    radial-gradient(17% 30% at 37% 52%, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0)),
+    radial-gradient(17% 30% at 63% 52%, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0)),
+    radial-gradient(closest-side, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.42) 46%, rgba(0, 0, 0, 0));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Matte clay, light from the upper left and front: top lightest, back deepest. The far
+   edge of each side face catches a faint rim light. */
+.ob-avatar .oba-clay > .oba-f-f {
+  background: linear-gradient(180deg, var(--oba-l10) 0%, var(--oba-c) 52%, var(--oba-d06) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 1) 0 var(--oba-hl-a),
+    inset calc(var(--u) * 0.8) 0 0 var(--oba-hl-d);
+}
+
+.ob-avatar .oba-clay > .oba-f-t {
+  background: linear-gradient(0deg, var(--oba-l30) 0%, var(--oba-l28) 55%, var(--oba-l20) 100%);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--oba-hl-a);
+}
+
+.ob-avatar .oba-clay > .oba-f-l {
+  background: linear-gradient(90deg, var(--oba-l40) 0%, var(--oba-d11) 10%, var(--oba-d13) 60%, var(--oba-d16) 100%);
+}
+
+.ob-avatar .oba-clay > .oba-f-r {
+  background: linear-gradient(90deg, var(--oba-d22) 0%, var(--oba-d28) 82%, var(--oba-d11) 95%, var(--oba-l35) 100%);
+}
+
+.ob-avatar .oba-clay > .oba-f-k {
+  background: var(--oba-d55);
+}
+
+.ob-avatar .oba-clay > .oba-f-b {
+  background: var(--oba-d65);
+}
+
+/* ambient occlusion: the tops of the legs sit in the torso's shadow, the neck under the head */
+.ob-avatar .oba-legbox > .oba-f-f {
+  background: linear-gradient(180deg, var(--oba-d28) 0%, var(--oba-d11) 26%, var(--oba-c) 70%, var(--oba-d03) 100%);
+  box-shadow: inset calc(var(--u) * 0.8) 0 0 var(--oba-hl-d);
+}
+
+.ob-avatar .oba-legbox > .oba-f-l {
+  background: linear-gradient(180deg, var(--oba-d37) 0%, var(--oba-d16) 30%, var(--oba-d13) 100%);
+}
+
+.ob-avatar .oba-legbox > .oba-f-r {
+  background: linear-gradient(180deg, var(--oba-d46) 0%, var(--oba-d28) 30%, var(--oba-d22) 100%);
+}
+
+.ob-avatar .oba-torso > .oba-f-f {
+  background:
+    radial-gradient(120% 90% at 16% 18%, var(--oba-hl-c), transparent 60%),
+    linear-gradient(180deg, var(--oba-d22) 0%, var(--oba-c) 14%, var(--oba-c) 60%, var(--oba-d09) 100%);
+}
+
+/* a soft sheen up-left on the face, like matte clay under a softbox */
+.ob-avatar .oba-head > .oba-f-f {
+  background:
+    radial-gradient(110% 90% at 14% 6%, var(--oba-hl-b), transparent 58%),
+    linear-gradient(180deg, var(--oba-l10) 0%, var(--oba-c) 55%, var(--oba-d09) 100%);
+}
+
+.ob-avatar .oba-head > .oba-f-t {
+  background:
+    radial-gradient(80% 90% at 30% 70%, var(--oba-hl-b), transparent 70%),
+    linear-gradient(0deg, var(--oba-l30) 0%, var(--oba-l28) 55%, var(--oba-l20) 100%);
+}
+
+.ob-avatar .oba-armbox > .oba-f-f {
+  background: linear-gradient(180deg, var(--oba-d11) 0%, var(--oba-c) 22%, var(--oba-c) 70%, var(--oba-d06) 100%);
+}
+
+/* An arm's back and its hand end face the camera once the arm is raised: keep them lit. */
+.ob-avatar .oba-armbox > .oba-f-k {
+  background: linear-gradient(0deg, var(--oba-l10) 0%, var(--oba-d03) 40%, var(--oba-d11) 100%);
+  box-shadow: inset 0 calc(var(--u) * -1) 0 var(--oba-hl-b);
+}
+
+.ob-avatar .oba-armbox > .oba-f-b {
+  background: var(--oba-d06);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.7) var(--oba-hl-b);
+}
+
+/* the top of the torso sits in the head's shadow */
+.ob-avatar .oba-torso > .oba-f-t {
+  background: var(--oba-d41);
+  box-shadow: none;
+}
+
+/* two small dark eyes, nothing else on the face */
+.ob-avatar .oba-eyes {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: 0;
+  height: 0;
+}
+
+.ob-avatar .oba-eye {
+  position: absolute;
+  top: calc(var(--u) * -5.2);
+  width: calc(var(--u) * 6.4);
+  height: calc(var(--u) * 10.4);
+  border-radius: calc(var(--u) * 1.6);
+  background: var(--oba-d84);
+  box-shadow: inset 0 calc(var(--u) * -1.2) 0 rgba(0, 0, 0, 0.35);
+  animation: oba-blink 4.6s linear infinite;
+}
+
+.ob-avatar .oba-eye:first-child {
+  left: calc(var(--u) * -14.2);
+}
+
+.ob-avatar .oba-eye:last-child {
+  left: calc(var(--u) * 7.8);
+}
+
+@keyframes oba-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+  96.6% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* idle life: the upper body breathes, the head follows a beat later, the arms sway */
+@keyframes oba-breath {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-11%);
+  }
+}
+
+@keyframes oba-headidle {
+  0%,
+  100% {
+    transform: translateY(0) rotateX(0deg);
+  }
+  50% {
+    transform: translateY(-5%) rotateX(2deg);
+  }
+}
+
+@keyframes oba-sway-a {
+  0%,
+  100% {
+    transform: rotateX(-2.5deg) rotateZ(0.5deg);
+  }
+  50% {
+    transform: rotateX(3deg) rotateZ(2.5deg);
+  }
+}
+
+@keyframes oba-sway-b {
+  0%,
+  100% {
+    transform: rotateX(-2.5deg) rotateZ(-0.5deg);
+  }
+  50% {
+    transform: rotateX(3deg) rotateZ(-2.5deg);
+  }
+}
+
+.ob-avatar .oba-breath {
+  animation: oba-breath 2.8s ease-in-out infinite;
+}
+
+.ob-avatar .oba-headidle {
+  animation: oba-headidle 2.8s ease-in-out -2.4s infinite;
+}
+
+.ob-avatar .oba-arm-a .oba-sway {
+  animation: oba-sway-a 2.8s ease-in-out infinite;
+}
+
+.ob-avatar .oba-arm-b .oba-sway {
+  animation: oba-sway-b 2.8s ease-in-out -0.35s infinite;
+}
+
+/* arms up at the top of the earn scale: it hops for joy, its shadow tightens in the air */
+@keyframes oba-hop {
+  0%,
+  84%,
+  100% {
+    transform: translateY(0) scale3d(1, 1, 1);
+  }
+  12% {
+    transform: translateY(0) scale3d(1.05, 0.92, 1.05);
+  }
+  42% {
+    transform: translateY(-90%) scale3d(0.98, 1.04, 0.98);
+  }
+  68% {
+    transform: translateY(0) scale3d(1.04, 0.94, 1.04);
+  }
+}
+
+@keyframes oba-hopshadow {
+  0%,
+  12%,
+  68%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  42% {
+    scale: 0.74 1 0.74; /* the shadow lies flat: shrink its width and its depth */
+    opacity: 0.6;
+  }
+}
+
+.ob-avatar.oba-cheer .oba-hop {
+  animation: oba-hop 0.82s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+}
+
+.ob-avatar.oba-cheer .oba-cshadow {
+  animation: oba-hopshadow 0.82s cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+}
+
+/* ---- the wall of studded bricks (build) ---------------------------------------------- */
+.ob-avatar .oba-brick[data-c="cream"] {
+  --bt: #fbf4e6;
+  --bf: #e9dcc2;
+  --bf2: #f2e8d4;
+  --bs: #bdae91;
+  --bk: #8f8167;
+}
+
+.ob-avatar .oba-brick[data-c="slate"] {
+  --bt: #9aa5b4;
+  --bf: #65717f;
+  --bf2: #727e8d;
+  --bs: #48525e;
+  --bk: #343c46;
+}
+
+.ob-avatar .oba-brick[data-c="teal"] {
+  --bt: #79cdc4;
+  --bf: #3f9a93;
+  --bf2: #4aa79f;
+  --bs: #2b6d68;
+  --bk: #1f514d;
+}
+
+.ob-avatar .oba-brick[data-c="lava"] {
+  --bt: #f2a179;
+  --bf: #d4693e;
+  --bf2: #df7548;
+  --bs: #9d4826;
+  --bk: #74351c;
+}
+
+.ob-avatar .oba-brick > .oba-f-f {
+  background: linear-gradient(180deg, var(--bf2) 0%, var(--bf) 60%, var(--bf) 100%);
+  box-shadow:
+    inset 0 calc(var(--u) * 0.8) 0 rgba(255, 255, 255, 0.3),
+    inset 0 calc(var(--u) * -0.8) 0 rgba(0, 0, 0, 0.16);
+}
+
+.ob-avatar .oba-brick > .oba-f-t {
+  background: var(--bt);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.5) rgba(255, 255, 255, 0.25);
+}
+
+.ob-avatar .oba-brick > .oba-f-l {
+  background: linear-gradient(90deg, var(--bk), var(--bs) 30%);
+}
+
+.ob-avatar .oba-brick > .oba-f-r {
+  background: linear-gradient(90deg, var(--bs), var(--bk));
+}
+
+/* A stud: a flat cap raised above the brick. Its side is drawn by stacked shadows pushed
+   towards the camera, which on screen fall just under the cap like a short cylinder. */
+.ob-avatar .oba-stud {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 6.2);
+  height: calc(var(--u) * 6.2);
+  margin: calc(var(--u) * -3.1) 0 0 calc(var(--u) * -3.1);
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 34%, #fff 0, var(--bt) 26%, var(--bt) 60%, var(--bf2) 100%);
+  box-shadow:
+    0 calc(var(--u) * 1.6) 0 var(--bf),
+    0 calc(var(--u) * 3.2) 0 var(--bf),
+    0 calc(var(--u) * 4.8) 0 var(--bs),
+    0 calc(var(--u) * 6) 0 var(--bs);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ob-avatar .oba-wshadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 76);
+  height: calc(var(--u) * 26);
+  margin: calc(var(--u) * -13) 0 0 calc(var(--u) * -8);
+  transform-origin: calc(var(--u) * 8) 50%;
+  transform: translateY(calc(var(--u) * -0.6)) rotateX(90deg);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.38) 55%, rgba(0, 0, 0, 0));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    scale 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.ob-avatar[data-scene="build"] .oba-wshadow {
+  opacity: 1;
+}
+
+/* ---- coin stacks (earn) ---------------------------------------------------------------- */
+/* Each stack is a flat drawing that always faces the camera (a cylinder looks the same from
+   every side), set at the front of the stack so the turntable never hides its foot. */
+.ob-avatar .oba-stack {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: translateZ(calc(var(--u) * var(--coin-r)));
+}
+
+.ob-avatar .oba-coin {
+  position: absolute;
+  left: calc(var(--u) * var(--coin-r) * -1);
+  width: calc(var(--u) * var(--coin-r) * 2);
+  height: calc(var(--u) * (4.2 + var(--coin-k)));
+  border-radius: 0 0 calc(var(--u) * var(--coin-r)) calc(var(--u) * var(--coin-r)) / 0 0 calc(var(--u) * var(--coin-k)) calc(var(--u) * var(--coin-k));
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 70, 0, 0.18) 0 calc(var(--u) * 0.5), rgba(120, 70, 0, 0) calc(var(--u) * 0.5) calc(var(--u) * 1.6)),
+    linear-gradient(90deg, #7d4904 0%, #c98a10 14%, #f6bd2c 34%, #ffe27a 48%, #ffd348 58%, #e6a01a 76%, #a96a08 92%, #6e3f03 100%);
+  box-shadow: inset 0 calc(var(--u) * -0.6) 0 rgba(90, 50, 0, 0.55);
+}
+
+/* the coin's top face (only the top coin's shows: each coin above covers the one below) */
+.ob-avatar .oba-coin::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * var(--coin-k) * -1);
+  height: calc(var(--u) * var(--coin-k) * 2);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0) 58%, rgba(176, 108, 0, 0.55) 62%, rgba(255, 236, 150, 0.6) 68%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(ellipse at 42% 38%, #fff4b8 0%, #ffe066 30%, #ffcb3a 62%, #ffb81a 82%, #c8820a 100%);
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.5) rgba(150, 90, 0, 0.6);
+}
+
+.ob-avatar .oba-coinglow {
+  position: absolute;
+  left: calc(var(--u) * -46);
+  bottom: calc(var(--u) * -10);
+  width: calc(var(--u) * 92);
+  height: calc(var(--u) * 92);
+  background: radial-gradient(closest-side, rgba(255, 206, 80, 0.32), rgba(255, 184, 26, 0.1) 55%, rgba(255, 184, 26, 0));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.ob-avatar .oba-coinshadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 38);
+  margin: calc(var(--u) * -19) 0 0 calc(var(--u) * -19);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.4) 60%, rgba(0, 0, 0, 0));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ob-avatar .oba-coinshadow.is-on {
+  opacity: 1;
+}
+
+/* while the scale (--u) changes, nothing slides or fades to its new place (ob-avatar.js fit) */
+.ob-avatar.oba-snap .oba-char,
+.ob-avatar.oba-snap .oba-wshadow,
+.ob-avatar.oba-snap .oba-coinglow,
+.ob-avatar.oba-snap .oba-coinshadow {
+  transition: none;
+}
+
+/* ---- paused off screen, and the still version for reduced motion --------------------- */
+.ob-avatar.oba-paused,
+.ob-avatar.oba-paused * {
+  animation-play-state: paused !important;
+}
+
+.ob-avatar.oba-reduced .oba-turn {
+  animation: none;
+  transform: rotateY(-20deg);
+}
+
+.ob-avatar.oba-reduced .oba-bill {
+  animation: none;
+  transform: rotateY(20deg);
+}
+
+.ob-avatar.oba-reduced .oba-breath,
+.ob-avatar.oba-reduced .oba-headidle,
+.ob-avatar.oba-reduced .oba-sway,
+.ob-avatar.oba-reduced .oba-eye,
+.ob-avatar.oba-reduced .oba-hop,
+.ob-avatar.oba-reduced .oba-cshadow {
+  animation: none;
+}
+
+.ob-avatar.oba-reduced .oba-char,
+.ob-avatar.oba-reduced .oba-wshadow,
+.ob-avatar.oba-reduced .oba-coinglow,
+.ob-avatar.oba-reduced .oba-coinshadow {
+  transition: none;
+}

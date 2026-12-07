@@ -1,4 +1,4 @@
-// Phase 1 of the canvas: a ring of Movento designs turning in 3D (CSS
+// Phase 1 of the canvas: a ring of Movento's site templates turning in 3D (CSS
 // transforms, one transform written per frame), growing in, then the design
 // chosen for this business comes forward while the ring blurs away. Only the
 // few tiles facing the viewer play their video.
@@ -211,7 +211,7 @@ export default function Ring({ items, chosen, phase, reduced }) {
             {chosen?.title && (
               <span className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/60 px-3.5 py-1.5 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-md">
                 <span className="h-1.5 w-1.5 flex-none rounded-full bg-[linear-gradient(120deg,#FF6A7D,#C25BF5,#7C8CFF)]" />
-                <span className="truncate">Design retenu · <span className="text-white">{designName(chosen.title)}</span></span>
+                <span className="truncate">Modèle retenu · <span className="text-white">{designName(chosen.title)}</span></span>
               </span>
             )}
           </motion.div>

@@ -40,6 +40,7 @@ import {
 import { Redis } from "@upstash/redis";
 import { isSaasMolliePlan, SAAS_PLANS, saasPlanOfMollie } from "../shared/saas-config.js";
 import { grantSaasPayment, revokeSaasPayment } from "./_saas-billing.js";
+import { isStudioSeoPayment, rememberStudioSeoPayment } from "./_studio-seo.js";
 
 const cents = (amount) => Math.round(Number(amount?.value || 0) * 100);
 const money = (amount) => formatMinorAmount(cents(amount), amount?.currency || "EUR");
@@ -102,6 +103,15 @@ export default async function handler(req, res) {
     return done(500, `lecture du paiement impossible : ${error.message}`);
   }
 
+  if (isStudioSeoPayment(payment)) {
+    try {
+      const saved = await rememberStudioSeoPayment(payment);
+      return done(200, saved ? `studio SEO : ${payment.status}` : "ignoré : commande SEO inconnue");
+    } catch (error) {
+      console.error("Mollie studio SEO webhook failed:", id, error);
+      return done(500, "erreur : enregistrement de la commande SEO");
+    }
+  }
   const plan = await planOfPayment(payment);
   if (isSaasMolliePlan(plan)) return studioPayment(payment, plan, done);
   if (!MOLLIE_PLAN_LABELS[plan]) return done(200, "ignoré : pas une offre Movento");

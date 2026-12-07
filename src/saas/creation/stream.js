@@ -1,5 +1,7 @@
 // NDJSON streams from /api/saas (site-generate, site-chat): one JSON object
-// per line. A quota or auth refusal comes back before the stream as a normal
+// per line. While a site is created, the deltas are the texts written into
+// its template, as the JSON the server reads (state.html holds them joined).
+// A quota or auth refusal comes back before the stream as a normal
 // JSON error with its status, thrown as the same ApiError call() throws.
 import { API, ApiError } from "../api.js";
 
@@ -66,12 +68,13 @@ export function generationJob(id) {
   return jobs.get(id) || null;
 }
 
-export function startGeneration(id) {
+// `design`: the template to make the site from, when the user picked another.
+export function startGeneration(id, design = "", prompt = "") {
   const old = jobs.get(id);
   if (old && old.state.status === "running") return old;
   const job = {
     id,
-    state: { status: "running", start: null, html: "", done: null, error: "", errorStatus: 0, startedAt: Date.now(), firstDeltaAt: 0 },
+    state: { status: "running", start: null, html: "", progressChars: 0, done: null, error: "", errorStatus: 0, startedAt: Date.now(), firstDeltaAt: 0 },
     listeners: new Set(),
   };
   const emit = () => job.listeners.forEach((fn) => fn(job.state));
@@ -94,11 +97,12 @@ export function startGeneration(id) {
   };
 
   jobs.set(id, job);
-  streamSaas("site-generate", { id }, {
+  streamSaas("site-generate", { id, ...(design ? { design } : {}), ...(prompt ? { prompt } : {}) }, {
     onEvent: (ev) => {
-      if (ev.t === "start") set({ start: { design: ev.design || null, business: ev.business || null, ring: Array.isArray(ev.ring) ? ev.ring : [] } });
+      if (ev.t === "start") set({ start: { design: ev.design || null, business: ev.business || null, ring: Array.isArray(ev.ring) ? ev.ring : [], template: ev.template && typeof ev.template === "object" ? ev.template : null } });
       else if (ev.t === "delta" && typeof ev.v === "string") { pending += ev.v; schedule(); }
-      else if (ev.t === "done") { flushDeltas(); set({ status: "done", done: { site: ev.site || null, url: ev.url || "" } }); }
+      else if (ev.t === "progress" && Number.isFinite(ev.chars)) set({ progressChars: Math.max(job.state.progressChars, ev.chars) });
+      else if (ev.t === "done") { flushDeltas(); set({ status: "done", done: { site: ev.site || null, url: ev.url || "", previewUrl: ev.previewUrl || "", html: typeof ev.html === "string" ? ev.html : "" } }); }
       else if (ev.t === "error") { flushDeltas(); set({ status: "error", error: ev.error || "La création a échoué. Réessaie dans un instant." }); }
     },
   })

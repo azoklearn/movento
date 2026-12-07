@@ -4,8 +4,17 @@
 //
 //   me, onboarding-save, search, searches, prospects, prospect-save,
 //   prospect-remove, outreach, sites, site-create, site-get, site-save,
-//   site-publish, site-delete, site-domain, site-generate, site-chat,
-//   site-undo, checkout, billing, cancel
+//   site-editor, site-preview, site-publish, site-delete, site-domain,
+//   site-generate, site-chat, site-undo, checkout, billing, cancel, track,
+//   promo
+//
+// promo answers the permanent Studio first-month prices. Checkout always
+// applies the best of that price and any founder price for the account.
+//
+// What a user does is written to their journey as it happens (api/_journey.js,
+// read in /admin); track { kind, path?, channel?, message? } adds what only
+// the page knows: the page opened ("page"), the plans shown ("plans"), a call,
+// an email or a text started ("contact"), a message copied ("copy").
 //
 // me answers { email, plan, account, usage, hosted, onboarding, founder }:
 // founder is true for a founding member (prompt-library access, or a studio
@@ -13,11 +22,25 @@
 // FOUNDER_DISCOUNT % less. checkout { plan } reads nothing else from the
 // request: the price comes from the plan and the session's email.
 //
+// A site is made from one of the studio's templates (SAAS_TEMPLATES in
+// shared/saas-config.js, api/_templates.js): site.template is its id, and
+// only the trades a template exists for can be searched or given to a site.
+//
 // site-get answers { site, url, previewUrl, html? }: site carries hasHtml,
-// design ({ file, title, preview, tags } or null), generations,
-// generationsLeft, canUndo, readOnly and previewUrl, the page on this
-// deployment for an <iframe sandbox="allow-scripts">; html is the generated
-// page when it is under 300 KB (always, for a readOnly site).
+// engine ("template", or "legacy" for a site of before the templates), design
+// (its template: { id, file, title, name, kind, preview, film, tags }, or
+// null), generations, generationsLeft, canUndo, readOnly and previewUrl, the
+// page on this deployment for an <iframe sandbox="allow-scripts">; html is
+// the site's page once it has been written.
+//
+// site-editor { id } answers what the editor of a template site shows:
+// { site, url, previewUrl, html, template, templates, content } where content
+// is { sections, fields, numbers, media, colors } (api/_templates.js,
+// editorContent) and templates the ones it can be made again from.
+// site-preview { id, data?, fill? } answers { html }: the page as it would be
+// with those changes, nothing saved. site-save { id, data?, fill? } saves
+// them; `fill` holds only what changes ({ values, numbers, media, colors,
+// hidden, shown }, a null value going back to the template's).
 //
 // The free plan creates one site a month and sees it (site-create, then
 // site-generate for its first page), but the site is readOnly: site-save,
@@ -25,30 +48,36 @@
 // answer 402 { upgrade: true } with FREE_LOCKED_MESSAGE. site-delete and
 // unpublishing stay allowed.
 //
-// site-generate { id, design? } writes the site's page with Claude from a
-// design of its trade (shared/studio-designs.js); at most 3 per site, one at a
-// time per user. site-chat { id, message, history: [{ role, content }] } asks
+// site-generate { id, design? } has Claude write the site's texts into its
+// template (`design`: another template's id, to make it again from that one);
+// at most 3 per site, one at a time per user. site-chat { id, message, history: [{ role, content }] } asks
 // the assistant for a change; one message = one unit of the monthly
 // `assistant` quota, given back if it fails. Both answer in NDJSON
 // (application/x-ndjson), one event a line, once the work has started:
-//   {"t":"start","design":{file,title,preview,tags},"business":{name,trade,tradeLabel,city,address,phone},"ring":[{title,preview}]}   (generate)
-//   {"t":"delta","v":"…"}                    a piece of the page (generate) or of the reply (chat)
+//   {"t":"start","design":{…},"business":{name,trade,tradeLabel,city,address,phone},"ring":[{title,preview,poster}],"template":{palette,sections,slots}}   (generate)
+//   {"t":"delta","v":"…"}                    a piece of the texts, as JSON (generate) or of the reply (chat)
 //   {"t":"done","site":…,"url":"…","previewUrl":"…"}                          (generate)
 //   {"t":"done","reply":"…","changed":bool,"left":n,"site":…,"url":"…","previewUrl":"…"}   (chat)
 //   {"t":"error","error":"…"}                nothing saved, nothing counted
 // site-undo { id } goes back to the page before the last change (twice: redo).
-import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads, tradeById } from "./_leads.js";
+import { randomBytes } from "node:crypto";
+import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads } from "./_leads.js";
 import { sessionEmail } from "./_auth.js";
-import { methodNotAllowed } from "./_shared.js";
+import { deviceOf, note, noteOnce } from "./_journey.js";
+import { customerAccessLevel, methodNotAllowed, normalizeEmail } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
-import { isFoundingMember, saasBillingInfo, saasCancel, saasCheckout } from "./_saas-billing.js";
-import { siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
-import { FREE_LOCKED_MESSAGE, PAID_PLANS, SAAS_PLANS, priceRange, siteReadOnly, templateForTrade } from "../shared/saas-config.js";
-import { readyTemplate } from "../shared/templates/index.js";
+import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, studioCheckoutStatus } from "./_saas-billing.js";
+import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
+import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
+import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
+import { hasTemplate as hasLayout } from "../shared/templates/index.js";
+import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
+import { customDomainsEnabled, vercelDomainClient } from "./_site-domains.js";
+import { acceptTransfer, exportSite, readTransferInvite, setTransferInvite } from "./_site-delivery.js";
 import {
   PROSPECTS_MAX, asObject, buildOutreach, claimSlug, cleanHost, countProspects, countPublished, defaultSiteData, deleteSite, getOnboarding,
-  getOwnSite, getProspect, hoursText, isStage, isTemplate, isTrade, line, listProspects, listSearches, listSites, newSiteId, prospectFromLead,
-  prospectIds, publicSite, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
+  getOwnSite, getProspect, hoursText, insertSite, isStage, isTemplateSite, isTrade, line, listProspects, listSearches, listSites, newSiteId, pageRecord, prospectFromLead,
+  prospectIds, publicSite, publishedSiteUrl, pushSearch, putProspect, putSite, redis, removeProspect, sanitizeAnswers, sanitizeSiteData, saveOnboarding,
   searchKey, siteSummary, siteUrl, text,
 } from "./_saas-sites.js";
 
@@ -74,7 +103,8 @@ function quotaMessage(kind, plan, limit) {
 // The businesses of a trade in a city that have no site, from OpenStreetMap,
 // shared between users for 3 days. { notFound: true } for an unknown city.
 async function osmSearch(trade, city, country) {
-  const key = `saas:osm:${cityKey(country)}:${cityKey(city)}:${trade.id}`;
+  // "osm2": the trades' tags changed with the templates.
+  const key = `saas:osm2:${cityKey(country)}:${cityKey(city)}:${trade.id}`;
   const cached = asObject(await redis().get(key));
   if (cached?.leads) return cached;
   const place = await findPlace(city, country);
@@ -91,33 +121,6 @@ async function osmSearch(trade, city, country) {
   return entry;
 }
 
-// Vercel: adds the domain to the project when the keys are set. Null when not
-// set or when Vercel refused; the domain is stored either way.
-async function addVercelDomain(host) {
-  const token = process.env.VERCEL_TOKEN;
-  const project = process.env.VERCEL_PROJECT_ID;
-  if (!token || !project) return null;
-  const team = process.env.VERCEL_TEAM_ID ? `?teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID)}` : "";
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  const base = `https://api.vercel.com`;
-  try {
-    let r = await fetch(`${base}/v10/projects/${encodeURIComponent(project)}/domains${team}`, { method: "POST", headers, body: JSON.stringify({ name: host }), signal: AbortSignal.timeout(10000) });
-    let data = await r.json().catch(() => ({}));
-    if (r.status === 409) {
-      r = await fetch(`${base}/v9/projects/${encodeURIComponent(project)}/domains/${encodeURIComponent(host)}${team}`, { headers, signal: AbortSignal.timeout(10000) });
-      data = await r.json().catch(() => ({}));
-    }
-    if (!r.ok) {
-      console.error("Vercel domain refused:", host, r.status, data?.error?.code);
-      return null;
-    }
-    return { verified: Boolean(data.verified), verification: Array.isArray(data.verification) ? data.verification : [] };
-  } catch (error) {
-    console.error("Vercel domain failed:", host, error);
-    return null;
-  }
-}
-
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
@@ -130,30 +133,56 @@ export default async function handler(req, res) {
     const email = await sessionEmail(req);
 
     if (action === "me") {
-      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false });
+      if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false, libraryAccess: false, promo: promoFor() });
       const [account, usage, sites, onboarding] = await Promise.all([getSaasAccount(email), getUsage(email), listSites(email), getOnboarding(email)]);
       // founder: a founding member (prompt-library access), shown the
       // discounted prices; the checkout decides again on its own.
       const founder = await isFoundingMember(email, account);
-      return res.json({ email, plan: effectivePlan(account), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder });
+      const libraryAccess = founder && (await customerAccessLevel(email)) === "full";
+      return res.json({ email, plan: effectivePlan(account), customDomainsEnabled: customDomainsEnabled(), account: account ? { plan: account.plan, until: account.until || null, founder: Boolean(account.founder && account.subscriptionId) } : null, usage, hosted: countPublished(sites), onboarding: onboarding || null, founder, libraryAccess, promo: promoFor() });
+    }
+
+    // Kept for older clients that ask for the offer separately.
+    if (action === "promo") {
+      return res.json({ promo: promoFor() });
     }
 
     if (!email) return fail(res, 401, "Connecte-toi pour continuer.", { auth: "login" });
 
+    // A limit of the plan met (402): where the user stood when it said so.
+    const json = res.json.bind(res);
+    res.json = (data) => {
+      if (res.statusCode !== 402) return json(data);
+      note(email, "wall", { action, error: data?.error }).finally(() => json(data));
+      return res;
+    };
+
+    if (action === "track") {
+      const kind = String(body.kind || "");
+      const path = line(String(body.path || "").split(/[?#]/)[0], 80);
+      if (kind === "page" && /^\/(app(\/|$)|tarifs$|onboarding$)/.test(path)) await note(email, "page", { path, device: deviceOf(req) });
+      else if (kind === "plans") await note(email, "plans", { path, message: body.message });
+      else if (kind === "contact" && ["tel", "mailto", "sms", "whatsapp"].includes(body.channel)) await note(email, "contact", { path, channel: body.channel });
+      else if (kind === "copy") await noteOnce(email, "copy", path, 20, { path });
+      return res.json({ ok: true });
+    }
+
     if (action === "onboarding-save") {
       await accountOf(email);
       await saveOnboarding(email, sanitizeAnswers(body.answers));
+      await note(email, "onboarding");
       return res.json({ ok: true });
     }
 
     if (action === "search") {
-      const trade = tradeById(String(body.trade || ""));
-      if (!trade || !isTrade(trade.id)) return fail(res, 400, "Choisis un métier.");
+      const trade = SAAS_TRADES.find((t) => t.id === String(body.trade || ""));
+      if (!trade) return fail(res, 400, "Choisis un métier.");
       const city = line(body.city, 80);
       if (cityKey(city).length < 2) return fail(res, 400, "Entre le nom d'une ville.");
       const country = LEAD_COUNTRIES.includes(body.country) ? body.country : LEAD_COUNTRIES[0];
       const cityPart = country === LEAD_COUNTRIES[0] ? cityKey(city) : `${cityKey(city)}@${cityKey(country)}`;
       const key = searchKey(email, parisMonth(), cityPart, trade.id);
+      const plan = effectivePlan(await accountOf(email));
       let entry = asObject(await redis().get(key));
       let cached = Boolean(entry?.leads);
       // One run per search at a time: the same search sent twice (double
@@ -170,7 +199,6 @@ export default async function handler(req, res) {
       }
       if (!cached) {
         try {
-          const plan = effectivePlan(await accountOf(email));
           const quota = await consumeQuota(email, "searches", plan);
           if (!quota.ok) return upgrade(res, quotaMessage("searches", plan, quota.limit));
           try {
@@ -178,10 +206,12 @@ export default async function handler(req, res) {
           } catch (error) {
             console.error("Studio search failed:", error?.message, error?.detail || "");
             await refundQuota(email, "searches");
+            await note(email, "search-failed", { trade: trade.id, city, error: "OpenStreetMap ne répond pas" });
             return fail(res, 503, `Les données OpenStreetMap ne répondent pas. Réessaie dans une minute : cette recherche ne compte pas.${error?.detail ? ` (${error.detail})` : ""}`);
           }
           if (entry.notFound) {
             await refundQuota(email, "searches");
+            await note(email, "search-failed", { trade: trade.id, city, error: "Ville introuvable" });
             return fail(res, 404, `Ville introuvable : « ${city} ». Vérifie l'orthographe.`);
           }
           await redis().set(key, JSON.stringify(entry), { ex: 30 * 86400 });
@@ -193,22 +223,34 @@ export default async function handler(req, res) {
           await redis().del(lock);
         }
       }
+      const leads = entry.leads.slice(0, plan.resultsPerSearch);
       const saved = await prospectIds(email);
       const item = { trade: trade.id, city: entry.place.name, at: new Date().toISOString(), count: entry.leads.length };
       if (country !== LEAD_COUNTRIES[0]) item.country = country;
       await pushSearch(email, item);
+      await note(email, "search", { trade: trade.id, city: item.city, count: leads.length, again: cached });
       return res.json({
         place: entry.place,
         trade: trade.id,
         city: entry.place.name,
-        leads: entry.leads.map((l) => ({ ...l, price: priceRange(trade.id), saved: saved.has(l.id) })),
-        counts: entry.counts,
+        leads: leads.map((l) => ({ ...l, price: priceRange(trade.id), saved: saved.has(l.id) })),
+        counts: plan.resultsPerSearch ? {
+          total: leads.length,
+          none: leads.filter((lead) => lead.status === "none").length,
+          social: leads.filter((lead) => lead.status === "social").length,
+        } : entry.counts,
         usage: await getUsage(email),
         cached,
       });
     }
 
-    if (action === "searches") return res.json({ searches: await listSearches(email) });
+    if (action === "searches") {
+      const [account, searches] = await Promise.all([getSaasAccount(email), listSearches(email)]);
+      const { resultsPerSearch } = effectivePlan(account);
+      return res.json({ searches: resultsPerSearch
+        ? searches.map((search) => ({ ...search, count: Math.min(search.count, resultsPerSearch) }))
+        : searches });
+    }
 
     if (action === "prospects") return res.json({ prospects: await listProspects(email) });
 
@@ -216,6 +258,9 @@ export default async function handler(req, res) {
       const now = new Date().toISOString();
       const id = body.lead?.id || body.id;
       let prospect = await getProspect(email, id);
+      const added = !prospect;
+      const stageBefore = prospect?.stage;
+      const noteBefore = prospect?.note || "";
       if (!prospect) {
         if (!body.lead || typeof body.lead !== "object") return fail(res, 404, "Prospect introuvable.");
         const trade = String(body.trade || body.lead.trade || "");
@@ -233,12 +278,17 @@ export default async function handler(req, res) {
       if (body.id && body.city !== undefined) prospect.city = line(body.city, 80);
       prospect.updatedAt = now;
       await putProspect(email, prospect);
+      if (added) await note(email, "prospect-add", { name: prospect.name, trade: prospect.trade, city: prospect.city });
+      if (prospect.stage !== (added ? "new" : stageBefore)) await note(email, "prospect-stage", { name: prospect.name, stage: prospect.stage, from: stageBefore });
+      if (prospect.note && prospect.note !== noteBefore) await noteOnce(email, "prospect-note", prospect.id, 600, { name: prospect.name });
       return res.json({ prospect });
     }
 
     if (action === "prospect-remove") {
-      if (!(await getProspect(email, body.id))) return fail(res, 404, "Prospect introuvable.");
+      const gone = await getProspect(email, body.id);
+      if (!gone) return fail(res, 404, "Prospect introuvable.");
       await removeProspect(email, body.id);
+      await note(email, "prospect-remove", { name: gone.name });
       return res.json({ ok: true });
     }
 
@@ -250,13 +300,15 @@ export default async function handler(req, res) {
       // The signature typed on the campaign page wins over the onboarding's.
       const sender = line(body.sender || onboarding.firstName || onboarding.prenom || onboarding.name || "", 40);
       const phone = line(String(body.phone || "").replace(/[^\d+ .()-]/g, ""), 24);
-      const readOnly = siteReadOnly(effectivePlan(await getSaasAccount(email)));
+      const plan = effectivePlan(await getSaasAccount(email));
+      const readOnly = siteReadOnly(plan);
       // A free plan's unpublished site has no working link (api/site.js shows
       // a neutral page): the texts are written without one.
       const linked = site && (site.published || !readOnly);
-      const out = buildOutreach(prospect, { url: linked ? siteUrl(site.slug) : "", sender, phone });
+      const out = buildOutreach(prospect, { url: linked ? publishedSiteUrl(site, plan) : "", sender, phone });
       // The follow-ups come with a paid plan: the free one sees what they are.
       if (readOnly) out.followups = out.followups.map(({ day, title }) => ({ day, title, locked: true }));
+      await noteOnce(email, "outreach", prospect.id, 600, { name: prospect.name, link: Boolean(linked) });
       return res.json(out);
     }
 
@@ -280,11 +332,12 @@ export default async function handler(req, res) {
       // click), its site is opened rather than made and paid a second time.
       const existing = prospect?.siteId ? await getOwnSite(email, prospect.siteId) : null;
       if (existing) return res.json({ site: publicSite(existing, effectivePlan(await getSaasAccount(email))), existing: true });
-      const trade = String(body.trade || prospect?.trade || "");
-      if (!isTrade(trade)) return fail(res, 400, "Choisis le métier de ce commerce.");
-      if (body.template !== undefined && body.template !== "" && !isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
-      // A trade whose template is being redone gets the fallback one.
-      const template = body.template || readyTemplate(templateForTrade(trade));
+      // A prospect of a trade of before the templates is made as the trade
+      // that stands for it, when one does.
+      const asked = String(body.trade || prospect?.trade || "");
+      if (!asked) return fail(res, 400, "Choisis le métier de ce commerce.");
+      const trade = isTrade(asked) ? asked : studioTrade(asked)?.id || "";
+      if (!trade) return fail(res, 400, asked === prospect?.trade ? NO_TEMPLATE_MESSAGE : "Choisis le métier de ce commerce.");
       if (fromLead) {
         prospect = prospectFromLead(body.lead, { trade, city: body.city });
         if (!prospect.name) return fail(res, 400, "Le nom du commerce manque.");
@@ -301,11 +354,12 @@ export default async function handler(req, res) {
         const source = prospect || { name: body.name, city: body.city };
         const data = defaultSiteData({ ...source, cuisine: source.cuisine || body.lead?.cuisine || "" }, trade);
         const slug = await claimSlug(data.name, data.city, id);
-        const site = { id, slug, owner: email, template, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
+        const site = { id, slug, owner: email, template: "", promptLocked: true, trade, published: false, createdAt: now, updatedAt: now, domain: "", leadId: prospect?.id || "", prospectId: prospect?.id || null, data };
         if (prospect && fromLead && (await countProspects(email)) >= PROSPECTS_MAX) { site.leadId = ""; site.prospectId = null; prospect = null; }
-        await putSite(site);
+        await insertSite(site);
         await redis().sadd(`saas:sites:${email}`, id);
         if (prospect) await putProspect(email, { ...prospect, siteId: id, updatedAt: now });
+        await note(email, "site-create", { site: id, name: data.name, trade });
         return res.json({ site: publicSite(site, plan) });
       } catch (error) {
         await refundQuota(email, "sites");
@@ -317,7 +371,36 @@ export default async function handler(req, res) {
     if (action === "site-chat") return await siteChat(req, res, email, body);
     if (action === "site-undo") return await siteUndo(req, res, email, body);
 
-    if (action === "site-get" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
+    if (action === "site-export" || action === "site-transfer-invite" || action === "site-transfer-revoke") {
+      const site = await getOwnSite(email, body.id);
+      if (!site) return fail(res, 404, "Site introuvable.");
+      const plan = effectivePlan(await getSaasAccount(email));
+      if (action !== "site-transfer-revoke" && !plan.siteDelivery) return upgrade(res, "L'export du code et le transfert de sites sont inclus dans les formules Pro et Agence.");
+      if (action === "site-export") {
+        const html = await exportSite(site);
+        return html ? res.json({ html }) : fail(res, 409, "Termine la création du site avant d'exporter son code.");
+      }
+      const recipient = action === "site-transfer-invite" ? normalizeEmail(body.email) : "";
+      if (action === "site-transfer-invite" && (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(recipient) || recipient.length > 254 || recipient === email)) {
+        return fail(res, 400, "Saisis une adresse email valide et différente de la tienne.");
+      }
+      const invite = await setTransferInvite(site, recipient);
+      return invite ? res.json(invite) : fail(res, 409, "Ce site a changé de propriétaire ou a été supprimé.");
+    }
+
+    if (action === "site-transfer-info" || action === "site-transfer-accept") {
+      const invited = await readTransferInvite(String(body.id || ""), String(body.token || ""), email);
+      if (!invited) return fail(res, 404, "Ce lien est expiré ou destiné à une autre adresse email.");
+      const plan = effectivePlan(await getSaasAccount(invited.site.owner));
+      if (!plan.siteDelivery) return fail(res, 409, "Le compte qui t'a invité ne dispose plus du transfert de sites.");
+      if (action === "site-transfer-info") return res.json({ name: invited.site.data?.name || "Site Movento" });
+      const result = await acceptTransfer(invited, email);
+      if (result === "busy") return fail(res, 409, "Ce site est en cours de modification. Réessaie dans un instant.");
+      if (result !== "accepted") return fail(res, 404, "Ce lien a expiré ou a déjà été utilisé.");
+      return res.json({ ok: true });
+    }
+
+    if (action === "site-get" || action === "site-editor" || action === "site-preview" || action === "site-save" || action === "site-publish" || action === "site-delete" || action === "site-domain") {
       const site = await getOwnSite(email, body.id);
       if (!site) return fail(res, 404, "Site introuvable.");
       const now = new Date().toISOString();
@@ -329,30 +412,66 @@ export default async function handler(req, res) {
       // On the free plan the site is only seen: no saving, no publishing, no
       // domain. Taking a site offline (and deleting it) is always allowed.
       const unpublishing = action === "site-publish" && body.published !== true;
-      if (readOnly && (action === "site-save" || action === "site-domain" || (action === "site-publish" && !unpublishing))) return upgrade(res, FREE_LOCKED_MESSAGE);
+      if (readOnly && (action === "site-save" || action === "site-editor" || action === "site-preview" || action === "site-domain" || (action === "site-publish" && !unpublishing))) return upgrade(res, FREE_LOCKED_MESSAGE);
+
+      if (body.data !== undefined && (!body.data || typeof body.data !== "object" || Array.isArray(body.data))) return fail(res, 400, "Contenu du site invalide.");
+      // A site made from a template: its record and what the request changes
+      // of it. Null for a site of before the templates.
+      const record = action === "site-editor" || action === "site-preview" || action === "site-save" ? await pageRecord(site) : null;
+      const templated = isTemplateRecord(record) || (isTemplateSite(site) && !record?.html);
+      const tpl = templated ? loadTemplate(record?.tpl || site.template) : null;
+      if (templated && !tpl) return fail(res, 503, "Ce modèle est indisponible pour le moment. Réessaie dans un instant.");
+      const fillNow = () => cleanFill(tpl, body.fill, record?.fill || { hidden: riskySections(tpl) });
+
+      if (action === "site-editor") {
+        if (!tpl) return res.json({ ...(await sitePayload(site, { plan })), template: null, templates: templateChoices(site), content: null });
+        const fill = fillNow();
+        const view = await sitePayload(site, { plan, withHtml: false });
+        return res.json({ ...view, html: templatePage(site, { tpl: tpl.id, fill }, { url: view.url }), template: templateInfo(tpl.id), templates: templateChoices(site), content: editorContent(tpl, site, fill) });
+      }
+
+      if (action === "site-preview") {
+        if (!tpl) return fail(res, 400, "Ce site n'a pas d'aperçu en direct.");
+        const draft = body.data ? { ...site, data: sanitizeSiteData({ ...site.data, ...body.data }, site.data) } : site;
+        return res.json({ html: templatePage(draft, { tpl: tpl.id, fill: fillNow() }, { url: siteUrl(site.slug) }) });
+      }
 
       if (action === "site-save") {
-        if (body.template !== undefined && body.template !== "") {
-          if (!isTemplate(body.template)) return fail(res, 400, "Modèle inconnu.");
-          site.template = body.template;
+        const before = site.data;
+        if (body.data !== undefined) site.data = sanitizeSiteData({ ...site.data, ...body.data }, site.data);
+        if (!tpl) {
+          // A site of before the templates keeps its former layouts; it
+          // moves to a template by being created again (site-generate).
+          if (hasLayout(body.template)) site.template = String(body.template);
+          site.updatedAt = now;
+          await putSite(site);
+          await noteOnce(email, "site-edit", site.id, 900, { site: site.id, name: site.data?.name });
+          return res.json({ site: publicSite(site, plan) });
         }
-        if (body.data !== undefined) {
-          if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) return fail(res, 400, "Contenu du site invalide.");
-          site.data = sanitizeSiteData({ ...site.data, ...body.data }, site.data);
+        if (body.fill !== undefined) {
+          // The texts change: what they replace is kept for one undo.
+          const saved = await savePage(site, { tpl: tpl.id, fill: fillNow() }, { dataBefore: body.data !== undefined ? before : null });
+          await noteOnce(email, "site-edit", site.id, 900, { site: site.id, name: site.data?.name });
+          return res.json({ ...(await sitePayload(saved, { plan })), content: editorContent(tpl, saved, (await pageRecord(saved))?.fill || {}) });
         }
         site.updatedAt = now;
         await putSite(site);
-        return res.json({ site: publicSite(site, plan) });
+        await noteOnce(email, "site-edit", site.id, 900, { site: site.id, name: site.data?.name });
+        return res.json({ ...(await sitePayload(site, { plan })), content: editorContent(tpl, site, fillNow()) });
       }
 
       if (action === "site-publish") {
         const published = body.published === true;
         if (!published || site.published) {
+          const was = Boolean(site.published);
           site.published = published;
           site.updatedAt = now;
           await putSite(site);
+          if (was && !published) await note(email, "site-unpublish", { site: site.id, name: site.data?.name });
           return res.json({ site: publicSite(site, plan) });
         }
+        // A template nobody wrote into still tells its demonstration business.
+        if (isTemplateSite(site) && !(await pageRecord(site))) return fail(res, 400, "Ce site n'est pas encore écrit. Lance sa création, ou modifie ses textes, avant de le publier.");
         // One publication at a time per account: two at once could both
         // take the last place online.
         const lock = `saas:publock:${email}`;
@@ -365,6 +484,7 @@ export default async function handler(req, res) {
           site.published = true;
           site.updatedAt = now;
           await putSite(site);
+          await note(email, "site-publish", { site: site.id, name: site.data?.name, url: publishedSiteUrl(site, plan) });
           return res.json({ site: publicSite(site, plan) });
         } finally {
           await redis().del(lock);
@@ -376,10 +496,12 @@ export default async function handler(req, res) {
         const prospectId = site.prospectId || site.leadId;
         const prospect = prospectId ? await getProspect(email, prospectId) : null;
         if (prospect?.siteId === site.id) await putProspect(email, { ...prospect, siteId: null, updatedAt: now });
+        await note(email, "site-delete", { site: site.id, name: site.data?.name });
         return res.json({ ok: true });
       }
 
       // site-domain
+      if (!customDomainsEnabled()) return fail(res, 503, "Les domaines personnalisés ne sont pas encore disponibles dans Movento.");
       if (!plan.domains) return upgrade(res, "Les noms de domaine personnalisés sont inclus dans les formules Pro et Agence.");
       const r = redis();
       const removeOld = async () => {
@@ -388,25 +510,38 @@ export default async function handler(req, res) {
       if (!line(body.domain, 300)) {
         await removeOld();
         site.domain = "";
+        delete site.domainToken;
+        delete site.domainStatus;
         site.updatedAt = now;
         await putSite(site);
         return res.json({ domain: "", status: "pending", dns: [] });
       }
       const host = cleanHost(body.domain);
       if (!host) return fail(res, 400, "Ce nom de domaine n'est pas valide. Exemple : www.mon-commerce.fr");
-      if (host !== site.domain) {
+      const ownerId = await r.get(`site:domain:${host}`);
+      if (ownerId && String(ownerId) !== site.id) return fail(res, 409, "Ce domaine est déjà relié à un autre site.");
+      const connect = vercelDomainClient();
+      if (!connect) return fail(res, 503, "La connexion des domaines n'est pas configurée. Contacte le support Movento.");
+      const token = (host === site.domain && site.domainToken) || randomBytes(16).toString("hex");
+      let connection;
+      try {
+        connection = await connect(host, token);
+      } catch (error) {
+        console.error("Domain connection failed:", host, error);
+        return fail(res, 502, "Impossible de vérifier le domaine pour le moment. Réessaie dans un instant.");
+      }
+
+      const latest = await getOwnSite(email, site.id);
+      if (!latest) return fail(res, 404, "Site introuvable.");
+      if (latest.domain !== site.domain || latest.domainToken !== site.domainToken) return fail(res, 409, "Le domaine a changé. Rouvre la fenêtre pour réessayer.");
+      const { status, dns } = connection;
+      if (status === "active") {
         const taken = await r.set(`site:domain:${host}`, site.id, { nx: true });
         if (!taken && String(await r.get(`site:domain:${host}`)) !== site.id) return fail(res, 409, "Ce domaine est déjà relié à un autre site.");
-        await removeOld();
-        site.domain = host;
       }
-      const vercel = await addVercelDomain(host);
-      const status = vercel?.verified ? "active" : "pending";
-      site.domainStatus = status;
-      site.updatedAt = now;
-      await putSite(site);
-      const dns = [{ type: "CNAME", name: "www", value: "cname.vercel-dns.com" }, { type: "A", name: "@", value: "76.76.21.21" }];
-      for (const v of vercel?.verification || []) if (v?.type && v?.value) dns.push({ type: String(v.type), name: String(v.domain || host), value: String(v.value) });
+      await putSite({ ...latest, domain: host, domainToken: token, domainStatus: status, updatedAt: now });
+      if (host !== site.domain) await removeOld();
+      if (host !== site.domain || status !== site.domainStatus) await note(email, "site-domain", { site: site.id, name: site.data?.name, domain: host, status });
       return res.json({ domain: host, status, dns });
     }
 
@@ -414,13 +549,28 @@ export default async function handler(req, res) {
       const plan = String(body.plan || "");
       if (!PAID_PLANS.includes(plan)) return fail(res, 400, "Formule inconnue.");
       await accountOf(email);
-      return saasCheckout(req, res, email, plan);
+      const library = body.library === true;
+      await note(email, "checkout", { plan, library });
+      return saasCheckout(req, res, email, plan, { library });
     }
     if (action === "billing") return res.json(await saasBillingInfo(email));
-    if (action === "cancel") return res.json(await saasCancel(email));
+    if (action === "checkout-status") {
+      const { status, plan } = await studioCheckoutStatus(email, String(body.receipt || ""));
+      return res.json({ status, plan, seoAvailable: status === "paid" && studioSeoAvailable() });
+    }
+    if (action === "seo-status") return res.json(await studioSeoStatus(email));
+    if (action === "seo-checkout") return await studioSeoCheckout(req, res, email, String(body.receipt || ""));
+    if (action === "seo-report") return await studioSeoReport(res, email, String(body.id || ""));
+    if (action === "seo-apply") return await studioSeoApply(res, email);
+    if (action === "cancel") {
+      const out = await saasCancel(email);
+      await note(email, "cancel");
+      return res.json(out);
+    }
 
     return fail(res, 400, "Action inconnue.");
   } catch (error) {
+    if (error.code === "SITE_CHANGED") return fail(res, 409, error.message);
     console.error("Studio request failed:", action, error);
     if (res.headersSent) return res.end();
     return fail(res, 500, "Impossible pour le moment. Réessaie dans un instant.");

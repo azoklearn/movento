@@ -1,5 +1,5 @@
-// The studio's monthly plans, paid with Mollie. Kept apart from the prompt
-// library: a studio payment never touches the library's access records.
+// The studio's monthly plans, paid with Mollie. The optional one-time library
+// purchase on a first payment also grants a lifetime prompt access record.
 //
 //   checkout      first payment (sequenceType "first") that stores the card
 //   paid (first)  plan granted for a month + grace, subscription created once;
@@ -13,23 +13,31 @@
 //   saas:founder:<email>      "1"/"0": prompt-library access, cached 10 min
 //                             for `me` (checkout always asks afresh)
 //
-// Founding members (the prompt library's paying members) pay FOUNDER_DISCOUNT %
-// less. Decided here from the session's email, never from the request: the
+// Founding members and people adding the lifetime library pay FOUNDER_DISCOUNT
+// % less. The library choice comes from checkout; existing membership is
+// decided here from the session's email, never from the request. The
 // checkout charges the discounted price and writes { founder: "1", base,
 // discount } in the payment's metadata; the subscription made from that
 // payment charges the same discounted price every month, with the same
 // metadata, and the account remembers `founder: true` while that
 // subscription lasts, so a change of plan keeps the discount.
 import { Redis } from "@upstash/redis";
-import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_MOLLIE_PLAN, SAAS_PLANS, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
+import { randomBytes } from "node:crypto";
+import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_MOLLIE_PLAN, SAAS_PLANS, STUDIO_LIBRARY_ADDON, discountedPrice, referencePrice, saasPlanOfMollie } from "../shared/saas-config.js";
 import { clearSaasPlan, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
-import { CHECKOUT_PROVIDER, customerAccessLevel, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
+import { note, noteOnce } from "./_journey.js";
+import { CHECKOUT_PROVIDER, customerAccessLevel, mollieAccessRecord, mollieAccessUntil, mollieApi, mollieReady, mollieTestMode, normalizeEmail, notifyTelegramOnce, redisClearAccess, redisGetAccessRecord, redisSetAccess } from "./_shared.js";
 import { nextChargeDate, planOfPayment } from "./_mollie.js";
 
 const redis = () => Redis.fromEnv();
 const price = (plan) => Number(SAAS_PLANS[plan].price).toFixed(2);
 const money = (amount) => `${Number(amount?.value || 0).toFixed(2).replace(".", ",")} €`;
 const description = (plan, founder = false) => `movento.dev — Studio ${SAAS_PLANS[plan].name} (mensuel${founder ? `, membre fondateur −${FOUNDER_DISCOUNT} %` : ""})`;
+const comma = (n) => Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",");
+
+// The Studio promotion has no account, countdown or expiry requirement.
+export const promoFor = () => ({ prices: PROMO.prices });
+
 // The founder terms a payment was made on, read from the metadata our own
 // checkout wrote (Mollie returns it as given; a visitor cannot set it). Null
 // for a regular payment. `base` is the plan's price at checkout, so the
@@ -111,7 +119,7 @@ async function cancelSubscription(customerId, subscriptionId) {
   }
 }
 
-export async function saasCheckout(req, res, email, plan) {
+export async function saasCheckout(req, res, email, plan, { library = false } = {}) {
   res.setHeader("Cache-Control", "no-store");
   if (CHECKOUT_PROVIDER !== "mollie" || !mollieReady()) {
     return res.status(400).json({ error: "Le paiement n'est pas disponible pour le moment." });
@@ -128,32 +136,64 @@ export async function saasCheckout(req, res, email, plan) {
       return res.status(409).json({ error: `Tu es déjà sur la formule ${SAAS_PLANS[plan].name}.` });
     }
     const founder = await isFoundingMember(email, account, { fresh: true });
+    if (library && (await customerAccessLevel(email)) === "full") {
+      return res.status(409).json({ error: "Tu as déjà accès à la bibliothèque Movento. Décoche cette option pour continuer." });
+    }
     // A founder's discount comes off the reference price (the lowest of the
     // last 30 days), the one shown struck through on the pricing page.
     const base = referencePrice(plan);
-    const terms = founder ? { base: base.toFixed(2), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(base, FOUNDER_DISCOUNT).toFixed(2) } : null;
+    const terms = founder || library ? { base: base.toFixed(2), discount: String(FOUNDER_DISCOUNT), amount: discountedPrice(base, FOUNDER_DISCOUNT).toFixed(2) } : null;
+    const monthlyAmount = Number(terms ? terms.amount : price(plan));
+    const firstMonth = Math.min(monthlyAmount, Number(PROMO.prices[plan]));
+    const offer = firstMonth < monthlyAmount ? { amount: firstMonth.toFixed(2) } : null;
     const customerId = await customerFor(email);
+    const receipt = randomBytes(24).toString("base64url");
+    const firstAmount = firstMonth + (library ? STUDIO_LIBRARY_ADDON.price : 0);
     const payment = await mollieApi("/payments", {
       method: "POST",
       body: {
-        amount: { currency: "EUR", value: terms ? terms.amount : price(plan) },
-        description: description(plan, Boolean(terms)),
+        amount: { currency: "EUR", value: firstAmount.toFixed(2) },
+        description: library ? `movento.dev — Studio ${SAAS_PLANS[plan].name} + bibliothèque à vie (29 € une fois, puis ${comma(monthlyAmount)} € / mois)` : offer ? `movento.dev — Studio ${SAAS_PLANS[plan].name} (1er mois à ${comma(offer.amount)} €, puis ${comma(monthlyAmount)} € / mois)` : description(plan, Boolean(terms)),
         customerId,
         sequenceType: "first",
-        redirectUrl: `${site}/app/abonnement?paid=1`,
+        redirectUrl: `${site}/app/abonnement?paid=1&receipt=${receipt}`,
         cancelUrl: `${site}/tarifs`,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
-        metadata: { plan: SAAS_MOLLIE_PLAN[plan], email, studio: "1", ...founderMeta(terms) },
+        metadata: { plan: SAAS_MOLLIE_PLAN[plan], email, studio: "1", ...founderMeta(terms), ...(offer ? { promo: "1", promoAmount: offer.amount } : {}), ...(library ? { library: "1", libraryPrice: STUDIO_LIBRARY_ADDON.price.toFixed(2) } : {}) },
       },
     });
     const checkoutUrl = payment?._links?.checkout?.href;
     if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
+    await redis().set(`saas:checkout:${receipt}`, { email, paymentId: payment.id }, { ex: 7 * 86400 });
     return res.json({ checkoutUrl });
   } catch (error) {
     console.error("Studio checkout failed:", error);
     return res.status(502).json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant." });
   }
+}
+
+export async function studioCheckoutStatus(email, receipt) {
+  if (!/^[A-Za-z0-9_-]{32}$/.test(receipt)) return { status: "unavailable" };
+  const record = await redis().get(`saas:checkout:${receipt}`);
+  if (record?.email !== email || !/^tr_[A-Za-z0-9]+$/.test(record.paymentId)) return { status: "unavailable" };
+  const payment = await mollieApi(`/payments/${encodeURIComponent(record.paymentId)}`);
+  const plan = saasPlanOfMollie(payment.metadata?.plan);
+  if (!plan || payment.metadata?.email !== email) return { status: "unavailable" };
+  if (["canceled", "expired", "failed"].includes(payment.status) || molliePaymentReversed(payment)) return { status: "unavailable" };
+  if (payment.status !== "paid") return { status: "waiting" };
+  const account = await getSaasAccount(email);
+  if (effectivePlan(account).id !== plan) return { status: "waiting" };
+  if (payment.metadata?.library === "1" && (await customerAccessLevel(email)) !== "full") return { status: "waiting" };
+  const subscription = await redis().get(`saas:subfor:${payment.id}`);
+  return account?.paymentId === payment.id || (subscription && account?.subscriptionId === String(subscription))
+    ? { status: "paid", plan, customerId: payment.customerId }
+    : { status: "unavailable" };
+}
+
+export function molliePaymentReversed(payment) {
+  const refunded = Number(payment.amountRefunded?.value || 0);
+  return Number(payment.amountChargedBack?.value || 0) > 0 || (refunded > 0 && refunded >= Number(payment.amount?.value));
 }
 
 // The subscription for a studio first payment, created once (same lock as
@@ -230,11 +270,23 @@ export async function grantSaasPayment(payment, email) {
     }
   }
 
+  // The library is a one-time purchase bundled with the first Studio charge.
+  // Never replace a separate, still-live prompt purchase.
+  if (!renewal && payment.metadata?.library === "1") {
+    const previous = await redisGetAccessRecord(email);
+    if (!previous || (previous.accessUntil && Date.now() > Date.parse(previous.accessUntil))) {
+      await redisSetAccess(email, mollieAccessRecord({ kind: "lifetime", paymentId: payment.id, customerId: payment.customerId }, { source: "studio_library_addon" }));
+    }
+    await r.del(`saas:founder:${email}`).catch(() => {});
+  }
+
   // A renewal carries its subscription's metadata; the account says it too.
   const founderPaid = Boolean(founderTerms(payment, plan)) || (renewal && Boolean(account?.founder) && account.subscriptionId === payment.subscriptionId);
-  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "");
+  const promoPaid = !renewal && payment.metadata?.promo === "1";
+  const tag = (renewal ? " (renouvellement)" : outcome === "switched" ? " (changement de formule)" : "") + (founderPaid ? ` · fondateur −${FOUNDER_DISCOUNT} %` : "") + (promoPaid ? " · offre Movento, 1er mois" : "") + (!renewal && payment.metadata?.library === "1" ? " · bibliothèque à vie" : "");
   const stale = outcome === "stale" ? "\nAncien abonnement : la formule n'a pas changé, à vérifier." : "";
   await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${testTag(payment)}💼 Studio ${SAAS_PLANS[plan].name}${tag} — ${email} — ${money(payment.amount)}${stale}`);
+  if (outcome !== "stale") await noteOnce(email, "paid", payment.id, 60 * 86400, { plan, amount: money(payment.amount), renewal, switched: outcome === "switched", founder: founderPaid, promo: promoPaid });
   return { plan, renewal, outcome };
 }
 
@@ -245,6 +297,11 @@ export async function revokeSaasPayment(payment, email) {
   const r = redis();
   const chargedBack = Number(payment.amountChargedBack?.value || 0) > 0;
   await r.set(`mollierefund:${payment.id}`, new Date().toISOString()).catch(() => {});
+  if (email && payment.metadata?.library === "1") {
+    const access = await redisGetAccessRecord(email);
+    if (access?.source === "studio_library_addon" && access.transactionId === payment.id) await redisClearAccess(email);
+    await r.del(`saas:founder:${email}`).catch(() => {});
+  }
   const subscriptionId = payment.subscriptionId || String((await r.get(`saas:subfor:${payment.id}`).catch(() => null)) || "") || null;
   const account = email ? await getSaasAccount(email) : null;
   if (subscriptionId) await cancelSubscription(payment.customerId || account?.customerId, subscriptionId).catch((e) => console.error("Studio subscription cancel after refund failed:", e));
@@ -252,6 +309,7 @@ export async function revokeSaasPayment(payment, email) {
     ? account.subscriptionId === subscriptionId || account.cancelledSubscriptionId === subscriptionId
     : account.paymentId === payment.id);
   if (current) await clearSaasPlan(email);
+  if (current) await noteOnce(email, "plan-ended", payment.id, 60 * 86400, { plan, reason: chargedBack ? "litige bancaire" : "remboursement" });
   const what = chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement";
   await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${testTag(payment)}${what} Studio ${plan ? SAAS_PLANS[plan].name : ""} — ${email || "email inconnu"} — ${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}${current ? "\nRetour à la formule gratuite." : ""}`);
   return { plan, cleared: current };

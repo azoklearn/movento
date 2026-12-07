@@ -4,8 +4,8 @@
 // band, the questions and the footer.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { SAAS_PLANS, SAAS_TEMPLATES, tradeLabel } from "../../shared/saas-config.js";
-import { sampleFor } from "../../shared/templates/_sample.js";
+import { SAAS_PLANS, USABLE_TEMPLATES, templateFilm, templatePreview, tradeLabel } from "../../shared/saas-config.js";
+import { DESIGNS } from "../../shared/studio-designs.js";
 import { StudioHeader, StudioFooter } from "./Pricing.jsx";
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -86,26 +86,31 @@ function Hero() {
           <span className="hidden sm:block"><Laurel /></span>
           <p className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/45 px-3.5 py-1.5 text-[13px] font-semibold tracking-[-0.01em] text-[#0B1530] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.75),0_6px_18px_-12px_rgba(11,21,48,0.4)] backdrop-blur-md sm:text-[15px]">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#2E7CF6] shadow-[0_0_0_3px_rgba(46,124,246,0.2)]" />
-            270+ designs premium · un nouveau chaque jour
+            270+ prompts premium · un nouveau chaque jour
           </p>
           <span className="hidden sm:block"><Laurel flip /></span>
         </motion.div>
 
         <h1 id="hero-title" className={`mt-6 font-semibold ${INK} [text-wrap:balance]`}>
-          <motion.span {...up(0.12)} className="block text-[clamp(2.6rem,5.3vw,4.75rem)] leading-[1.02] tracking-[-0.045em]">Trouve les commerces sans site</motion.span>
+          <motion.span {...up(0.12)} className="block text-[clamp(2.6rem,5.3vw,4.75rem)] leading-[1.02] tracking-[-0.045em]">
+            Des sites premium en <span className="bg-[linear-gradient(90deg,#1A62E0,#2E7CF6_50%,#5EA3FF)] bg-clip-text text-transparent">3D</span>.
+          </motion.span>
           <motion.span {...up(0.2)} className="mt-2 block text-[clamp(2rem,4vw,3.6rem)] leading-[1.08] tracking-[-0.04em] text-[#0B1530]/90">
-            Crée et vends leur <span className="bg-[linear-gradient(90deg,#1A62E0,#2E7CF6_50%,#5EA3FF)] bg-clip-text pb-1 text-transparent">site web</span>.
+            Sans coder.
           </motion.span>
         </h1>
 
         <motion.p {...up(0.28)} className="mx-auto mt-6 max-w-[600px] text-[17px] leading-[1.55] text-[#0B1530]/75 sm:text-[20px] md:max-w-none [text-wrap:balance]">
-          Repère-les sur la carte, génère leur site en un clic, envoie-leur l'aperçu.
+          Explore 270+ prompts, crée leur site sans coder et trouve tes prochains clients sur la carte.
         </motion.p>
 
-        <motion.div {...up(0.36)} className="mt-10 w-full sm:w-auto">
-          <a href="/onboarding" className={`group relative inline-flex h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] px-12 text-[18px] font-semibold tracking-[-0.01em] text-white shadow-[0_22px_44px_-18px_rgba(46,124,246,0.9),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_0_0_1px_rgba(255,255,255,0.12)] transition duration-300 hover:bg-[linear-gradient(180deg,#3B86F5,#1F67E0)] hover:shadow-[0_26px_50px_-18px_rgba(31,103,224,0.95),inset_0_1px_0_rgba(255,255,255,0.3)] sm:h-[72px] sm:w-auto sm:px-14 sm:text-[20px] ${FOCUS}`}>
+        <motion.div {...up(0.36)} className="mt-10 flex flex-wrap items-center justify-center gap-1 min-[380px]:gap-2 sm:gap-3">
+          <a href="/prompts" className={`group relative inline-flex h-16 items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[linear-gradient(180deg,#4D94FF,#1766E8)] px-2 text-sm font-bold tracking-[-0.01em] text-white shadow-[0_0_0_4px_rgba(255,255,255,0.7),0_18px_48px_-10px_rgba(20,88,211,0.9),inset_0_1px_0_rgba(255,255,255,0.45)] transition duration-300 hover:-translate-y-0.5 hover:bg-[linear-gradient(180deg,#3B86F5,#1458D3)] hover:shadow-[0_0_0_5px_rgba(255,255,255,0.85),0_24px_54px_-10px_rgba(20,88,211,1)] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-14 sm:text-[20px] ${FOCUS}`}>
+            Explorer les prompts
+            <Arrow className="hidden h-5 w-5 transition-transform duration-300 group-hover:translate-x-1 sm:block" />
+          </a>
+          <a href="/onboarding" className={`inline-flex h-16 items-center justify-center whitespace-nowrap rounded-full bg-[#0B1530] px-2 text-sm font-semibold tracking-[-0.01em] text-white shadow-[0_16px_38px_-16px_rgba(11,21,48,0.8),inset_0_0_0_1px_rgba(255,255,255,0.15)] transition hover:-translate-y-0.5 hover:bg-[#19335C] min-[380px]:px-4 min-[380px]:text-[15px] sm:h-[72px] sm:px-10 sm:text-[20px] ${FOCUS}`}>
             Trouver mes clients
-            <Arrow className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" />
           </a>
         </motion.div>
       </motion.div>
@@ -188,7 +193,7 @@ function DemoScene({ k }) {
         </span>
         <span className="hidden text-[14px] font-semibold tracking-[-0.01em] text-[#0B1530] @2xl:block">Explorateur</span>
         <span className="inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full bg-[#0B1530]/[0.05] px-3 text-[12px] font-medium text-[#0B1530] @2xl:ml-4 @2xl:h-9 @2xl:text-[13px]">
-          <Pin className="h-3.5 w-3.5 flex-none text-[#2E7CF6]" /><span className="truncate">Nantes · Boulangerie</span>
+          <Pin className="h-3.5 w-3.5 flex-none text-[#2E7CF6]" /><span className="truncate">Nantes · Café</span>
         </span>
         <span className="ml-auto hidden items-center gap-3 text-[13px] text-[#0B1530]/65 @2xl:flex">
           <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#E5484D]" />Sans site</span>
@@ -198,11 +203,11 @@ function DemoScene({ k }) {
 
       {/* The shop's card. */}
       <motion.div {...fade(at(4.1), 16)} className="absolute right-3 top-14 w-[60%] max-w-[300px] rounded-[16px] bg-white p-3 shadow-[0_24px_50px_-20px_rgba(11,21,48,0.45),0_0_0_1px_rgba(11,21,48,0.05)] @2xl:right-6 @2xl:top-[84px] @2xl:w-[300px] @2xl:p-5">
-        <p className="truncate text-[14px] font-semibold tracking-[-0.02em] text-[#0B1530] @2xl:text-[18px]">Fournil des Halles</p>
+        <p className="truncate text-[14px] font-semibold tracking-[-0.02em] text-[#0B1530] @2xl:text-[18px]">Café des Halles</p>
         <p className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#C2364A] @2xl:text-[13px]"><span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />Pas de site web</p>
         <p className="mt-3 hidden items-center gap-2 border-t border-[#0B1530]/[0.07] pt-3 text-[13px] text-[#0B1530]/65 @2xl:flex"><Pin className="h-4 w-4 text-[#0B1530]/40" />8 rue des Halles, Nantes</p>
         <p className="mt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0B1530]/50 @2xl:mt-3">Prix estimé</p>
-        <p className="text-[18px] font-semibold tracking-[-0.03em] text-[#0B1530] @2xl:text-[26px]">700 – 1 450 €</p>
+        <p className="text-[18px] font-semibold tracking-[-0.03em] text-[#0B1530] @2xl:text-[26px]">700 – 1 500 €</p>
         <motion.div initial={false} animate={{ scale: cursor?.click && k < 62 ? 0.95 : 1 }} className="mt-2 flex h-8 items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-[12px] font-semibold text-white shadow-[0_10px_20px_-10px_rgba(46,124,246,0.9)] @2xl:mt-4 @2xl:h-10 @2xl:text-[14px]">Créer son site</motion.div>
       </motion.div>
 
@@ -225,11 +230,11 @@ function DemoScene({ k }) {
             <div className="absolute inset-x-[18%] bottom-[14%] top-[30%] rounded-t-full border border-[#FFF1DD]/40" />
           </motion.div>
           <motion.div {...fade(at(7.0), -6)} className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3 @2xl:px-8 @2xl:py-5">
-            <span className="font-serif text-[14px] italic text-[#FBE9D4] @2xl:text-[19px]">Fournil des Halles</span>
-            <span className="hidden gap-6 text-[13px] text-[#FBE9D4]/80 @2xl:flex"><span>La boutique</span><span>Nos pains</span><span>Horaires</span></span>
+            <span className="font-serif text-[14px] italic text-[#FBE9D4] @2xl:text-[19px]">Café des Halles</span>
+            <span className="hidden gap-6 text-[13px] text-[#FBE9D4]/80 @2xl:flex"><span>La boutique</span><span>La carte</span><span>Horaires</span></span>
             <span className="rounded-full bg-[#FBE9D4] px-3 py-1 text-[12px] font-semibold text-[#5A2E14] @2xl:text-[13px]">Commander</span>
           </motion.div>
-          <motion.p {...fade(at(7.4))} className="absolute left-4 top-[30%] max-w-[62%] font-serif text-[22px] leading-[1.02] text-[#FFF4E6] @2xl:left-8 @2xl:text-[52px]">Pain au levain,<br /><em className="text-[#F0B36B]">viennoiseries maison.</em></motion.p>
+          <motion.p {...fade(at(7.4))} className="absolute left-4 top-[30%] max-w-[62%] font-serif text-[22px] leading-[1.02] text-[#FFF4E6] @2xl:left-8 @2xl:text-[52px]">Cafés de spécialité,<br /><em className="text-[#F0B36B]">pâtisseries maison.</em></motion.p>
           <motion.div {...fade(at(7.8))} className="absolute bottom-[14%] left-4 hidden gap-2 @xs:flex @2xl:left-8 @2xl:bottom-[16%] @2xl:gap-3">
             <span className="rounded-full bg-[#F0B36B] px-3 py-1 text-[12px] font-semibold text-[#3B1E0C] @2xl:px-4 @2xl:py-2 @2xl:text-[14px]">Voir la carte</span>
             <span className="rounded-full px-3 py-1 text-[12px] font-medium text-[#FBE9D4] shadow-[inset_0_0_0_1px_rgba(251,233,212,0.5)] @2xl:px-4 @2xl:py-2 @2xl:text-[14px]">Nous trouver</span>
@@ -243,7 +248,7 @@ function DemoScene({ k }) {
       {/* Sending the preview. */}
       <div className="absolute bottom-3 left-3 flex @2xl:inset-x-0 @2xl:bottom-[10%] @2xl:justify-center">
         <motion.div {...fade(at(8.8), 12)} className="flex items-center gap-3 rounded-full bg-white p-1 shadow-[0_20px_40px_-16px_rgba(11,21,48,0.55)] @2xl:p-1.5 @2xl:pl-5">
-          <span className="hidden text-[14px] text-[#0B1530]/70 @2xl:block">Aperçu prêt pour <span className="font-semibold text-[#0B1530]">Fournil des Halles</span></span>
+          <span className="hidden text-[14px] text-[#0B1530]/70 @2xl:block">Aperçu prêt pour <span className="font-semibold text-[#0B1530]">Café des Halles</span></span>
           <motion.span initial={false} animate={{ scale: cursor?.click && k > 90 ? 0.94 : 1 }} className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-colors duration-300 @2xl:h-10 @2xl:px-5 @2xl:text-[14px] ${at(10) ? "bg-[#ECFDF3] text-[#15803D]" : "bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-white"}`}>
             {at(10) ? <><Tick className="h-3 w-3" />Aperçu envoyé</> : <>
               <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" aria-hidden="true"><path d="M17.5 2.5L9 11M17.5 2.5L12 17.5 9 11 2.5 8l15-5.5z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
@@ -289,7 +294,7 @@ function Demo() {
         <Reveal delay={0.08} y={28} className="mt-8 md:mt-10">
           <div ref={frameRef} className="relative isolate rounded-[20px] bg-white p-1.5 shadow-[0_2px_6px_rgba(16,24,40,0.06),0_40px_80px_-36px_rgba(16,24,40,0.5),0_0_0_1px_rgba(11,21,48,0.07)] sm:rounded-[24px] sm:p-2.5">
             <div className="@container relative aspect-[5/6] overflow-hidden rounded-[14px] bg-[#EEF2F7] sm:aspect-video">
-              <p className="sr-only">Démonstration animée : la carte de Nantes avec ses boulangeries, la fiche d'un commerce sans site, puis son site qui se crée et l'aperçu envoyé au gérant. Commerce fictif.</p>
+              <p className="sr-only">Démonstration animée : la carte de Nantes avec ses cafés, la fiche d'un commerce sans site, puis son site qui se crée et l'aperçu envoyé au gérant. Commerce fictif.</p>
               <div aria-hidden="true" className="absolute inset-0"><DemoScene k={k} /></div>
               <span className="absolute bottom-3 left-3 z-40 hidden rounded-full bg-white/80 px-2.5 py-1 text-[12px] font-medium text-[#0B1530]/70 backdrop-blur-md sm:bottom-5 sm:left-5 @2xl:block">Exemple</span>
               <div className="absolute bottom-3 right-3 z-40 flex gap-2 sm:bottom-5 sm:right-5">
@@ -373,7 +378,7 @@ function MockZone() {
           </div>
           <div className="flex h-[54px] items-center gap-3 @md:h-[64px]">
             <svg viewBox="0 0 20 20" className="h-[18px] w-[18px] flex-none text-[#0B1530]/40" fill="none" aria-hidden="true"><rect x="2.5" y="6" width="15" height="10.5" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M7 6V4.5A1.5 1.5 0 018.5 3h3A1.5 1.5 0 0113 4.5V6" stroke="currentColor" strokeWidth="1.5" /></svg>
-            <span className={`min-w-0 flex-1 truncate text-[16px] transition-colors duration-300 @md:text-[19px] ${p >= 2 ? "text-[#0B1530]" : "text-[#0B1530]/40"}`}>{p >= 2 ? "Boulangerie" : "Tous les métiers"}</span>
+            <span className={`min-w-0 flex-1 truncate text-[16px] transition-colors duration-300 @md:text-[19px] ${p >= 2 ? "text-[#0B1530]" : "text-[#0B1530]/40"}`}>{p >= 2 ? "Café, coffee shop" : "Tous les métiers"}</span>
             <Chevron className="h-4 w-4 flex-none text-[#0B1530]/35" />
             <span className="relative flex-none">
               <motion.span initial={false} animate={{ scale: p === 4 ? 0.86 : 1 }} transition={{ duration: 0.15 }} className="grid h-11 w-11 place-items-center rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-white shadow-[0_10px_20px_-8px_rgba(46,124,246,0.9)]">
@@ -393,9 +398,9 @@ function MockZone() {
 }
 
 const SHOPS = [
-  { name: "Fournil des Halles", street: "rue des Halles", tone: "from-[#F5C27A] to-[#C9792F]" },
+  { name: "Café des Halles", street: "rue des Halles", tone: "from-[#F5C27A] to-[#C9792F]" },
   { name: "Maison Perrin", street: "place du Bouffay", tone: "from-[#F3A8A0] to-[#C8584E]" },
-  { name: "L'Épi de la Gare", street: "bd de Stalingrad", tone: "from-[#E9D38A] to-[#B48A2A]" },
+  { name: "Le Comptoir de la Gare", street: "bd de Stalingrad", tone: "from-[#E9D38A] to-[#B48A2A]" },
 ];
 
 function MockSpot() {
@@ -405,7 +410,7 @@ function MockSpot() {
       <div className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium text-[#0B1530] @md:text-[14px] ${GLASS}`}>
         <Pin className="h-4 w-4 text-[#2E7CF6]" />Nantes
         <span aria-hidden="true" className="h-3.5 w-px bg-[#0B1530]/15" />
-        <span className="h-2 w-2 rounded-full bg-[#2E7CF6]" />Boulangerie
+        <span className="h-2 w-2 rounded-full bg-[#2E7CF6]" />Café
       </div>
       <div className="mt-5 flex w-full max-w-[420px] flex-col gap-2.5 @md:mt-7 @md:gap-3">
         {SHOPS.map((s, i) => (
@@ -432,9 +437,9 @@ function MockCard() {
       <motion.div {...SHOWN(p >= 1, 22)} className="relative w-full max-w-[380px] rounded-[22px] bg-white/95 p-5 shadow-[0_34px_70px_-28px_rgba(16,24,40,0.55),0_0_0_1px_rgba(255,255,255,0.9)] backdrop-blur @md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-[19px] font-semibold tracking-[-0.025em] text-[#0B1530] @md:text-[21px]">Fournil des Halles</p>
+            <p className="truncate text-[19px] font-semibold tracking-[-0.025em] text-[#0B1530] @md:text-[21px]">Café des Halles</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#0B1530]/60">
-              Boulangerie, pâtisserie
+              Café, coffee shop
               <span className="inline-flex items-center gap-1.5 font-medium text-[#C2364A]"><span className="h-1.5 w-1.5 rounded-full bg-[#E5484D]" />Pas de site web</span>
             </p>
           </div>
@@ -450,7 +455,7 @@ function MockCard() {
         <div className="mt-4 border-t border-[#0B1530]/[0.07] pt-4">
           <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#0B1530]/50">Prix de vente estimé</p>
           <motion.p {...SHOWN(p >= 2, 8)} className="mt-1 flex items-baseline gap-1.5 text-[28px] font-semibold tracking-[-0.04em] text-[#0B1530] @md:text-[32px]">
-            700 <span className="text-[#0B1530]/30">–</span> 1 450 <span className="text-[18px] text-[#0B1530]/45">€</span>
+            700 <span className="text-[#0B1530]/30">–</span> 1 500 <span className="text-[18px] text-[#0B1530]/45">€</span>
           </motion.p>
         </div>
         <motion.div initial={false} animate={{ boxShadow: p >= 3 ? "0 16px 30px -12px rgba(46,124,246,0.85)" : "0 6px 14px -10px rgba(46,124,246,0.6)" }} className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,#4D94FF,#2E7CF6)] text-[14px] font-semibold text-white">
@@ -485,10 +490,10 @@ function MockSite() {
             <div className="absolute inset-0 opacity-30 [background-image:radial-gradient(rgba(255,230,200,0.35)_1px,transparent_1.4px)] [background-size:14px_14px]" />
           </motion.div>
           <motion.div {...on(2)} className="absolute inset-x-0 top-0 flex items-center justify-between px-4 py-3">
-            <span className="font-serif text-[13px] italic text-[#FBE9D4]">Fournil des Halles</span>
+            <span className="font-serif text-[13px] italic text-[#FBE9D4]">Café des Halles</span>
             <span className="rounded-full bg-[#FBE9D4] px-2.5 py-0.5 text-[12px] font-semibold text-[#5A2E14]">Commander</span>
           </motion.div>
-          <motion.p {...on(3)} className="absolute bottom-[34%] left-4 right-4 font-serif text-[22px] leading-[1.05] text-[#FFF4E6] @md:text-[27px]">Pain au levain,<br /><em>viennoiseries maison.</em></motion.p>
+          <motion.p {...on(3)} className="absolute bottom-[34%] left-4 right-4 font-serif text-[22px] leading-[1.05] text-[#FFF4E6] @md:text-[27px]">Cafés de spécialité,<br /><em>pâtisseries maison.</em></motion.p>
           <motion.div {...on(4)} className="absolute bottom-[12%] left-4 flex gap-2">
             <span className="rounded-full bg-[#F0B36B] px-3 py-1 text-[12px] font-semibold text-[#3B1E0C]">Voir la carte</span>
             <span className="rounded-full px-3 py-1 text-[12px] font-medium text-[#FBE9D4] shadow-[inset_0_0_0_1px_rgba(251,233,212,0.5)]">Nous trouver</span>
@@ -512,9 +517,9 @@ function MockSite() {
 
 const STEPS = [
   { title: "Choisis ta zone", text: "Une ville, un métier : la recherche couvre toute la France, de la grande ville au bourg.", Mock: MockZone, alt: "Exemple : on choisit Nantes et le métier boulangerie, puis on lance la recherche." },
-  { title: "Repère les commerces sans site", text: "La liste te montre d'un coup d'œil qui n'a pas encore de site, ou seulement une page sur les réseaux.", Mock: MockSpot, alt: "Exemple : trois boulangeries fictives de Nantes, chacune marquée « Pas de site »." },
-  { title: "Découvre leur fiche", text: "Adresse, téléphone et un prix de vente estimé selon le métier, pour préparer ta proposition.", Mock: MockCard, alt: "Exemple : la fiche d'une boulangerie fictive, avec son adresse et un prix de vente estimé de 700 à 1 450 €." },
-  { title: "Crée leur site et propose-le", text: "Le site se remplit avec les infos du commerce. Tu envoies l'aperçu, le gérant voit son futur site.", Mock: MockSite, alt: "Exemple : le site de la boulangerie se crée, puis on envoie l'aperçu au gérant." },
+  { title: "Repère les commerces sans site", text: "La liste te montre d'un coup d'œil qui n'a pas encore de site, ou seulement une page sur les réseaux.", Mock: MockSpot, alt: "Exemple : trois cafés fictifs de Nantes, chacun marqué « Pas de site »." },
+  { title: "Découvre leur fiche", text: "Adresse, téléphone et un prix de vente estimé selon le métier, pour préparer ta proposition.", Mock: MockCard, alt: "Exemple : la fiche d'un café fictif, avec son adresse et un prix de vente estimé de 700 à 1 500 €." },
+  { title: "Crée leur site et propose-le", text: "Le site se remplit avec les infos du commerce. Tu envoies l'aperçu, le gérant voit son futur site.", Mock: MockSite, alt: "Exemple : le site du café se crée, puis on envoie l'aperçu au gérant." },
 ];
 
 function HowItWorks() {
@@ -584,17 +589,11 @@ function HowItWorks() {
 
 // ---------------------------------------------------------------- templates
 
-const FRAME_W = 1280; // the width each template is rendered at, then scaled
-const N = SAAS_TEMPLATES.length;
+// The templates a site can be made from, each with a picture of its
+// demonstration site and a short film of it (public/templates).
+const TPLS = USABLE_TEMPLATES;
+const N = TPLS.length;
 const offsetOf = (i, active) => { let d = (i - active) % N; if (d > N / 2) d -= N; if (d < -N / 2) d += N; return d; };
-
-function renderTemplate(mod, id) {
-  try {
-    return mod.TEMPLATES[id].render({ template: id, data: sampleFor(id) });
-  } catch {
-    return "";
-  }
-}
 
 function useCardWidth() {
   const pick = () => (typeof window === "undefined" ? 440 : window.innerWidth >= 1024 ? 440 : window.innerWidth >= 640 ? 380 : Math.min(300, window.innerWidth - 90));
@@ -607,13 +606,9 @@ function useCardWidth() {
   return w;
 }
 
-const shortTrade = (tpl) => tradeLabel(tpl.trades[0]).split(",")[0];
-
-function CoverCard({ tpl, d, w, h, html, onSelect, onOpen }) {
+function CoverCard({ tpl, d, w, h, film, onSelect, onOpen }) {
   const abs = Math.abs(d);
   const isActive = d === 0;
-  const inner = w - 16;
-  const scale = inner / FRAME_W;
   return (
     <motion.div
       initial={false}
@@ -625,17 +620,18 @@ function CoverCard({ tpl, d, w, h, html, onSelect, onOpen }) {
     >
       <div className={`h-full rounded-[22px] bg-white p-2 transition-shadow duration-500 ${isActive ? "shadow-[0_2px_6px_rgba(16,24,40,0.06),0_40px_70px_-30px_rgba(16,24,40,0.55),0_0_0_1px_rgba(11,21,48,0.08)]" : "shadow-[0_24px_50px_-30px_rgba(16,24,40,0.5),0_0_0_1px_rgba(11,21,48,0.07)]"}`}>
         <div className="relative h-full overflow-hidden rounded-[15px] bg-[#1A1F2E] [transform:translateZ(0)]">
-          {html ? (
-            <iframe title={`Aperçu du modèle ${tpl.name}`} srcDoc={html} sandbox="allow-scripts" tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 origin-top-left border-0 bg-white" style={{ width: FRAME_W, height: (h - 16) / scale, transform: `scale(${scale})` }} />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_90%_at_30%_10%,#2B3550,#121626)]">
-              <span className="text-[34px] font-semibold tracking-[-0.04em] text-white/20">{tpl.name}</span>
-            </div>
+          <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(120%_90%_at_30%_10%,#2B3550,#121626)]">
+            <span className="text-[34px] font-semibold tracking-[-0.04em] text-white/20">{tpl.name}</span>
+          </div>
+          {abs <= 3 && <img src={templatePreview(tpl.id)} alt="" loading="lazy" decoding="async" className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top" />}
+          {isActive && film && (
+            <video key={tpl.id} src={templateFilm(tpl.id)} poster={templatePreview(tpl.id)} autoPlay muted loop playsInline preload="metadata" disablePictureInPicture aria-hidden="true" tabIndex={-1}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top" />
           )}
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
           <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3 sm:bottom-5 sm:left-5 sm:right-5">
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-medium uppercase tracking-[0.08em] text-white/75">{shortTrade(tpl)}</p>
+              <p className="truncate text-[12px] font-medium uppercase tracking-[0.08em] text-white/75">{tpl.kind}</p>
               <p className="truncate text-[17px] font-semibold tracking-[-0.01em] text-white sm:text-[19px]">{tpl.name}</p>
             </div>
           </div>
@@ -653,10 +649,8 @@ function CoverCard({ tpl, d, w, h, html, onSelect, onOpen }) {
   );
 }
 
-function PreviewModal({ tpl, mod, onClose }) {
+function PreviewModal({ tpl, onClose }) {
   const closeRef = useRef(null);
-  const [device, setDevice] = useState("desktop");
-  const html = useMemo(() => (tpl && mod ? renderTemplate(mod, tpl.id) : ""), [tpl, mod]);
   useEffect(() => {
     if (!tpl) return undefined;
     const prev = document.activeElement;
@@ -678,24 +672,16 @@ function PreviewModal({ tpl, mod, onClose }) {
           <div className="flex h-16 flex-none items-center gap-3 border-b border-[#0B1530]/[0.08] px-3 sm:px-5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#0B1530]">{tpl.name}</p>
-              <p className="truncate text-[12px] text-[#0B1530]/60">{tpl.trades.map(tradeLabel).join(" · ")}</p>
-            </div>
-            <div className="hidden rounded-full bg-[#0B1530]/[0.05] p-1 sm:flex" role="group" aria-label="Taille de l'aperçu">
-              {[["desktop", "Ordinateur"], ["mobile", "Mobile"]].map(([d, l]) => (
-                <button key={d} type="button" aria-pressed={device === d} onClick={() => setDevice(d)} className={`h-8 rounded-full px-3.5 text-[13px] font-medium transition ${FOCUS} ${device === d ? "bg-white text-[#0B1530] shadow-[0_2px_8px_-3px_rgba(11,21,48,0.3)]" : "text-[#0B1530]/60 hover:text-[#0B1530]"}`}>{l}</button>
-              ))}
+              <p className="truncate text-[12px] text-[#0B1530]/60">{tpl.kind} · pour {tpl.trades.map((t) => tradeLabel(t).split(",")[0].toLowerCase()).join(", ")}</p>
             </div>
             <a href={`/onboarding?trade=${tpl.trades[0]}`} className={`hidden h-10 items-center rounded-full bg-[#2E7CF6] px-[18px] text-[14px] font-semibold text-white transition hover:bg-[#1F67E0] md:inline-flex ${FOCUS}`}>Utiliser ce modèle</a>
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer l'aperçu" className={`grid h-10 w-10 flex-none place-items-center rounded-full bg-[#0B1530]/[0.06] text-[#0B1530] transition hover:bg-[#0B1530]/[0.1] ${FOCUS}`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             </button>
           </div>
-          <div className="flex min-h-0 flex-1 justify-center bg-[#F3F5F9]">
-            {html ? (
-              <iframe title={`Modèle ${tpl.name}, en grand`} srcDoc={html} sandbox="allow-scripts" className={`h-full border-0 bg-white transition-[width] duration-300 ${device === "mobile" ? "w-[390px] max-w-full shadow-[0_0_0_1px_rgba(11,21,48,0.08)]" : "w-full"}`} />
-            ) : (
-              <p className="self-center text-[14px] text-[#0B1530]/60">Chargement de l'aperçu…</p>
-            )}
+          <div className="flex min-h-0 flex-1 items-center justify-center bg-[#F3F5F9] p-3 sm:p-6">
+            <video key={tpl.id} src={templateFilm(tpl.id)} poster={templatePreview(tpl.id)} autoPlay muted loop playsInline controls disablePictureInPicture
+              aria-label={`Le modèle ${tpl.name} en mouvement`} className="max-h-full max-w-full rounded-[14px] bg-white shadow-[0_30px_80px_-30px_rgba(16,24,40,0.45),0_0_0_1px_rgba(11,21,48,0.08)]" />
           </div>
         </motion.div>
       )}
@@ -714,33 +700,10 @@ function Templates() {
   const w = useCardWidth();
   const h = Math.round((w * 340) / 440);
   const [active, setActive] = useState(0);
-  const [mod, setMod] = useState(null);
-  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(null);
-  const [mounted, setMounted] = useState(() => new Set());
-  const near = useInView(sectionRef, { once: true, margin: "500px 0px" });
-  useEffect(() => {
-    if (!near || mod) return undefined;
-    let alive = true;
-    import("../../shared/templates/index.js").then((m) => { if (alive) setMod(m); }).catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
-  }, [near, mod]);
-  // Mount the previews around the centre once, and keep them.
-  useEffect(() => {
-    if (!mod) return;
-    setMounted((prev) => {
-      const next = new Set(prev);
-      SAAS_TEMPLATES.forEach((_, i) => { if (Math.abs(offsetOf(i, active)) <= 2) next.add(i); });
-      return next.size === prev.size ? prev : next;
-    });
-  }, [mod, active]);
-  const htmlCache = useRef({});
-  const htmlFor = (i) => {
-    if (!mod || !mounted.has(i)) return "";
-    const id = SAAS_TEMPLATES[i].id;
-    if (!(id in htmlCache.current)) htmlCache.current[id] = renderTemplate(mod, id);
-    return htmlCache.current[id];
-  };
+  // The films only start once the section is near, and never with reduced motion.
+  const near = useInView(sectionRef, { once: true, margin: "300px 0px" });
+  const reduced = useReducedMotion();
   const go = (dir) => setActive((a) => (a + dir + N) % N);
   const close = useCallback(() => setOpen(null), []);
   const onKey = (e) => {
@@ -752,14 +715,14 @@ function Templates() {
       <div className={`${WRAP} text-center`}>
         <Reveal>
           <h2 id="tpl-title" className={H2}>Le bon site pour chaque commerce</h2>
-          <p className="mx-auto mt-3 max-w-[540px] text-[16px] leading-[1.55] text-[#0B1530]/60 md:text-[17px]">Boulangerie, coiffeur, garage… Un modèle pensé pour chaque métier, rempli tout seul avec les infos du commerce.</p>
+          <p className="mx-auto mt-3 max-w-[540px] text-[16px] leading-[1.55] text-[#0B1530]/60 md:text-[17px]">Restaurant, coiffeur, garage… {N} modèles pensés métier par métier, remplis tout seuls avec les infos du commerce.</p>
         </Reveal>
       </div>
       <div role="region" aria-roledescription="carrousel" aria-label="Modèles de sites" onKeyDown={onKey} className="relative mt-10 md:mt-14">
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[min(1100px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(46,124,246,0.10),rgba(139,92,246,0.05)_55%,transparent)]" />
         <motion.div onPanEnd={(_, info) => { if (info.offset.x < -40) go(1); else if (info.offset.x > 40) go(-1); }} className="relative mx-auto" style={{ height: h + 60, perspective: 1600, touchAction: "pan-y" }}>
-          {SAAS_TEMPLATES.map((tpl, i) => (
-            <CoverCard key={tpl.id} tpl={tpl} d={offsetOf(i, active)} w={w} h={h} html={htmlFor(i)} onSelect={() => setActive(i)} onOpen={setOpen} />
+          {TPLS.map((tpl, i) => (
+            <CoverCard key={tpl.id} tpl={tpl} d={offsetOf(i, active)} w={w} h={h} film={near && !reduced} onSelect={() => setActive(i)} onOpen={setOpen} />
           ))}
         </motion.div>
         <div className={`${WRAP} pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between`}>
@@ -768,15 +731,14 @@ function Templates() {
         </div>
       </div>
       <div className="mt-6 flex flex-col items-center gap-3 md:mt-8">
-        <div aria-hidden="true" className="flex items-center gap-1.5">
-          {SAAS_TEMPLATES.map((t, i) => (
+        <div aria-hidden="true" className="hidden items-center gap-1.5 sm:flex">
+          {TPLS.map((t, i) => (
             <span key={t.id} className={`h-1.5 rounded-full transition-all duration-500 ${i === active ? "w-6 bg-[#2E7CF6]" : "w-1.5 bg-[#0B1530]/15"}`} />
           ))}
         </div>
-        <p aria-live="polite" className="text-[13px] text-[#0B1530]/55">Modèle {active + 1} sur {N} : <span className="font-medium text-[#0B1530]/80">{SAAS_TEMPLATES[active].name}</span></p>
-        {failed && <p className="text-[13px] text-[#0B1530]/60">Les aperçus n'ont pas pu se charger. Recharge la page pour réessayer.</p>}
+        <p aria-live="polite" className="text-[13px] text-[#0B1530]/55">Modèle {active + 1} sur {N} : <span className="font-medium text-[#0B1530]/80">{TPLS[active].name}</span> · {TPLS[active].kind}</p>
       </div>
-      <PreviewModal tpl={open} mod={mod} onClose={close} />
+      <PreviewModal tpl={open} onClose={close} />
     </section>
   );
 }
@@ -787,34 +749,16 @@ function Templates() {
 const EDGE = (at) => `radial-gradient(120% 100% at 50% ${at}, #fff 35%, #fff 45%, #E5E9FF 55%, #AFC2FF 62%, #4F86F7 69%, #7653EE 76%, #2B1C6E 85%, #0E0B28 93%, #05060F 100%)`;
 
 function Domain() {
-  const inputRef = useRef(null);
-  const submit = (e) => {
-    e.preventDefault();
-    const v = (inputRef.current?.value || "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/.*$/, "");
-    if (!v) { inputRef.current?.focus(); return; }
-    window.location.assign(`/onboarding?domain=${encodeURIComponent(v)}`);
-  };
   return (
     <section aria-labelledby="domain-title">
-      <style>{`
-        @property --mv-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-        @keyframes mv-spin { to { --mv-a: 360deg; } }
-        .mv-ring { background: linear-gradient(#fff, #fff) padding-box, conic-gradient(from var(--mv-a), #2E7CF6, #8B5CF6, #F0566B, #B04BF0, #5B6CFF, #2E7CF6) border-box; animation: mv-spin 6s linear infinite; }
-        @media (prefers-reduced-motion: reduce) { .mv-ring { animation: none; } }
-      `}</style>
       <div aria-hidden="true" className="h-40 w-full sm:h-64 md:h-[360px]" style={{ background: EDGE("0%") }} />
       <div className="bg-[#05060F] px-4 py-6 sm:px-6">
         <Reveal className="mx-auto flex max-w-[900px] flex-col items-center text-center">
-          <h2 id="domain-title" className={`${H2_BASE} text-white`}>Mets son site sur son propre nom de domaine</h2>
-          <form onSubmit={submit} action="/onboarding" method="get" role="search" aria-label="Chercher un nom de domaine" className="mv-ring mt-8 flex h-14 w-full max-w-[640px] items-center gap-3 rounded-[14px] border-2 border-transparent pl-4 pr-1.5 shadow-[0_0_44px_-8px_rgba(110,98,246,0.7)]">
-            <svg viewBox="0 0 16 16" className="h-4 w-4 flex-none text-[#0B1530]/45" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-            <label htmlFor="domain-input" className="sr-only">Nom de domaine</label>
-            <input ref={inputRef} id="domain-input" name="domain" type="text" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="boulangerie-dupont.fr" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[#0B1530] outline-none placeholder:text-[#0B1530]/40" />
-            <button type="submit" aria-label="Chercher ce domaine" className={`grid h-10 w-10 flex-none place-items-center rounded-[10px] bg-[#2E7CF6] text-white transition hover:bg-[#1F67E0] ${FOCUS}`}>
-              <Arrow className="h-[18px] w-[18px]" />
-            </button>
-          </form>
-          <p className="mt-3 text-[13px] text-white/75">Ton client a déjà un domaine ? Tu le branches en deux minutes.</p>
+          <h2 id="domain-title" className={`${H2_BASE} text-white`}>Livre le site à ton client</h2>
+          <p className="mt-4 max-w-[560px] text-[16px] leading-7 text-white/75">Avec Pro ou Agence, transfère le site vers son compte Movento ou exporte le code pour le publier chez l’hébergeur de ton choix, sur le domaine du client.</p>
+          <a href="/tarifs" className={`mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-semibold ${INK} transition hover:bg-[#E5E9FF] ${FOCUS}`}>
+            Voir les offres <Arrow className="h-4 w-4" />
+          </a>
         </Reveal>
       </div>
       <div aria-hidden="true" className="h-28 w-full sm:h-44 md:h-[220px]" style={{ background: EDGE("100%") }} />
@@ -824,12 +768,33 @@ function Domain() {
 
 // ---------------------------------------------------------------- FAQ
 
+function StudioPrompts() {
+  const examples = [DESIGNS.basilico, DESIGNS.dental, DESIGNS.baseline];
+  return (
+    <section className="py-20 md:py-28" aria-labelledby="studio-prompts-title">
+      <div className={WRAP}>
+        <Reveal>
+          <h2 id="studio-prompts-title" className={H2}>Un prompt pour créer son site</h2>
+          <p className="mx-auto mt-3 max-w-[620px] text-[16px] leading-[1.55] text-[#0B1530]/60 md:text-[17px]">Choisis un design de la bibliothèque Movento. Studio l'adapte au commerce, puis tu ajustes le résultat dans le chat.</p>
+        </Reveal>
+        <div className="mt-9 grid gap-4 md:grid-cols-3">
+          {examples.map((design) => <div key={design.file} className="overflow-hidden rounded-[22px] border border-[#0B1530]/10 bg-[#F8F9FC]">
+            <div className="aspect-[4/3] bg-[#14151D]">{/\.(mp4|webm|mov)(\?|$)/i.test(design.preview) ? <video src={design.preview} muted loop autoPlay playsInline className="h-full w-full object-cover" /> : <img src={design.preview} alt="" loading="lazy" className="h-full w-full object-cover" />}</div>
+            <div className="p-4"><p className="text-[15px] font-semibold text-[#0B1530]">{design.title}</p><p className="mt-1 text-[13px] text-[#0B1530]/55">{design.tags.slice(0, 2).join(" · ")}</p></div>
+          </div>)}
+        </div>
+        <a href="/app/explorer" className="mx-auto mt-8 flex w-fit rounded-full bg-[#0B1530] px-6 py-3 text-[14px] font-semibold text-white">Trouver un commerce et créer son site</a>
+      </div>
+    </section>
+  );
+}
+
 const FAQ = [
-  ["C'est quoi, Movento Studio ?", "Un outil pour vendre des sites aux commerces près de chez toi. Tu repères ceux qui n'ont pas de site, tu crées le leur en un clic à partir d'un modèle fait pour leur métier, tu leur envoies un aperçu, et tu le mets en ligne quand ils disent oui."],
+  ["C'est quoi, Movento Studio ?", "Un outil pour vendre des sites aux commerces près de chez toi. Tu repères ceux qui n'ont pas de site, tu choisis un prompt pour créer leur site, tu ajustes le résultat dans le chat et tu leur envoies un aperçu."],
   ["D'où viennent les commerces ?", "D'OpenStreetMap, la carte libre et collaborative. Ses données peuvent être incomplètes ou pas à jour : un commerce peut avoir fermé ou avoir déjà un site. Vérifie avant de le contacter."],
-  ["Faut-il savoir coder ?", "Non. Le site est généré pour toi et tu le modifies avec des champs simples : textes, services, horaires, couleur, photos."],
+  ["Faut-il savoir coder ?", "Non. Movento Studio génère le site à partir du prompt choisi. Tu peux ensuite demander des changements dans le chat."],
   ["Je peux modifier le site ?", "Oui, autant que tu veux, avant comme après l'avoir envoyé au gérant : textes, services, horaires, couleur, photos."],
-  ["Où sont hébergés les sites ? Et le nom de domaine ?", "On les héberge pour toi, à une adresse movento.dev/s/… . Avec Pro et Agence, tu peux brancher le nom de domaine du commerce : on t'indique les réglages DNS à faire chez son registraire."],
+  ["Où sont hébergés les sites ? Et le nom de domaine ?", "Movento héberge tes sites à une adresse movento.dev/s/… . Avec Pro, chaque site publié reçoit aussi une adresse en .movento.dev. Pour utiliser le propre domaine du commerçant, tu peux exporter le site avec Pro ou Agence et le publier chez l’hébergeur de ton choix."],
   ["À combien vendre un site ?", "Pour chaque commerce, on affiche un prix de vente estimé selon son métier. C'est une indication, pas une promesse : c'est toi qui fixes ton prix et qui le négocies."],
   ["Quel statut pour vendre des sites ?", "Pour facturer tes clients, il te faut un statut, souvent la micro-entreprise pour démarrer. Renseigne-toi sur le site officiel autoentrepreneur.urssaf.fr ou sur service-public.fr avant ta première vente."],
   ["Je peux essayer gratuitement ?", `Oui. Le compte gratuit donne ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, sans carte bancaire : tu trouves les commerces sans site autour de toi, tu les gardes dans tes prospects et tu vois le site que l'IA crée pour l'un d'eux. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, il faut l'offre Starter ou une offre supérieure.`],
@@ -892,7 +857,7 @@ export default function Landing() {
           <div className="relative z-10 overflow-clip rounded-t-[28px] bg-white shadow-[0_-24px_60px_-28px_rgba(15,23,42,0.45)] md:rounded-t-[32px]">
             <Demo />
             <HowItWorks />
-            <Templates />
+            <StudioPrompts />
             <Domain />
             <FaqSection />
           </div>

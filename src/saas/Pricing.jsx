@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, founderPrice, referencePrice } from "../../shared/saas-config.js";
-import { euro, libraryEmail, saas } from "./api.js";
+import { SAAS_PLANS, PAID_PLANS, FOUNDER_DISCOUNT, STUDIO_LIBRARY_ADDON, founderPrice, referencePrice } from "../../shared/saas-config.js";
+import { euro, libraryEmail, saas, track } from "./api.js";
+import { usePromo } from "./promo.js";
 import { Button, Card, FounderPriceInline, FounderTag, Spinner, GRADIENT, GRADIENT_TEXT } from "./ui.jsx";
 
 // ---------------------------------------------------------------- light tokens
@@ -46,8 +47,8 @@ export const LightLogo = ({ className = "" }) => (
 
 const PLAN_FEATURES = {
   starter: (p) => ["Tes sites modifiables, en ligne et à partager", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
-  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Domaines personnalisés"],
-  agence: (p) => ["Tout Pro", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Support prioritaire"],
+  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Adresse en .movento.dev pour chaque site publié", "Export du code et transfert de sites"],
+  agence: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Export du code et transfert de sites", "Support prioritaire"],
 };
 
 const perSite = (p, price = p.price) => euro(Math.round((price / p.sites) * 100) / 100);
@@ -78,21 +79,43 @@ const TONES = {
 // founder: the visitor is a founding member (`me.founder`, from the server):
 // each card shows the regular price struck through, then the founder price.
 // Display only; the checkout prices it again from the session.
-export function PricingCards({ current, onChoose, busy, tone = "dark", founder = false, hrefSuffix = "" }) {
+//
+// Every new Studio checkout gets the permanent first-month price when it is
+// lower than the user's monthly founder or regular price.
+export function PricingCards({ current, onChoose, busy, tone = "dark", founder = false, libraryAccess = false, hrefSuffix = "" }) {
+  const [withLibrary, setWithLibrary] = useState(false);
   const light = tone === "light";
   const t = TONES[light ? "light" : "dark"];
+  const promo = usePromo();
   const Btn = light ? LightButton : Button;
   const Shell = light ? LightCard : Card;
   return (
     <div>
-      <div className="grid gap-4 md:grid-cols-3 md:gap-5">
+      {onChoose && !libraryAccess && (
+        <label className={`mb-4 flex cursor-pointer items-start gap-3 rounded-2xl p-4 sm:p-5 ${light ? "bg-white text-[#0B1530] shadow-[0_0_0_1px_rgba(11,21,48,0.12)]" : "bg-white/[0.06] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.13)]"}`}>
+          <input type="checkbox" checked={withLibrary} onChange={(event) => setWithLibrary(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#7B43E8]" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-semibold">Ajouter la bibliothèque Movento <span className={light ? "text-[#5331C9]" : "text-[#D5A8FF]"}>+{euro(STUDIO_LIBRARY_ADDON.price)} une seule fois</span></span>
+            <span className={`mt-1 block text-[13px] leading-5 ${light ? "text-[#0B1530]/65" : "text-white/60"}`}>Accès à vie aux prompts à copier, en plus de Movento Studio. Le tarif fondateur s’applique à ton abonnement mensuel.</span>
+          </span>
+        </label>
+      )}
+      <div data-promo className={`mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-2xl px-4 py-3 sm:px-5 ${light ? "bg-[#0B1530] text-white" : "bg-emerald-400/[0.09] text-emerald-50 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]"}`}>
+        <p className="min-w-0 text-[14px] leading-5">
+          <span className="font-semibold">Offre Movento permanente :</span> le meilleur tarif s'applique automatiquement au premier mois de chaque formule.
+        </p>
+      </div>
+      <div data-plan-grid className="grid gap-4 md:grid-cols-3 md:gap-5">
         {PAID_PLANS.map((id) => {
           const p = SAAS_PLANS[id];
-          const shown = founder ? founderPrice(id) : p.price;
+          const founderPricing = founder || withLibrary;
+          const shown = founderPricing ? founderPrice(id) : p.price;
+          const firstMonth = Math.min(shown, promo.prices[id]);
+          const hasFirstMonthOffer = firstMonth < shown;
           const featured = !!p.featured;
           const isCurrent = current === id;
           const isBusy = busy === id || busy === true;
-          const label = isCurrent ? "Ton offre actuelle" : `Choisir ${p.name}`;
+          const label = isCurrent ? "Ton offre actuelle" : hasFirstMonthOffer ? `Choisir ${p.name} à ${euro(firstMonth)}` : `Choisir ${p.name}`;
           const btnClass = "mt-6 w-full";
           const variant = featured ? "accent" : "primary";
           return (
@@ -105,11 +128,13 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 </div>
                 {p.pitch && <p className={`mt-1 text-[13px] leading-5 ${t.pitch}`}>{p.pitch}</p>}
                 <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-                  {founder && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix de référence : </span>{euro(referencePrice(id))}</s>}
-                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founder && <span className="sr-only">Ton prix : </span>}{euro(shown)}</span>
-                  <span className={`text-[13px] ${t.unit}`}>/ mois</span>
+                  {founderPricing && <s className={`mr-1 text-[18px] font-medium tracking-[-0.02em] ${t.struck}`}><span className="sr-only">Prix de référence : </span>{euro(referencePrice(id))}</s>}
+                  <span className={`text-[40px] font-semibold leading-none tracking-[-0.04em] ${t.price}`}>{founderPricing && <span className="sr-only">Ton prix : </span>}{euro(firstMonth)}</span>
+                  <span className={`text-[13px] ${t.unit}`}>{hasFirstMonthOffer ? "le premier mois" : "/ mois"}</span>
                 </p>
+                {hasFirstMonthOffer && <p className={`mt-1.5 text-[13px] ${t.unit}`}>puis {euro(shown)} / mois</p>}
                 {founder && <FounderTag tone={tone} className="mt-2.5 self-start" />}
+                {withLibrary && <p className={`mt-2 text-[13px] font-medium ${t.unit}`}>Premier paiement : {euro(firstMonth + STUDIO_LIBRARY_ADDON.price)}, puis {euro(shown)} / mois</p>}
                 <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par site</p>
 
                 <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
@@ -131,7 +156,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 </ul>
 
                 {onChoose ? (
-                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id)} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
+                  <Btn type="button" variant={variant} size="lg" className={btnClass} disabled={isCurrent || !!busy} onClick={() => onChoose(id, { library: withLibrary })} aria-label={isCurrent ? `${p.name} : ton offre actuelle` : undefined}>
                     {isBusy && busy !== true ? <Spinner /> : null}{label}
                   </Btn>
                 ) : (
@@ -331,7 +356,8 @@ const COMPARE = [
   ["Emails et scripts d'appel", () => yesNo(true)],
   ["Suivi des prospects", () => yesNo(true)],
   ["Prix de vente estimé", () => yesNo(true)],
-  ["Domaines personnalisés", (p) => yesNo(p.domains)],
+  ["Adresse en .movento.dev", (p) => yesNo(p.studioSubdomains)],
+  ["Export du code et transfert de sites", (p) => yesNo(p.siteDelivery)],
   ["Support prioritaire", (p) => yesNo(p.priority)],
 ];
 
@@ -381,7 +407,7 @@ export default function Pricing() {
   const invited = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("fondateur") === "1";
   useEffect(() => {
     let live = true;
-    saas("me").then((d) => { if (live) setMe(d || {}); }).catch(() => { if (live) setMe({}); });
+    saas("me").then((d) => { if (d?.email) track("page"); if (live) setMe(d || {}); }).catch(() => { if (live) setMe({}); });
     return () => { live = false; };
   }, []);
   const founder = Boolean(me?.founder);

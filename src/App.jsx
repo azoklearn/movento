@@ -5,10 +5,14 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
+import { christmasPromoActive, lifetimePromptPrice, PRICE_LIFETIME_STANDARD, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice } from "../shared/saas-config.js";
+
+// The users' journeys of /admin, loaded with that page only.
+const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
@@ -132,6 +136,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "VANTA R — Sports Car Configurator", category: "E-commerce", type: "Page", file: "Vanta_R_Car_Configurator.md", preview: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_062437_2a8444f8-f6f6-4207-8a98-89a8abfe8f20.png", tags: ["Car Configurator", "Circle Reveal", "Canvas"], gradient: "from-[#8c1526] via-[#2b1017] to-[#080606]" },
   // Display order is by git add date (see availablePrompts), newest first;
   // this array's order only breaks ties. New entries still go at the top.
   // `pinned` overrides all of it and leads the gallery — for the prompts worth
@@ -490,6 +495,7 @@ const prompts = [
 // Only prompts whose .md is actually hosted in azoklearn/movento/prompts/ (or that open an
 // external link) are shown. Add a filename here as its content is added to the repo.
 const AVAILABLE_FILES = new Set([
+  "Vanta_R_Car_Configurator.md",
   "Fennec_3D_Fox_Hero.md",
   "Folio_3D_Bookshelf_Hero.md",
   "Found_Curiosity_Cabinet_Spider.md",
@@ -1044,20 +1050,14 @@ const discountOf = (id) => {
 // On sale with every processor. Off sale, lifetime members
 // keep their access, their ebook and their support.
 const LIFETIME_RETIRED = false;
-// Two lifetime offers, Black Friday until 30 November: the prompts alone at
-// 89 €, the prompts with every option at 149 €; from 1 December, midnight in
-// Paris, 129 € and 199 €. No struck price: lifetime was sold at 49 € over the
-// last 30 days, so a figure struck above it would be a false reference price
-// (art. L112-1-1, Code de la consommation). The offer is the rise announced
-// ahead, and the rise is real: past the date the page quotes the new prices
-// by itself, and api/_shared.js charges them (LIFETIME_PRICE_RISE there,
-// keep both in step).
+// The archived Black Friday campaign also covered the lifetime + options offer.
 const LIFETIME_RISE_AT = "2026-12-01T00:00:00+01:00";
 const LIFETIME_RISEN = Date.now() >= Date.parse(LIFETIME_RISE_AT);
-const PRICE_LIFETIME = 39.99;
+const CHRISTMAS_PROMO = christmasPromoActive();
+const PRICE_LIFETIME = lifetimePromptPrice();
 const PRICE_LIFETIME_PLUS = LIFETIME_RISEN ? 199 : 149;
 // The prices they go up to, while the offer runs; null once they have.
-const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : 129;
+const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : PRICE_LIFETIME;
 const PRICE_LIFETIME_PLUS_NEXT = LIFETIME_RISEN ? null : 199;
 const BLACK_FRIDAY = !LIFETIME_RISEN;
 
@@ -1319,13 +1319,16 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Every prompt, for life", "Tous les prompts, à vie"),
     price: eur(PRICE_LIFETIME),
+    originalPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
     // beside the terms', and the card sells on "paid once" instead.
     period: t("forever", "à vie"),
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
-    billedNote: BLACK_FRIDAY
+    billedNote: CHRISTMAS_PROMO
+      ? t("Christmas offer · €219 is the price from 26 December. One payment, no subscription.", "Promo de Noël · 219 € est le tarif prévu dès le 26 décembre. Paiement unique, sans abonnement.")
+      : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
     cta: t("Pay once, enjoy for life", "Paie une fois, profite à vie"),
@@ -1333,7 +1336,7 @@ const plans = [
     // the one worth steering a buyer to, and "best value" is arithmetic anyone
     // can check against the card beside it — unlike "most chosen", which would
     // be a claim about other buyers that nothing here measures.
-    badge: BLACK_FRIDAY ? "Black Friday" : undefined,
+    badge: CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : BLACK_FRIDAY ? "Black Friday" : undefined,
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows.
@@ -1453,7 +1456,7 @@ const monthlyPlan = plans.find((plan) => plan.id === "monthly" && !plan.hidden);
 // section, /pricing page). Laid out in four quiet bands — identity, price,
 // action, then what you get — separated by hairlines rather than by boxes, so
 // nothing is dropped to make it look calm.
-function PlanCard({ plan, onBuy, loading, featured }) {
+function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
   // The white button: on the plan put forward, or on the only plan there is.
@@ -1467,12 +1470,12 @@ function PlanCard({ plan, onBuy, loading, featured }) {
   return (
     // The site's own card: a near-black panel with a hairline. The plan the
     // page puts forward is lit from the top in the accent colours.
-    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] bg-[#0c0c0e] p-6 sm:p-8 ${highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"}`}>
+    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""}`}>
       {primary && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#FAFAFA]">{plan.name}</h3>
-        {highlight && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
+        {(highlight || pricingPage && plan.badge) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
       {(plan.subtitle || plan.description) && <p className="mt-2 text-sm leading-6 text-white/55">{plan.subtitle || plan.description}</p>}
 
@@ -1489,10 +1492,10 @@ function PlanCard({ plan, onBuy, loading, featured }) {
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
+        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${pricingPage ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
       >
         <span className="flex-1 text-center">{loading ? t("Loading…", "Chargement…") : plan.cta}</span>
-        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
+        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
       </button>
       {/* The guarantee the refund policy (/remboursement) already gives,
           said where the decision is made. */}
@@ -2317,58 +2320,38 @@ const GIFT_ADDONS = ADDONS.filter((a) => !a.repeat);
 // counted in requests, bought again at will.
 const addonsToOffer = (held) => ADDONS.filter((a) => a.repeat || !(held || []).includes(a.id));
 // Sold on Mollie only: it is the one checkout that adds them to the payment.
-const ADDONS_ON_SALE = CHECKOUT_PROVIDER_PUBLIC === "mollie";
+const ADDONS_ON_SALE = PROMPT_ADDONS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie";
 const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).reduce((sum, a) => sum + a.price, 0);
-// Right after a payment (the month or lifetime), on /success: the options
-// the buyer does not hold, offered once the access is open, each paid once. The payment goes through the account
-// page's checkout (plan "addons") and comes back to /account, which confirms
-// it.
-function PostPurchaseOptions({ email, held = [], className = "" }) {
-  const offer = addonsToOffer(held);
-  const [picked, setPicked] = useState([]);
+function CityTrialForm({ source }) {
+  return (
+    <form action="/onboarding" method="get" onSubmit={() => track("studio_city_trial", { source })} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <label className="sr-only" htmlFor={`studio-city-${source}`}>{t("Your city", "Ta ville")}</label>
+      <input id={`studio-city-${source}`} name="city" type="text" minLength={2} maxLength={60} required autoComplete="address-level2" placeholder={t("Your city (e.g. Paris)", "Ta ville (ex. Metz)")} className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-[15px] text-white outline-none placeholder:text-white/40 focus:border-white/50" />
+      <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[14px] font-semibold text-black transition hover:bg-white/90">{t("Try a free search", "Tester la recherche gratuite")} <Icon name="arrow" className="h-4 w-4" /></button>
+    </form>
+  );
+}
+
+// After prompt access opens, introduce the monthly Studio rather than the
+// retired one-time prompt extras. The free search starts with the buyer's city.
+function PostPurchaseStudio({ email, className = "" }) {
   const [hidden, setHidden] = useState(false);
-  const [pay, setPay] = useState({ loading: false, error: "" });
-  useEffect(() => { track("post_purchase_options_shown", { count: offer.length }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  if (hidden || !offer.length) return null;
-  const total = addonsTotal(picked);
-  const toggle = (id) => {
-    const on = !picked.includes(id);
-    track("addon_toggled", { addon: id, on, where: "success" });
-    setPicked((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
-    setPay({ loading: false, error: "" });
-  };
-  const buy = async () => {
-    if (!picked.length || pay.loading) return;
-    setPay({ loading: true, error: "" });
-    track("addons_checkout_after_purchase", { addons: picked.join("+") });
-    try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "addons", email, addons: picked }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
-      window.location.assign(d.checkoutUrl);
-    } catch (err) {
-      setPay({ loading: false, error: err.message });
-    }
-  };
+  useEffect(() => { track("post_purchase_studio_shown"); }, []);
+  if (hidden) return null;
   return (
     <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.16),transparent_75%)]" />
       <div className="relative">
         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t("Your access is open", "Ton accès est ouvert")}</span>
-        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Go further,", "Va plus loin,")} <span className="text-white/45">{t("right now.", "dès maintenant.")}</span></h2>
-        <p className="mt-2 text-sm leading-6 text-white/55">{t("Options for your access, each paid once. Tick the ones you want.", "Des options pour ton accès, chacune payée une seule fois. Coche celles qui t'intéressent.")}</p>
-        <div className="mt-5 space-y-2.5">
-          {offer.map((addon) => <AddonOption key={addon.id} addon={addon} on={picked.includes(addon.id)} onToggle={() => toggle(addon.id)} />)}
+        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Your prompts are ready. Find your first clients.", "Tes prompts sont prêts. Trouve tes premiers clients.")}</h2>
+        <p className="mt-2 text-sm leading-6 text-white/65">{t("Movento Studio finds local businesses without a website, adapts a premium prompt to their activity and lets you edit the result in chat.", "Movento Studio repère les commerces sans site, adapte un prompt premium à leur activité et te laisse modifier le résultat dans le chat.")}</p>
+        <p className="mt-3 text-[13px] leading-5 text-emerald-200">{t("Try it free: see 3 businesses per search in your city.", "Teste gratuitement : vois 3 commerces par recherche dans ta ville.")}</p>
+        <CityTrialForm source="post_purchase" />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+          <a href="/tarifs?fondateur=1" onClick={() => track("post_purchase_studio_plans")} className="font-semibold text-white underline decoration-white/35 underline-offset-4 hover:text-[#D5A8FF]">{t("See Studio subscriptions", "Voir les abonnements Studio")}</a>
+          <button type="button" onClick={() => { track("post_purchase_studio_declined"); setHidden(true); }} className="text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Later", "Plus tard")}</button>
         </div>
-        <button type="button" onClick={buy} disabled={!picked.length || pay.loading} className="group mt-5 flex h-14 w-full items-center gap-3 rounded-full bg-white pl-14 pr-2 text-[15px] font-semibold text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] transition duration-300 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50">
-          <span className="flex-1 text-center">{pay.loading ? t("Taking you to the payment…", "Redirection vers le paiement…") : picked.length ? t(`Add for ${eur(money(total))}`, `Ajouter pour ${eur(money(total))}`) : t("Tick an option", "Coche une option")}</span>
-          <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
-        </button>
-        {pay.error && <p className="mt-3 text-sm text-red-300">{pay.error}</p>}
-        <div className="mt-3 flex items-center justify-between gap-3 text-xs text-white/40">
-          <span>{t("Secure payment by Mollie · paid once", "Paiement sécurisé par Mollie · payé une seule fois")}</span>
-          <button type="button" onClick={() => { track("post_purchase_options_declined"); setHidden(true); }} className="flex-none font-medium text-white/55 underline decoration-white/25 underline-offset-4 transition hover:text-white">{t("No thanks", "Non merci")}</button>
-        </div>
+        {email && <p className="mt-3 text-[12px] leading-5 text-white/40">{t(`Use ${email} for your Studio account to keep your founder rate.`, `Utilise ${email} pour ton compte Studio afin de garder ton tarif fondateur.`)}</p>}
       </div>
     </motion.div>
   );
@@ -3263,7 +3246,7 @@ function runSelfTests() {
   console.assert(["m1", "m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 29, "the month is 29 €");
-  console.assert(PRICE_LIFETIME === 39.99, "lifetime is 39,99 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 39 : 219), "lifetime price follows the Christmas offer");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -3989,7 +3972,7 @@ function MoventoPages() {
       <SiteNav query={query} setQuery={setQuery} onStudio={hasPremiumAccess ? () => setShowStudio(true) : undefined} />
       <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />
 
-      <LandingHero hasPremiumAccess={hasPremiumAccess} />
+      <LandingHero />
 
       {/* Full width, no max: the gallery is the page, and a capped row left a
           band of empty background down each side on anything above 1560. */}
@@ -5406,7 +5389,7 @@ function NextDropOverlay({ path }) {
   );
 }
 
-function LandingHero({ hasPremiumAccess }) {
+function LandingHero() {
   return (
     <header className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-8 pt-16 text-center sm:pb-10 sm:pt-24">
       <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="text-[clamp(2.1rem,6.4vw,3.9rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
@@ -5415,18 +5398,15 @@ function LandingHero({ hasPremiumAccess }) {
       <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }} className="mt-5 max-w-md text-[16px] leading-7 text-white/50 sm:text-[17px]">
         {t(`${availablePrompts.length} prompts to paste into Lovable, Cursor or Claude.`, `${availablePrompts.length} prompts à coller dans Lovable, Cursor ou Claude.`)}
       </motion.p>
-      {!hasPremiumAccess && (
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <a href="#prompts" onClick={() => track("hero_cta_gallery")} className="group inline-flex h-12 items-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold text-black transition duration-300 hover:-translate-y-0.5">
             {t("See the prompts", "Voir les prompts")}
             <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
-          {/* The guided start, offered rather than imposed. */}
-          <a href="/commencer" onClick={() => track("hero_quiz_link")} className="text-[14px] font-medium text-white/55 underline decoration-white/20 underline-offset-4 transition hover:text-white">
-            {t("Want to sell sites? Take the test", "Tu veux vendre des sites ? Fais le test")}
+          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="text-[14px] font-medium text-white/65 underline decoration-white/25 underline-offset-4 transition hover:text-white">
+            {t("Find clients in your city", "Trouver des clients dans ta ville")}
           </a>
         </motion.div>
-      )}
     </header>
   );
 }
@@ -6051,6 +6031,12 @@ function StudioAnnouncement({ open, onClose, email }) {
               ))}
             </ul>
 
+            <div className="relative mt-5 rounded-2xl bg-white/[0.05] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+              <p className="text-[14px] font-semibold text-white">{t("Try finding clients in your city", "Teste la recherche de clients dans ta ville")}</p>
+              <p className="mt-1 text-[13px] leading-5 text-white/55">{t("The free plan shows 3 businesses per search. Enter your city to start.", "L'offre gratuite affiche 3 commerces par recherche. Entre ta ville pour commencer.")}</p>
+              <CityTrialForm source="studio_popup" />
+            </div>
+
             <div className="relative mt-5 rounded-2xl bg-[linear-gradient(120deg,rgba(255,106,125,0.5),rgba(194,91,245,0.5)_50%,rgba(124,140,255,0.5))] p-px">
               <div className="rounded-[15px] bg-[#141416] p-4">
                 <p className="text-sm leading-6 text-white/80">
@@ -6589,9 +6575,7 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && ADDONS_ON_SALE && accessInfo && addonsToOffer(addons).length > 0 && (
-          <PostPurchaseOptions email={clean(email)} held={addons} className="mt-4" />
-        )}
+        {status.ok && <PostPurchaseStudio email={clean(email)} className="mt-4" />}
 
         {/* Bonus ebook — on the plans EBOOK_KINDS grants it to */}
         {status.ok && ebookEarned && <EbookCard className="mt-4" />}
@@ -7347,6 +7331,7 @@ function PrivacyPage() {
           <li>Ton <strong className="text-white/75">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
+          <li>L'<strong className="text-white/75">historique de ton utilisation du Studio</strong> (connexions, pages ouvertes, recherches, prospects, sites créés et modifiés), rattaché à ton compte, pour te dépanner et améliorer le service.</li>
         </ul>
         <p>Les données de carte bancaire sont traitées uniquement par {PAYMENT_PROVIDER.name} ; Movento n'y a jamais accès.</p>
       </div>
@@ -7723,7 +7708,7 @@ function PricingBanner({ onPick }) {
           <div className="pointer-events-auto flex w-full max-w-[600px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
               {/* The plan the page puts forward, priced exactly as its card is. */}
-              {BLACK_FRIDAY && <><span className="font-semibold text-white">Black Friday</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span>{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
+              {CHRISTMAS_PROMO && <><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span>{CHRISTMAS_PROMO && <span className="mr-2 text-white/45 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span>}<span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span>{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
             </p>
             <button
               onClick={() => {
@@ -7979,7 +7964,7 @@ function PricingPage() {
   const showPackOffer = Boolean(PROMPT_PACK_ENABLED && fromPrompt && packPlan && !visiblePlans.includes(packPlan));
 
   return (
-    <main className="relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
+    <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <WinbackOffer />
       <AnimatePresence>
         {checkoutPlan && (
@@ -7992,13 +7977,12 @@ function PricingPage() {
         )}
       </AnimatePresence>
 
-      {/* The same frame as the rest of the site: its bar, a field of dots
-          fading out behind the title, a pill, a title in two tones. */}
-      <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[520px]" />
+      <div aria-hidden="true" className="pricing-grid pointer-events-none absolute inset-x-0 top-0 h-[900px]" />
+      <div aria-hidden="true" className="pricing-light pointer-events-none absolute inset-x-0 top-0 h-[740px]" />
       <SiteNav />
 
-      <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-5 pb-20 pt-10 sm:px-6 sm:pt-14 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-3xl flex-col items-center text-center">
+      <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-5 pb-20 pt-8 sm:px-6 sm:pt-24 lg:px-8">
+        <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {/* The reduction, then the promise, then the instruction — in that
               order, because the figure is what earns the next two lines a
               reading. */}
@@ -8010,21 +7994,23 @@ function PricingPage() {
           ) : (
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
-            {BLACK_FRIDAY
+            {CHRISTMAS_PROMO
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="text-white/45 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>
+              : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
           </span>
           )}
-          <h1 className="mt-6 text-[clamp(2.4rem,6.6vw,4.2rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA]">
+          <h1 className="pricing-title mt-4 sm:mt-7 text-[clamp(2.7rem,8vw,7.8rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.065em] text-[#FAFAFA]">
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
             {fromQuiz
-              ? <>{t("We found", "On a trouvé")} <span className="bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_48%,#7C8CFF_100%)] bg-clip-text pb-[0.06em] text-transparent">{t("the right plan for you.", "la bonne formule pour toi.")}</span></>
+              ? <>{t("We found", "On a trouvé")} <span className="pricing-title-accent block">{t("the right plan for you.", "la bonne formule pour toi.")}</span></>
               : isSinglePlan
-              ? <>{t("All of Movento,", "Tout Movento,")} <span className="bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_48%,#7C8CFF_100%)] bg-clip-text pb-[0.06em] text-transparent">{soloTerm ? soloTerm.every : t("for life.", "à vie.")}</span></>
-              : <>{t("Choose your", "Choisis ton")} <span className="bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_48%,#7C8CFF_100%)] bg-clip-text pb-[0.06em] text-transparent">{t("plan.", "plan.")}</span></>}
+              ? <>{t("Unlimited access", "Accès illimité")} <span className="pricing-title-accent block">{CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : soloTerm ? soloTerm.every : t("for life.", "à vie.")}</span></>
+              : <>{t("Choose your", "Choisis ton")} <span className="pricing-title-accent block">{t("plan.", "plan.")}</span></>}
           </h1>
-          <p className="mx-auto mt-5 max-w-[30rem] text-[16px] leading-7 text-white/55 sm:text-[17px]">{/* "The longer the term, the less a day costs" had three terms to prove it
+          <p className="mx-auto mt-3 max-w-[30rem] sm:mt-5 text-[16px] leading-7 text-white/55 sm:text-[17px]">{/* "The longer the term, the less a day costs" had three terms to prove it
               against. With one offer left there is no comparison to draw, so
               the line states what you get and what you are committing to —
               which is the next question a single price raises. */}
@@ -8046,7 +8032,7 @@ function PricingPage() {
           )}
           {/* The rating is declared as AggregateRating in index.html; Google only
               honours that markup when the same figure is visible on the page. */}
-          <div className="mt-6 inline-flex items-center gap-2 text-[13px]">
+          <div className="mt-4 inline-flex items-center gap-2 text-[13px] sm:mt-6">
             <span className="flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" className="h-3.5 w-3.5" />)}</span>
             <span className="font-semibold text-[#FAFAFA]">{RATING_SCORE}/5</span>
             <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
@@ -8055,10 +8041,10 @@ function PricingPage() {
 
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision. */}
-        <div className="mt-12">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
+        <div className="mt-8 sm:mt-16">
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={fromQuiz && plan.id === "lifetime" ? { ...plan, badge: t("Recommended for you", "Recommandé pour toi") } : plan} featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={fromQuiz && plan.id === "lifetime" ? { ...plan, badge: t("Recommended for you", "Recommandé pour toi") } : plan} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one
@@ -8896,6 +8882,7 @@ function AdminLeadsPage() {
         {state.error && <div className="mt-6 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm text-red-300">{state.error}</div>}
 
         <AdminOverview token={token} />
+        <React.Suspense fallback={null}><AdminJourney token={token} base={API_BASE_URL} /></React.Suspense>
         <AdminCustomPrompts token={token} />
 
         <form onSubmit={runLookup} className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-4">

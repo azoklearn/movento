@@ -1,6 +1,8 @@
-// Reads a site's HTML while it is being written (often cut mid-tag) and pulls
-// out what the chat column shows: the colours, the fonts, the sections, a few
-// plain facts about the page, and how far the writing has got.
+// Reads what is being written for a site (often cut mid-word) and pulls out
+// what the chat column shows: the colours, the fonts, the sections, a few
+// plain facts about the page, and how far the writing has got. A site made
+// from a template is read from its texts (analyzeFill); a page written whole,
+// as sites were before the templates, from its HTML (analyzeHtml).
 
 export const TYPICAL_SIZE = 45000;
 
@@ -206,4 +208,45 @@ export function analyzeHtml(html, business = null) {
 
   const lines = src ? src.split("\n").length : 0;
   return { palette: palette.slice(0, 8), fonts: fonts.slice(0, 4), sections: sections.slice(0, 12), region, stage, facts, length: src.length, lines, hasStyle: styles.length > 0, styleClosed: !!lastStyle?.closed, hasScript: scripts.length > 0, scriptClosed: !!lastScript?.closed, bodyStarted: bodyAt !== -1, bodyClosed };
+}
+
+// The texts of a template site as they stream in: one JSON object whose keys
+// are "<section id>.<what>" (api/_saas-ai.js). `template` is what the start
+// event says of the template: { palette: [hex], sections: [{ id, label }],
+// slots: how many texts are expected }. Same shape as analyzeHtml's answer.
+export function analyzeFill(text, template = null, business = null, done = false) {
+  const src = String(text || "");
+  const tpl = template || {};
+  const all = Array.isArray(tpl.sections) ? tpl.sections : [];
+  const keys = new Set();
+  const first = new Map();
+  const keyRe = /"([a-z0-9][\w-]*)\.[\w.-]+"\s*:/gi;
+  let m;
+  while ((m = keyRe.exec(src))) {
+    keys.add(m[0]);
+    if (!first.has(m[1])) first.set(m[1], m.index);
+  }
+  // In the order they are written, which is the page's.
+  const sections = all.filter((s) => first.has(s.id)).sort((a, b) => first.get(a.id) - first.get(b.id)).map((s) => ({ id: s.id, label: s.label }));
+  const expected = Number(tpl.slots) > 0 ? Number(tpl.slots) : 0;
+  const closed = done || /\}\s*$/.test(src) && /"hidden"\s*:/.test(src);
+  const progress = closed ? 1 : expected ? Math.min(0.97, keys.size / expected) : Math.min(0.97, src.length / 9000);
+  const palette = (Array.isArray(tpl.palette) ? tpl.palette : []).map((h) => normHex(String(h))).filter((h, i, list) => h && list.indexOf(h) === i).map((hex) => ({ name: "", hex }));
+  const low = fold(src);
+  const name = fold(business?.name || "");
+  const facts = {
+    palette: palette.length >= 2,
+    fonts: false,
+    responsive: true,
+    motion: true,
+    call: !!business?.phone,
+    name: name.length > 1 && low.includes(name),
+    address: !!business?.city && low.includes(fold(business.city)),
+    reviews: false,
+  };
+  let stage = 0;
+  if (src.length) stage = 2;
+  if (sections.length >= 3) stage = 3;
+  if (src.length && (closed || progress >= 0.9)) stage = 4;
+  return { palette: palette.slice(0, 8), fonts: [], sections: sections.slice(0, 14), region: "body", stage, facts, length: src.length, lines: src ? src.split("\n").length : 0, hasStyle: false, styleClosed: sections.length >= 2 || closed, hasScript: false, scriptClosed: false, bodyStarted: !!src.length, bodyClosed: closed, progress, written: keys.size, expected, texts: true };
 }

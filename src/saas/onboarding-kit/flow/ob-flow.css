@@ -1,0 +1,1396 @@
+/* ob-flow.css: the look of obFlow (ob-flow.js), a dark, app-like onboarding.
+
+   Every rule sits under .obf, the class the engine puts on the element it is mounted on: nothing
+   here reaches the rest of the page (Tailwind's preflight included), and a host's own screen in a
+   `custom` step keeps its own styles.
+
+   Theme, through the kit's variables (set them in mount({ theme }) or in your own CSS, on :root
+   or on the mounted element). Each has a fallback:
+     --ob-bg (#000), --ob-surface (buttons, #3a3f48), --ob-text (#f5f5f7), --ob-dim (#8a8a8f),
+     --ob-accent (#ff6a2b: filled answers, the glow, errors), --ob-accent-ink (#fff),
+     --ob-radius (16px), --ob-font (system), --ob-font-display (the titles; --ob-font). */
+
+.obf {
+  /* Internal tokens: the public ones with their fallbacks, never redefined here, so a host's
+     :root values still reach the components inside. */
+  --obf-bg: var(--ob-bg, #000);
+  --obf-text: var(--ob-text, #f5f5f7);
+  --obf-dim: var(--ob-dim, #8a8a8f);
+  --obf-faint: #6f6f75;
+  --obf-accent: var(--ob-accent, #ff6a2b);
+  --obf-accent-ink: var(--ob-accent-ink, #fff);
+  --obf-accent-soft: #ff8a55;
+  --obf-surface: var(--ob-surface, #3a3f48);
+  --obf-surface-hover: #434953;
+  --obf-surface-on: #565c66;
+  --obf-radius: var(--ob-radius, 16px);
+  --obf-font: var(--ob-font, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+  --obf-font-display: var(--ob-font-display, var(--obf-font));
+  --obf-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --obf-glass: rgba(255, 255, 255, 0.06);
+  --obf-line: rgba(255, 255, 255, 0.12);
+  --obf-glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --obf-green: #28c94c;
+  --obf-col: 440px;
+  --obf-gutter: 16px;
+  --obf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --obf-glow: radial-gradient(130% 48% at 50% 100%, #3a3330 0%, #201d1c 34%, #0b0a0a 68%, #000 100%);
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  overflow-x: clip;
+  background: var(--obf-bg);
+  color: var(--obf-text);
+  font-family: var(--obf-font);
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* The accent tints the glow, the soft accent and the button greys where color-mix() exists. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .obf {
+    --obf-accent-soft: color-mix(in srgb, var(--obf-accent) 72%, #fff);
+    --obf-surface-hover: color-mix(in srgb, var(--obf-surface) 91%, #fff);
+    --obf-surface-on: color-mix(in srgb, var(--obf-surface) 80%, #fff);
+    --obf-faint: color-mix(in srgb, var(--obf-dim) 82%, var(--obf-bg));
+    --obf-glow: radial-gradient(
+      130% 48% at 50% 100%,
+      color-mix(in srgb, var(--obf-accent) 13%, #33302f) 0%,
+      color-mix(in srgb, var(--obf-accent) 6%, #1d1c1c) 34%,
+      color-mix(in srgb, var(--obf-bg) 40%, #0b0a0a) 68%,
+      var(--obf-bg) 100%
+    );
+  }
+}
+
+.obf,
+.obf :where(:not(.obf-custom, .obf-custom *, .obf-tap, .obf-tap *, .obf-drag, .obf-drag *)),
+.obf :where(:not(.obf-custom, .obf-custom *))::before,
+.obf :where(:not(.obf-custom, .obf-custom *))::after {
+  box-sizing: border-box;
+}
+
+.obf .obf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- the glow, and its masked copy under a sticky button ------------------------------------ */
+
+.obf .obf-glow,
+.obf .obf-fade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: var(--obf-glow);
+}
+
+.obf .obf-glow {
+  z-index: -1;
+}
+
+/* The page's glow again, shown only in a strip at the bottom: what scrolls under the sticky
+   button fades out instead of running into it. */
+.obf .obf-fade {
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  -webkit-mask-image: linear-gradient(to top, #000 calc(70px + env(safe-area-inset-bottom)), transparent calc(120px + env(safe-area-inset-bottom)));
+  mask-image: linear-gradient(to top, #000 calc(70px + env(safe-area-inset-bottom)), transparent calc(120px + env(safe-area-inset-bottom)));
+}
+
+.obf.obf-has-sticky:not(.obf-scroll-end) .obf-fade {
+  opacity: 1;
+}
+
+/* ---- the header ------------------------------------------------------------------------------ */
+
+.obf .obf-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(var(--obf-col), 100% - 2 * var(--obf-gutter));
+  min-height: 56px;
+  margin: 0 auto;
+  padding: calc(10px + env(safe-area-inset-top)) 0 0;
+}
+
+.obf.obf-sealed .obf-bar {
+  z-index: 61;
+}
+
+.obf .obf-brand {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--obf-text);
+}
+
+.obf .obf-logo {
+  display: block;
+  width: auto;
+  height: 20px;
+  max-width: 150px;
+}
+
+.obf .obf-brand-name {
+  overflow: hidden;
+  font-family: var(--obf-font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.obf .obf-bar-end {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.obf .obf-round,
+.obf .obf-back {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--obf-line);
+  border-radius: 50%;
+  background: var(--obf-glass);
+  box-shadow: var(--obf-glass-hi);
+  color: var(--obf-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.obf .obf-round[hidden] {
+  display: none;
+}
+
+.obf .obf-round .obf-ico {
+  width: 18px;
+  height: 18px;
+}
+
+.obf .obf-round[aria-pressed="false"] {
+  color: var(--obf-dim);
+}
+
+@media (hover: hover) {
+  .obf .obf-round:hover,
+  .obf .obf-back:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.obf .obf-round:active,
+.obf .obf-back:active {
+  transform: scale(0.94);
+}
+
+/* ---- the column, the back button and the chapters ------------------------------------------- */
+
+.obf .obf-main {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: min(var(--obf-col), 100% - 2 * var(--obf-gutter));
+  margin: 0 auto;
+}
+
+.obf .obf-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  margin-top: 10px;
+}
+
+.obf .obf-back {
+  width: 40px;
+  height: 40px;
+}
+
+.obf .obf-back .obf-ico {
+  width: 20px;
+  height: 20px;
+}
+
+.obf .obf-back[hidden] {
+  display: none;
+}
+
+.obf .obf-chips {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+
+.obf .obf-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.obf .obf-chips[hidden] {
+  display: none;
+}
+
+.obf .obf-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  margin: 0;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  color: var(--obf-faint);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.obf .obf-chip[data-state="now"] {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: var(--obf-glass-hi);
+  color: var(--obf-text);
+}
+
+.obf .obf-chip[data-state="done"] {
+  color: var(--obf-dim);
+}
+
+.obf .obf-chip-tick {
+  display: none;
+  color: var(--obf-accent);
+}
+
+.obf .obf-chip[data-state="done"] .obf-chip-tick {
+  display: inline-grid;
+}
+
+.obf .obf-chip-tick .obf-ico {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+/* ---- the stage: the conversation's history and the screen ----------------------------------- */
+
+.obf .obf-stage {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-top: 26px;
+}
+
+/* A conversation (choice, multi, text): one screen tall, the question at the bottom and the
+   answers before it above, the oldest leaving under the fade at the top. */
+.obf.obf-talk {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.obf.obf-talk .obf-main,
+.obf.obf-talk .obf-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.obf.obf-talk .obf-stage {
+  padding-top: 0;
+}
+
+/* A spacer, not justify-content: a screen taller than the room overflows downwards (scrollable),
+   never upwards out of reach. */
+.obf.obf-talk .obf-stage::before {
+  flex: 1 1 0;
+  content: "";
+}
+
+.obf .obf-history {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  margin: 0;
+  padding: 30px 0 26px;
+  overflow: hidden;
+  list-style: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 32px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 32px);
+}
+
+.obf .obf-history[hidden] {
+  display: none;
+}
+
+.obf .obf-row {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.obf .obf-row.obf-cut {
+  visibility: hidden;
+}
+
+.obf .obf-row-q {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--obf-dim);
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.obf .obf-row-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.obf .obf-row-check {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #fff, #e6e6ec);
+  box-shadow: -1px 0 0 rgba(255, 64, 160, 0.55), 1px 0 0 rgba(0, 214, 255, 0.55);
+  color: #0d0d12;
+}
+
+.obf .obf-row-check .obf-ico {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+
+.obf .obf-bubble {
+  align-self: flex-end;
+  max-width: 78%;
+  min-height: 34px;
+  padding: 7px 14px;
+  border-radius: 17px 17px 6px 17px;
+  background: linear-gradient(180deg, #fdfcff, #e8e4fb);
+  color: #0d0d12;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.obf .obf-bubble:empty {
+  display: none;
+}
+
+/* ---- a screen ----------------------------------------------------------------------------------- */
+
+.obf .obf-screen {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 calc(14px + env(safe-area-inset-bottom));
+}
+
+/* Between the content and a bottom button (order 2): the room left, at least 24 px. */
+.obf .obf-screen::after {
+  flex: 1 0 24px;
+  order: 1;
+  content: "";
+}
+
+.obf.obf-talk .obf-screen {
+  flex: 0 0 auto;
+}
+
+.obf.obf-talk .obf-screen::after {
+  flex: 0 0 18px;
+}
+
+.obf .obf-screen.obf-wait {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.obf .obf-ghost {
+  pointer-events: none;
+}
+
+.obf .obf-head {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 22px;
+}
+
+.obf .obf-head[hidden] {
+  display: none;
+}
+
+.obf .obf-lead,
+.obf .obf-title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--obf-font-display);
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.obf .obf-lead {
+  color: var(--obf-dim);
+}
+
+.obf .obf-lead:empty {
+  display: none;
+}
+
+/* A long lead-in reads as a note on the answer before: smaller, the title still the question. */
+.obf .obf-lead.obf-note {
+  margin-bottom: 8px;
+  font-size: 19px;
+  line-height: 1.3;
+}
+
+.obf .obf-title {
+  color: var(--obf-text);
+  outline: none;
+}
+
+.obf .obf-body {
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--obf-dim);
+  font-size: 14.5px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.obf .obf-fill {
+  color: var(--obf-accent);
+}
+
+.obf .obf-done-title {
+  color: var(--obf-accent);
+}
+
+.obf .obf-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: 18px;
+  margin-top: 8px;
+}
+
+.obf .obf-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--obf-text);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- buttons ------------------------------------------------------------------------------------ */
+
+.obf .obf-primary {
+  position: relative;
+  display: block;
+  flex: none;
+  order: 2;
+  width: 100%;
+  height: 54px;
+  margin: 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--obf-surface);
+  box-shadow: var(--obf-glass-hi);
+  color: var(--obf-text);
+  font-family: var(--obf-font);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 54px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.2s ease;
+}
+
+/* The screen's own button stays in reach over a long screen. */
+.obf .obf-screen > .obf-primary {
+  position: sticky;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 2;
+}
+
+@media (hover: hover) {
+  .obf .obf-primary:hover:not(:disabled) {
+    background: var(--obf-surface-hover);
+  }
+}
+
+.obf .obf-primary:active:not(:disabled) {
+  background: var(--obf-surface-on);
+  transform: scale(0.98);
+}
+
+.obf .obf-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Several answers: the Continue comes up with the first ticked box. */
+.obf .obf-primary.obf-wait-min:disabled {
+  opacity: 0;
+  transform: translateY(12px);
+  visibility: hidden;
+}
+
+.obf :is(.obf-opt, .obf-primary, .obf-round, .obf-back, .obf-send, .obf-skip, .obf-print):focus-visible {
+  outline: 2px solid var(--obf-accent);
+  outline-offset: 3px;
+}
+
+/* ---- options ------------------------------------------------------------------------------------ */
+
+.obf .obf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.obf .obf-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px 14px 10px 18px;
+  border: 1px solid var(--obf-line);
+  border-radius: 26px;
+  background: var(--obf-glass);
+  box-shadow: var(--obf-glass-hi);
+  color: var(--obf-text);
+  font-family: var(--obf-font);
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.16s ease;
+}
+
+.obf .obf-opt:has(> .obf-opt-ico) {
+  padding-left: 9px;
+}
+
+.obf .obf-opt:has(small) {
+  border-radius: 24px;
+}
+
+@media (hover: hover) {
+  .obf .obf-opt:hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+}
+
+.obf .obf-opt:active {
+  transform: scale(0.985);
+}
+
+.obf .obf-opt[data-on] {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.obf .obf-opt.obf-hit {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.obf .obf-opt-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--obf-text);
+}
+
+.obf .obf-opt-ico svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.obf .obf-opt[data-on] .obf-opt-ico {
+  color: var(--obf-accent);
+}
+
+.obf .obf-opt-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.obf .obf-opt-text b {
+  font-weight: 600;
+}
+
+.obf .obf-opt-text small {
+  color: var(--obf-dim);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.obf .obf-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  color: transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.obf .obf-check .obf-ico {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3.2;
+}
+
+.obf .obf-opt:not(.obf-opt-multi):not([data-on]) .obf-check {
+  opacity: 0;
+}
+
+.obf .obf-opt[data-on] .obf-check {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+/* The answer beat: the question blurs up and away, the other answers fade, the picked one last. */
+.obf .obf-screen.obf-answered {
+  pointer-events: none;
+}
+
+.obf .obf-screen.obf-answered > .obf-head {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(-10px);
+  transition: opacity 0.15s ease-in, filter 0.17s ease-in, transform 0.22s ease-in;
+}
+
+.obf .obf-screen.obf-answered .obf-opt {
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.obf .obf-screen.obf-answered .obf-opt[data-on] {
+  transition-delay: 0.09s;
+}
+
+/* ---- a text answer ------------------------------------------------------------------------------ */
+
+.obf .obf-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 54px;
+  margin: 0;
+  padding: 0 6px 0 20px;
+  border: 1px solid var(--obf-line);
+  border-radius: 27px;
+  background: var(--obf-glass);
+  box-shadow: var(--obf-glass-hi);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.obf .obf-field:focus-within {
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1), var(--obf-glass-hi);
+}
+
+.obf .obf-field:has(.obf-input[aria-invalid="true"]) {
+  border-color: var(--obf-accent-soft);
+}
+
+.obf .obf-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--obf-text);
+  caret-color: var(--obf-accent);
+  font-family: var(--obf-font);
+  font-size: 17px;
+  font-weight: 500;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.obf .obf-input::placeholder {
+  color: var(--obf-faint);
+  opacity: 1;
+}
+
+.obf .obf-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+.obf .obf-send .obf-ico {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+
+.obf .obf-send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.obf .obf-send:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.obf .obf-error {
+  min-height: 0;
+  margin: 10px 4px 0;
+  padding: 0;
+  color: var(--obf-accent-soft);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.obf .obf-error:empty {
+  margin: 0;
+}
+
+.obf .obf-skip {
+  align-self: flex-start;
+  margin: 8px 0 0;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: var(--obf-dim);
+  font-family: var(--obf-font);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .obf .obf-skip:hover {
+    color: var(--obf-text);
+  }
+}
+
+/* ---- the ruler ---------------------------------------------------------------------------------- */
+
+.obf .obf-big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 20px;
+  font-family: var(--obf-font);
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.obf .obf-big-unit {
+  color: var(--obf-dim);
+  font-family: var(--obf-font);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.obf .obf-ruler {
+  width: calc(100% + 2 * var(--obf-gutter));
+  margin: 0 calc(-1 * var(--obf-gutter));
+}
+
+/* ---- info --------------------------------------------------------------------------------------- */
+
+.obf .obf-media {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--obf-radius);
+}
+
+.obf .obf-media > :is(img, video, picture, svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---- the loader --------------------------------------------------------------------------------- */
+
+.obf .obf-loader-stage {
+  --ob-loader-size: 236px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: var(--ob-loader-size);
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  margin: 4px 0 22px;
+}
+
+.obf .obf-loader-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.obf .obf-done-disc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  border-radius: 50%;
+  background: var(--obf-green);
+  box-shadow: 0 0 0 10px rgba(40, 201, 76, 0.14), 0 10px 40px -8px rgba(40, 201, 76, 0.6);
+  color: #fff;
+}
+
+.obf .obf-done-disc[hidden] {
+  display: none;
+}
+
+.obf .obf-done-disc .obf-ico {
+  width: 34px;
+  height: 34px;
+  stroke-width: 2.6;
+}
+
+.obf .obf-count {
+  margin: 0 0 6px;
+  font-family: var(--obf-font);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.obf .obf-status {
+  height: 18px;
+  margin: 4px 0 12px;
+  overflow: hidden;
+  color: var(--obf-dim);
+  font-family: var(--obf-mono);
+  font-size: 11.5px;
+  line-height: 18px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.obf .obf-status[hidden] {
+  display: none;
+}
+
+.obf .obf-status-text {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.obf .obf-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.obf .obf-bar-track {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.obf .obf-bar-track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--obf-text);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.obf .obf-loaded .obf-bar-track > i {
+  background: var(--obf-green);
+}
+
+.obf .obf-pct {
+  min-width: 44px;
+  color: var(--obf-text);
+  font-family: var(--obf-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the fingerprint ---------------------------------------------------------------------------- */
+
+.obf .obf-hold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 0;
+}
+
+.obf .obf-print {
+  --p: 0;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 150px;
+  height: 186px;
+  margin: 10px 0 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 44%;
+  background: none;
+  color: var(--obf-text);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The light under the finger: it grows and brightens with the hold. */
+.obf .obf-print::before {
+  position: absolute;
+  inset: -34% -40%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 138, 85, 0.55), rgba(255, 138, 85, 0) 100%);
+  opacity: calc(0.1 + var(--p) * 0.9);
+  transform: scale(calc(0.55 + var(--p) * 0.6));
+  pointer-events: none;
+  content: "";
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .obf .obf-print::before {
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--obf-accent) 58%, transparent), transparent 100%);
+  }
+}
+
+.obf .obf-print-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.obf .obf-print-base {
+  stroke: rgba(255, 255, 255, 0.26);
+}
+
+.obf .obf-print-lit {
+  stroke: #fff;
+}
+
+.obf .obf-print:not([data-state="holding"]):not([data-state="done"]) .obf-print-base {
+  animation: obf-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes obf-breathe {
+  50% {
+    stroke: rgba(255, 255, 255, 0.42);
+  }
+}
+
+.obf .obf-hold-cta {
+  max-width: 320px;
+  margin: 0;
+  color: var(--obf-text);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.obf .obf-hold-say {
+  margin: 0;
+  color: var(--obf-dim);
+  font-size: 14px;
+  text-align: center;
+}
+
+.obf .obf-print[data-state="done"] + .obf-hold-cta,
+.obf .obf-print[data-state="done"] ~ .obf-hold-say {
+  color: var(--obf-text);
+}
+
+/* ---- slide to confirm --------------------------------------------------------------------------- */
+
+.obf .obf-slide {
+  order: 2;
+  width: 100%;
+}
+
+.obf .obf-slide > .obf-primary {
+  position: static;
+}
+
+/* ---- the booster pack and the card ------------------------------------------------------------- */
+
+.obf .obf-pack-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--obf-bg);
+}
+
+/* While the pack plays, the screen under it is out of sight and out of reach. */
+.obf .obf-screen.obf-packing > *,
+.obf .obf-screen.obf-packing > .obf-head > * {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+.obf .obf-card-slot {
+  position: relative;
+  align-self: center;
+  flex: none;
+  width: 144px;
+  height: 202px;
+  margin: 0 0 26px;
+}
+
+.obf .obf-card-slot:empty {
+  display: none;
+}
+
+.obf .obf-card-holder {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* A soft light under the card. */
+.obf .obf-card-holder::before {
+  position: absolute;
+  inset: 18% -6% -14%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(220, 226, 240, 0.18), transparent 75%);
+  pointer-events: none;
+  content: "";
+}
+
+.obf .obf-card.obp-card {
+  width: 100%;
+  height: 100%;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 26px 60px -22px rgba(0, 0, 0, 0.95), 0 0 46px -14px rgba(255, 138, 85, 0.35);
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .obf .obf-card.obp-card {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 26px 60px -22px rgba(0, 0, 0, 0.95), 0 0 46px -14px color-mix(in srgb, var(--obf-accent) 40%, transparent);
+  }
+}
+
+/* The card's face, inside the pack and out of it (the pack's own stage is outside .obf's
+   column but still inside .obf). Sized from the card's width. */
+.obf .obf-cardface {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4%;
+  padding: 10% 9%;
+  overflow: hidden;
+  container-type: inline-size;
+  background:
+    radial-gradient(120% 70% at 20% 0%, rgba(255, 138, 85, 0.42), transparent 70%),
+    linear-gradient(170deg, #1c1c21 0%, #0e0e11 100%);
+  color: var(--obf-text);
+  font-family: var(--obf-font);
+  text-align: left;
+}
+
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .obf .obf-cardface {
+    background:
+      radial-gradient(120% 70% at 20% 0%, color-mix(in srgb, var(--obf-accent) 46%, transparent), transparent 70%),
+      linear-gradient(170deg, #1c1c21 0%, #0e0e11 100%);
+  }
+}
+
+.obf .obf-cardface > * {
+  margin: 0;
+}
+
+.obf .obf-cf-kicker {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 6.4cqw;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.obf .obf-cf-image {
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 6cqw;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.obf .obf-cf-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.obf .obf-cf-title {
+  margin-top: 4%;
+  font-family: var(--obf-font-display);
+  font-size: 11cqw;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  overflow-wrap: break-word;
+}
+
+.obf .obf-cf-sub {
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 6.2cqw;
+  line-height: 1.35;
+}
+
+.obf .obf-cf-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6cqw 5cqw;
+  margin-top: auto;
+  padding-top: 7cqw;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.obf .obf-cf-stats > div {
+  min-width: 0;
+}
+
+.obf .obf-cf-stats dt {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 5cqw;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.obf .obf-cf-stats dd {
+  margin: 1.5cqw 0 0;
+  font-size: 8.4cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* ---- a host's own screen ------------------------------------------------------------------------ */
+
+.obf .obf-custom {
+  display: block;
+  min-width: 0;
+}
+
+/* ---- sizes -------------------------------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+  .obf .obf-lead,
+  .obf .obf-title {
+    font-size: 30px;
+  }
+
+  .obf .obf-lead.obf-note {
+    font-size: 20px;
+  }
+
+  .obf .obf-nav {
+    margin-top: 18px;
+  }
+
+  .obf .obf-stage {
+    padding-top: 40px;
+  }
+
+  .obf.obf-talk .obf-stage {
+    padding-top: 0;
+  }
+}
+
+@media (max-height: 700px) {
+  .obf .obf-lead,
+  .obf .obf-title {
+    font-size: 24px;
+  }
+
+  .obf .obf-lead.obf-note {
+    font-size: 16px;
+  }
+
+  .obf .obf-stage {
+    padding-top: 18px;
+  }
+
+  .obf .obf-head {
+    margin-bottom: 18px;
+  }
+
+  .obf .obf-loader-stage {
+    --ob-loader-size: 176px;
+    margin-bottom: 14px;
+  }
+
+  .obf .obf-big {
+    margin: 10px 0 14px;
+    font-size: 48px;
+  }
+
+  .obf .obf-print {
+    width: 128px;
+    height: 159px;
+  }
+}
+
+@media (max-width: 360px) {
+  .obf {
+    --obf-gutter: 14px;
+  }
+
+  .obf .obf-lead,
+  .obf .obf-title {
+    font-size: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obf .obf-print .obf-print-base {
+    animation: none !important;
+  }
+
+  .obf .obf-screen.obf-answered > .obf-head,
+  .obf .obf-screen.obf-answered .obf-opt,
+  .obf .obf-fade,
+  .obf .obf-primary,
+  .obf .obf-opt,
+  .obf .obf-chip {
+    transition: none;
+  }
+}

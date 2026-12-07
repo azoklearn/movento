@@ -1,7 +1,7 @@
 // /app/prospects: the businesses saved from the explorer, by stage, with
 // their notes, their site and the outreach drawer.
 import React, { useEffect, useMemo, useState } from "react";
-import { PROSPECT_STAGES, siteReadOnly, tradeLabel } from "../../shared/saas-config.js";
+import { PROSPECT_STAGES, tradeLabel } from "../../shared/saas-config.js";
 import { euroRange, saas } from "./api.js";
 import { Button, Card, ErrorNote, Input, PageTitle, Select, Spinner, Textarea } from "./ui.jsx";
 import { Icon, UpgradeCard, tradeColor, useApp } from "./AppShell.jsx";
@@ -159,12 +159,12 @@ export default function Prospects({ openId = null }) {
   // On the free plan a site is seen, not edited: its creation screen writes
   // it the first time and shows it after.
   async function site(p) {
-    if (p.siteId) return navigate(`/app/${siteReadOnly(me?.plan) ? "creation" : "sites"}/${encodeURIComponent(p.siteId)}`);
+    if (p.siteId) return navigate(`/app/creation/${encodeURIComponent(p.siteId)}`);
     setItemBusy(p.id, "create"); setError(""); setUpgrade("");
     try {
       const d = await saas("site-create", { prospectId: p.id, trade: p.trade });
       refreshMe();
-      navigate(`/app/${d.site.readOnly ? "creation" : "sites"}/${encodeURIComponent(d.site.id)}`);
+      navigate(`/app/creation/${encodeURIComponent(d.site.id)}`);
     } catch (e) {
       setItemBusy(p.id, null);
       if (e.status === 402) openPlans(e.message);

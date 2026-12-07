@@ -1,8 +1,9 @@
 // /app/*: the signed-in studio. Sidebar on desktop, top bar + tab bar on
 // mobile, client-side navigation between the studio's pages.
 import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { SAAS_PLANS } from "../../shared/saas-config.js";
-import { auth, saas } from "./api.js";
+import { SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
+import { auth, euro, saas, track } from "./api.js";
+import { usePromo } from "./promo.js";
 import { Badge, Button, Card, ErrorNote, Logo, Spinner, GRADIENT } from "./ui.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Prospects from "./Prospects.jsx";
@@ -59,10 +60,12 @@ const TRADE_COLORS = {
   hairdresser: "#7C8CFF", beauty: "#F48FB1", florist: "#FF6A7D", fashion: "#C25BF5", trades: "#5FB3F0", garage: "#8FA3B8",
   hotel: "#4FD1C5", fitness: "#5EE0A0", health: "#6FC3FF", optician: "#A78BFA", realestate: "#F6AD55", legal: "#B8A4FF",
   photo: "#FFD166", driving: "#63D3C1",
+  jewelry: "#E8C36A", architect: "#C9B8A0", plumber: "#5FB3F0", electrician: "#FFD23F", carpenter: "#C08A5A", renovation: "#F2A65A", pool: "#48CAE4",
 };
 export const tradeColor = (id) => TRADE_COLORS[id] || "#9aa0aa";
 
 export async function copyText(text) {
+  track("copy");
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -117,7 +120,7 @@ const PricingCards = lazy(() => import("./Pricing.jsx").then((m) => ({ default: 
 
 // Opened on a 402 (a quota, or a free site's locked action: editing,
 // publishing, sharing): the three plans, straight to checkout.
-export function PlansModal({ message, current, onClose, founder = false }) {
+export function PlansModal({ message, current, onClose, founder = false, libraryAccess = false }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const panel = useRef(null);
@@ -138,11 +141,11 @@ export function PlansModal({ message, current, onClose, founder = false }) {
     };
   }, []);
 
-  async function choose(plan) {
+  async function choose(plan, opts) {
     if (busy) return;
     setBusy(plan); setError("");
     try {
-      const { checkoutUrl } = await saas("checkout", { plan });
+      const { checkoutUrl } = await saas("checkout", { plan, promo: Boolean(opts?.promo), library: Boolean(opts?.library) });
       if (!checkoutUrl) throw new Error("Paiement indisponible pour le moment. Réessaie dans un instant.");
       window.location.assign(checkoutUrl);
     } catch (e) {
@@ -169,7 +172,7 @@ export function PlansModal({ message, current, onClose, founder = false }) {
         <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 sm:px-7 sm:pb-7">
           {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
           <Suspense fallback={<div className="grid h-60 place-items-center"><Spinner className="h-6 w-6" /></div>}>
-            <PricingCards current={current} onChoose={choose} busy={busy} founder={founder} />
+            <PricingCards current={current} onChoose={choose} busy={busy} founder={founder} libraryAccess={libraryAccess} />
           </Suspense>
         </div>
       </div>
@@ -311,8 +314,9 @@ export default function AppShell({ path }) {
   const [loadError, setLoadError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [plans, setPlans] = useState(null);
-  const openPlans = useCallback((message) => setPlans({ message: message || "" }), []);
+  const openPlans = useCallback((message) => { track("plans", { message: message || "" }); setPlans({ message: message || "" }); }, []);
   const route = useMemo(() => routeOf(loc.path), [loc.path]);
+  const promo = usePromo();
 
   const signIn = useCallback(() => {
     const w = window.location;
@@ -361,10 +365,16 @@ export default function AppShell({ path }) {
 
   useEffect(() => { document.title = `${route.title} · Studio movento.dev`; }, [route.title]);
 
+  // Each page opened, once the user is known, for their journey in /admin.
+  const signedIn = Boolean(me?.email);
+  useEffect(() => { if (signedIn) track("page", { path: loc.path }); }, [signedIn, loc.path]);
+
   // Internal /app links navigate without reloading the page.
   const onClickCapture = useCallback((e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest("a[href]");
+    const channel = a ? (/^(tel|mailto|sms):/.exec(a.getAttribute("href") || "") || [])[1] || (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(a.getAttribute("href") || "") ? "whatsapp" : "") : "";
+    if (channel) track("contact", { channel });
     if (!a || (a.target && a.target !== "_self") || a.hasAttribute("download")) return;
     const href = a.getAttribute("href");
     if (!href || !href.startsWith("/app") || href.startsWith("//")) return;
@@ -412,7 +422,7 @@ export default function AppShell({ path }) {
           <PageBoundary key={route.name}>
             <Suspense fallback={<PageLoading />}>{page}</Suspense>
           </PageBoundary>
-          {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} onClose={() => setPlans(null)} />}
+          {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} libraryAccess={Boolean(me.libraryAccess)} onClose={() => setPlans(null)} />}
         </div>
       </AppContext.Provider>
     );
@@ -450,6 +460,13 @@ export default function AppShell({ path }) {
 
         <main className="relative z-10 px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-5 sm:px-6 lg:ml-[248px] lg:px-8 lg:pb-12 lg:pt-8">
           <div className="mx-auto w-full max-w-[1320px]">
+            {promo.active && !plans && route.name !== "billing" && (
+              <button type="button" data-promo-bar onClick={() => openPlans()}
+                className="mb-5 flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-emerald-400/[0.09] px-4 py-3 text-left text-[14px] leading-5 text-emerald-50 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)] transition hover:bg-emerald-400/[0.13]">
+                <span><span className="font-semibold">Offre Movento :</span> ton premier mois à partir de {euro(me?.founder ? Math.min(...Object.keys(promo.prices).map((id) => Math.min(promo.prices[id], founderPrice(id)))) : Math.min(...Object.values(promo.prices)))}. <span className="underline underline-offset-4">Voir les formules</span></span>
+                <span className="font-semibold">Toujours disponible</span>
+              </button>
+            )}
             <PageBoundary key={route.name}>
               <Suspense fallback={<PageLoading />}>{page}</Suspense>
             </PageBoundary>
@@ -474,7 +491,7 @@ export default function AppShell({ path }) {
           </ul>
         </nav>
 
-        {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} onClose={() => setPlans(null)} />}
+        {plans && <PlansModal message={plans.message} current={me.plan?.id} founder={Boolean(me.founder)} libraryAccess={Boolean(me.libraryAccess)} onClose={() => setPlans(null)} />}
       </div>
     </AppContext.Provider>
   );
