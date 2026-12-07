@@ -1323,12 +1323,9 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
-    // No struck price: 399 € is the price from 26 December, never charged
-    // before, so it is announced beside the price (nextPrice), not struck
-    // above it. The saving is against that real future price, and the
-    // countdown runs to the real end of the offer.
-    originalPrice: undefined,
-    nextPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
+    originalPrice: eur(399),
+    // The promotional price is paid once for lifetime access.
+    nextPrice: undefined,
     nextWhen: t("From 26 December, lifetime access will cost", "À partir du 26 décembre, l'accès à vie coûtera"),
     saveNote: CHRISTMAS_PROMO ? t(`${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} less than after Christmas`, `${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} de moins qu'après Noël`) : undefined,
     deadline: CHRISTMAS_PROMO ? CHRISTMAS_PROMO_END : undefined,
