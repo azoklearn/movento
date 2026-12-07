@@ -1323,7 +1323,9 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
-    originalPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
+    // No struck price: 399 € is the price from 26 December, never charged
+    // before, so it is announced beside the price, not struck above it.
+    originalPrice: undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
     // beside the terms', and the card sells on "paid once" instead.
@@ -1331,7 +1333,7 @@ const plans = [
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
     billedNote: CHRISTMAS_PROMO
-      ? t("Christmas offer · €219 is the price from 26 December. One payment, no subscription.", "Promo de Noël · 219 € est le tarif prévu dès le 26 décembre. Paiement unique, sans abonnement.")
+      ? t(`Christmas offer until 25 December, then ${eur(PRICE_LIFETIME_STANDARD)}. One payment, no subscription.`, `Promo de Noël jusqu'au 25 décembre, puis ${eur(PRICE_LIFETIME_STANDARD)}. Paiement unique, sans abonnement.`)
       : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
@@ -3251,7 +3253,7 @@ function runSelfTests() {
   console.assert(termOf("m12").price === 79 && discountOf("m12") === 0, "the year is 79 €, with no reduction shown");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 39, "the month is 39 €");
-  console.assert(PRICE_LIFETIME === 99 && !CHRISTMAS_PROMO, "lifetime is 99 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 399), "lifetime is 99 € until Christmas, then 399 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -7714,7 +7716,7 @@ function PricingBanner({ onPick }) {
           <div className="pointer-events-auto flex w-full max-w-[600px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
               {/* The plan the page puts forward, priced exactly as its card is. */}
-              {CHRISTMAS_PROMO && <><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span>{CHRISTMAS_PROMO && <span className="mr-2 text-white/45 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span>}<span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span>{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
+              {CHRISTMAS_PROMO && <><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span>{CHRISTMAS_PROMO && <span className="hidden sm:inline"> · {t(`then ${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `puis ${eur(PRICE_LIFETIME_STANDARD)} dès le 26 déc.`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
             </p>
             <button
               onClick={() => {
@@ -8001,7 +8003,7 @@ function PricingPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {CHRISTMAS_PROMO
-              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="text-white/45 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access, then ${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `l'accès à vie, puis ${eur(PRICE_LIFETIME_STANDARD)} dès le 26 déc.`)}</>
               : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
