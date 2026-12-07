@@ -7793,107 +7793,45 @@ function PricingBanner({ onPick }) {
 // The automatic discount as a popup on /pricing. Shown once per session and
 // after a delay, so it lands on a visitor who is already reading rather than
 // interrupting the page load — and never again on the same visit.
-const PROMO_POPUP_KEY = "movento_promo_popup_seen";
+const PROMO_POPUP_KEY = "movento_christmas_popup_2026";
 
 function PromoPopup({ onPick }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef(null);
-
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    // Nothing to announce when no code is being applied.
-    if (!PROMO_CODE) return;
-    try {
-      if (window.sessionStorage.getItem(PROMO_POPUP_KEY)) return;
-    } catch {
-      /* private mode: fall through and show it, it just won't be remembered */
-    }
-    const id = window.setTimeout(() => {
-      setOpen(true);
-      track("promo_popup_shown", { code: PROMO_CODE, ...refProps() });
-      try { window.sessionStorage.setItem(PROMO_POPUP_KEY, "1"); } catch { /* ignore */ }
-    }, 2600);
-    return () => window.clearTimeout(id);
+    if (!CHRISTMAS_PROMO) return undefined;
+    try { if (sessionStorage.getItem(PROMO_POPUP_KEY)) return undefined; } catch {}
+    const timer = setTimeout(() => { setOpen(true); track("christmas_popup_shown"); try { sessionStorage.setItem(PROMO_POPUP_KEY, "1"); } catch {} }, 2600);
+    return () => clearTimeout(timer);
   }, []);
-
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    const previous = document.activeElement;
     closeRef.current?.focus();
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const key = (event) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); previous?.focus?.(); };
   }, [open]);
-
-  function take() {
-    track("promo_popup_cta", { code: PROMO_CODE, ...refProps() });
-    setOpen(false);
-    onPick?.();
-  }
-
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] flex items-end justify-center px-4 pb-4 sm:items-center sm:pb-0"
-          onClick={() => setOpen(false)}
-        >
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="promo-popup-title"
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 300, damping: 26 }}
-            className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/12 bg-[#121214] p-6 shadow-2xl shadow-black/60 md:p-7"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              ref={closeRef}
-              onClick={() => setOpen(false)}
-              aria-label={t("Close", "Fermer")}
-              className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/50 text-white/70 transition hover:bg-black/80 hover:text-white"
-            >
-              <Icon name="close" className="h-4 w-4" />
-            </button>
-
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-emerald-400 text-sm font-black text-[#04150d]">-{PROMO_PERCENT}%</span>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300/80">{t("On every plan", "Sur toutes les offres")}</p>
-            </div>
-
-            <h2 id="promo-popup-title" className="mt-4 text-xl font-bold tracking-tight text-[#FAFAFA]">
-              {t(`Your ${PROMO_PERCENT}% is already applied`, `Tes ${PROMO_PERCENT}% sont déjà appliqués`)}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-white/60">
-              {t(
-                `Nothing to type and nothing to remember: the code is added for you at checkout, whichever plan you pick.`,
-                `Rien à saisir, rien à retenir : le code est ajouté pour toi au moment du paiement, quelle que soit l'offre.`,
-              )}
-            </p>
-
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-dashed border-emerald-400/30 bg-emerald-400/[0.07] px-4 py-3.5">
-              <span className="font-mono text-lg font-bold tracking-[0.22em] text-emerald-200">{PROMO_CODE}</span>
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300/90"><Icon name="check" className="h-3.5 w-3.5" /> {t("Applied automatically", "Appliqué automatiquement")}</span>
-            </div>
-
-            <button
-              onClick={take}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-bold text-[#04150d] transition hover:bg-emerald-300 hover:scale-[1.01]"
-            >
-              {t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" />
-            </button>
-            <button onClick={() => setOpen(false)} className="mt-2.5 w-full text-center text-xs text-white/40 transition hover:text-white/70">
-              {t("Maybe later", "Plus tard")}
-            </button>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <AnimatePresence>{open && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+      <motion.div role="dialog" aria-modal="true" aria-labelledby="promo-popup-title" initial={{ opacity: 0, y: 20, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 15 }} onClick={(event) => event.stopPropagation()} className="relative max-h-[90dvh] w-full max-w-[470px] overflow-y-auto rounded-[28px] border border-[#dfc78d]/25 bg-[#111715] px-6 pb-6 pt-16 text-center shadow-[0_30px_120px_rgba(0,0,0,.8)] sm:px-8 sm:pb-8">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(33,114,75,.38),transparent_72%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 overflow-hidden">
+          <svg viewBox="0 0 470 40" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-10 w-full"><path d="M-10 2 Q 115 45 235 9 Q 355 45 480 2" fill="none" stroke="#839b76" strokeWidth="1.5" /></svg>
+          <div className="absolute inset-x-0 top-[15px] flex justify-around px-2">{["#ffdc81", "#f36969", "#8ee5ba", "#ffd879", "#8dcfff", "#f17777", "#ffe39a", "#9ee4c4", "#ffce70"].map((color, i) => <span key={i} className="h-2.5 w-2 rounded-full motion-safe:animate-pulse" style={{ backgroundColor: color, boxShadow: `0 0 10px 3px ${color}88`, animationDelay: `${i * 170}ms`, transform: `translateY(${[0,7,10,9,2,9,10,7,0][i]}px)` }} />)}</div>
+        </div>
+        <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label={t("Close", "Fermer")} className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/40 text-white/75 hover:text-white focus-visible:outline-2 focus-visible:outline-white"><Icon name="close" className="h-4 w-4" /></button>
+        <div className="relative"><span aria-hidden="true" className="text-[36px]">🎁</span>
+          <p className="mt-3 text-[11px] font-bold uppercase tracking-[.2em] text-[#edcf86]">{t("Christmas offer", "Offre de Noël")}</p>
+          <h2 id="promo-popup-title" className="mt-3 text-[clamp(1.7rem,6vw,2.4rem)] font-semibold leading-[1.05] tracking-[-.04em] text-white">{t("Your prompts, for life.", "Tes prompts, pour la vie.")}</h2>
+          <p className="mt-3 text-sm leading-6 text-white/65">{t("Enjoy unlimited access to the prompt library with a single payment.", "Profite de l’accès illimité à la bibliothèque de prompts en un seul paiement.")}</p>
+          <div className="mt-5 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-semibold text-white/40 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span><span className="text-5xl font-bold tracking-[-.05em] text-white">{eur(PRICE_LIFETIME)}</span><span className="text-sm text-white/60">{t("once", "une fois")}</span></div>
+          <PromoCountdown end={CHRISTMAS_PROMO_END} className="mt-5 text-left" />
+          <button type="button" onClick={() => { track("christmas_popup_cta"); setOpen(false); onPick?.(); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f7e1a3] px-5 text-sm font-bold text-[#162217] transition hover:bg-[#ffedbe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t("See the offers", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setOpen(false)} className="mt-2 min-h-10 px-4 text-xs text-white/55 hover:text-white">{t("Later", "Plus tard")}</button>
+        </div>
+      </motion.div>
+    </motion.div>}</AnimatePresence>
   );
 }
 
