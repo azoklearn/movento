@@ -136,6 +136,8 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Northline Migration — Snow Geese Scroll Story", category: "Landing Page", type: "Landing", file: "Northline_Migration_Snow_Geese.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-creatures-descent.mp4", tags: ["Three.js", "Scroll Camera", "Shader Transitions"], gradient: "from-[#5d585b] via-[#2b292c] to-[#0e0d0f]" },
+  { title: "Nightward — Calm Defence Security Landing", category: "SaaS", type: "Landing", file: "Nightward_Calm_Defence_Landing.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/soft-shield-security-stack.mp4", tags: ["Video Loop", "WebGL Icons", "Marquee"], gradient: "from-[#a9a5f3] via-[#3a3470] to-[#100c20]" },
   { title: "VANTA R — Sports Car Configurator", category: "E-commerce", type: "Page", file: "Vanta_R_Car_Configurator.md", preview: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_062437_2a8444f8-f6f6-4207-8a98-89a8abfe8f20.png", tags: ["Car Configurator", "Circle Reveal", "Canvas"], gradient: "from-[#8c1526] via-[#2b1017] to-[#080606]" },
   // Display order is by git add date (see availablePrompts), newest first;
   // this array's order only breaks ties. New entries still go at the top.
@@ -495,6 +497,8 @@ const prompts = [
 // Only prompts whose .md is actually hosted in azoklearn/movento/prompts/ (or that open an
 // external link) are shown. Add a filename here as its content is added to the repo.
 const AVAILABLE_FILES = new Set([
+  "Northline_Migration_Snow_Geese.md",
+  "Nightward_Calm_Defence_Landing.md",
   "Vanta_R_Car_Configurator.md",
   "Fennec_3D_Fox_Hero.md",
   "Folio_3D_Bookshelf_Hero.md",
@@ -1323,14 +1327,10 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
-    // No struck price: 399 € is the price from 26 December, never charged
-    // before, so it is announced beside the price (nextPrice), not struck
-    // above it. The saving is against that real future price, and the
-    // countdown runs to the real end of the offer.
-    originalPrice: undefined,
-    nextPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
+    originalPrice: eur(399),
+    // The promotional price is paid once for lifetime access.
+    nextPrice: undefined,
     nextWhen: t("From 26 December, lifetime access will cost", "À partir du 26 décembre, l'accès à vie coûtera"),
-    saveNote: CHRISTMAS_PROMO ? t(`${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} less than after Christmas`, `${eur(PRICE_LIFETIME_STANDARD - PRICE_LIFETIME)} de moins qu'après Noël`) : undefined,
     deadline: CHRISTMAS_PROMO ? CHRISTMAS_PROMO_END : undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
@@ -2512,7 +2512,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
     setSt({ loading: true, error: "" });
     try {
       const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -2940,13 +2940,12 @@ function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, a
 
   const isFree = FREE_PROMPT_FILES.has(item.file);
   const unlocked = access.hasPremiumAccess || access.owned;
-  const locked = !unlocked && !isFree && access.credits === 0;
   const label = copied
     ? [<Icon key="i" name="check" className="h-4 w-4" />, t("Copied", "Copié")]
     : unlocked ? [<Icon key="i" name="copy" className="h-4 w-4" />, t("Copy prompt", "Copier le prompt")]
     : isFree ? [<Icon key="i" name="gift" className="h-4 w-4" />, t("Copy for free", "Copier gratuitement")]
     : access.credits > 0 ? [<Icon key="i" name="gift" className="h-4 w-4" />, t("Choose it", "Le choisir")]
-    : [<Icon key="i" name="lock" className="h-4 w-4" />, t("Unlock", "Débloquer")];
+    : [<svg key="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 text-amber-500"><path d="M2 7.5 6.5 11 12 4l5.5 7L22 7.5 20 19H4L2 7.5Zm2.5 13h15v1h-15z" /></svg>, t("Unlock", "Débloquer")];
 
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col overflow-hidden rounded-2xl bg-[#101012] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_50px_120px_-60px_rgba(0,0,0,1)] md:flex-row">
@@ -2989,13 +2988,6 @@ function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, a
         {SHOW_DEMO_LINKS && item.demo && (
           <a href={item.demo} target="_blank" rel="noopener noreferrer" onClick={() => track("prompt_demo_opened", { prompt: item.title, category: item.category })} className="-mt-2 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-white/70 transition hover:text-white">
             {t("See the live site", "Voir le site en ligne")} <Icon name="arrow" className="h-3.5 w-3.5 -rotate-45" />
-          </a>
-        )}
-        {locked && (
-          <a href={`/pricing?from=${encodeURIComponent(slugify(item.title))}`} onClick={() => track("paywall_shown", { prompt: item.title, category: item.category, source: "prompt_panel", ...refProps() })} className="group rounded-2xl bg-[linear-gradient(100deg,#ef6f5c_0%,#e0625f_14%,#5f6ff2_44%,#7a63ef_62%,#a874f0_80%,#d79bf5_100%)] p-4 transition hover:brightness-110">
-            <span className="block text-sm font-bold text-white">{t("Unlock every prompt", "Débloque tous les prompts")}</span>
-            <span className="mt-0.5 block text-xs leading-5 text-white/85">{t(`All ${availablePrompts.length} prompts + free ebook + support.`, `Les ${availablePrompts.length} prompts + ebook offert + support.`)}</span>
-            <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-white">{t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-3 w-3 transition group-hover:translate-x-0.5" /></span>
           </a>
         )}
         <div className="border-t border-white/[0.07] pt-4">
@@ -7797,107 +7789,48 @@ function PricingBanner({ onPick }) {
 // The automatic discount as a popup on /pricing. Shown once per session and
 // after a delay, so it lands on a visitor who is already reading rather than
 // interrupting the page load — and never again on the same visit.
-const PROMO_POPUP_KEY = "movento_promo_popup_seen";
+const PROMO_POPUP_KEY = "movento_christmas_popup_2026";
 
-function PromoPopup({ onPick }) {
+function PromoPopup({ onPick, welcome, onActivate, seconds }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef(null);
-
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    // Nothing to announce when no code is being applied.
-    if (!PROMO_CODE) return;
-    try {
-      if (window.sessionStorage.getItem(PROMO_POPUP_KEY)) return;
-    } catch {
-      /* private mode: fall through and show it, it just won't be remembered */
-    }
-    const id = window.setTimeout(() => {
-      setOpen(true);
-      track("promo_popup_shown", { code: PROMO_CODE, ...refProps() });
-      try { window.sessionStorage.setItem(PROMO_POPUP_KEY, "1"); } catch { /* ignore */ }
-    }, 2600);
-    return () => window.clearTimeout(id);
+    if (!CHRISTMAS_PROMO) return undefined;
+    try { if (sessionStorage.getItem(PROMO_POPUP_KEY)) return undefined; } catch {}
+    const timer = setTimeout(() => { setOpen(true); track("christmas_popup_shown"); try { sessionStorage.setItem(PROMO_POPUP_KEY, "1"); } catch {} }, 2600);
+    return () => clearTimeout(timer);
   }, []);
-
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    const previous = document.activeElement;
     closeRef.current?.focus();
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const key = (event) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); previous?.focus?.(); };
   }, [open]);
-
-  function take() {
-    track("promo_popup_cta", { code: PROMO_CODE, ...refProps() });
-    setOpen(false);
-    onPick?.();
-  }
-
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] flex items-end justify-center px-4 pb-4 sm:items-center sm:pb-0"
-          onClick={() => setOpen(false)}
-        >
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="promo-popup-title"
-            initial={{ opacity: 0, y: 24, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 300, damping: 26 }}
-            className="relative w-full max-w-md overflow-hidden rounded-[28px] border border-white/12 bg-[#121214] p-6 shadow-2xl shadow-black/60 md:p-7"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              ref={closeRef}
-              onClick={() => setOpen(false)}
-              aria-label={t("Close", "Fermer")}
-              className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/50 text-white/70 transition hover:bg-black/80 hover:text-white"
-            >
-              <Icon name="close" className="h-4 w-4" />
-            </button>
-
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-emerald-400 text-sm font-black text-[#04150d]">-{PROMO_PERCENT}%</span>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300/80">{t("On every plan", "Sur toutes les offres")}</p>
-            </div>
-
-            <h2 id="promo-popup-title" className="mt-4 text-xl font-bold tracking-tight text-[#FAFAFA]">
-              {t(`Your ${PROMO_PERCENT}% is already applied`, `Tes ${PROMO_PERCENT}% sont déjà appliqués`)}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-white/60">
-              {t(
-                `Nothing to type and nothing to remember: the code is added for you at checkout, whichever plan you pick.`,
-                `Rien à saisir, rien à retenir : le code est ajouté pour toi au moment du paiement, quelle que soit l'offre.`,
-              )}
-            </p>
-
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-dashed border-emerald-400/30 bg-emerald-400/[0.07] px-4 py-3.5">
-              <span className="font-mono text-lg font-bold tracking-[0.22em] text-emerald-200">{PROMO_CODE}</span>
-              <span className="flex items-center gap-1.5 text-xs font-semibold text-emerald-300/90"><Icon name="check" className="h-3.5 w-3.5" /> {t("Applied automatically", "Appliqué automatiquement")}</span>
-            </div>
-
-            <button
-              onClick={take}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3.5 text-sm font-bold text-[#04150d] transition hover:bg-emerald-300 hover:scale-[1.01]"
-            >
-              {t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" />
-            </button>
-            <button onClick={() => setOpen(false)} className="mt-2.5 w-full text-center text-xs text-white/40 transition hover:text-white/70">
-              {t("Maybe later", "Plus tard")}
-            </button>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <AnimatePresence>{open && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setOpen(false)}>
+      <motion.div role="dialog" aria-modal="true" aria-labelledby="promo-popup-title" initial={{ opacity: 0, y: 20, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 15 }} onClick={(event) => event.stopPropagation()} className="relative max-h-[90dvh] w-full max-w-[470px] overflow-y-auto rounded-[28px] border border-[#dfc78d]/25 bg-[#111715] px-6 pb-6 pt-16 text-center shadow-[0_30px_120px_rgba(0,0,0,.8)] sm:px-8 sm:pb-8">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(33,114,75,.38),transparent_72%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 overflow-hidden">
+          <svg viewBox="0 0 470 40" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-10 w-full"><path d="M-10 2 Q 115 45 235 9 Q 355 45 480 2" fill="none" stroke="#839b76" strokeWidth="1.5" /></svg>
+          <div className="absolute inset-x-0 top-[15px] flex justify-around px-2">{["#ffdc81", "#f36969", "#8ee5ba", "#ffd879", "#8dcfff", "#f17777", "#ffe39a", "#9ee4c4", "#ffce70"].map((color, i) => <span key={i} className="h-2.5 w-2 rounded-full motion-safe:animate-pulse" style={{ backgroundColor: color, boxShadow: `0 0 10px 3px ${color}88`, animationDelay: `${i * 170}ms`, transform: `translateY(${[0,7,10,9,2,9,10,7,0][i]}px)` }} />)}</div>
+        </div>
+        <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label={t("Close", "Fermer")} className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/40 text-white/75 hover:text-white focus-visible:outline-2 focus-visible:outline-white"><Icon name="close" className="h-4 w-4" /></button>
+        <div className="relative"><span aria-hidden="true" className="text-[36px]">🎁</span>
+          <p className="mt-3 text-[11px] font-bold uppercase tracking-[.2em] text-[#edcf86]">{t("Christmas offer", "Offre de Noël")}</p>
+          <h2 id="promo-popup-title" className="mt-3 text-[clamp(1.7rem,6vw,2.4rem)] font-semibold leading-[1.05] tracking-[-.04em] text-white">{t("Your prompts, for life.", "Tes prompts, pour la vie.")}</h2>
+          <p className="mt-3 text-sm leading-6 text-white/65">{t("Enjoy unlimited access to the prompt library with a single payment.", "Profite de l’accès illimité à la bibliothèque de prompts en un seul paiement.")}</p>
+          <div className="mt-5 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-semibold text-white/40 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span><span className="text-5xl font-bold tracking-[-.05em] text-white">{eur(PRICE_LIFETIME - (welcome ? 10 : 0))}</span><span className="text-sm text-white/60">{t("once", "une fois")}</span></div>
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e7d18f]/30 bg-white/[0.05] p-4 text-left"><input type="checkbox" checked={!!welcome} disabled={busy || !!welcome} onChange={async () => { setBusy(true); setError(""); try { await onActivate(); } catch (e) { setError(e.message); } finally { setBusy(false); } }} className="mt-1 h-5 w-5 shrink-0 accent-emerald-400" /><span className="text-sm font-semibold text-white">{busy ? "Activation…" : welcome ? "Réduction activée !" : "Activer mon offre de bienvenue : −10 €"}<span className="mt-1 block text-xs font-normal leading-5 text-white/60">{welcome ? `Valable encore ${seconds} s.` : "Accès à vie à 89 € pendant 2 minutes après activation."}</span></span></label>{error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
+          <PromoCountdown end={CHRISTMAS_PROMO_END} className="mt-5 text-left" />
+          <button type="button" onClick={() => { track("christmas_popup_cta"); setOpen(false); onPick?.(); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f7e1a3] px-5 text-sm font-bold text-[#162217] transition hover:bg-[#ffedbe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t("See the offers", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" /></button>
+          <button type="button" onClick={() => setOpen(false)} className="mt-2 min-h-10 px-4 text-xs text-white/55 hover:text-white">{t("Later", "Plus tard")}</button>
+        </div>
+      </motion.div>
+    </motion.div>}</AnimatePresence>
   );
 }
 
@@ -7988,6 +7921,16 @@ function BusinessLadder({ onPick }) {
 
 function PricingPage() {
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
+  const [welcome, setWelcome] = useState(() => { try { const v = JSON.parse(sessionStorage.getItem("movento_welcome") || "null"); return v?.until > Date.now() ? v : null; } catch { return null; } });
+  const [welcomeNow, setWelcomeNow] = useState(Date.now());
+  useEffect(() => { if (!welcome) return undefined; const timer = setInterval(() => setWelcomeNow(Date.now()), 500); return () => clearInterval(timer); }, [welcome]);
+  const welcomeActive = welcome && welcome.until > welcomeNow;
+  async function activateWelcome() {
+    const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "welcome" }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.token) throw new Error(data.error || "Impossible d'activer la réduction.");
+    setWelcome(data); setWelcomeNow(Date.now()); try { sessionStorage.setItem("movento_welcome", JSON.stringify(data)); } catch {}
+  }
   // The prompt the visitor was trying to copy, carried over in ?from= so the
   // page answers the click they actually made rather than starting from zero.
   const [fromPrompt] = useState(() => {
@@ -8023,7 +7966,7 @@ function PricingPage() {
 
   function startCheckout(plan, source) {
     track("checkout_started", { plan: plan.id, source, ...refProps() });
-    setCheckoutPlan(plan);
+    setCheckoutPlan(plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
   }
 
   const scrollToPlans = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -8112,7 +8055,7 @@ function PricingPage() {
         <div className="mt-8 sm:mt-16">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={fromQuiz && plan.id === "lifetime" ? { ...plan, badge: t("Recommended for you", "Recommandé pour toi") } : plan} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(fromQuiz && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one
@@ -8142,7 +8085,7 @@ function PricingPage() {
       {/* Packs only sell on Mollie, which is the only checkout they exist on. */}
       {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks />}
 
-      <PromoPopup onPick={scrollToPlans} />
+      <PromoPopup onPick={scrollToPlans} welcome={welcomeActive} onActivate={activateWelcome} seconds={welcomeActive ? Math.ceil((welcome.until - welcomeNow) / 1000) : 0} />
 
       <BusinessLadder onPick={scrollToPlans} />
 
