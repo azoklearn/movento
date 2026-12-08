@@ -1,6 +1,28 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Northline_Migration_Snow_Geese.md",
+    "title": "Northline Migration — Snow Geese Scroll Story",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-creatures-descent.mp4",
+    "tags": [
+      "Three.js",
+      "Scroll Camera",
+      "Shader Transitions"
+    ]
+  },
+  {
+    "file": "Nightward_Calm_Defence_Landing.md",
+    "title": "Nightward — Calm Defence Security Landing",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/soft-shield-security-stack.mp4",
+    "tags": [
+      "Video Loop",
+      "WebGL Icons",
+      "Marquee"
+    ]
+  },
+  {
     "file": "Vanta_R_Car_Configurator.md",
     "title": "VANTA R — Sports Car Configurator",
     "category": "E-commerce",
