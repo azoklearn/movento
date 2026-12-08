@@ -2508,7 +2508,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
     setSt({ loading: true, error: "" });
     try {
       const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -7787,9 +7787,11 @@ function PricingBanner({ onPick }) {
 // interrupting the page load — and never again on the same visit.
 const PROMO_POPUP_KEY = "movento_christmas_popup_2026";
 
-function PromoPopup({ onPick }) {
+function PromoPopup({ onPick, welcome, onActivate, seconds }) {
   const [open, setOpen] = useState(false);
   const closeRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     if (!CHRISTMAS_PROMO) return undefined;
     try { if (sessionStorage.getItem(PROMO_POPUP_KEY)) return undefined; } catch {}
@@ -7817,7 +7819,8 @@ function PromoPopup({ onPick }) {
           <p className="mt-3 text-[11px] font-bold uppercase tracking-[.2em] text-[#edcf86]">{t("Christmas offer", "Offre de Noël")}</p>
           <h2 id="promo-popup-title" className="mt-3 text-[clamp(1.7rem,6vw,2.4rem)] font-semibold leading-[1.05] tracking-[-.04em] text-white">{t("Your prompts, for life.", "Tes prompts, pour la vie.")}</h2>
           <p className="mt-3 text-sm leading-6 text-white/65">{t("Enjoy unlimited access to the prompt library with a single payment.", "Profite de l’accès illimité à la bibliothèque de prompts en un seul paiement.")}</p>
-          <div className="mt-5 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-semibold text-white/40 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span><span className="text-5xl font-bold tracking-[-.05em] text-white">{eur(PRICE_LIFETIME)}</span><span className="text-sm text-white/60">{t("once", "une fois")}</span></div>
+          <div className="mt-5 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-semibold text-white/40 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span><span className="text-5xl font-bold tracking-[-.05em] text-white">{eur(PRICE_LIFETIME - (welcome ? 10 : 0))}</span><span className="text-sm text-white/60">{t("once", "une fois")}</span></div>
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e7d18f]/30 bg-white/[0.05] p-4 text-left"><input type="checkbox" checked={!!welcome} disabled={busy || !!welcome} onChange={async () => { setBusy(true); setError(""); try { await onActivate(); } catch (e) { setError(e.message); } finally { setBusy(false); } }} className="mt-1 h-5 w-5 shrink-0 accent-emerald-400" /><span className="text-sm font-semibold text-white">{busy ? "Activation…" : welcome ? "Réduction activée !" : "Activer mon offre de bienvenue : −10 €"}<span className="mt-1 block text-xs font-normal leading-5 text-white/60">{welcome ? `Valable encore ${seconds} s.` : "Accès à vie à 89 € pendant 2 minutes après activation."}</span></span></label>{error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
           <PromoCountdown end={CHRISTMAS_PROMO_END} className="mt-5 text-left" />
           <button type="button" onClick={() => { track("christmas_popup_cta"); setOpen(false); onPick?.(); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f7e1a3] px-5 text-sm font-bold text-[#162217] transition hover:bg-[#ffedbe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t("See the offers", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" /></button>
           <button type="button" onClick={() => setOpen(false)} className="mt-2 min-h-10 px-4 text-xs text-white/55 hover:text-white">{t("Later", "Plus tard")}</button>
@@ -7914,6 +7917,16 @@ function BusinessLadder({ onPick }) {
 
 function PricingPage() {
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
+  const [welcome, setWelcome] = useState(() => { try { const v = JSON.parse(sessionStorage.getItem("movento_welcome") || "null"); return v?.until > Date.now() ? v : null; } catch { return null; } });
+  const [welcomeNow, setWelcomeNow] = useState(Date.now());
+  useEffect(() => { if (!welcome) return undefined; const timer = setInterval(() => setWelcomeNow(Date.now()), 500); return () => clearInterval(timer); }, [welcome]);
+  const welcomeActive = welcome && welcome.until > welcomeNow;
+  async function activateWelcome() {
+    const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "welcome" }) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.token) throw new Error(data.error || "Impossible d'activer la réduction.");
+    setWelcome(data); setWelcomeNow(Date.now()); try { sessionStorage.setItem("movento_welcome", JSON.stringify(data)); } catch {}
+  }
   // The prompt the visitor was trying to copy, carried over in ?from= so the
   // page answers the click they actually made rather than starting from zero.
   const [fromPrompt] = useState(() => {
@@ -7949,7 +7962,7 @@ function PricingPage() {
 
   function startCheckout(plan, source) {
     track("checkout_started", { plan: plan.id, source, ...refProps() });
-    setCheckoutPlan(plan);
+    setCheckoutPlan(plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
   }
 
   const scrollToPlans = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -8038,7 +8051,7 @@ function PricingPage() {
         <div className="mt-8 sm:mt-16">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={fromQuiz && plan.id === "lifetime" ? { ...plan, badge: t("Recommended for you", "Recommandé pour toi") } : plan} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(fromQuiz && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one
@@ -8068,7 +8081,7 @@ function PricingPage() {
       {/* Packs only sell on Mollie, which is the only checkout they exist on. */}
       {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks />}
 
-      <PromoPopup onPick={scrollToPlans} />
+      <PromoPopup onPick={scrollToPlans} welcome={welcomeActive} onActivate={activateWelcome} seconds={welcomeActive ? Math.ceil((welcome.until - welcomeNow) / 1000) : 0} />
 
       <BusinessLadder onPick={scrollToPlans} />
 

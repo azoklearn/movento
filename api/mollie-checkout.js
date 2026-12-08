@@ -21,7 +21,7 @@
 // to /account.
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -110,6 +110,15 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
 
+  if (req.body?.action === "welcome") {
+    if (!christmasPromoActive() || checkoutProviderFor("lifetime") !== "mollie" || !mollieReady()) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
+    try {
+      const token = randomBytes(24).toString("base64url");
+      const until = Math.min(Date.now() + 120000, Date.parse("2026-12-26T00:00:00+01:00"));
+      await Redis.fromEnv().set(`mollie:welcome:${token}`, { until }, { ex: 120 });
+      return res.json({ token, until });
+    } catch { return res.status(503).json({ error: "La réduction est momentanément indisponible." }); }
+  }
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);
   if (plan === "addons") return PROMPT_ADDONS_ON_SALE ? addonsCheckout(req, res, email) : res.status(410).json({ error: "Ces options ne sont plus proposées. Découvre Movento Studio pour adapter tes sites et trouver des clients." });
@@ -133,7 +142,17 @@ export default async function handler(req, res) {
     // than sent to pay the full price behind a button that named another.
     if (!offer) return res.status(409).json({ error: "Cette offre est terminée. Les formules restent disponibles au prix affiché.", errorEn: "This offer has ended. The plans are still available at the price shown.", offerEnded: true });
   }
-  const base = offer ? offer.price : MOLLIE_PRICES[plan];
+  let welcome = false;
+  if (req.body?.welcome) {
+    const token = String(req.body.welcome);
+    if (plan !== "lifetime" || !/^[A-Za-z0-9_-]{32}$/.test(token) || !christmasPromoActive()) return res.status(409).json({ error: "La réduction de bienvenue est terminée." });
+    try {
+      const record = await Redis.fromEnv().get(`mollie:welcome:${token}`);
+      if (!record || Date.now() >= Number(record.until)) return res.status(409).json({ error: "La réduction de bienvenue est terminée." });
+      welcome = true;
+    } catch { return res.status(503).json({ error: "Impossible de vérifier la réduction. Réessaie." }); }
+  }
+  const base = welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
   // Add-ons ticked on the card: on the month only, at the server's prices,
   // paid once with the first month. Lifetime + options carries them all; the
   // prompts-only lifetime none.
@@ -166,7 +185,7 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.
