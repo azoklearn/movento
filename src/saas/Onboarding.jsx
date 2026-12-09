@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
+import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
 import { auth, euro, libraryEmail, saas } from "./api.js";
 import { track } from "../analytics.js";
 import { ErrorNote, FounderPriceInline, FounderTag, Spinner } from "./ui.jsx";
@@ -15,8 +16,11 @@ import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 //   shop     a shopkeeper who wants their own site without paying an agency
 //   pro      an agency, freelance or web designer who wants designs that
 //            stand out and prompts to build with
-//   prompts  only the prompts: straight to the library
-// v4: new questions, so an older draft starts over.
+//   prompts  only the prompts
+// Every path ends on the prompts' paywall (/pricing?from=onboarding); the
+// Studio is the upsell once the prompts are bought (src/App.jsx
+// PostPurchaseStudio), which comes back here with ?inscription=1&plan=… for
+// the Studio's sign-up. v4: new questions, so an older draft starts over.
 const STORE_KEY = "movento.onboarding.v4";
 const OLD_KEYS = ["movento.onboarding.v3", "movento.onboarding.v2"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
@@ -106,17 +110,20 @@ const CARD_IMAGES = {
 };
 const cardImage = (a) => (a.icp === "shop" ? CARD_IMAGES[a.business] || CARD_IMAGES.shop : CARD_IMAGES[a.icp] || CARD_IMAGES.pro);
 
-const QUOTE = { min: 500, max: 10000, initial: 3000 };
-const SITES = { min: 1, max: 50, initial: 4 };
-const DEFAULTS = { quote: QUOTE.initial, volume: SITES.initial };
+// The shopkeeper's most for a site; the web pro's monthly income goal.
+const BUDGET = { min: 500, max: 10000, initial: 2000 };
+const INCOME = { min: 500, max: 10000, initial: 3000 };
+const DEFAULTS = { budget: BUDGET.initial, income: INCOME.initial };
 
-// The smallest paid plan whose designs a month cover the sites delivered.
-const planFor = (volume) => PAID_PLANS.map((id) => SAAS_PLANS[id]).find((p) => p.sites >= volume) || SAAS_PLANS[PAID_PLANS[PAID_PLANS.length - 1]];
-// Finding clients comes with Pro: a pro whose problem is clients is shown Pro at least.
-function recommendFor(answers) {
-  if (answers.icp !== "pro") return STARTER;
-  const plan = planFor(answers.volume || SITES.initial);
-  return answers.pain === "clients" && !plan.searches ? SAAS_PLANS.pro : plan;
+// The Studio plan offered after the prompts: Starter adapts a design to the
+// shop; Pro also finds a web pro their clients.
+const recommendFor = (answers) => (answers.icp === "pro" ? SAAS_PLANS.pro : STARTER);
+// Where the onboarding ends: the prompts' paywall, told who arrives.
+function paywallUrl(a) {
+  const q = new URLSearchParams({ from: "onboarding", pour: a.icp || "prompts" });
+  if (a.icp === "shop") q.set("budget", String(a.budget ?? BUDGET.initial));
+  if (a.icp === "pro") q.set("income", String(a.income ?? INCOME.initial));
+  return `/pricing?${q}`;
 }
 
 // ---------------------------------------------------------------- state
@@ -124,7 +131,7 @@ function recommendFor(answers) {
 const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
-const STEP_IDS = ["icp", "business", "site", "quote", "role", "pain", "volume", "tool", "card"];
+const STEP_IDS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "card"];
 const SIGNUP = "signup";
 const VALID = {
   icp: (v) => ICPS.some((o) => o.id === v),
@@ -133,8 +140,8 @@ const VALID = {
   role: (v) => ROLES.some((o) => o.id === v),
   pain: (v) => PAINS.some((o) => o.id === v),
   tool: (v) => TOOLS.some((o) => o.id === v),
-  quote: (v) => Number.isFinite(Number(v)) && v >= QUOTE.min && v <= QUOTE.max,
-  volume: (v) => Number.isFinite(Number(v)) && v >= SITES.min && v <= SITES.max,
+  budget: (v) => Number.isFinite(Number(v)) && v >= BUDGET.min && v <= BUDGET.max,
+  income: (v) => Number.isFinite(Number(v)) && v >= INCOME.min && v <= INCOME.max,
 };
 
 function loadState() {
@@ -147,7 +154,11 @@ function loadState() {
   if (door && !saved.answers?.icp) answers.icp = door;
   const qPlan = readParams().get("plan");
   const plan = PAID_PLANS.includes(qPlan) ? qPlan : PAID_PLANS.includes(saved.plan) ? saved.plan : "";
-  let step = saved.step === SIGNUP && answers.icp && answers.icp !== "prompts" ? SIGNUP : STEP_IDS.includes(saved.step) ? saved.step : door ? "business" : "icp";
+  // ?inscription=1: the Studio's sign-up straight away (the Studio's own button,
+  // the offer after buying the prompts). The questions answered before, if
+  // any, still dress it.
+  if (readParams().get("inscription") === "1") return { answers, plan, step: SIGNUP };
+  let step = STEP_IDS.includes(saved.step) ? saved.step : door ? "business" : "icp";
   if (!answers.icp) step = "icp";
   if (step === "business" && answers.icp !== "shop") step = answers.icp === "pro" ? "role" : answers.icp === "prompts" ? "tool" : "icp";
   return { answers, plan, step };
@@ -183,12 +194,12 @@ function payload(answers, plan) {
       business: answers.business || "",
       ...(business?.trade ? { trade: business.trade } : {}),
       hasSite: answers.site || "",
-      agencyQuote: answers.quote,
-    } : {
+      budget: answers.budget,
+    } : answers.icp === "pro" ? {
       role: answers.role || "",
       pain: answers.pain || "",
-      sitesPerMonth: answers.volume,
-    }),
+      target: answers.income,
+    } : {}),
     recommendedPlan: recommendFor(answers).id,
     plan: plan || null,
   };
@@ -253,17 +264,12 @@ function Signup({ answers, plan, me, founder = false, onEdit, focus }) {
   }
 
   const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(memberDestination(readParams()))}`;
-  const chips = shop
-    ? [
-      labelOf(BUSINESSES, answers.business),
-      `Agence : ${euros(answers.quote)}`,
-      `Movento : dès ${perMonth(STARTER.price)}`,
-    ]
-    : [
-      labelOf(ROLES, answers.role),
-      `${answers.volume} site${answers.volume > 1 ? "s" : ""} / mois`,
-      `${DESIGNS} designs`,
-    ];
+  // What was answered before, if anything (?inscription=1 may come first).
+  const chips = shop && answers.business
+    ? [labelOf(BUSINESSES, answers.business), `Budget : ${euros(answers.budget)}`]
+    : answers.icp === "pro" && answers.role
+    ? [labelOf(ROLES, answers.role), `Objectif : ${euros(answers.income)} / mois`]
+    : [];
 
   return (
     <>
@@ -271,16 +277,16 @@ function Signup({ answers, plan, me, founder = false, onEdit, focus }) {
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {plan ? `Puis l'offre ${SAAS_PLANS[plan].name}` : "Gratuit, sans carte bancaire"}
       </span>
       <h1 ref={title} tabIndex={-1} style={{ outline: "none" }} className="mt-4 text-[clamp(1.85rem,4vw,2.45rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA] outline-none [text-wrap:balance]">
-        {shop ? <>Ton site premium, <span className="text-white/45">sans te ruiner.</span></> : <>Des sites que <span className="text-white/45">personne d'autre n'a.</span></>}
+        {shop ? <>On adapte le design <span className="text-white/45">à ton commerce.</span></> : answers.icp === "pro" ? <>On adapte les designs, <span className="text-white/45">on trouve tes clients.</span></> : <>Ton studio, <span className="text-white/45">tes designs sur mesure.</span></>}
       </h1>
 
-      <div className="mt-5 flex flex-wrap items-center gap-1.5" aria-label="Tes réponses">
+      {chips.length > 0 && <div className="mt-5 flex flex-wrap items-center gap-1.5" aria-label="Tes réponses">
         {chips.filter(Boolean).map((c) => (
           <span key={c} className="inline-flex h-8 max-w-full items-center rounded-full bg-white/[0.06] px-3 text-[12.5px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
             <span className="truncate">{c}</span>
           </span>
         ))}
-      </div>
+      </div>}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-white/55">
         <span className="grid h-4 w-4 flex-none place-items-center rounded-full bg-[#4da3ff]/20 text-[#8cc6ff]"><Tick /></span>
         <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span>{founder ? <> · <FounderPriceInline plan={shownPlan.id} suffix=" / mois" className="text-white/80" struckClass="text-white/40" /></> : <> · {perMonth(shownPlan.price)}</>}</span>
@@ -418,7 +424,7 @@ function quizConfig(draft, me) {
         ],
       },
 
-      // ---- a shopkeeper: the agency's price against Movento's
+      // ---- a shopkeeper: the most they would spend, then: no need
       {
         id: "business", when: is("shop"), chapter: "you", type: "choice",
         lead: "Ton commerce", title: "Tu fais quoi ?",
@@ -430,13 +436,19 @@ function quizConfig(draft, me) {
         options: HAS_SITE,
       },
       {
-        id: "quote", when: is("shop"), chapter: "need", type: "ruler",
-        lead: "Le prix d'une agence", title: "Combien on t'a\ndemandé ?",
-        body: "Ou ce que tu penses payer.",
-        min: QUOTE.min, max: QUOTE.max, step: 100, initial: QUOTE.initial, unit: "€", format: fmt,
+        id: "budget", when: is("shop"), chapter: "need", type: "ruler",
+        lead: "Ton budget", title: "Le maximum que tu peux\nmettre dans un site ?",
+        min: BUDGET.min, max: BUDGET.max, step: 100, initial: BUDGET.initial, unit: "€", format: fmt,
+      },
+      {
+        id: "shock", when: is("shop"), chapter: "need", type: "info",
+        lead: (a) => `${euros(a.budget ?? BUDGET.initial)} ?`,
+        title: "Tu n'as absolument pas\nbesoin de mettre autant.",
+        body: "Les mêmes designs premium qu'une agence, pour une fraction du prix.",
+        cta: "Je veux voir",
       },
 
-      // ---- a web pro: stand out, go faster
+      // ---- a web pro: stand out, and what they want to earn
       {
         id: "role", when: is("pro"), chapter: "you", type: "choice",
         lead: "Ton métier", title: "Tu es plutôt…",
@@ -448,10 +460,9 @@ function quizConfig(draft, me) {
         options: PAINS,
       },
       {
-        id: "volume", when: is("pro"), chapter: "need", type: "ruler",
-        lead: "Ton rythme", title: "Combien de sites\npar mois ?",
-        min: SITES.min, max: SITES.max, step: 1, initial: SITES.initial, format: fmt,
-        note: (volume) => `${volume} site${volume > 1 ? "s" : ""}, ${volume > 1 ? `${volume} designs uniques` : "un design unique"}.`,
+        id: "income", when: is("pro"), chapter: "need", type: "ruler",
+        lead: "Ton objectif", title: "Combien veux-tu\ngagner par mois ?",
+        min: INCOME.min, max: INCOME.max, step: 100, initial: INCOME.initial, unit: "€", format: fmt,
       },
 
       // ---- only the prompts
@@ -461,7 +472,7 @@ function quizConfig(draft, me) {
         options: TOOLS,
       },
 
-      // ---- their card: the figure that answers them, then the sign-up
+      // ---- their card, then the prompts' paywall (the Studio comes after, as the upsell)
       {
         id: "card", chapter: "go", type: "reveal", pack: false,
         lead: "Pour toi",
@@ -469,13 +480,13 @@ function quizConfig(draft, me) {
         card: {
           image: cardImage,
           title: (a) => (a.icp === "shop" ? labelOf(BUSINESSES, a.business) || "Ton commerce" : a.icp === "pro" ? labelOf(ROLES, a.role) || "Ton studio" : "Bibliothèque"),
-          subtitle: (a) => (a.icp === "shop" ? "Movento Studio" : a.icp === "pro" ? `Formule ${recommendFor(a).name}` : `Pour ${labelOf(TOOLS, a.tool) || "ton outil"}`),
+          subtitle: (a) => (a.icp === "prompts" ? `Pour ${labelOf(TOOLS, a.tool) || "ton outil"}` : "Designs premium Movento"),
           stats: [
-            { label: (a) => (a.icp === "shop" ? "Agence" : a.icp === "pro" ? "Sites / mois" : "Prompts"), value: (a) => (a.icp === "shop" ? euros(a.quote ?? QUOTE.initial) : a.icp === "pro" ? fmt(a.volume ?? SITES.initial) : DESIGNS) },
-            { label: (a) => (a.icp === "shop" ? "Movento" : a.icp === "pro" ? "Designs" : "Copier-coller"), value: (a) => (a.icp === "shop" ? `${fmt(STARTER.price)} € / mois` : a.icp === "pro" ? DESIGNS : "Prêt") },
+            { label: (a) => (a.icp === "shop" ? "Ton budget" : a.icp === "pro" ? "Objectif / mois" : "Prompts"), value: (a) => (a.icp === "shop" ? euros(a.budget ?? BUDGET.initial) : a.icp === "pro" ? euros(a.income ?? INCOME.initial) : DESIGNS) },
+            { label: (a) => (a.icp === "shop" ? "Movento" : a.icp === "pro" ? "Designs" : "Accès"), value: (a) => (a.icp === "shop" ? `${fmt(lifetimePromptPrice())} € à vie` : a.icp === "pro" ? DESIGNS : "À vie") },
           ],
         },
-        cta: (a) => (a.icp === "prompts" ? "Voir les prompts" : a.icp === "shop" ? "Créer mon site" : "Voir les designs"),
+        cta: "Voir mon offre",
       },
     ],
   };
@@ -524,15 +535,11 @@ function OnboardingQuiz({ me }) {
         record(draft.current.step, values);
       }}
       onComplete={(values) => {
-        const done = record(SIGNUP, values);
+        // The answers stay on this browser: the Studio's sign-up, later, reads them.
+        const done = record("card", values);
         track("onboarding_done", { icp: done.answers.icp });
-        if (done.answers.icp === "prompts") {
-          clearState();
-          rememberLibrary();
-          window.location.assign("/prompts");
-          return;
-        }
-        setEntry(done);
+        if (done.answers.icp === "prompts") rememberLibrary();
+        window.location.assign(paywallUrl(done.answers));
       }}
       onExit={() => {
         // Closed: "/" shows the gallery from now on (src/main.jsx), not this again.
