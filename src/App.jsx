@@ -10,6 +10,7 @@ import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice } from "../shared/saas-config.js";
+import { BUSINESSES as OB_BUSINESSES, HAS_SITE as OB_HAS_SITE, PAINS as OB_PAINS, ROLES as OB_ROLES, onboardingAnswers, optionOf, picksFor } from "./onboardingProfile.js";
 
 // The users' journeys of /admin, loaded with that page only.
 const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
@@ -5567,8 +5568,11 @@ function LandingHero() {
             {t("See the prompts", "Voir les prompts")}
             <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
-          <a href="/onboarding?pour=commerce" onClick={() => track("hero_studio_onboarding")} className="text-[14px] font-medium text-white/65 underline decoration-white/25 underline-offset-4 transition hover:text-white">
-            {t("Build your shop's website", "Créer le site de ton commerce")}
+          {/* The second door, as visible as the first: the onboarding asks who
+              arrives (a shop, a web pro, the prompts) and shows what fits. */}
+          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-white/[0.07] px-6 text-[15px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white/[0.12]">
+            <Icon name="sparkles" className="h-4 w-4 text-[#E2B9FF]" />
+            {t("Discover", "Découvrir")}
           </a>
         </motion.div>
       {/* The three answers a first visit is looking for, under the button. */}
@@ -8030,6 +8034,81 @@ function BusinessLadder({ onPick }) {
   );
 }
 
+// ---- the paywall for who comes from the onboarding: what we heard, the
+// designs that fit, and how it goes from here.
+const frEur = (n) => `${new Intl.NumberFormat("fr-FR").format(n)}\u00a0€`;
+function ForYou({ from, onPick }) {
+  const [answers] = useState(() => (typeof window === "undefined" ? {} : onboardingAnswers()));
+  const shop = from.pour === "shop";
+  const { picks } = useMemo(() => picksFor({ ...answers, icp: from.pour }, availablePrompts, 6), [answers, from.pour]);
+  const business = optionOf(OB_BUSINESSES, answers.business);
+  const chips = (shop
+    ? [business?.label, from.budget && t(`Budget: ${from.budget} €`, `Budget : ${frEur(from.budget)}`), optionOf(OB_HAS_SITE, answers.site)?.short]
+    : [optionOf(OB_ROLES, answers.role)?.label, from.income && t(`Goal: ${from.income} € / month`, `Objectif : ${frEur(from.income)} / mois`), optionOf(OB_PAINS, answers.pain)?.short]
+  ).filter(Boolean);
+  if (!picks.length) return null;
+  return (
+    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+      className="relative mx-auto mt-8 w-full max-w-5xl overflow-hidden rounded-[28px] bg-[#0c0c0e]/90 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] backdrop-blur sm:mt-12 sm:p-7">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(194,91,245,0.14),transparent_75%)]" />
+      <div className="relative">
+        {chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">{t("Your profile", "Ton profil")}</span>
+            {chips.map((c) => <span key={c} className="inline-flex h-7 items-center rounded-full bg-white/[0.07] px-3 text-[12.5px] font-medium text-white/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">{c}</span>)}
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+          <h2 className="text-[clamp(1.35rem,3vw,1.9rem)] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">
+            {shop ? t("Designs picked for your business", "Des designs choisis pour ton commerce") : t("Designs your clients have never seen", "Des designs que tes clients n'ont jamais vus")}
+          </h2>
+          <p className="text-[13px] text-white/50">{t(`All included, with ${availablePrompts.length - picks.length} more.`, `Tous inclus, avec ${availablePrompts.length - picks.length} autres.`)}</p>
+        </div>
+        <div className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+          {picks.map((item) => (
+            <div key={item.file} className="w-[72%] flex-none snap-start sm:w-auto">
+              <PreviewCard item={item} onClick={onPick} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function HowItGoes({ from }) {
+  const shop = from.pour === "shop";
+  const steps = shop
+    ? [
+      [t("Pick your design", "Tu choisis ton design"), t(`Among the ${availablePrompts.length}, the one that looks like you.`, `Parmi les ${availablePrompts.length}, celui qui te ressemble.`)],
+      [t("Paste the prompt", "Tu colles le prompt"), t("Into Claude, Lovable or Cursor: it describes your whole site, section by section.", "Dans Claude, Lovable ou Cursor : il décrit tout ton site, section par section.")],
+      [t("Your site is ready", "Ton site est prêt"), t("Put your texts and photos in, and it goes online.", "Tu y mets tes textes et tes photos, et il part en ligne.")],
+    ]
+    : [
+      [t("Pick a design", "Choisis un design"), t("A different style for every client.", "Un style différent pour chaque client.")],
+      [t("Paste the prompt", "Colle le prompt"), t("Fonts, colours, animations: everything is described.", "Polices, couleurs, animations : tout est décrit.")],
+      [t("Deliver faster", "Livre plus vite"), t("A premium base in minutes, to tailor to the client.", "Une base premium en quelques minutes, à adapter au client.")],
+    ];
+  const net = shop
+    ? t("Not at ease with AI? Right after your purchase, the Studio does it for you, with your logo and your details.", "Pas à l'aise avec l'IA ? Juste après l'achat, le Studio le fait pour toi, avec ton logo et tes infos.")
+    : t("Short of clients? Right after your purchase, the Studio finds them for you.", "Pas assez de clients ? Juste après l'achat, le Studio te les trouve.");
+  return (
+    <div className="mx-auto mt-10 w-full max-w-4xl">
+      <p className="text-center text-[12px] font-semibold uppercase tracking-[0.14em] text-white/45">{t("How it goes, for you", "Comment ça se passe, pour toi")}</p>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+        {steps.map(([title, text], i) => (
+          <li key={title} className="rounded-2xl bg-white/[0.035] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-[13px] font-bold text-black">{i + 1}</span>
+            <p className="mt-3 text-[15px] font-semibold text-white">{title}</p>
+            <p className="mt-1 text-[13px] leading-5 text-white/55">{text}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 flex items-start justify-center gap-2 text-center text-[13px] leading-5 text-[#E2B9FF]"><Icon name="sparkles" className="mt-0.5 h-3.5 w-3.5 flex-none" />{net}</p>
+    </div>
+  );
+}
+
 function PricingPage() {
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
   const [welcome, setWelcome] = useState(() => { try { const v = JSON.parse(sessionStorage.getItem("movento_welcome") || "null"); return v?.until > Date.now() ? v : null; } catch { return null; } });
@@ -8138,7 +8217,7 @@ function PricingPage() {
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
           </span>
           )}
-          <h1 className="pricing-title mt-4 sm:mt-7 text-[clamp(2.7rem,8vw,7.8rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.065em] text-[#FAFAFA]">
+          <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,6vw,4.8rem)]" : "text-[clamp(2.7rem,8vw,7.8rem)]"} font-extrabold uppercase leading-[0.94] tracking-[-0.065em] text-[#FAFAFA]`}>
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
             {fromOnboarding?.pour === "shop"
@@ -8184,9 +8263,11 @@ function PricingPage() {
           </div>
         </motion.div>
 
+        {fromOnboarding && <ForYou from={fromOnboarding} onPick={scrollToPlans} />}
+
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision. */}
-        <div className="mt-8 sm:mt-16">
+        <div className={fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
               <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
@@ -8213,6 +8294,7 @@ function PricingPage() {
             </div>
           )}
           <Reassurance className="mt-8" />
+          {fromOnboarding && <HowItGoes from={fromOnboarding} />}
           <BeforeYouPay />
         </div>
       </section>
@@ -8222,7 +8304,8 @@ function PricingPage() {
 
       <PromoPopup onPick={scrollToPlans} welcome={welcomeActive} onActivate={activateWelcome} seconds={welcomeActive ? Math.ceil((welcome.until - welcomeNow) / 1000) : 0} />
 
-      <BusinessLadder onPick={scrollToPlans} />
+      {/* About reselling sites: not for a shopkeeper who wants their own. */}
+      {fromOnboarding?.pour !== "shop" && <BusinessLadder onPick={scrollToPlans} />}
 
       <PriceAnchor onPick={scrollToPlans} />
 
