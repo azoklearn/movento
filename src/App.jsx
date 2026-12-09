@@ -2404,58 +2404,83 @@ function CityTrialForm({ source }) {
   );
 }
 
-// After prompt access opens, the upsell: the Studio, in two promises. Starter
-// adapts the prompt's design to the buyer's business; Pro also finds a web
-// pro their clients. A buyer of the prompts is a founding member: −20 % on
-// either, for as long as they stay subscribed (FOUNDER_DISCOUNT). The one the
-// onboarding pointed to comes first.
-const STUDIO_UPSELL = [
-  { plan: "starter", icon: "sparkles", title: ["We adapt the prompt for you", "On modifie le prompt pour toi"], text: ["Paste your link or describe your business: the design takes your texts, logo and photos, ready to go online.", "Colle ton lien ou décris ton business : le design prend tes textes, ton logo et tes photos, prêt à mettre en ligne."] },
-  { plan: "pro", icon: "search", title: ["We find your clients", "On trouve tes clients"], text: ["Businesses near you without a website, with the email and the call script written for each one. Plus everything in Starter.", "Les commerces sans site autour de toi, avec l'email et le script d'appel écrits pour chacun. Et tout ce que fait Starter."] },
+// After prompt access opens, the upsell: two options paid once, no
+// subscription. "On modifie le prompt pour toi" (the AI option) and "On
+// trouve tes clients" (the leads option); the one the onboarding pointed to
+// comes first. One click opens Mollie's checkout for this email, as the
+// Mollie customer of the purchase just made, so the card saved then is
+// offered again: the buyer only confirms. api/mollie-checkout.js (UPSELL_ADDONS).
+const UPSELL = [
+  { id: "ai", icon: "sparkles", title: ["We adapt the prompt for you", "On modifie le prompt pour toi"], text: [`Your brand, your business, your copy and colours: the AI rewrites the prompt of the design you pick. ${AI_EDITS_INCLUDED} adaptations.`, `Ta marque, ton activité, tes textes et tes couleurs : l'IA réécrit le prompt du design que tu choisis. ${AI_EDITS_INCLUDED} adaptations.`] },
+  { id: "leads", icon: "search", title: ["We find your clients", "On trouve tes clients"], text: ["Real businesses near you to contact, with the message ready to send.", "De vraies entreprises près de chez toi à démarcher, avec le message prêt à envoyer."] },
 ];
+const upsellPrice = (id) => ADDONS.find((a) => a.id === id)?.price || 0;
 function onboardingIcp() {
   try { return JSON.parse(window.localStorage.getItem("movento.onboarding.v4") || "{}")?.answers?.icp || ""; } catch { return ""; }
 }
-function PostPurchaseStudio({ email, className = "" }) {
+function PostPurchaseStudio({ email, held = [], className = "" }) {
   const [hidden, setHidden] = useState(false);
-  const [offers] = useState(() => (onboardingIcp() === "pro" ? [...STUDIO_UPSELL].reverse() : STUDIO_UPSELL));
-  useEffect(() => { track("post_purchase_studio_shown", { first: offers[0].plan }); }, [offers]);
-  if (hidden) return null;
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [offers] = useState(() => {
+    const list = UPSELL.filter((o) => !held.includes(o.id));
+    return onboardingIcp() === "pro" ? [...list].reverse() : list;
+  });
+  useEffect(() => { if (offers.length) track("upsell_shown", { first: offers[0].id }); }, [offers]);
+  if (hidden || !offers.length) return null;
+
+  async function buy(ids, key) {
+    if (busy) return;
+    setBusy(key);
+    setError("");
+    track("upsell_checkout", { addons: ids.join(",") });
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "addons", email, addons: ids }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
+      window.location.assign(d.checkoutUrl);
+    } catch (err) {
+      setError(err.message);
+      setBusy("");
+    }
+  }
+  const both = offers.map((o) => o.id);
+  const bothPrice = both.reduce((sum, id) => sum + upsellPrice(id), 0);
+
   return (
     <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.16),transparent_75%)]" />
       <div className="relative">
         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t("Your access is open", "Ton accès est ouvert")}</span>
         <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Want us to do it for you?", "Tu veux qu'on le fasse pour toi ?")}</h2>
-        <p className="mt-1.5 text-[13px] leading-5 text-[#E2B9FF]">{t(`Founding member: −${FOUNDER_DISCOUNT} % on the Studio, for as long as you stay.`, `Membre fondateur : −${FOUNDER_DISCOUNT} % sur le Studio, tant que tu restes abonné.`)}</p>
+        <p className="mt-1.5 text-[13px] leading-5 text-white/55">{t("Paid once, no subscription. Added to your access right away.", "Payé une fois, sans abonnement. Ajouté à ton accès tout de suite.")}</p>
         <div className="mt-4 grid gap-2.5">
-          {offers.map((o, i) => {
-            const plan = SAAS_PLANS[o.plan];
-            const href = `/onboarding?inscription=1&plan=${o.plan}&fondateur=1`;
-            return (
-              <a key={o.plan} href={href} onClick={() => track("post_purchase_studio_plans", { plan: o.plan })}
-                className={`group flex items-start gap-3.5 rounded-2xl p-4 transition ${i === 0 ? "bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(199,125,255,0.45)] hover:bg-white/[0.1]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.06]"}`}>
-                <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-gradient-to-br from-[#C25BF5] to-[#5b3bd9] text-white"><Icon name={o.icon} className="h-[18px] w-[18px]" /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-5 text-white">{t(...o.title)}</span>
-                  <span className="mt-1 block text-[13px] leading-5 text-white/60">{t(...o.text)}</span>
-                  <span className="mt-2 flex flex-wrap items-baseline gap-x-2 text-[13px]">
-                    <span className="font-semibold text-white">{eur(founderPrice(o.plan))} {t("/ month", "/ mois")}</span>
-                    {/* Struck: the reference price the −20 % is taken from (the lowest of the last 30 days, art. L112-1-1). */}
-                    <span className="text-white/40 line-through">{eur(referencePrice(o.plan))}</span>
-                    <span className="text-white/50">· {t("Studio", "Studio")} {plan.name}</span>
-                  </span>
-                </span>
-                <Icon name="arrow" className="mt-3 h-4 w-4 flex-none text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white" />
-              </a>
-            );
-          })}
+          {offers.map((o, i) => (
+            <div key={o.id} className={`flex items-start gap-3.5 rounded-2xl p-4 ${i === 0 ? "bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(199,125,255,0.45)]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"}`}>
+              <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-gradient-to-br from-[#C25BF5] to-[#5b3bd9] text-white"><Icon name={o.icon} className="h-[18px] w-[18px]" /></span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold leading-5 text-white">{t(...o.title)}</p>
+                <p className="mt-1 text-[13px] leading-5 text-white/60">{t(...o.text)}</p>
+                <button type="button" disabled={Boolean(busy)} onClick={() => buy([o.id], o.id)}
+                  className={`mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition disabled:opacity-60 ${i === 0 ? "bg-white text-black hover:bg-white/90" : "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] hover:bg-white/[0.12]"}`}>
+                  {busy === o.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="lock" className="h-3.5 w-3.5" />}
+                  {t(`Add · ${eur(upsellPrice(o.id))}`, `Ajouter · ${eur(upsellPrice(o.id))}`)}
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <a href="/tarifs?fondateur=1" onClick={() => track("post_purchase_studio_compare")} className="text-white/60 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Compare the plans", "Comparer les formules")}</a>
-          <button type="button" onClick={() => { track("post_purchase_studio_declined"); setHidden(true); }} className="text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Not now", "Pas maintenant")}</button>
+        {offers.length > 1 && (
+          <button type="button" disabled={Boolean(busy)} onClick={() => buy(both, "both")} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(90deg,#C25BF5,#5b3bd9)] text-[14.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
+            {busy === "both" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+            {t(`Take both · ${eur(bothPrice)}`, `Prendre les deux · ${eur(bothPrice)}`)}
+          </button>
+        )}
+        {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
+        <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you just used is offered again if you saved it.", "Paiement sécurisé Mollie : la carte que tu viens d'utiliser t'est reproposée si tu l'as enregistrée.")}</p>
+        <div className="mt-3 text-right">
+          <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
         </div>
-        {email && <p className="mt-3 text-[12px] leading-5 text-white/40">{t(`Create your Studio account with ${email} to keep your founder rate.`, `Crée ton compte Studio avec ${email} pour garder ton tarif fondateur.`)}</p>}
       </div>
     </motion.div>
   );
@@ -4135,7 +4160,9 @@ function MoventoPages() {
         )}
       </AnimatePresence>
       <SiteNav query={query} setQuery={setQuery} onStudio={hasPremiumAccess ? () => setShowStudio(true) : undefined} />
-      <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />
+      {/* Off: the Studio is no longer sold as a subscription; members get the
+          two options instead (PostPurchaseStudio, the account page). */}
+      {STUDIO_ANNOUNCE_ON && <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />}
 
       <LandingHero />
 
@@ -6120,6 +6147,7 @@ function StickyOffer({ hidden }) {
 // is decided by the server at the Studio's checkout, from the email the
 // member signs up with (api/_saas-billing.js); nothing here grants it.
 const STUDIO_ANNOUNCE_KEY = "movento_studio_announce_seen";
+const STUDIO_ANNOUNCE_ON = false;
 const STUDIO_URL = "/tarifs?fondateur=1";
 function studioAnnounceSeen() {
   try { return window.localStorage.getItem(STUDIO_ANNOUNCE_KEY) === "1"; } catch { return false; }
@@ -6748,7 +6776,7 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && <PostPurchaseStudio email={clean(email)} className="mt-4" />}
+        {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" />}
 
         {/* Bonus ebook — on the plans EBOOK_KINDS grants it to */}
         {status.ok && ebookEarned && <EbookCard className="mt-4" />}
@@ -8089,8 +8117,8 @@ function HowItGoes({ from }) {
       [t("Deliver faster", "Livre plus vite"), t("A premium base in minutes, to tailor to the client.", "Une base premium en quelques minutes, à adapter au client.")],
     ];
   const net = shop
-    ? t("Not at ease with AI? Right after your purchase, the Studio does it for you, with your logo and your details.", "Pas à l'aise avec l'IA ? Juste après l'achat, le Studio le fait pour toi, avec ton logo et tes infos.")
-    : t("Short of clients? Right after your purchase, the Studio finds them for you.", "Pas assez de clients ? Juste après l'achat, le Studio te les trouve.");
+    ? t("Not at ease with AI? Right after your purchase, we can adapt the prompt for you, with your business and your copy.", "Pas à l'aise avec l'IA ? Juste après l'achat, on peut modifier le prompt pour toi, avec ton activité et tes textes.")
+    : t("Short of clients? Right after your purchase, we can find them for you.", "Pas assez de clients ? Juste après l'achat, on peut te les trouver.");
   return (
     <div className="mx-auto mt-10 w-full max-w-4xl">
       <p className="text-center text-[12px] font-semibold uppercase tracking-[0.14em] text-white/45">{t("How it goes, for you", "Comment ça se passe, pour toi")}</p>
