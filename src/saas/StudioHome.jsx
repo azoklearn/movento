@@ -288,7 +288,7 @@ function Sidebar({ me, sites, onNew, onClose, mobile = false, onLogout }) {
           </div>
         ) : (
           <div className="mt-2 flex flex-col gap-2">
-            <a href="/connexion?next=%2Fstudio" className="flex h-11 items-center justify-center rounded-full bg-white text-[14px] font-semibold text-black transition hover:bg-white/90">Créer un compte</a>
+            <a href="/onboarding" className="flex h-11 items-center justify-center rounded-full bg-white text-[14px] font-semibold text-black transition hover:bg-white/90">Créer un compte</a>
             <a href="/connexion?next=%2Fstudio" className="text-center text-[12.5px] text-white/50 hover:text-white">Déjà un compte ? Se connecter</a>
           </div>
         )}

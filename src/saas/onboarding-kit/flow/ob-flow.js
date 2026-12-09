@@ -24,10 +24,16 @@
 
   /** The cut between two chapters: the old screen blurs out this long, then a hard cut. */
   const CUT_MS = 120;
-  /** After the last letter of a title is sharp, the controls start to rise in, 40 ms apart. */
-  const GAP = 300;
-  const STAGGER = 40;
-  const RISE_MS = 360;
+  /** The controls start to rise in this soon after the title's last letter starts, 26 ms apart:
+   *  the options are there while the title finishes, never after a wait. */
+  const GAP = 60;
+  const STAGGER = 26;
+  const RISE_MS = 260;
+  /** How long a lead and a title may take to type, at most: a glance, not a read-along. */
+  const LEAD_MS = 240;
+  const TITLE_MS = 480;
+  /** The controls rise this long after the title starts typing, while it types. */
+  const UNDER_TITLE = 160;
   /** A tap this soon after a screen came in was aimed at the screen before (a double tap). */
   const GUARD_MS = 350;
   const EASE = "cubic-bezier(.2,.8,.2,1)";
@@ -887,15 +893,18 @@
       const delay = Math.max(0, Number(opts.delay) || 0);
       let at = delay;
       let end = delay;
+      let titleAt = null;
       for (const el of typed) {
         const value = lines.get(el);
-        const pace = { delay: at, maxTotal: el.matches(".obf-lead") ? 900 : 1400 };
+        const lead = el.matches(".obf-lead");
+        if (!lead) titleAt = at;
+        const pace = { delay: at, maxTotal: lead ? LEAD_MS : TITLE_MS, stagger: lead ? 12 : 22, dur: 120 };
         typeLine(el, value, pace);
         end = f.typeTime(value.text, pace);
         at = f.typeNext(value.text, pace);
       }
       const anims = [];
-      const start = end + (opts.gap ?? GAP);
+      const start = opts.gap != null ? end + opts.gap : titleAt != null ? Math.min(end + GAP, titleAt + UNDER_TITLE) : end + GAP;
       list.forEach((el, i) => {
         anims.push(
           el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], {
@@ -2155,7 +2164,7 @@
           el.append(inner, make("div", "obp-card-rim"));
           el.style.width = `${cw.toFixed(1)}px`;
           el.style.height = `${ch.toFixed(1)}px`;
-          hold(el, cw, ch);
+          return hold(el, cw, ch);
         }
         let pack = null;
         let packStage = null;
@@ -2213,6 +2222,20 @@
           attached: () => armTap(go),
           enter(delay) {
             const play = !reduced() && window.obPack && current.dir !== "back" && !opened.has(step.id);
+            // pack: false — no booster to tear open: the card springs straight into place (a
+            // second, not the pack's six or seven), for a reveal right before a sign-up.
+            if (step.pack === false && play) {
+              opened.add(step.id);
+              const holder = stillCard();
+              const f = fx();
+              const ms = Math.max(520, Number(guard(() => f?.springMs?.(170, 20))) || 600);
+              const easing = guard(() => f?.springEase?.(170, 20)) || "cubic-bezier(.22,1.18,.36,1)";
+              holder.animate([{ opacity: 0, transform: `translate(0px, 40px) scale(${(scale() * 0.7).toFixed(3)}) perspective(760px) rotateY(24deg) rotateX(-8deg) rotateZ(-6deg)` }, { opacity: 1, transform: FINAL(scale()) }], { duration: ms, easing, delay, fill: "backwards" });
+              sfx("swish");
+              haptic("tap");
+              intro(section, { delay: delay + 120 });
+              return;
+            }
             if (!play) {
               stillCard();
               intro(section, { delay });
