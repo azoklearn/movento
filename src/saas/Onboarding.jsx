@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { MotionConfig } from "framer-motion";
-import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
+import { PAID_PLANS } from "../../shared/saas-config.js";
 import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
 import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS, optionOf, picksFor } from "../onboardingProfile.js";
-import { auth, euro, libraryEmail, saas } from "./api.js";
+import { auth } from "./api.js";
 import { track } from "../analytics.js";
-import { ErrorNote, FounderPriceInline, FounderTag, Spinner } from "./ui.jsx";
-import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
-import AuthStage, { blueButton } from "./AuthStage.jsx";
+import { ErrorNote, Spinner } from "./ui.jsx";
+import { blueButton } from "./AuthStage.jsx";
 
 import Kit, { reactStep } from "./onboarding-kit/react/Onboarding.jsx";
 import { STUDIO_PROMPT_CATALOG } from "../../shared/studio-prompt-catalog.js";
@@ -20,18 +18,16 @@ import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 //            stand out and prompts to build with
 //   prompts  only the prompts
 // Every path ends on the prompts' paywall (/pricing?from=onboarding); the
-// Studio is the upsell once the prompts are bought (src/App.jsx
-// PostPurchaseStudio), which comes back here with ?inscription=1&plan=… for
-// the Studio's sign-up. v4: new questions, so an older draft starts over.
+// two options paid once are the upsell after the purchase (src/App.jsx
+// PostPurchaseStudio). No Studio sign-up here: the Studio is no longer sold
+// (shared/saas-config.js STUDIO_SUBSCRIPTIONS_OPEN). v4: new questions, so an
+// older draft starts over.
 const STORE_KEY = ONBOARDING_KEY;
 const OLD_KEYS = ["movento.onboarding.v3", "movento.onboarding.v2"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const euros = (n) => `${fmt(n)} €`;
-const nb = (str) => str.replace(/ /g, " ");
-const perMonth = (price) => nb(`${euro(price)} / mois`);
 // The catalogue counts 273 designs today; said round, so it stays true as it grows.
 const DESIGNS = "270+";
-const STARTER = SAAS_PLANS.starter;
 
 // ---------------------------------------------------------------- icons
 
@@ -99,9 +95,6 @@ const BUDGET = { min: 500, max: 10000, initial: 2000 };
 const INCOME = { min: 500, max: 10000, initial: 3000 };
 const DEFAULTS = { budget: BUDGET.initial, income: INCOME.initial };
 
-// The Studio plan offered after the prompts: Starter adapts a design to the
-// shop; Pro also finds a web pro their clients.
-const recommendFor = (answers) => (answers.icp === "pro" ? SAAS_PLANS.pro : STARTER);
 // Where the onboarding ends: the prompts' paywall, told who arrives.
 function paywallUrl(a) {
   const q = new URLSearchParams({ from: "onboarding", pour: a.icp || "prompts" });
@@ -116,7 +109,6 @@ const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
 const STEP_IDS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "card"];
-const SIGNUP = "signup";
 const VALID = {
   icp: (v) => ICPS.some((o) => o.id === v),
   business: (v) => BUSINESSES.some((o) => o.id === v),
@@ -138,10 +130,6 @@ function loadState() {
   if (door && !saved.answers?.icp) answers.icp = door;
   const qPlan = readParams().get("plan");
   const plan = PAID_PLANS.includes(qPlan) ? qPlan : PAID_PLANS.includes(saved.plan) ? saved.plan : "";
-  // ?inscription=1: the Studio's sign-up straight away (the Studio's own button,
-  // the offer after buying the prompts). The questions answered before, if
-  // any, still dress it.
-  if (readParams().get("inscription") === "1") return { answers, plan, step: SIGNUP };
   let step = STEP_IDS.includes(saved.step) ? saved.step : door ? "business" : "icp";
   if (!answers.icp) step = "icp";
   if (step === "business" && answers.icp !== "shop") step = answers.icp === "pro" ? "role" : answers.icp === "prompts" ? "tool" : "icp";
@@ -153,183 +141,10 @@ const saveState = (s) => {
     for (const key of OLD_KEYS) window.localStorage.removeItem(key);
   } catch { /* private mode */ }
 };
-const clearState = () => {
-  try { window.localStorage.removeItem(STORE_KEY); } catch { /* private mode */ }
-};
 
 function memberDestination(params) {
   const plan = params.get("plan");
   return PAID_PLANS.includes(plan) ? `/app/abonnement?plan=${plan}` : "/studio";
-}
-const destination = (plan) => (plan ? `/app/abonnement?plan=${plan}` : "/studio");
-
-// What `onboarding-save` keeps (api/_saas-sites.js sanitizeAnswers: flat
-// strings, numbers, booleans). `trade` is what the explorer reads back.
-function payload(answers, plan) {
-  const shop = answers.icp === "shop";
-  const business = BUSINESSES.find((b) => b.id === answers.business);
-  return {
-    icp: answers.icp,
-    ...(shop ? {
-      business: answers.business || "",
-      ...(business?.trade ? { trade: business.trade } : {}),
-      hasSite: answers.site || "",
-      budget: answers.budget,
-    } : answers.icp === "pro" ? {
-      role: answers.role || "",
-      pain: answers.pain || "",
-      target: answers.income,
-    } : {}),
-    recommendedPlan: recommendFor(answers).id,
-    plan: plan || null,
-  };
-}
-
-// ---------------------------------------------------------------- sign-up
-
-function Tick({ className = "h-2.5 w-2.5" }) {
-  return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}><path d="M3.5 8.5 6.5 11.5 12.5 4.5" /></svg>;
-}
-function Arrow() {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>;
-}
-
-// founder: the signed-in account is a founding member (the server's
-// `me.founder`): its prices are shown struck through, then −20 %. Signed out,
-// a member of the prompt library on this browser (or arriving from its
-// announcement, ?fondateur=1) is told to sign up with that email.
-function Signup({ answers, plan, me, founder = false, onEdit, focus }) {
-  const [email, setEmail] = useState("");
-  const [libEmail] = useState(libraryEmail);
-  const [invited] = useState(() => readParams().get("fondateur") === "1");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [taken, setTaken] = useState("");
-  const title = useRef(null);
-  const shop = answers.icp === "shop";
-  // A buyer of the prompts (this browser's library email, or the link from the
-  // purchase) sees the founder price; the server grants it when the account
-  // is opened with that email, as the note below says.
-  const founderShown = founder || Boolean(libEmail || invited);
-  const recommended = recommendFor(answers);
-  const shownPlan = plan ? SAAS_PLANS[plan] : recommended;
-  const dest = destination(plan);
-  useEffect(() => { if (focus) title.current?.focus({ preventScroll: true }); }, [focus]);
-
-  async function finish() {
-    try { await saas("onboarding-save", { answers: payload(answers, plan) }); } catch { /* the account exists, answers are a bonus */ }
-    track("onboarding_signup", { icp: answers.icp });
-    clearState();
-    window.location.assign(dest);
-  }
-
-  async function submit(e) {
-    e.preventDefault();
-    if (busy) return;
-    setError(""); setTaken("");
-    const mail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return setError("Entre une adresse email valide.");
-    if (password.length < PASSWORD_MIN) return setError(`Ton mot de passe doit faire au moins ${PASSWORD_MIN} caractères.`);
-    setBusy(true);
-    try {
-      await auth("signup", { email: mail, password });
-      await finish();
-    } catch (err) {
-      if (err.status === 409 && err.data?.auth === "login") setTaken(mail);
-      else setError(err.message);
-      setBusy(false);
-    }
-  }
-
-  async function continueSignedIn() {
-    setBusy(true);
-    await finish();
-  }
-
-  const loginHref = (mail) => `/connexion?email=${encodeURIComponent(mail || "")}&next=${encodeURIComponent(memberDestination(readParams()))}`;
-  // What was answered before, if anything (?inscription=1 may come first).
-  const chips = shop && answers.business
-    ? [labelOf(BUSINESSES, answers.business), `Budget : ${euros(answers.budget)}`]
-    : answers.icp === "pro" && answers.role
-    ? [labelOf(ROLES, answers.role), `Objectif : ${euros(answers.income)} / mois`]
-    : [];
-
-  return (
-    <>
-      <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12.5px] font-medium text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {plan ? `Puis l'offre ${SAAS_PLANS[plan].name}` : "Gratuit, sans carte bancaire"}
-      </span>
-      <h1 ref={title} tabIndex={-1} style={{ outline: "none" }} className="mt-4 text-[clamp(1.85rem,4vw,2.45rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA] outline-none [text-wrap:balance]">
-        {shop ? <>On adapte le design <span className="text-white/45">à ton commerce.</span></> : answers.icp === "pro" ? <>On adapte les designs, <span className="text-white/45">on trouve tes clients.</span></> : <>Ton studio, <span className="text-white/45">tes designs sur mesure.</span></>}
-      </h1>
-
-      {chips.length > 0 && <div className="mt-5 flex flex-wrap items-center gap-1.5" aria-label="Tes réponses">
-        {chips.filter(Boolean).map((c) => (
-          <span key={c} className="inline-flex h-8 max-w-full items-center rounded-full bg-white/[0.06] px-3 text-[12.5px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-            <span className="truncate">{c}</span>
-          </span>
-        ))}
-      </div>}
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-white/55">
-        <span className="grid h-4 w-4 flex-none place-items-center rounded-full bg-[#4da3ff]/20 text-[#8cc6ff]"><Tick /></span>
-        <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span>{founderShown ? <> · <FounderPriceInline plan={shownPlan.id} suffix=" / mois" className="text-white/80" struckClass="text-white/40" /></> : <> · {perMonth(shownPlan.price)}</>}</span>
-        {founderShown && <FounderTag />}
-        {onEdit && <button type="button" onClick={onEdit} className="ml-auto inline-flex min-h-[32px] items-center text-[12.5px] font-semibold text-white/45 underline-offset-4 transition hover:text-white hover:underline">Modifier</button>}
-      </div>
-
-      {me ? (
-        <div className="mt-6">
-          <p className="text-[14px] leading-6 text-white/65">Tu es déjà connecté avec <span className="break-all font-semibold text-white">{me}</span>.</p>
-          <button type="button" disabled={busy} onClick={continueSignedIn} className={`${blueButton} mt-5`}>
-            {busy && <Spinner className="border-white/25 border-t-white" />}Ouvrir le Studio
-            {!busy && <Arrow />}
-          </button>
-        </div>
-      ) : (
-        <>
-        {(libEmail || invited) && (
-          <p className="mt-6 rounded-xl bg-[#C25BF5]/[0.08] px-4 py-3 text-[13px] leading-5 text-white/75 shadow-[inset_0_0_0_1px_rgba(199,125,255,0.22)]">
-            <span className="font-semibold text-white">Membre fondateur ?</span> Crée ton compte avec l'email de ton accès aux prompts : −{FOUNDER_DISCOUNT} % sur ton abonnement, tant que tu restes abonné.
-            {libEmail && email.trim().toLowerCase() !== libEmail.toLowerCase() && (
-              <button type="button" onClick={() => setEmail(libEmail)} className="mt-1 block min-h-[32px] text-left [overflow-wrap:anywhere] font-semibold text-[#E2B9FF] underline-offset-4 hover:text-white hover:underline">Utiliser {libEmail}</button>
-            )}
-          </p>
-        )}
-        <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-4">
-          <EmailField value={email} onChange={setEmail} required />
-          <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint={`${PASSWORD_MIN} caractères minimum`} required minLength={PASSWORD_MIN} />
-          <ErrorNote>{error}</ErrorNote>
-          {taken && (
-            <p className="rounded-xl bg-amber-400/[0.07] px-4 py-3 text-[13px] leading-5 text-amber-100 shadow-[inset_0_0_0_1px_rgba(251,191,36,0.25)]">
-              Cet email a déjà un compte.{" "}
-              <a href={loginHref(taken)} className="font-semibold text-white underline underline-offset-4">Connecte-toi</a> pour retrouver ton studio.
-            </p>
-          )}
-          <button type="submit" disabled={busy} className={`${blueButton} mt-1`}>
-            {busy && <Spinner className="border-white/25 border-t-white" />}{plan ? "Créer mon compte" : shop ? "Créer mon site gratuitement" : "Voir les designs gratuitement"}
-            {!busy && <Arrow />}
-          </button>
-          <p className="text-center text-[12px] leading-5 text-white/40">
-            En créant ton compte, tu acceptes nos <a href="/cgv" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">conditions</a> et notre <a href="/confidentialite" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/70">politique de confidentialité</a>.
-          </p>
-        </form>
-        </>
-      )}
-
-      <p className="mt-4 border-t border-white/[0.07] pt-4 text-center text-[12.5px] leading-5 text-white/45">
-        {plan
-          ? <>Ensuite, tu actives l'offre {SAAS_PLANS[plan].name} : {euro(Math.min(founderShown ? founderPrice(plan) : SAAS_PLANS[plan].price, PROMO.prices[plan]))} le premier mois, puis {perMonth(founderShown ? founderPrice(plan) : SAAS_PLANS[plan].price)}{founderShown ? ` (−${FOUNDER_DISCOUNT} % membre fondateur)` : ""}.</>
-          : `Rien à payer aujourd'hui : ${SAAS_PLANS.free.sites > 1 ? `${SAAS_PLANS.free.sites} designs personnalisés` : "un design personnalisé"} pour essayer. La formule ${recommended.name} quand tu veux le mettre en ligne.`}
-      </p>
-      {!me && (
-        <p className="mt-2 text-center text-[14px] text-white/55">
-          Déjà un compte ?{" "}
-          <a href={loginHref(email.trim())} className="inline-flex min-h-[40px] items-center font-semibold text-[#7cbcff] underline-offset-4 hover:text-white hover:underline">Connexion</a>
-        </p>
-      )}
-    </>
-  );
 }
 
 // ---------------------------------------------------------------- page
@@ -430,7 +245,7 @@ function quizConfig(draft, me) {
     storagePrefix: "movento.studio",
     resume: false,
     initialState: {
-      step: draft.step === SIGNUP ? "card" : draft.step,
+      step: draft.step,
       answers: Object.fromEntries(Object.entries(answers).filter(([key, v]) => VALID[key]?.(v))),
     },
     chapters: [
@@ -447,7 +262,8 @@ function quizConfig(draft, me) {
         title: "Qu'est-ce qui\nt'amène ?",
         options: ICPS,
         links: [
-          ...(!me ? [{ label: "J’ai déjà un compte", href: `/connexion?next=${encodeURIComponent(memberDestination(readParams()))}` }] : []),
+          // The prompts' members find their access on /account.
+          ...(!me ? [{ label: "J’ai déjà un accès", href: "/account" }] : []),
         ],
       },
 
@@ -526,12 +342,6 @@ function OnboardingQuiz({ me }) {
   const [entry, setEntry] = useState(loadState);
   const draft = useRef(entry);
   const config = useMemo(() => quizConfig(entry, me), [entry, me]);
-  const [founder, setFounder] = useState(false);
-  useEffect(() => {
-    let active = true;
-    if (me) saas("me").then((data) => { if (active) setFounder(Boolean(data?.founder)); }).catch(() => {});
-    return () => { active = false; };
-  }, [me]);
 
   function record(step, values) {
     const current = draft.current;
@@ -545,17 +355,6 @@ function OnboardingQuiz({ me }) {
     return next;
   }
 
-  if (entry.step === SIGNUP) {
-    return (
-      <MotionConfig reducedMotion="user">
-        <AuthStage>
-          <Signup answers={entry.answers} plan={entry.plan} me={me} founder={founder} focus
-            onEdit={() => setEntry(record("icp", {}))}
-          />
-        </AuthStage>
-      </MotionConfig>
-    );
-  }
   return (
     <Kit config={config}
       onStep={(step, values) => record(step.id, values)}

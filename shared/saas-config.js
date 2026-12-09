@@ -28,6 +28,10 @@ export const LEGACY_SAAS_PLANS = {
   agence: { id: "agence", name: "Agence", price: 69.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, siteDelivery: true, priority: true, clients: true, pitch: "Pour multiplier tes opportunités" },
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
+// The Studio is no longer sold as a subscription (Dec 2026): Movento sells
+// the prompts, then two options paid once. Accounts subscribed before keep
+// their Studio, can change plan or cancel; nobody else can subscribe.
+export const STUDIO_SUBSCRIPTIONS_OPEN = false;
 export const STUDIO_SEO = { name: "Optimisation SEO", price: 19 };
 export const STUDIO_LIBRARY_ADDON = { name: "Bibliothèque Movento", price: 29 };
 

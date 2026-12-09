@@ -275,7 +275,6 @@ function Sidebar({ me, sites, onNew, onClose, mobile = false, onLogout }) {
           <Icon name="target" className="h-[18px] w-[18px]" />Trouver des clients
           {(clientsLocked || !signedIn) && <span className="ml-auto rounded-full bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)] px-2 py-0.5 text-[10.5px] font-bold text-white">PRO</span>}
         </a>
-        <a href="/tarifs" className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 text-[14px] font-medium text-white/70 transition hover:bg-white/[0.05] hover:text-white"><Icon name="card" className="h-[18px] w-[18px]" />Tarifs</a>
         <a href={`mailto:${SUPPORT}`} className="flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 text-[14px] font-medium text-white/70 transition hover:bg-white/[0.05] hover:text-white"><Icon name="mail" className="h-[18px] w-[18px]" />Contact</a>
         {signedIn ? (
           <div className="mt-2 rounded-2xl bg-white/[0.04] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
