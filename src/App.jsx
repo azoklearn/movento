@@ -2395,6 +2395,7 @@ const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).re
 function CityTrialForm({ source }) {
   return (
     <form action="/onboarding" method="get" onSubmit={() => track("studio_city_trial", { source })} className="mt-4 flex flex-col gap-2 sm:flex-row">
+      <input type="hidden" name="pour" value="pro" />
       <label className="sr-only" htmlFor={`studio-city-${source}`}>{t("Your city", "Ta ville")}</label>
       <input id={`studio-city-${source}`} name="city" type="text" minLength={2} maxLength={60} required autoComplete="address-level2" placeholder={t("Your city (e.g. Paris)", "Ta ville (ex. Metz)")} className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-[15px] text-white outline-none placeholder:text-white/40 focus:border-white/50" />
       <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[14px] font-semibold text-black transition hover:bg-white/90">{t("Try a free search", "Tester la recherche gratuite")} <Icon name="arrow" className="h-4 w-4" /></button>
@@ -5534,8 +5535,8 @@ function LandingHero() {
             {t("See the prompts", "Voir les prompts")}
             <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
-          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="text-[14px] font-medium text-white/65 underline decoration-white/25 underline-offset-4 transition hover:text-white">
-            {t("Find clients in your city", "Trouver des clients dans ta ville")}
+          <a href="/onboarding?pour=commerce" onClick={() => track("hero_studio_onboarding")} className="text-[14px] font-medium text-white/65 underline decoration-white/25 underline-offset-4 transition hover:text-white">
+            {t("Build your shop's website", "Créer le site de ton commerce")}
           </a>
         </motion.div>
       {/* The three answers a first visit is looking for, under the button. */}
