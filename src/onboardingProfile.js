@@ -7,11 +7,11 @@ export const ONBOARDING_KEY = "movento.onboarding.v4";
 
 // `match`: words in a prompt's title, category or tags that fit the business.
 export const BUSINESSES = [
-  { id: "food", label: "Restaurant, café", trade: "restaurant", match: /restaurant|caf[eé]|coffee|bakery|boulang|food|pizza|sushi|bistro|\btea\b|th[eé]\b|chef|kitchen|burger|wine|\bbar\b|boba|matcha|brunch|cuisine/i },
-  { id: "beauty", label: "Coiffure, beauté", trade: "beauty", match: /beauty|beaut[eé]|salon|spa\b|hair|barber|coiff|cosmetic|skin|nail|perfume|parfum|makeup|esth[eé]/i },
-  { id: "craft", label: "Artisan, BTP", trade: "renovation", match: /architect|construction|renovation|r[eé]novation|interior|int[eé]rieur|build|home|house|real estate|immobilier|wood|furniture|craft|artisan/i },
+  { id: "food", label: "Restaurant, café", trade: "restaurant", match: /restaurant|\bcaf[eé]\b|coffee|bakery|boulang|\bfood\b|pizza|sushi|bistro|\btea\b|\bthé\b|\bchef\b|kitchen|burger|\bwine\b|cocktail|boba|matcha|brunch|cuisine/i },
+  { id: "beauty", label: "Coiffure, beauté", trade: "beauty", match: /beauty|beaut[eé]|\bsalon\b|\bspa\b|\bhair\b|barber|coiff|cosmetic|skincare|\bnails?\b|perfume|parfum|makeup|esthéti/i },
+  { id: "craft", label: "Artisan, BTP", trade: "renovation", match: /architect|construction|renovation|rénovation|interior|intérieur|real estate|immobilier|furniture|menuis|charpent|plomb|bâtiment|\bbtp\b|artisan/i },
   { id: "retail", label: "Boutique", trade: "", match: /e-commerce|shop|store|boutique|fashion|mode\b|watch|jewel|bijou|sneaker|product|configurator|collection/i },
-  { id: "care", label: "Santé, bien-être", trade: "health", match: /health|sant[eé]|clinic|dental|dentist|yoga|wellness|bien-[eê]tre|fitness|gym|medical|therapy|pilates|massage|serene|calm/i },
+  { id: "care", label: "Santé, bien-être", trade: "health", match: /health|santé|clinic|dental|dentist|\byoga\b|wellness|bien-être|fitness|\bgym\b|medical|therapy|pilates|massage/i },
   { id: "other", label: "Autre", trade: "", match: null },
 ];
 export const HAS_SITE = [
