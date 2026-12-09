@@ -6,14 +6,26 @@
 // searches per month, `hosted` = sites online at the same time, `assistant` =
 // messages to the AI assistant that edits a site, per month. Prices are
 // what Mollie charges (api/_saas-billing.js reads them from here).
+//
+// The Studio (from 9 December 2026, MotionSites-style): `sites` is the number
+// of designs customised a month. Finding clients (`searches`) comes with Pro
+// and Agence; export of the code with every paid plan.
 export const SAAS_PLANS = {
-  // Free: sign up, explore, keep prospects, and create one site a month to
-  // see it made. That site is view-only: editing, publishing, a domain and a
-  // working public link need a paid plan (see siteReadOnly below).
+  // Free: sign up, customise one design a month and see it made. That site is
+  // view-only: editing, publishing, a domain and a working public link need a
+  // paid plan (see siteReadOnly below). Two searches show what finding
+  // clients looks like.
   free: { id: "free", name: "Gratuit", price: 0, sites: 1, searches: 2, resultsPerSearch: 3, hosted: 0, assistant: 0, domains: false, priority: false },
+  starter: { id: "starter", name: "Starter", price: 25, sites: 5, searches: 0, hosted: 10, assistant: 100, domains: false, siteDelivery: true, priority: false, pitch: "Pour ton site, fait pour toi" },
+  pro: { id: "pro", name: "Pro", price: 49, sites: 20, searches: 20, hosted: 40, assistant: 300, domains: true, siteDelivery: true, studioSubdomains: true, priority: false, clients: true, pitch: "Pour créer des sites et les vendre", featured: true },
+  agence: { id: "agence", name: "Agence", price: 99, sites: 50, searches: 40, hosted: 120, assistant: 800, domains: true, siteDelivery: true, studioSubdomains: true, priority: true, clients: true, pitch: "Pour les agences et les gros volumes" },
+};
+// The plans as they were before the Studio: an account whose subscription
+// was taken before (no `v2` on it) keeps these quotas, at the price it pays.
+export const LEGACY_SAAS_PLANS = {
   starter: { id: "starter", name: "Starter", price: 27.99, sites: 35, searches: 12, hosted: 30, assistant: 100, domains: false, priority: false, pitch: "Pour générer tes premiers revenus" },
-  pro: { id: "pro", name: "Pro", price: 41.99, sites: 85, searches: 20, hosted: 100, assistant: 300, domains: true, siteDelivery: true, studioSubdomains: true, priority: false, pitch: "Pour développer tes revenus", featured: true },
-  agence: { id: "agence", name: "Agence", price: 69.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, siteDelivery: true, priority: true, pitch: "Pour multiplier tes opportunités" },
+  pro: { id: "pro", name: "Pro", price: 41.99, sites: 85, searches: 20, hosted: 100, assistant: 300, domains: true, siteDelivery: true, studioSubdomains: true, priority: false, clients: true, pitch: "Pour développer tes revenus", featured: true },
+  agence: { id: "agence", name: "Agence", price: 69.99, sites: 140, searches: 40, hosted: 250, assistant: 800, domains: true, siteDelivery: true, priority: true, clients: true, pitch: "Pour multiplier tes opportunités" },
 };
 export const PAID_PLANS = ["starter", "pro", "agence"];
 export const STUDIO_SEO = { name: "Optimisation SEO", price: 19 };

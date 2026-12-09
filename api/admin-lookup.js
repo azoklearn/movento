@@ -215,7 +215,7 @@ export default async function handler(req, res) {
       // taken back here. A paid subscription the address may have runs on.
       const studioPlan = String(req.body?.studioPlan || "agence");
       if (!PAID_PLANS.includes(studioPlan)) return res.status(400).json({ error: "Formule Studio invalide." });
-      await setSaasPlan(email, studioPlan, { until: null, adminGrant: new Date().toISOString() });
+      await setSaasPlan(email, studioPlan, { until: null, adminGrant: new Date().toISOString(), v2: true });
       await note(email, "admin-grant", { plan: studioPlan });
       console.log("Studio plan granted via admin lookup:", email, studioPlan);
     } else if (action === "studio-revoke") {

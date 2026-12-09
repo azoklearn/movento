@@ -379,6 +379,8 @@ export default function SiteCreation({ id }) {
       if ((s.hasHtml || r.html) && !again) { setMode("ready"); return; }
       if (s.generating) { setMode("waiting"); return; }
       if (Number.isFinite(s.generationsLeft) && s.generationsLeft <= 0) { setMode("spent"); return; }
+      // A Studio project starts from the design chosen on /studio.
+      if (!s.template && s.studioPrompt && !(s.hasHtml || r.html)) { begin(s.studioPrompt); return; }
       if (!s.template) { setMode("choose"); setPhase("choose"); return; }
       begin();
     }).catch((e) => { if (alive && !onAuth(e)) setLoadError(e.status === 404 ? "Ce site n'existe plus ou n'est pas à toi." : e.message); });
@@ -393,7 +395,8 @@ export default function SiteCreation({ id }) {
         takeSite(r);
         if (r.site?.hasHtml || r.html) { setMode("ready"); setRev((x) => x + 1); }
         else if (!r.site?.generating) {
-          if (!r.site?.template && !selectedPrompt) { setMode("choose"); setPhase("choose"); }
+          if (!r.site?.template && !selectedPrompt && r.site?.studioPrompt) begin(r.site.studioPrompt);
+          else if (!r.site?.template && !selectedPrompt) { setMode("choose"); setPhase("choose"); }
           else begin();
         }
       }).catch(() => {});
@@ -659,8 +662,8 @@ export default function SiteCreation({ id }) {
         </button>
       </div>
       <header className="hidden h-14 flex-none items-center justify-between gap-2 px-4 lg:flex">
-        <a href="/app/sites" className="-ml-1.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-1.5 text-[13px] font-semibold text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
-          <Icon name="arrow" className="h-4 w-4 rotate-180" />Mes sites
+        <a href="/studio" className="-ml-1.5 inline-flex min-h-[40px] items-center gap-2 rounded-full px-1.5 text-[13px] font-semibold text-white/60 transition hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
+          <Icon name="arrow" className="h-4 w-4 rotate-180" />Studio
         </a>
         <span className="flex items-center gap-2 text-white">
           <MoventoLogo className="h-[18px] w-auto" /><span className="text-[12px] font-semibold">Studio</span>
@@ -775,7 +778,7 @@ export default function SiteCreation({ id }) {
     : "Tu as trouvé ton prospect. Movento crée maintenant le site que tu pourras lui proposer.";
   const mobileHead = (
     <header className="relative flex-none px-14 pb-2 pt-[max(10px,env(safe-area-inset-top))] text-center lg:hidden">
-      <a href="/app/sites" aria-label="Retour à mes sites" className="absolute left-2 top-[max(8px,env(safe-area-inset-top))] grid h-10 w-10 place-items-center rounded-full text-white/65 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
+      <a href="/studio" aria-label="Retour au Studio" className="absolute left-2 top-[max(8px,env(safe-area-inset-top))] grid h-10 w-10 place-items-center rounded-full text-white/65 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-[#C77DFF]">
         <Icon name="arrow" className="h-4 w-4 rotate-180" />
       </a>
       <AnimatePresence mode="wait" initial={false}>

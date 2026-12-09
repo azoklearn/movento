@@ -69,6 +69,7 @@ import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsag
 import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, studioCheckoutStatus } from "./_saas-billing.js";
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
+import { createFromBrief, saveAsset } from "./_studio-brief.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
@@ -90,14 +91,15 @@ async function accountOf(email) {
 }
 
 function quotaMessage(kind, plan, limit) {
+  if (!limit && kind === "searches" && plan.id !== "free") return `La recherche de clients est incluse dès la formule ${SAAS_PLANS.pro.name}. Passe à ${SAAS_PLANS.pro.name} pour trouver des commerces sans site et les contacter.`;
   if (!limit) return kind === "searches" ? "La recherche de commerces est incluse dans les formules payantes. Choisis-en une pour continuer." : "La création de sites est incluse dans les formules payantes. Choisis-en une pour générer ce site.";
-  if (plan.id === "free" && kind === "sites") return `Tu as déjà créé ${limit > 1 ? `tes ${limit} sites gratuits` : "ton site gratuit"} ce mois-ci. Pour en créer d'autres, et les modifier et les mettre en ligne, passe à Starter.`;
+  if (plan.id === "free" && kind === "sites") return `Tu as déjà personnalisé ${limit > 1 ? `tes ${limit} designs gratuits` : "ton design gratuit"} ce mois-ci. Pour en personnaliser d'autres, les modifier et les mettre en ligne, passe à Starter.`;
   if (plan.id === "free") {
     return kind === "searches"
       ? `Tu as utilisé ${limit > 1 ? `tes ${limit} recherches gratuites` : "ta recherche gratuite"} du mois. Choisis une formule pour continuer.`
       : `Tu as déjà créé ${limit > 1 ? `tes ${limit} sites gratuits` : "ton site gratuit"} ce mois-ci. Choisis une formule pour en créer d'autres.`;
   }
-  return `Tu as utilisé tes ${limit} ${kind === "searches" ? "recherches" : "sites"} du mois avec la formule ${plan.name}. Passe à la formule supérieure pour continuer.`;
+  return `Tu as utilisé tes ${limit} ${kind === "searches" ? "recherches" : "designs personnalisés"} du mois avec la formule ${plan.name}. Passe à la formule supérieure pour continuer.`;
 }
 
 // The businesses of a trade in a city that have no site, from OpenStreetMap,
@@ -317,6 +319,10 @@ export default async function handler(req, res) {
       const plan = effectivePlan(account);
       return res.json({ sites: sites.map((s) => siteSummary(s, plan)), hosted: countPublished(sites), plan });
     }
+
+    // The Studio's way in: a design and a brief (api/_studio-brief.js).
+    if (action === "site-create" && body.brief) return await createFromBrief(req, res, email, body.brief, { fail, upgrade, quotaMessage, accountOf });
+    if (action === "site-asset") return await saveAsset(req, res, email, body, { fail });
 
     if (action === "site-create") {
       let prospect = null;

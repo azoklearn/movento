@@ -3,7 +3,7 @@
 // or null for every other path (the gallery and its pages keep them).
 import React, { Suspense, lazy } from "react";
 
-const Landing = lazy(() => import("./Landing.jsx"));
+const StudioHome = lazy(() => import("./StudioHome.jsx"));
 const Pricing = lazy(() => import("./Pricing.jsx"));
 const Onboarding = lazy(() => import("./Onboarding.jsx"));
 const Login = lazy(() => import("./Login.jsx"));
@@ -13,7 +13,8 @@ const Loading = () => <div className="grid min-h-screen place-items-center bg-bl
 
 export function saasPage(path) {
   let page = null;
-  if (path === "/studio" || path === "/studio/") page = <Landing />;
+  // Movento Studio: a design from the catalogue, made for a business.
+  if (path === "/studio" || path === "/studio/") page = <StudioHome />;
   else if (path === "/tarifs") page = <Pricing />;
   else if (path === "/onboarding") page = <Onboarding />;
   else if (path === "/connexion") page = <Login />;

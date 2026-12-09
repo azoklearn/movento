@@ -45,10 +45,12 @@ export const LightLogo = ({ className = "" }) => (
   </a>
 );
 
+// The Studio's plans: designs customised a month, then what comes with them.
+// Finding clients is Pro's and Agence's (SAAS_PLANS.searches > 0).
 const PLAN_FEATURES = {
-  starter: (p) => ["Tes sites modifiables, en ligne et à partager", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Emails de prospection personnalisés", "Scripts d'appel", "Suivi des prospects", "Un modèle pro par métier"],
-  pro: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Adresse en .movento.dev pour chaque site publié", "Export du code et transfert de sites"],
-  agence: (p) => ["Tout Starter", `Hébergement de ${p.hosted} sites`, `${p.assistant} demandes à l'assistant IA par mois`, "Export du code et transfert de sites", "Support prioritaire"],
+  starter: (p) => [`${p.sites} designs personnalisés par mois`, "Tous les designs de la bibliothèque", "Ton logo, tes photos, tes textes", `${p.assistant} demandes à l'assistant IA par mois`, `Mise en ligne et hébergement de ${p.hosted} sites`, "Export du code"],
+  pro: (p) => ["Tout Starter", `${p.sites} designs personnalisés par mois`, `Trouver des clients : ${p.searches} recherches par mois`, "Emails et scripts d'appel prêts à envoyer", `${p.assistant} demandes à l'assistant IA par mois`, `Hébergement de ${p.hosted} sites, adresse .movento.dev`, "Domaine personnalisé"],
+  agence: (p) => ["Tout Pro", `${p.sites} designs personnalisés par mois`, `Trouver des clients : ${p.searches} recherches par mois`, `${p.assistant} demandes à l'assistant IA par mois`, `Hébergement de ${p.hosted} sites`, "Support prioritaire"],
 };
 
 const perSite = (p, price = p.price) => euro(Math.round((price / p.sites) * 100) / 100);
@@ -61,7 +63,7 @@ export const Check = ({ className = "" }) => (
 );
 
 // Three cards Starter / Pro / Agence. With onChoose the buttons call it with the
-// plan id; without, they lead to the onboarding with the plan preselected.
+// plan id; without, they lead to sign-in, then the plan's checkout.
 // tone "dark" (default) is the app's look; "light" is the marketing pages'.
 const TONES = {
   dark: {
@@ -135,10 +137,10 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                 {hasFirstMonthOffer && <p className={`mt-1.5 text-[13px] ${t.unit}`}>puis {euro(shown)} / mois</p>}
                 {founder && <FounderTag tone={tone} className="mt-2.5 self-start" />}
                 {withLibrary && <p className={`mt-2 text-[13px] font-medium ${t.unit}`}>Premier paiement : {euro(firstMonth + STUDIO_LIBRARY_ADDON.price)}, puis {euro(shown)} / mois</p>}
-                <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par site</p>
+                <p className={`mt-2 text-[13px] font-semibold ${t.perSite}`}>soit {perSite(p, shown)} par design</p>
 
                 <dl className={`mt-5 grid grid-cols-3 gap-2 rounded-2xl p-3 text-center ${t.stats}`}>
-                  {[[p.sites, "sites / mois"], [p.searches, "recherches / mois"], [p.hosted, "sites hébergés"]].map(([n, l]) => (
+                  {[[p.sites, "designs / mois"], [p.searches || "—", "recherches clients"], [p.hosted, "sites hébergés"]].map(([n, l]) => (
                     <div key={l}>
                       <dt className="sr-only">{l}</dt>
                       <dd className={`text-[18px] font-semibold tracking-[-0.03em] ${t.statN}`}>{n}</dd>
@@ -160,7 +162,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
                     {isBusy && busy !== true ? <Spinner /> : null}{label}
                   </Btn>
                 ) : (
-                  <Btn as="a" href={`/onboarding?plan=${id}${hrefSuffix}`} variant={variant} size="lg" className={btnClass}>{label}</Btn>
+                  <Btn as="a" href={`/connexion?next=${encodeURIComponent(`/app/abonnement?plan=${id}${hrefSuffix}`)}`} variant={variant} size="lg" className={btnClass}>{label}</Btn>
                 )}
               </Shell>
             </div>
@@ -173,7 +175,7 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
         </p>
       )}
       <p className={`${founder ? "mt-2" : "mt-5"} text-center text-[13px] leading-5 ${t.note}`}>
-        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.searches} recherches et {SAAS_PLANS.free.sites} site créé par mois. Tu vois le site ; pour le modifier et le mettre en ligne, il faut une formule payante. Sans carte bancaire.
+        <span className={`font-semibold ${t.noteStrong}`}>Gratuit pour essayer :</span> {SAAS_PLANS.free.sites} design personnalisé par mois, à voir avant de t'abonner. Pour le modifier et le mettre en ligne, il faut une formule payante. Sans carte bancaire.
       </p>
     </div>
   );
@@ -181,9 +183,8 @@ export function PricingCards({ current, onChoose, busy, tone = "dark", founder =
 
 // ---------------------------------------------------------------- top bar
 
-const navLinks = (home) => [
-  { href: home ? "#comment" : "/#comment", label: "Fonctionnalités" },
-  { href: home ? "#modeles" : "/#modeles", label: "Modèles" },
+const navLinks = () => [
+  { href: "/studio", label: "Studio" },
   { href: "/tarifs", label: "Tarifs" },
   { href: "/prompts", label: "Prompts" },
 ];
@@ -241,7 +242,7 @@ export function StudioHeader({ home = false, active, light = false }) {
           </nav>
           <div className="flex items-center justify-end gap-2">
             <a href="/connexion" className={`${PILL} hidden font-medium text-[#0B1530] lg:inline-flex ${solid ? "bg-[#0B1530]/[0.06] hover:bg-[#0B1530]/[0.1]" : "bg-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8),0_6px_16px_-10px_rgba(11,21,48,0.35)] backdrop-blur-md hover:bg-white/80"}`}>Connexion</a>
-            <a href="/onboarding" className={`${PILL_BLUE} hidden lg:inline-flex`}>S'inscrire</a>
+            <a href="/studio" className={`${PILL_BLUE} hidden lg:inline-flex`}>Ouvrir le Studio</a>
             <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="studio-menu" className={`grid h-10 w-10 place-items-center rounded-full text-[#0B1530] outline-none transition focus-visible:ring-2 focus-visible:ring-[#2E7CF6] lg:hidden ${solid ? "bg-[#0B1530]/[0.06]" : "bg-white/60 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.8)] backdrop-blur-md"}`}>
               <MenuIcon open={open} />
             </button>
@@ -259,7 +260,7 @@ export function StudioHeader({ home = false, active, light = false }) {
                 ))}
                 <div className="mt-auto grid gap-2.5 pt-8">
                   <a href="/connexion" className={`${PILL} flex h-12 bg-[#0B1530]/[0.06] text-[15px] font-medium text-[#0B1530]`}>Connexion</a>
-                  <a href="/onboarding" className={`${PILL_BLUE} flex h-12 text-[15px]`}>S'inscrire</a>
+                  <a href="/studio" className={`${PILL_BLUE} flex h-12 text-[15px]`}>Ouvrir le Studio</a>
                 </div>
               </div>
             </motion.nav>
@@ -308,7 +309,7 @@ export function Faq({ items, id }) {
 // ---------------------------------------------------------------- footer
 
 const FOOTER_COLUMNS = [
-  ["Produit", [["/onboarding", "Explorateur"], ["/#modeles", "Modèles"], ["/tarifs", "Tarifs"]]],
+  ["Produit", [["/studio", "Studio"], ["/prompts", "Designs"], ["/tarifs", "Tarifs"]]],
   ["Ressources", [["/prompts", "Prompts"], ["/backgrounds", "Backgrounds"]]],
   ["Légal", [["/cgv", "CGV"], ["/confidentialite", "Confidentialité"], ["/mentions-legales", "Mentions légales"]]],
 ];
@@ -347,17 +348,17 @@ const yesNo = (v) => (v ? <><Check className="mx-auto text-[#8B3FD9]" /><span cl
 
 const COMPARE = [
   ["Prix par mois", (p, founder) => (founder ? <FounderPriceInline plan={p.id} struckClass="text-[#0B1530]/45" /> : euro(p.price))],
-  ["Coût par site", (p, founder) => perSite(p, founder ? founderPrice(p.id) : p.price)],
-  ["Sites créés par mois", (p) => p.sites],
-  ["Nouvelles recherches par mois", (p) => p.searches],
+  ["Coût par design", (p, founder) => perSite(p, founder ? founderPrice(p.id) : p.price)],
+  ["Designs personnalisés par mois", (p) => p.sites],
+  ["Tous les designs de la bibliothèque", () => yesNo(true)],
+  ["Ton logo, tes photos, ton PDF", () => yesNo(true)],
+  ["Demandes à l'assistant IA par mois", (p) => p.assistant],
   ["Sites en ligne en même temps", (p) => p.hosted],
-  ["Modèle pro pour chaque métier", () => yesNo(true)],
-  ["Éditeur et lien d'aperçu", () => yesNo(true)],
-  ["Emails et scripts d'appel", () => yesNo(true)],
-  ["Suivi des prospects", () => yesNo(true)],
-  ["Prix de vente estimé", () => yesNo(true)],
+  ["Export du code", (p) => yesNo(p.siteDelivery)],
+  ["Trouver des clients (recherches / mois)", (p) => (p.searches ? p.searches : yesNo(false))],
+  ["Emails et scripts d'appel", (p) => yesNo(p.searches > 0)],
   ["Adresse en .movento.dev", (p) => yesNo(p.studioSubdomains)],
-  ["Export du code et transfert de sites", (p) => yesNo(p.siteDelivery)],
+  ["Domaine personnalisé", (p) => yesNo(p.domains)],
   ["Support prioritaire", (p) => yesNo(p.priority)],
 ];
 
@@ -366,8 +367,9 @@ const BILLING_FAQ = [
   ["Je peux arrêter quand je veux ?", "Oui. Tu résilies depuis ton compte. Ton offre reste active jusqu'à la fin de la période déjà payée, puis plus rien n'est prélevé."],
   ["Comment se fait le paiement ?", "Par Mollie, un prestataire de paiement européen. Tes coordonnées bancaires ne passent pas par nos serveurs."],
   ["Les prix sont TTC ?", "Oui, tous les prix sont en euros, toutes taxes comprises. TVA non applicable, article 293 B du CGI."],
-  ["Comment se comptent les quotas ?", "Par mois calendaire. Un site compte quand tu le crées. Une recherche compte la première fois que tu lances un métier dans une ville ce mois-ci : la relancer ensuite ne coûte rien."],
-  ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.searches} recherches et ${SAAS_PLANS.free.sites} site créé par mois, sans carte bancaire : tu trouves les commerces sans site de ta ville, tu les gardes dans tes prospects et tu vois le site que l'IA crée pour l'un d'eux. Pour le modifier, l'envoyer au commerçant et le mettre en ligne, il faut une offre payante.`],
+  ["Comment se comptent les quotas ?", "Par mois calendaire. Un design compte quand tu lances sa personnalisation pour un business. Les demandes à l'assistant pour ajuster un site se comptent à part. Une recherche de clients compte la première fois que tu lances un métier dans une ville ce mois-ci."],
+  ["Je peux essayer avant de payer ?", `Oui. L'offre gratuite donne ${SAAS_PLANS.free.sites} design personnalisé par mois, sans carte bancaire : tu choisis un design, tu donnes tes infos, et tu vois le site que l'IA crée. Pour le modifier, le mettre en ligne et l'exporter, il faut une offre payante.`],
+  ["Le site m'appartient ?", "Oui. Tes textes, ton logo et tes photos restent à toi. Avec une offre payante, tu exportes le code de ton site quand tu veux, ou tu le laisses en ligne chez nous."],
 ];
 
 // A field of fine navy dots fading out, behind the top of the page.
@@ -424,9 +426,9 @@ export default function Pricing() {
               <div className="mx-auto max-w-2xl text-center">
                 <p className="text-[13px] font-semibold text-[#0B1530]/65">Tarifs</p>
                 <h1 className="mt-3 text-[clamp(2.1rem,6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.04em] [text-wrap:balance]">
-                  Un abonnement. <span className={TAIL}>Des sites à vendre chaque mois.</span>
+                  Un design premium. <span className={TAIL}>Fait pour ton business.</span>
                 </h1>
-                <p className="mx-auto mt-4 max-w-lg text-[15px] leading-6 text-[#0B1530]/65 sm:text-[16px] sm:leading-7">Choisis le rythme qui te va. Sans engagement : tu changes d'avis, tu résilies depuis ton compte.</p>
+                <p className="mx-auto mt-4 max-w-lg text-[15px] leading-6 text-[#0B1530]/65 sm:text-[16px] sm:leading-7">Choisis un design, donne tes infos : l'IA le personnalise et le met en ligne. Sans engagement, tu résilies depuis ton compte.</p>
               </div>
               {me && <FounderNote founder={founder} email={me.email || ""} invited={invited} />}
               <div className="mt-10 sm:mt-14"><PricingCards tone="light" founder={founder} hrefSuffix={invited ? "&fondateur=1" : ""} /></div>
@@ -475,10 +477,10 @@ export default function Pricing() {
           <section className="px-4 pb-20 pt-4 sm:px-6 sm:pb-24">
             <LightCard className="relative mx-auto max-w-[1100px] overflow-hidden px-5 py-12 text-center sm:px-10 sm:py-16">
               <div aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-full h-[260px] w-[min(640px,120%)] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-[0.18] blur-[80px] ${BRAND}`} />
-              <h2 className={`relative mx-auto max-w-2xl ${H2}`}>Commence gratuitement. <span className={TAIL}>Passe à une offre quand tu vends.</span></h2>
+              <h2 className={`relative mx-auto max-w-2xl ${H2}`}>Commence gratuitement. <span className={TAIL}>Passe à une offre quand ton site te plaît.</span></h2>
               <div className="relative mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <LightButton as="a" href="/onboarding" variant="accent" size="lg" className="w-full sm:w-auto">Commencer gratuitement</LightButton>
-                <LightButton as="a" href="/" variant="ghost" size="lg" className="w-full sm:w-auto">Voir comment ça marche</LightButton>
+                <LightButton as="a" href="/studio" variant="accent" size="lg" className="w-full sm:w-auto">Ouvrir le Studio</LightButton>
+                <LightButton as="a" href="/prompts" variant="ghost" size="lg" className="w-full sm:w-auto">Voir les designs</LightButton>
               </div>
             </LightCard>
           </section>
