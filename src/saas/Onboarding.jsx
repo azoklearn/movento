@@ -108,7 +108,7 @@ function paywallUrl(a) {
 const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
-const STEP_IDS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "card"];
+const STEP_IDS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card"];
 const VALID = {
   icp: (v) => ICPS.some((o) => o.id === v),
   business: (v) => BUSINESSES.some((o) => o.id === v),
@@ -177,6 +177,35 @@ export default function Onboarding() {
     </main>
   );
 }
+
+// ---------------------------------------------------------------- the pain, then the fix
+
+// The screen before "Pour toi": their pain in a line, read from their answers,
+// and what Movento does about it, in three points.
+const WHY = {
+  shop: {
+    none: ["Sans site, tes clients\nvont chez le voisin.", ["Ton site premium, à ton image", "Tes horaires, ton adresse, ton offre en un coup d'œil", "Pour une fraction du prix d'une agence"]],
+    old: ["Un site qui a vieilli\nfait fuir tes clients.", ["Un design premium, au goût du jour", "Tes textes, tes photos, ton activité", "Sans repayer une agence"]],
+    social: ["Sur Insta, tes clients\nne te trouvent pas.", ["Ton propre site, à ton nom", "Tes horaires, ton adresse, ton offre en un coup d'œil", "Pour une fraction du prix d'une agence"]],
+  },
+  pro: {
+    same: ["Tes sites se ressemblent,\ntes clients le voient.", [`${DESIGNS} designs animés que personne n'a`, "Un style différent pour chaque client", "De nouveaux designs chaque jour"]],
+    time: ["Chaque maquette te coûte\ndes heures.", ["Pars d'un design fini, pas d'une page blanche", "Polices, couleurs, animations : tout est décrit", "Livre plus vite, facture pareil"]],
+    ideas: ["Repartir de zéro\nà chaque projet, ça épuise.", [`${DESIGNS} designs pour t'inspirer`, "De nouveaux designs chaque jour", "Copie, colle, adapte"]],
+    clients: ["Sans clients,\npas de revenus.", ["Des sites qui impressionnent dès le premier rendez-vous", "On peut te trouver des clients près de chez toi", "Un portfolio qui sort du lot"]],
+  },
+  prompts: ["Les prompts génériques\ndonnent des sites génériques.", ["Chaque prompt décrit un site complet", "Polices, couleurs, animations, section par section", "Prêt à coller dans ton outil"]],
+};
+function whyOf(a) {
+  if (a.icp === "shop") return WHY.shop[a.site] || WHY.shop.none;
+  if (a.icp === "pro") return WHY.pro[a.pain] || WHY.pro.same;
+  const [title, points] = WHY.prompts;
+  const tool = TOOLS.find((t) => t.id === a.tool && t.id !== "other")?.label;
+  return [title, tool ? [...points.slice(0, 2), `Prêt à coller dans ${tool}`] : points];
+}
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="h-3 w-3"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>';
+const fixBox = (points) => `<div class="mt-1 rounded-2xl bg-white/[0.05] p-4 text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"><p class="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#E2B9FF]">Avec Movento</p><ul class="mt-3 grid gap-3">${points.map((p) => `<li class="flex items-start gap-2.5 text-[15px] leading-snug text-white"><span class="mt-px grid h-5 w-5 flex-none place-items-center rounded-full bg-[#C25BF5] text-white">${TICK}</span><span>${esc(p)}</span></li>`).join("")}</ul></div>`;
 
 // ---------------------------------------------------------------- the recap
 
@@ -316,6 +345,13 @@ function quizConfig(draft, me) {
       },
 
       // ---- their card, then the prompts' paywall (the Studio comes after, as the upsell)
+      {
+        id: "why", chapter: "go", type: "info",
+        lead: (a) => (a.icp === "pro" ? `Pour viser ${euros(a.income ?? INCOME.initial)} par mois` : a.icp === "shop" ? "Aujourd'hui" : "Le problème"),
+        title: (a) => whyOf(a)[0],
+        media: (a) => fixBox(whyOf(a)[1]),
+        cta: "C'est ce qu'il me faut",
+      },
       {
         id: "card", chapter: "go", type: "reveal", pack: false,
         lead: "Pour toi",
