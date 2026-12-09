@@ -164,6 +164,10 @@ const saveState = (s) => {
     for (const key of OLD_KEYS) window.localStorage.removeItem(key);
   } catch { /* private mode */ }
 };
+// "/" opens on the gallery for this browser from now on (src/main.jsx).
+const rememberLibrary = () => {
+  try { window.localStorage.setItem("movento.entry", "prompts"); } catch { /* private mode */ }
+};
 const clearState = () => {
   try { window.localStorage.removeItem(STORE_KEY); } catch { /* private mode */ }
 };
@@ -354,7 +358,8 @@ export default function Onboarding() {
 
   useEffect(() => {
     let active = true;
-    document.title = "Commencer · movento.dev";
+    // At "/" the page keeps the site's own title (index.html), the one search engines know.
+    if (window.location.pathname !== "/") document.title = "Commencer · movento.dev";
     auth("me").then((data) => {
       if (!active) return;
       const params = readParams();
@@ -539,12 +544,18 @@ function OnboardingQuiz({ me }) {
         track("onboarding_done", { icp: done.answers.icp });
         if (done.answers.icp === "prompts") {
           clearState();
+          rememberLibrary();
           window.location.assign("/prompts");
           return;
         }
         setEntry(done);
       }}
-      onExit={() => window.location.assign(me ? "/studio" : "/")}
+      onExit={() => {
+        // Closed: "/" shows the gallery from now on (src/main.jsx), not this again.
+        if (me) return window.location.assign("/studio");
+        rememberLibrary();
+        window.location.assign("/prompts");
+      }}
     />
   );
 }
