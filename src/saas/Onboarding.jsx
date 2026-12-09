@@ -2,14 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
 import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
-import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS } from "../onboardingProfile.js";
+import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS, optionOf, picksFor } from "../onboardingProfile.js";
 import { auth, euro, libraryEmail, saas } from "./api.js";
 import { track } from "../analytics.js";
 import { ErrorNote, FounderPriceInline, FounderTag, Spinner } from "./ui.jsx";
 import { EmailField, PASSWORD_MIN, PasswordField } from "./Login.jsx";
 import AuthStage, { blueButton } from "./AuthStage.jsx";
 
-import Kit from "./onboarding-kit/react/Onboarding.jsx";
+import Kit, { reactStep } from "./onboarding-kit/react/Onboarding.jsx";
+import { STUDIO_PROMPT_CATALOG } from "../../shared/studio-prompt-catalog.js";
 import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 
 // The onboarding sorts who arrives into Movento's two customers, and a third
@@ -79,19 +80,6 @@ const ROLES = withIcons(BASE_ROLES);
 const PAINS = withIcons(BASE_PAINS);
 const TOOLS = BASE_TOOLS;
 const labelOf = (list, id) => list.find((o) => o.id === id)?.label || "";
-// The card's picture: the animated preview of a design of the catalogue that
-// fits the answer (shared/studio-prompt-catalog.js).
-const R2 = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev";
-const CARD_IMAGES = {
-  food: "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionitems/1781521132099-basilico_restaurant.webp", // Basilico Restaurant
-  beauty: `${R2}/animated%20(67).webp`, // Beauty Categories Grid
-  care: `${R2}/hero%20sections/animated%20(12).webp`, // Dental Health Clinic
-  retail: "https://strvid.nyc3.cdn.digitaloceanspaces.com/motionitems/1780917018587-Maison-watch.webp", // Maison Horlogerie
-  shop: `${R2}/hero%20sections/animated%20(8).webp`, // Urban Bloom Hero
-  pro: `${R2}/hero%20sections/animated%20(27).webp`, // Axion Studio
-  prompts: `${R2}/hero%20sections/animated%20(32).webp`, // Aurai Hero
-};
-const cardImage = (a) => (a.icp === "shop" ? CARD_IMAGES[a.business] || CARD_IMAGES.shop : CARD_IMAGES[a.icp] || CARD_IMAGES.pro);
 
 // The shopkeeper's most for a site; the web pro's monthly income goal.
 const BUDGET = { min: 500, max: 10000, initial: 2000 };
@@ -362,6 +350,64 @@ export default function Onboarding() {
   );
 }
 
+// ---------------------------------------------------------------- the recap
+
+// The last screen, "Pour toi": what we heard (their profile), the designs
+// picked for them, the figure that matters, then their offer (the paywall).
+const isVideo = (url) => /\.(mp4|webm|mov)(\?|$)/i.test(url || "");
+function PickTile({ item }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-white/[0.06] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+      {!failed && (isVideo(item.preview)
+        ? <video src={item.preview} muted autoPlay loop playsInline preload="metadata" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+        : <img src={item.preview} alt="" loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />)}
+      <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-2 pb-1.5 pt-5 text-[11px] font-medium text-white/90">{item.title.split(/\s+[—–-]\s+/)[0]}</span>
+    </div>
+  );
+}
+function Recap({ answers, onNext }) {
+  const icp = answers.icp;
+  const { picks } = useMemo(() => picksFor(answers, STUDIO_PROMPT_CATALOG, 6), [answers]);
+  const chips = (icp === "shop"
+    ? [labelOf(BUSINESSES, answers.business), `Budget : ${euros(answers.budget ?? BUDGET.initial)}`, optionOf(BASE_HAS_SITE, answers.site)?.short]
+    : icp === "pro"
+    ? [labelOf(ROLES, answers.role), `Objectif : ${euros(answers.income ?? INCOME.initial)} / mois`, optionOf(BASE_PAINS, answers.pain)?.short]
+    : [labelOf(TOOLS, answers.tool) && `Avec ${labelOf(TOOLS, answers.tool)}`]
+  ).filter(Boolean);
+  const figures = icp === "shop"
+    ? [["Ton budget", euros(answers.budget ?? BUDGET.initial)], ["Movento", `${fmt(lifetimePromptPrice())} € à vie`]]
+    : icp === "pro"
+    ? [["Objectif", `${euros(answers.income ?? INCOME.initial)} / mois`], ["Designs", DESIGNS]]
+    : [["Prompts", DESIGNS], ["Accès", "À vie"]];
+  const others = STUDIO_PROMPT_CATALOG.length - picks.length;
+  return (
+    <div className="flex flex-col gap-4 text-left">
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Ton profil">
+          {chips.map((c) => <span key={c} className="inline-flex h-7 items-center rounded-full bg-white/[0.07] px-3 text-[12.5px] font-medium text-white/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">{c}</span>)}
+        </div>
+      )}
+      <div>
+        <p className="text-[13px] font-semibold text-white/80">{icp === "shop" ? "Des designs choisis pour ton commerce" : icp === "pro" ? "Des designs que tes clients n'ont jamais vus" : "Les derniers designs ajoutés"}</p>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {picks.map((item) => <PickTile key={item.file} item={item} />)}
+        </div>
+        <p className="mt-2 text-[12px] text-white/45">Tous inclus, avec {fmt(others)} autres.</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-2">
+        {figures.map(([label, value]) => (
+          <div key={label} className="rounded-xl bg-white/[0.05] px-3 py-2.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.1em] text-white/45">{label}</dt>
+            <dd className="mt-0.5 text-[16px] font-semibold text-white">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <button type="button" onClick={onNext} className="obf-primary">Voir mon offre</button>
+    </div>
+  );
+}
+
 // Short lines, a few words each: the title is read at a glance, the options
 // carry the rest.
 function quizConfig(draft, me) {
@@ -456,19 +502,10 @@ function quizConfig(draft, me) {
 
       // ---- their card, then the prompts' paywall (the Studio comes after, as the upsell)
       {
-        id: "card", chapter: "go", type: "reveal", pack: false,
+        id: "card", chapter: "go", type: "custom",
         lead: "Pour toi",
         title: (a) => (a.icp === "shop" ? "Ton site" : a.icp === "pro" ? "Ton studio" : "Tes prompts"),
-        card: {
-          image: cardImage,
-          title: (a) => (a.icp === "shop" ? labelOf(BUSINESSES, a.business) || "Ton commerce" : a.icp === "pro" ? labelOf(ROLES, a.role) || "Ton studio" : "Bibliothèque"),
-          subtitle: (a) => (a.icp === "prompts" ? `Pour ${labelOf(TOOLS, a.tool) || "ton outil"}` : "Designs premium Movento"),
-          stats: [
-            { label: (a) => (a.icp === "shop" ? "Ton budget" : a.icp === "pro" ? "Objectif / mois" : "Prompts"), value: (a) => (a.icp === "shop" ? euros(a.budget ?? BUDGET.initial) : a.icp === "pro" ? euros(a.income ?? INCOME.initial) : DESIGNS) },
-            { label: (a) => (a.icp === "shop" ? "Movento" : a.icp === "pro" ? "Designs" : "Accès"), value: (a) => (a.icp === "shop" ? `${fmt(lifetimePromptPrice())} € à vie` : a.icp === "pro" ? DESIGNS : "À vie") },
-          ],
-        },
-        cta: "Voir mon offre",
+        render: reactStep((ctx) => <Recap answers={ctx.answers} onNext={() => ctx.next()} />),
       },
     ],
   };

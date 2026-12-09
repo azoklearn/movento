@@ -10,7 +10,6 @@ import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
 import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice } from "../shared/saas-config.js";
-import { BUSINESSES as OB_BUSINESSES, HAS_SITE as OB_HAS_SITE, PAINS as OB_PAINS, ROLES as OB_ROLES, onboardingAnswers, optionOf, picksFor } from "./onboardingProfile.js";
 
 // The users' journeys of /admin, loaded with that page only.
 const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
@@ -8061,48 +8060,9 @@ function BusinessLadder({ onPick }) {
   );
 }
 
-// ---- the paywall for who comes from the onboarding: what we heard, the
-// designs that fit, and how it goes from here.
-const frEur = (n) => `${new Intl.NumberFormat("fr-FR").format(n)}\u00a0€`;
-function ForYou({ from, onPick }) {
-  const [answers] = useState(() => (typeof window === "undefined" ? {} : onboardingAnswers()));
-  const shop = from.pour === "shop";
-  const { picks } = useMemo(() => picksFor({ ...answers, icp: from.pour }, availablePrompts, 6), [answers, from.pour]);
-  const business = optionOf(OB_BUSINESSES, answers.business);
-  const chips = (shop
-    ? [business?.label, from.budget && t(`Budget: ${from.budget} €`, `Budget : ${frEur(from.budget)}`), optionOf(OB_HAS_SITE, answers.site)?.short]
-    : [optionOf(OB_ROLES, answers.role)?.label, from.income && t(`Goal: ${from.income} € / month`, `Objectif : ${frEur(from.income)} / mois`), optionOf(OB_PAINS, answers.pain)?.short]
-  ).filter(Boolean);
-  if (!picks.length) return null;
-  return (
-    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mx-auto mt-8 w-full max-w-5xl overflow-hidden rounded-[28px] bg-[#0c0c0e]/90 p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] backdrop-blur sm:mt-12 sm:p-7">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(70%_100%_at_50%_0%,rgba(194,91,245,0.14),transparent_75%)]" />
-      <div className="relative">
-        {chips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/45">{t("Your profile", "Ton profil")}</span>
-            {chips.map((c) => <span key={c} className="inline-flex h-7 items-center rounded-full bg-white/[0.07] px-3 text-[12.5px] font-medium text-white/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">{c}</span>)}
-          </div>
-        )}
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-          <h2 className="text-[clamp(1.35rem,3vw,1.9rem)] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">
-            {shop ? t("Designs picked for your business", "Des designs choisis pour ton commerce") : t("Designs your clients have never seen", "Des designs que tes clients n'ont jamais vus")}
-          </h2>
-          <p className="text-[13px] text-white/50">{t(`All included, with ${availablePrompts.length - picks.length} more.`, `Tous inclus, avec ${availablePrompts.length - picks.length} autres.`)}</p>
-        </div>
-        <div className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
-          {picks.map((item) => (
-            <div key={item.file} className="w-[72%] flex-none snap-start sm:w-auto">
-              <PreviewCard item={item} onClick={onPick} />
-            </div>
-          ))}
-        </div>
-      </div>
-    </motion.div>
-  );
-}
-
+// ---- the paywall for who comes from the onboarding: how it goes from here
+// (their profile and the designs picked for them are on the onboarding's
+// last screen, src/saas/Onboarding.jsx Recap).
 function HowItGoes({ from }) {
   const shop = from.pour === "shop";
   const steps = shop
@@ -8302,8 +8262,6 @@ function PricingPage() {
             <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
           </div>
         </motion.div>
-
-        {fromOnboarding && <ForYou from={fromOnboarding} onPick={scrollToPlans} />}
 
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision. */}
