@@ -256,6 +256,14 @@ export async function createFromBrief(req, res, email, input, { fail, upgrade, q
   if (!quota.ok) return upgrade(res, quotaMessage("sites", plan, quota.limit));
   try {
     const page = url ? (await readWebsite(url)) || (await fetchWithClaude(url)) : null;
+    // A link we could not read, and nothing else: a design made from nothing
+    // would say nothing about the business. Ask for a few words instead, and
+    // give the design back.
+    const words = brief.replace(/\bhttps?:\/\/\S+|\bwww\.\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,24}(?:\/\S*)?/gi, " ");
+    if (url && !page && !pdf && !/[\p{L}]{3}/u.test(words)) {
+      await refundQuota(email, "sites");
+      return fail(res, 422, "Je n'arrive pas à lire ce site (il bloque peut-être les robots). Ajoute en quelques mots le nom de ton business, ta ville et ce que tu fais, ou joins un PDF.");
+    }
     const facts = (await readFacts({ brief, page, pdf })) || {};
     const trade = isTrade(facts.trade) ? facts.trade : "";
     const data = sanitizeSiteData({
