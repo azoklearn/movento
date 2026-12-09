@@ -35,6 +35,7 @@ const path = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const SVG = {
   store: path('<path d="M4 9l1.5-4.5h13L20 9"/><path d="M4 9v11h16V9"/><path d="M4 9h16"/><path d="M9 20v-5h6v5"/>'),
   briefcase: path('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/><path d="M3 13h18"/>'),
+  grid: path('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>'),
   spark: path('<path d="M12 2.8c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z"/>'),
   cup: path('<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v3"/><path d="M12 3v3"/>'),
   scissors: path('<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5 20 19"/><path d="M8.5 15.5 20 5"/>'),
@@ -60,6 +61,8 @@ const ICPS = [
   { id: "shop", icon: SVG.store, label: "Créer le site de mon commerce", hint: "Sans payer 3 000 € à une agence" },
   { id: "pro", icon: SVG.briefcase, label: "Je crée des sites pour mes clients", hint: "Agence, freelance, web designer" },
   { id: "prompts", icon: SVG.spark, label: "Juste les prompts", hint: "Pour créer avec l'IA" },
+  // No questions: straight to the gallery (and "/" opens on it from now on).
+  { id: "browse", icon: SVG.grid, label: "Voir directement les sites", hint: "Parcourir la galerie" },
 ];
 // The questions' options live in src/onboardingProfile.js, which the prompts'
 // paywall reads too; here they get their icons.
@@ -110,7 +113,7 @@ const readParams = () => {
 };
 const STEP_IDS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card"];
 const VALID = {
-  icp: (v) => ICPS.some((o) => o.id === v),
+  icp: (v) => v !== "browse" && ICPS.some((o) => o.id === v),
   business: (v) => BUSINESSES.some((o) => o.id === v),
   site: (v) => HAS_SITE.some((o) => o.id === v),
   role: (v) => ROLES.some((o) => o.id === v),
@@ -351,14 +354,14 @@ function quizConfig(draft, me) {
 
       // ---- their card, then the prompts' paywall (the Studio comes after, as the upsell)
       {
-        id: "why", chapter: "go", type: "info",
+        id: "why", when: (a) => a.icp !== "browse", chapter: "go", type: "info",
         lead: (a) => (a.icp === "pro" ? `Pour viser ${euros(a.income ?? INCOME.initial)} par mois` : a.icp === "shop" ? "Aujourd'hui" : "Le problème"),
         title: (a) => whyOf(a)[0],
         media: (a) => fixBox(whyOf(a)[1]),
         cta: "C'est ce qu'il me faut",
       },
       {
-        id: "card", chapter: "go", type: "reveal", pack: false,
+        id: "card", when: (a) => a.icp !== "browse", chapter: "go", type: "reveal", pack: false,
         lead: "Pour toi",
         title: (a) => (a.icp === "shop" ? "Ton site" : a.icp === "pro" ? "Ton studio" : "Tes prompts"),
         card: {
@@ -401,6 +404,11 @@ function OnboardingQuiz({ me }) {
       onStep={(step, values) => record(step.id, values)}
       onAnswer={(id, value, values) => {
         if (id === "icp") track("onboarding_icp", { icp: value });
+        if (id === "icp" && value === "browse") {
+          rememberLibrary();
+          window.location.assign("/prompts");
+          return;
+        }
         record(draft.current.step, values);
       }}
       onComplete={(values) => {
