@@ -1509,7 +1509,30 @@ function PromoTimeLeftInline({ end }) {
   return <span className="tabular-nums">{left.d > 0 ? `${left.d} ${t("d", "j")} ` : ""}{pad2(left.h)}:{pad2(left.m)}:{pad2(left.s)}</span>;
 }
 
+// The Christmas lifetime card's decorations: a garland of lights along the
+// top, and snow falling slowly through the card (index.css mv-snow).
+const GARLAND = ["#ffdc81", "#f36969", "#8ee5ba", "#ffd879", "#8dcfff", "#f17777", "#ffe39a", "#9ee4c4", "#ffce70", "#f36969", "#8dcfff"];
+const SNOW = Array.from({ length: 16 }, (_, i) => ({ left: `${(i * 61) % 100}%`, size: 2 + (i % 3), delay: `${-(i * 1.37) % 9}s`, duration: `${8 + (i % 5) * 1.6}s`, drift: `${((i % 4) - 1.5) * 12}px`, opacity: 0.35 + (i % 3) * 0.2 }));
+function ChristmasDecor() {
+  return (
+    <>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        {SNOW.map((f, i) => <span key={i} className="mv-snow" style={{ left: f.left, width: f.size, height: f.size, opacity: f.opacity, animationDelay: f.delay, animationDuration: f.duration, "--drift": f.drift }} />)}
+      </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-12 overflow-hidden">
+        <svg viewBox="0 0 470 40" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-10 w-full"><path d="M-10 2 Q 115 45 235 9 Q 355 45 480 2" fill="none" stroke="#839b76" strokeWidth="1.5" /></svg>
+        <div className="absolute inset-x-0 top-[13px] flex justify-around px-3">
+          {GARLAND.map((color, i) => <span key={i} className="mv-twinkle h-2.5 w-2 rounded-full" style={{ backgroundColor: color, boxShadow: `0 0 10px 3px ${color}88`, animationDelay: `${i * 170}ms`, transform: `translateY(${[0, 6, 10, 11, 9, 4, 9, 11, 10, 6, 0][i]}px)` }} />)}
+        </div>
+      </div>
+    </>
+  );
+}
+
 function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
+  // Lifetime during the Christmas offer: its own dress (fir green and wine,
+  // a gold hairline, the garland, snow) and a gold button.
+  const festive = CHRISTMAS_PROMO && plan.id === "lifetime";
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
   // The white button: on the plan put forward, or on the only plan there is.
@@ -1523,16 +1546,22 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   return (
     // The site's own card: a near-black panel with a hairline. The plan the
     // page puts forward is lit from the top in the accent colours.
-    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""}`}>
-      {primary && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />}
+    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${festive ? "pt-12 sm:pt-12 bg-[linear-gradient(165deg,#1e3d2e_0%,#132a20_42%,#2a1216_100%)] shadow-[inset_0_0_0_1px_rgba(237,207,134,0.45),0_50px_130px_-60px_rgba(231,190,96,0.55)]" : pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${festive ? (highlight ? "order-first sm:order-none" : "") : highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""}`}>
+      {festive ? <>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(231,190,96,0.22),rgba(33,114,75,0.12)_55%,transparent_78%)]" />
+        <ChristmasDecor />
+      </> : primary && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#FAFAFA]">{plan.name}</h3>
-        {(highlight || pricingPage && plan.badge) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
+        {festive && <span className="inline-flex items-center gap-1 rounded-full bg-[linear-gradient(100deg,#f7e1a3,#e2b860)] px-2.5 py-1 text-[11px] font-bold text-[#1d2a1f]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
+        {/* On the Christmas card the gold badge says it; only a personal one
+            ("Recommandé pour toi") is added beside it. */}
+        {(festive ? plan.badge && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
-      {(plan.subtitle || plan.description) && <p className="mt-2 text-sm leading-6 text-white/55">{plan.subtitle || plan.description}</p>}
+      {(plan.subtitle || plan.description) && <p className={`mt-2 text-sm leading-6 ${festive ? "text-[#f3e4bd]/75" : "text-white/55"}`}>{plan.subtitle || plan.description}</p>}
 
-      <div className="my-6 h-px bg-white/[0.08]" />
+      <div className={`my-6 h-px ${festive ? "bg-[#edcf86]/25" : "bg-white/[0.08]"}`} />
 
       {/* Only the plan the page puts forward carries a struck price: the old
           figure beside the new one, same size, so the drop reads at a glance. */}
@@ -1562,10 +1591,10 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${pricingPage && primary ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
+        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${festive ? "bg-[linear-gradient(100deg,#fbe9b6,#e7be60)] text-[#162217] shadow-[0_18px_44px_-16px_rgba(231,190,96,0.8)] hover:-translate-y-0.5 hover:brightness-105" : pricingPage && primary ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
       >
         <span className="flex-1 text-center">{loading ? t("Loading…", "Chargement…") : plan.cta}</span>
-        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
+        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${festive ? "bg-[#162217] text-[#fbe9b6]" : pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
       </button>
       {/* The guarantee the refund policy (/remboursement) already gives,
           said where the decision is made. */}
@@ -8432,7 +8461,6 @@ function PricingPage() {
       {/* Packs only sell on Mollie, which is the only checkout they exist on. */}
       {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks />}
 
-      <PromoPopup onPick={scrollToPlans} welcome={welcomeActive} onActivate={activateWelcome} seconds={welcomeActive ? Math.ceil((welcome.until - welcomeNow) / 1000) : 0} />
 
       {/* About reselling sites: not for a shopkeeper who wants their own. */}
       {fromOnboarding?.pour !== "shop" && <BusinessLadder onPick={scrollToPlans} />}

@@ -214,6 +214,11 @@ a[href]:active {
   to { transform: scale(1.08) translate3d(-1.8%, -1.2%, 0); }
 }
 .mv-kenburns { animation: mv-kenburns 9s ease-in-out infinite alternate; will-change: transform; }
+/* The Christmas lifetime card: snow falling slowly through it. */
+@keyframes mv-snow { 0% { transform: translate3d(0, -12px, 0); opacity: 0; } 12% { opacity: .9; } 100% { transform: translate3d(var(--drift, 10px), 640px, 0); opacity: 0; } }
+.mv-snow { position: absolute; top: 0; border-radius: 9999px; background: #fff; pointer-events: none; animation: mv-snow linear infinite; }
+@keyframes mv-twinkle { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.mv-twinkle { animation: mv-twinkle 1.6s ease-in-out infinite; }
 
 /* WebKit paints its own start-playback button over any <video> that is not
    currently playing, and on iOS it paints it big and centred. Nothing in the
@@ -316,6 +321,8 @@ video::-webkit-media-controls-start-playback-button {
   .mv-loading::after { animation: none; }
   .mv-aurora { animation: none; }
   .mv-kenburns { animation: none; }
+  .mv-snow, .mv-twinkle { animation: none; }
+  .mv-snow { display: none; }
   html { scroll-behavior: auto; }
   /* Keep the gradient and the bloom, drop the movement. */
   .hl-mark {
