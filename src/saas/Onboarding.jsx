@@ -60,7 +60,6 @@ const SVG = {
 const ICPS = [
   { id: "shop", icon: SVG.store, label: "Créer le site de mon commerce", hint: "Sans payer 3 000 € à une agence" },
   { id: "pro", icon: SVG.briefcase, label: "Je crée des sites pour mes clients", hint: "Agence, freelance, web designer" },
-  { id: "prompts", icon: SVG.spark, label: "Juste les prompts", hint: "Pour créer avec l'IA" },
   // No questions: straight to the gallery (and "/" opens on it from now on).
   { id: "browse", icon: SVG.grid, label: "Voir directement les sites", hint: "Parcourir la galerie" },
 ];
@@ -129,7 +128,7 @@ function loadState() {
   const answers = { ...DEFAULTS };
   for (const [key, ok] of Object.entries(VALID)) if (saved.answers && ok(saved.answers[key])) answers[key] = saved.answers[key];
   // ?pour=commerce | pro | prompts (from an ad or a page) answers the first question.
-  const door = { commerce: "shop", commercant: "shop", shop: "shop", pro: "pro", agence: "pro", prompts: "prompts" }[(readParams().get("pour") || "").toLowerCase()];
+  const door = { commerce: "shop", commercant: "shop", shop: "shop", pro: "pro", agence: "pro" }[(readParams().get("pour") || "").toLowerCase()];
   if (door && !saved.answers?.icp) answers.icp = door;
   const qPlan = readParams().get("plan");
   const plan = PAID_PLANS.includes(qPlan) ? qPlan : PAID_PLANS.includes(saved.plan) ? saved.plan : "";
@@ -168,6 +167,8 @@ export default function Onboarding() {
     auth("me").then((data) => {
       if (!active) return;
       const params = readParams();
+      // The prompts-only door is gone: its links go to the gallery.
+      if (["prompts", "galerie", "sites"].includes((params.get("pour") || "").toLowerCase())) { rememberLibrary(); window.location.replace("/prompts"); return; }
       const personalizing = params.get("personnaliser") === "1";
       if (data.email && !personalizing) window.location.replace(memberDestination(params));
       else setSession(data);
