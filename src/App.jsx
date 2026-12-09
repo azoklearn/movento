@@ -2403,26 +2403,58 @@ function CityTrialForm({ source }) {
   );
 }
 
-// After prompt access opens, introduce the monthly Studio rather than the
-// retired one-time prompt extras. The free search starts with the buyer's city.
+// After prompt access opens, the upsell: the Studio, in two promises. Starter
+// adapts the prompt's design to the buyer's business; Pro also finds a web
+// pro their clients. A buyer of the prompts is a founding member: −20 % on
+// either, for as long as they stay subscribed (FOUNDER_DISCOUNT). The one the
+// onboarding pointed to comes first.
+const STUDIO_UPSELL = [
+  { plan: "starter", icon: "sparkles", title: ["We adapt the prompt for you", "On modifie le prompt pour toi"], text: ["Paste your link or describe your business: the design takes your texts, logo and photos, ready to go online.", "Colle ton lien ou décris ton business : le design prend tes textes, ton logo et tes photos, prêt à mettre en ligne."] },
+  { plan: "pro", icon: "search", title: ["We find your clients", "On trouve tes clients"], text: ["Businesses near you without a website, with the email and the call script written for each one. Plus everything in Starter.", "Les commerces sans site autour de toi, avec l'email et le script d'appel écrits pour chacun. Et tout ce que fait Starter."] },
+];
+function onboardingIcp() {
+  try { return JSON.parse(window.localStorage.getItem("movento.onboarding.v4") || "{}")?.answers?.icp || ""; } catch { return ""; }
+}
 function PostPurchaseStudio({ email, className = "" }) {
   const [hidden, setHidden] = useState(false);
-  useEffect(() => { track("post_purchase_studio_shown"); }, []);
+  const [offers] = useState(() => (onboardingIcp() === "pro" ? [...STUDIO_UPSELL].reverse() : STUDIO_UPSELL));
+  useEffect(() => { track("post_purchase_studio_shown", { first: offers[0].plan }); }, [offers]);
   if (hidden) return null;
   return (
     <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.16),transparent_75%)]" />
       <div className="relative">
         <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t("Your access is open", "Ton accès est ouvert")}</span>
-        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Your prompts are ready. Find your first clients.", "Tes prompts sont prêts. Trouve tes premiers clients.")}</h2>
-        <p className="mt-2 text-sm leading-6 text-white/65">{t("Movento Studio finds local businesses without a website, adapts a premium prompt to their activity and lets you edit the result in chat.", "Movento Studio repère les commerces sans site, adapte un prompt premium à leur activité et te laisse modifier le résultat dans le chat.")}</p>
-        <p className="mt-3 text-[13px] leading-5 text-emerald-200">{t("Try it free: see 3 businesses per search in your city.", "Teste gratuitement : vois 3 commerces par recherche dans ta ville.")}</p>
-        <CityTrialForm source="post_purchase" />
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <a href="/tarifs?fondateur=1" onClick={() => track("post_purchase_studio_plans")} className="font-semibold text-white underline decoration-white/35 underline-offset-4 hover:text-[#D5A8FF]">{t("See Studio subscriptions", "Voir les abonnements Studio")}</a>
-          <button type="button" onClick={() => { track("post_purchase_studio_declined"); setHidden(true); }} className="text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Later", "Plus tard")}</button>
+        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Want us to do it for you?", "Tu veux qu'on le fasse pour toi ?")}</h2>
+        <p className="mt-1.5 text-[13px] leading-5 text-[#E2B9FF]">{t(`Founding member: −${FOUNDER_DISCOUNT} % on the Studio, for as long as you stay.`, `Membre fondateur : −${FOUNDER_DISCOUNT} % sur le Studio, tant que tu restes abonné.`)}</p>
+        <div className="mt-4 grid gap-2.5">
+          {offers.map((o, i) => {
+            const plan = SAAS_PLANS[o.plan];
+            const href = `/onboarding?inscription=1&plan=${o.plan}&fondateur=1`;
+            return (
+              <a key={o.plan} href={href} onClick={() => track("post_purchase_studio_plans", { plan: o.plan })}
+                className={`group flex items-start gap-3.5 rounded-2xl p-4 transition ${i === 0 ? "bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(199,125,255,0.45)] hover:bg-white/[0.1]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.06]"}`}>
+                <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-gradient-to-br from-[#C25BF5] to-[#5b3bd9] text-white"><Icon name={o.icon} className="h-[18px] w-[18px]" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold leading-5 text-white">{t(...o.title)}</span>
+                  <span className="mt-1 block text-[13px] leading-5 text-white/60">{t(...o.text)}</span>
+                  <span className="mt-2 flex flex-wrap items-baseline gap-x-2 text-[13px]">
+                    <span className="font-semibold text-white">{eur(founderPrice(o.plan))} {t("/ month", "/ mois")}</span>
+                    {/* Struck: the reference price the −20 % is taken from (the lowest of the last 30 days, art. L112-1-1). */}
+                    <span className="text-white/40 line-through">{eur(referencePrice(o.plan))}</span>
+                    <span className="text-white/50">· {t("Studio", "Studio")} {plan.name}</span>
+                  </span>
+                </span>
+                <Icon name="arrow" className="mt-3 h-4 w-4 flex-none text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white" />
+              </a>
+            );
+          })}
         </div>
-        {email && <p className="mt-3 text-[12px] leading-5 text-white/40">{t(`Use ${email} for your Studio account to keep your founder rate.`, `Utilise ${email} pour ton compte Studio afin de garder ton tarif fondateur.`)}</p>}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+          <a href="/tarifs?fondateur=1" onClick={() => track("post_purchase_studio_compare")} className="text-white/60 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Compare the plans", "Comparer les formules")}</a>
+          <button type="button" onClick={() => { track("post_purchase_studio_declined"); setHidden(true); }} className="text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Not now", "Pas maintenant")}</button>
+        </div>
+        {email && <p className="mt-3 text-[12px] leading-5 text-white/40">{t(`Create your Studio account with ${email} to keep your founder rate.`, `Crée ton compte Studio avec ${email} pour garder ton tarif fondateur.`)}</p>}
       </div>
     </motion.div>
   );
@@ -8030,6 +8062,21 @@ function PricingPage() {
   });
   useEffect(() => { if (fromQuiz) track("quiz_result_viewed", { income: fromQuiz.income, type: fromQuiz.type?.id }); }, [fromQuiz]);
 
+  // Arriving from the onboarding (src/saas/Onboarding.jsx): a shopkeeper and
+  // the most they would put in a site, or a web pro and their income goal.
+  const [fromOnboarding] = useState(() => {
+    if (typeof window === "undefined") return null;
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("from") !== "onboarding") return null;
+    const pour = ["shop", "pro"].includes(q.get("pour")) ? q.get("pour") : null;
+    if (!pour) return null;
+    const figure = (v) => Math.min(10000, Math.max(500, Math.round((Number(v) || 0) / 100) * 100));
+    return { pour, budget: q.get("budget") ? figure(q.get("budget")) : null, income: q.get("income") ? figure(q.get("income")) : null };
+  });
+  useEffect(() => { if (fromOnboarding) track("onboarding_paywall_viewed", { icp: fromOnboarding.pour }); }, [fromOnboarding]);
+  const personal = Boolean(fromQuiz || fromOnboarding);
+  const frEuros = (n) => `${new Intl.NumberFormat("fr-FR").format(n)}\u00a0€`;
+
   function onUnlocked(email, info = {}) {
     window.localStorage.setItem("movento_access_email", email);
     // A pack buyer has nothing unlocked yet — the catalogue would be a wall of
@@ -8076,7 +8123,7 @@ function PricingPage() {
           {/* The reduction, then the promise, then the instruction — in that
               order, because the figure is what earns the next two lines a
               reading. */}
-          {fromQuiz ? (
+          {personal ? (
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] py-1 pl-2 pr-3.5 text-[12.5px] font-medium text-emerald-200">
               <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-400 text-[#04150d]"><Icon name="tick" className="h-2.5 w-2.5" /></span>
               {t("Your result", "Ton résultat")}
@@ -8094,7 +8141,11 @@ function PricingPage() {
           <h1 className="pricing-title mt-4 sm:mt-7 text-[clamp(2.7rem,8vw,7.8rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.065em] text-[#FAFAFA]">
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
-            {fromQuiz
+            {fromOnboarding?.pour === "shop"
+              ? <>{t("Your premium site,", "Ton site premium,")} <span className="pricing-title-accent block">{t("without the agency bill.", "sans te ruiner.")}</span></>
+              : fromOnboarding?.pour === "pro"
+              ? <>{t("Sites", "Des sites que")} <span className="pricing-title-accent block">{t("no one else has.", "personne n'a.")}</span></>
+              : fromQuiz
               ? <>{t("We found", "On a trouvé")} <span className="pricing-title-accent block">{t("the right plan for you.", "la bonne formule pour toi.")}</span></>
               : isSinglePlan
               ? <>{t("Unlimited access", "Accès illimité")} <span className="pricing-title-accent block">{CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : soloTerm ? soloTerm.every : t("for life.", "à vie.")}</span></>
@@ -8104,7 +8155,11 @@ function PricingPage() {
               against. With one offer left there is no comparison to draw, so
               the line states what you get and what you are committing to —
               which is the next question a single price raises. */}
-          {fromQuiz
+          {fromOnboarding?.pour === "shop"
+            ? t(`No need for ${new Intl.NumberFormat("en-GB").format(fromOnboarding.budget || 2000)} €: all ${availablePrompts.length} premium designs, for life, paid once.`, `Pas besoin de ${frEuros(fromOnboarding.budget || 2000)} : les ${availablePrompts.length} designs premium, à vie, payés une fois.`)
+            : fromOnboarding?.pour === "pro"
+            ? t(`To reach ${new Intl.NumberFormat("en-GB").format(fromOnboarding.income || 3000)} € a month: all ${availablePrompts.length} premium designs and every one added next, for life. One payment.`, `Pour viser ${frEuros(fromOnboarding.income || 3000)} par mois : les ${availablePrompts.length} designs premium et tous ceux à venir, à vie. Un seul paiement.`)
+            : fromQuiz
             ? (() => {
                 const forType = fromQuiz.type ? ` ${t("building sites", "avec des sites")} ${fromQuiz.type.label.charAt(0).toLowerCase() + fromQuiz.type.label.slice(1)}` : "";
                 const goal = fromQuiz.income ? t(`To reach ${new Intl.NumberFormat("en-GB").format(fromQuiz.income)} € a month${forType}`, `Pour viser ${new Intl.NumberFormat("fr-FR").format(fromQuiz.income)} € par mois${forType}`) : t(`For your goal${forType}`, `Pour ton objectif${forType}`);
@@ -8134,7 +8189,7 @@ function PricingPage() {
         <div className="mt-8 sm:mt-16">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(fromQuiz && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one
