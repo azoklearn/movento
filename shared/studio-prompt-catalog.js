@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Chaverse_Japanese_Tea_House.md",
+    "title": "Chaverse — Japanese Tea House Ink Slider",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/chaverse-teahouse-walk-v2.mp4",
+    "tags": [
+      "Video Walk-in",
+      "Ink Sweep Slider",
+      "Canvas Petals"
+    ]
+  },
+  {
     "file": "Perfume_Pour_Noeme_Crystal_Bottle.md",
     "title": "Noème — Perfume Pour Hero",
     "category": "E-commerce",
