@@ -2121,7 +2121,28 @@
           busy = true;
           advance();
         });
+        // render(box, ctx), optional: the host's own content under the card (a recap,
+        // a list), drawn like a custom step's, above the button.
+        const extra = typeof step.render === "function" ? make("div", "obf-custom obf-reveal-extra") : null;
+        if (extra) section.append(extra);
         section.append(go);
+        let extraCleanup = null;
+        function mountExtra() {
+          if (!extra) return;
+          const ctx = Object.freeze({
+            get answers() {
+              return snapshot();
+            },
+            next: () => {
+              if (screen === current && alive && !busy) {
+                busy = true;
+                advance();
+              }
+            },
+            step,
+          });
+          extraCleanup = guard(() => step.render(extra, ctx)) ?? null;
+        }
         /** The card's face from the step's card: { title, subtitle, stats: [{label, value}], image }. */
         function face() {
           const kicker = brand.name ? `<p class="obf-cf-kicker">${esc(brand.name)}</p>` : "";
@@ -2219,7 +2240,10 @@
           content(140);
         }
         return {
-          attached: () => armTap(go),
+          attached: () => {
+            armTap(go);
+            mountExtra();
+          },
           enter(delay) {
             const play = !reduced() && window.obPack && current.dir !== "back" && !opened.has(step.id);
             // pack: false — no booster to tear open: the card springs straight into place (a
@@ -2287,6 +2311,8 @@
           },
           leave() {
             dropPack();
+            if (typeof extraCleanup === "function") guard(extraCleanup);
+            extraCleanup = null;
           },
         };
       },
