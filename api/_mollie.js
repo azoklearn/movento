@@ -109,6 +109,9 @@ export async function wasRefunded(paymentId) {
 // twice at the same moment: a short lock, released if creation fails so the
 // retry can try again.
 export async function ensureSubscription(payment, email) {
+  // Lifetime is paid "first" too, only to keep the card for the one-click
+  // options: never a subscription. (No plan at all is the oldest month.)
+  if (payment.metadata?.plan && !mollieSubscriptionPlans.has(payment.metadata.plan)) return null;
   const plan = mollieSubscriptionPlans.has(payment.metadata?.plan) ? payment.metadata.plan : "m1";
   const months = MOLLIE_PLAN_MONTHS[plan];
   const r = redis();

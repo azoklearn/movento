@@ -7703,6 +7703,7 @@ function CgvPage() {
       <div>
         <h2>4. Commande et paiement</h2>
         <p>Le paiement est réalisé en ligne par carte bancaire ou un autre moyen proposé, via {PAYMENT_PROVIDER.name}, {PAYMENT_PROVIDER.role}. Movento n'a jamais accès aux données de carte. {PAYMENT_PROVIDER.name === "Paddle.com" ? "Paddle.com est le revendeur de la commande et en assure la facturation ; ses propres conditions d'achat s'appliquent au paiement." : ""}</p>
+        <p>Lors du paiement de l'accès à vie ou d'un abonnement, ta carte (ou ton compte PayPal) est enregistrée chez {PAYMENT_PROVIDER.name}, qui t'en informe au moment du paiement. Elle sert aux échéances de l'abonnement et, si tu le demandes, à payer en un clic une option proposée ensuite : le montant et la carte sont affichés sur le bouton, et rien n'est débité sans ce clic. Tu peux demander la suppression de la carte enregistrée à tout moment en écrivant à {LEGAL.email}.</p>
       </div>
       <div>
         <h2>5. Accès</h2>

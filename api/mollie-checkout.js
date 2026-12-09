@@ -61,7 +61,7 @@ function lifetimeDescription(amount, offer) {
 }
 
 // The card Mollie keeps for an email: a valid mandate on its customer, left
-// by a payment that stored the card (the month, the year). Only a card or
+// by a payment that stored the card (lifetime, the month, the year). Only a card or
 // PayPal, which are charged at once; a bank debit takes days. The newest one,
 // still in date.
 const INSTANT_METHODS = new Set(["creditcard", "paypal"]);
@@ -327,9 +327,11 @@ export default async function handler(req, res) {
         amount: { currency: "EUR", value: amount },
         description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : lifetimeDescription(base, offer || downsell)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
         customerId,
-        // A subscription (3 months, the year) stores the card for the charges
-        // that follow; lifetime is charged once.
-        sequenceType: plan === "lifetime" || plan === "lifetime_plus" || MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first",
+        // "first" stores the card as a mandate: for a subscription (the
+        // month, the year) the charges that follow; for lifetime, the options
+        // the upsell then charges in one click (chargeSavedCard). Lifetime is
+        // still charged once: no subscription is made for it (_mollie.js).
+        sequenceType: MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first",
         redirectUrl: `${site}/success?provider=mollie&claim=${claim}${knownEmail ? `&email=${encodeURIComponent(knownEmail)}` : ""}`,
         // Back on the pricing page with the claim, which is what lets the page
         // offer the year at the win-back price to someone who left.
