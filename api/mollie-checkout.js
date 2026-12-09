@@ -19,7 +19,7 @@
 // lifetime access, since the options are sold with it; options it already
 // holds are left out; the payment is a one-off for the rest, and comes back
 // to /account.
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
@@ -106,6 +106,12 @@ async function addonsCheckout(req, res, email) {
   }
 }
 
+// A code to test the real payment end to end: lifetime only (paid once, so no
+// subscription can follow), at 1 €, a few uses, a short life. Only its
+// SHA-256 is written here; the code itself was given to the owner.
+const TEST_CODE = { sha256: "66d4e2024cdf44ef96acf565c247ec8f3640766b871701543869bf74039a8583", plan: "lifetime", price: "1.00", uses: 5, until: Date.parse("2026-12-16T23:59:59+01:00") };
+const testCodeMatches = (code) => createHash("sha256").update(String(code || "").trim().toUpperCase()).digest("hex") === TEST_CODE.sha256;
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
@@ -152,7 +158,16 @@ export default async function handler(req, res) {
       welcome = true;
     } catch { return res.status(503).json({ error: "Impossible de vérifier la réduction. Réessaie." }); }
   }
-  const base = welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
+  let testCode = false;
+  if (req.body?.code) {
+    if (plan !== TEST_CODE.plan || Date.now() > TEST_CODE.until || !testCodeMatches(req.body.code)) return res.status(409).json({ error: "Ce code n'est pas valable pour cette offre.", errorEn: "This code is not valid for this offer." });
+    try {
+      const used = await Redis.fromEnv().incr("mollie:testcode:uses");
+      if (used > TEST_CODE.uses) return res.status(409).json({ error: "Ce code a déjà servi.", errorEn: "This code has been used up." });
+    } catch { return res.status(503).json({ error: "Impossible de vérifier le code. Réessaie." }); }
+    testCode = true;
+  }
+  const base = testCode ? TEST_CODE.price : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
   // Add-ons ticked on the card: on the month only, at the server's prices,
   // paid once with the first month. Lifetime + options carries them all; the
   // prompts-only lifetime none.
@@ -170,7 +185,7 @@ export default async function handler(req, res) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? lifetimeDescription(base, offer) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer ? " · offre spéciale" : ""}${addonText}`,
+        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : lifetimeDescription(base, offer)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer ? " · offre spéciale" : ""}${addonText}`,
         customerId,
         // A subscription (3 months, the year) stores the card for the charges
         // that follow; lifetime is charged once.
@@ -185,7 +200,7 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.
