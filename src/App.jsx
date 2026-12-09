@@ -2550,7 +2550,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
     setSt({ loading: true, error: "" });
     try {
       const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -5564,15 +5564,14 @@ function LandingHero() {
         {t(`${availablePrompts.length} prompts to paste into Lovable, Cursor or Claude.`, `${availablePrompts.length} prompts à coller dans Lovable, Cursor ou Claude.`)}
       </motion.p>
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-          <a href="#prompts" onClick={() => track("hero_cta_gallery")} className="group inline-flex h-12 items-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold text-black transition duration-300 hover:-translate-y-0.5">
-            {t("See the prompts", "Voir les prompts")}
+          {/* Two doors: the onboarding first (who arrives, and what fits them),
+              the gallery second. */}
+          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="group inline-flex h-12 items-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold text-black shadow-[0_18px_44px_-18px_rgba(194,91,245,0.9)] transition duration-300 hover:-translate-y-0.5">
+            {t("Discover", "Découvrir")}
             <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
-          {/* The second door, as visible as the first: the onboarding asks who
-              arrives (a shop, a web pro, the prompts) and shows what fits. */}
-          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-white/[0.07] px-6 text-[15px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:bg-white/[0.12]">
-            <Icon name="sparkles" className="h-4 w-4 text-[#E2B9FF]" />
-            {t("Discover", "Découvrir")}
+          <a href="#prompts" onClick={() => track("hero_cta_gallery")} className="inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:bg-white/[0.06] hover:text-white">
+            {t("See the prompts", "Voir les prompts")}
           </a>
         </motion.div>
       {/* The three answers a first visit is looking for, under the button. */}
@@ -8109,6 +8108,16 @@ function HowItGoes({ from }) {
   );
 }
 
+// A test code given by the site's owner (/pricing?code=…): kept for the tab,
+// sent with the lifetime checkout; the server alone decides what it is worth.
+function testCode() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("code");
+    if (fromUrl) window.sessionStorage.setItem("movento_test_code", fromUrl.trim().slice(0, 40));
+    return window.sessionStorage.getItem("movento_test_code") || "";
+  } catch { return ""; }
+}
+
 function PricingPage() {
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
   const [welcome, setWelcome] = useState(() => { try { const v = JSON.parse(sessionStorage.getItem("movento_welcome") || "null"); return v?.until > Date.now() ? v : null; } catch { return null; } });
@@ -8249,6 +8258,9 @@ function PricingPage() {
               ? t(`All ${availablePrompts.length} premium prompts and every one added next. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Résiliation quand tu veux, sans engagement.`)
               : t(`All ${availablePrompts.length} premium prompts and every one added next. One payment, no subscription, no renewal.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Un seul paiement, pas d'abonnement, pas de renouvellement.`)
             : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take it by the month, or keep it for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-le au mois, ou garde-le pour toujours.`)}</p>
+          {typeof window !== "undefined" && testCode() && (
+            <p className="mx-auto mt-4 w-fit rounded-full border border-amber-300/30 bg-amber-300/[0.08] px-4 py-1.5 text-xs font-medium text-amber-100">{t("Test code: lifetime access is charged 1 € at checkout.", "Code de test : l'accès à vie est facturé 1 € au paiement.")}</p>
+          )}
           {fromPrompt && (
             <p className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs text-white/60">
               <Icon name="lock" className="h-3 w-3" /> {t(`To copy “${fromPrompt.title}”`, `Pour copier « ${fromPrompt.title} »`)}
