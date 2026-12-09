@@ -2579,23 +2579,70 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
     const list = UPSELL.filter((o) => !held.includes(o.id));
     return onboardingIcp() === "pro" ? [...list].reverse() : list;
   });
+  // The card Mollie already keeps for this member (a mandate): the options
+  // are then charged to it in one click, without the payment page. Asked of
+  // the server, which answers only for the signed-in browser.
+  const [card, setCard] = useState(null);
+  const [added, setAdded] = useState(null);
   useEffect(() => { if (offers.length) track("upsell_shown", { first: offers[0].id }); }, [offers]);
+  useEffect(() => {
+    if (!email || !offers.length) return undefined;
+    let alive = true;
+    fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "saved-card", email }) })
+      .then((r) => r.json()).then((d) => { if (alive && d?.card?.label) setCard(d.card); }).catch(() => {});
+    return () => { alive = false; };
+  }, [email, offers.length]);
   if (hidden || !offers.length) return null;
 
   async function buy(ids, key) {
     if (busy) return;
     setBusy(key);
     setError("");
-    track("upsell_checkout", { addons: ids.join(",") });
+    track(card ? "upsell_oneclick" : "upsell_checkout", { addons: ids.join(",") });
+    const post = (body) => fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: "addons", email, addons: ids }) });
+      const r = await post({ visitor: visitorId(), plan: "addons", email, addons: ids, oneClick: Boolean(card) });
       const d = await r.json().catch(() => ({}));
+      if (d.declined) { setCard(null); throw new Error(t("Your saved card was declined. Click again to pay with another card.", "Ta carte enregistrée a été refusée. Clique à nouveau pour payer avec une autre carte.")); }
+      if (r.ok && d.charged) {
+        let paid = d.paid;
+        // Mollie confirms a card charge within seconds: asked again a little.
+        for (let i = 0; !paid && i < 12; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          const s = await post({ action: "oneclick-status", email, paymentId: d.paymentId }).then((x) => x.json()).catch(() => ({}));
+          if (s.declined) { setCard(null); throw new Error(t("Your saved card was declined. Click again to pay with another card.", "Ta carte enregistrée a été refusée. Clique à nouveau pour payer avec une autre carte.")); }
+          paid = s.paid;
+        }
+        track("upsell_oneclick_paid", { addons: ids.join(","), paid: Boolean(paid) });
+        setAdded({ ids, amount: Number(d.amount), card: d.card, pending: !paid });
+        setBusy("");
+        return;
+      }
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       window.location.assign(d.checkoutUrl);
     } catch (err) {
       setError(err.message);
       setBusy("");
     }
+  }
+  if (added) {
+    return (
+      <motion.div data-post-purchase data-upsell-added initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 text-center shadow-[inset_0_0_0_1px_rgba(52,211,153,0.35)] sm:p-6 ${className}`}>
+        <span aria-hidden="true" className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="check" className="h-6 w-6" /></span>
+        <h2 className="mt-3 text-[22px] font-semibold tracking-[-0.03em] text-white">{added.pending ? t("Payment going through", "Paiement en cours") : t("It's added!", "C'est ajouté !")}</h2>
+        <p className="mt-1.5 text-[14px] leading-6 text-white/65">
+          {UPSELL.filter((o) => added.ids.includes(o.id)).map((o) => t(...o.title)).join(" + ")}
+          {" · "}{eur(added.amount)}{added.card ? ` · ${added.card}` : ""}
+        </p>
+        <p className="mt-2 text-[12.5px] leading-5 text-white/45">{added.pending
+          ? t("Your bank is confirming it: it is added to your access by itself within a few minutes.", "Ta banque le confirme : c'est ajouté à ton accès tout seul d'ici quelques minutes.")
+          : t("Paid once, no subscription. It's on your account now.", "Payé une fois, sans abonnement. C'est sur ton compte dès maintenant.")}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <a href="/account" className="inline-flex h-10 items-center rounded-full bg-white px-4 text-[14px] font-semibold text-black hover:bg-white/90">{t("Open my account", "Voir mon compte")}</a>
+          {onClose && <button type="button" onClick={onClose} className="inline-flex h-10 items-center rounded-full px-4 text-[14px] text-white/60 hover:text-white">{t("Close", "Fermer")}</button>}
+        </div>
+      </motion.div>
+    );
   }
   const both = offers.map((o) => o.id);
   // Both together: the bundle's price, against the two bought one by one.
@@ -2619,7 +2666,7 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
                 <button type="button" disabled={Boolean(busy)} onClick={() => buy([o.id], o.id)}
                   className={`mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition disabled:opacity-60 ${i === 0 ? "bg-white text-black hover:bg-white/90" : "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] hover:bg-white/[0.12]"}`}>
                   {busy === o.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="lock" className="h-3.5 w-3.5" />}
-                  {t(`Add · ${eur(upsellPrice(o.id))}`, `Ajouter · ${eur(upsellPrice(o.id))}`)}
+                  {card ? t(`Pay ${eur(upsellPrice(o.id))} in 1 click`, `Payer ${eur(upsellPrice(o.id))} en 1 clic`) : t(`Add · ${eur(upsellPrice(o.id))}`, `Ajouter · ${eur(upsellPrice(o.id))}`)}
                 </button>
               </div>
             </div>
@@ -2628,12 +2675,14 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
         {offers.length > 1 && (
           <button type="button" disabled={Boolean(busy)} onClick={() => buy(both, "both")} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(90deg,#C25BF5,#5b3bd9)] text-[14.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
             {busy === "both" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-            {t("Take both", "Prendre les deux")} ·{bothPrice < bothSeparate && <span className="text-white/60 line-through">{eur(bothSeparate)}</span>}<span>{eur(bothPrice)}</span>
+            {card ? t("Pay both", "Payer les deux") : t("Take both", "Prendre les deux")} ·{bothPrice < bothSeparate && <span className="text-white/60 line-through">{eur(bothSeparate)}</span>}<span>{eur(bothPrice)}</span>
             {bothPrice < bothSeparate && <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11.5px] font-bold">−{eur(bothSeparate - bothPrice)}</span>}
           </button>
         )}
         {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
-        <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you saved with Mollie is offered again.", "Paiement sécurisé Mollie : la carte que tu as enregistrée chez Mollie t'est reproposée.")}</p>
+        {card
+          ? <p data-saved-card className="mt-3 flex items-start gap-2 text-[12px] leading-5 text-white/50"><Icon name="lock" className="mt-0.5 h-3.5 w-3.5 flex-none" /><span>{t(`Charged straight away to your ${card.label}, saved with Mollie. Paid once, no subscription.`, `Débité tout de suite sur ta ${card.label}, déjà enregistrée chez Mollie. Payé une fois, sans abonnement.`)}</span></p>
+          : <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you saved with Mollie is offered again.", "Paiement sécurisé Mollie : la carte que tu as enregistrée chez Mollie t'est reproposée.")}</p>}
         <div className="mt-3 text-right">
           <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); onClose?.(); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
         </div>
