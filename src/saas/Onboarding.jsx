@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { FOUNDER_DISCOUNT, PAID_PLANS, PROMO, SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
 import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
+import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS } from "../onboardingProfile.js";
 import { auth, euro, libraryEmail, saas } from "./api.js";
 import { track } from "../analytics.js";
 import { ErrorNote, FounderPriceInline, FounderTag, Spinner } from "./ui.jsx";
@@ -21,7 +22,7 @@ import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 // Studio is the upsell once the prompts are bought (src/App.jsx
 // PostPurchaseStudio), which comes back here with ?inscription=1&plan=… for
 // the Studio's sign-up. v4: new questions, so an older draft starts over.
-const STORE_KEY = "movento.onboarding.v4";
+const STORE_KEY = ONBOARDING_KEY;
 const OLD_KEYS = ["movento.onboarding.v3", "movento.onboarding.v2"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const euros = (n) => `${fmt(n)} €`;
@@ -63,38 +64,20 @@ const ICPS = [
   { id: "pro", icon: SVG.briefcase, label: "Je crée des sites pour mes clients", hint: "Agence, freelance, web designer" },
   { id: "prompts", icon: SVG.spark, label: "Juste les prompts", hint: "Pour créer avec l'IA" },
 ];
-// The Studio's trades, where one fits (shared/saas-config.js SAAS_TRADES).
-const BUSINESSES = [
-  { id: "food", icon: SVG.cup, label: "Restaurant, café", trade: "restaurant" },
-  { id: "beauty", icon: SVG.scissors, label: "Coiffure, beauté", trade: "beauty" },
-  { id: "craft", icon: SVG.hammer, label: "Artisan, BTP", trade: "renovation" },
-  { id: "retail", icon: SVG.bag, label: "Boutique", trade: "" },
-  { id: "care", icon: SVG.heart, label: "Santé, bien-être", trade: "health" },
-  { id: "other", icon: SVG.dots, label: "Autre", trade: "" },
-];
-const HAS_SITE = [
-  { id: "none", icon: SVG.search, label: "Non, pas encore", hint: "Tes clients te cherchent sur Google" },
-  { id: "old", icon: SVG.globe, label: "Oui, mais il a vieilli", hint: "Il ne te ressemble plus" },
-  { id: "social", icon: SVG.phone, label: "Juste Insta ou Facebook", hint: "Pas idéal pour être trouvé" },
-];
-const ROLES = [
-  { id: "agency", icon: SVG.users, label: "Agence de com'" },
-  { id: "designer", icon: SVG.pen, label: "Freelance, web designer" },
-  { id: "dev", icon: SVG.code, label: "Développeur" },
-  { id: "starting", icon: SVG.rocket, label: "Je me lance" },
-];
-const PAINS = [
-  { id: "same", icon: SVG.copy, label: "Des sites qui se ressemblent", hint: "Tes clients le voient" },
-  { id: "time", icon: SVG.clock, label: "Le temps par maquette", hint: "Des heures avant un premier rendu" },
-  { id: "ideas", icon: SVG.bulb, label: "L'inspiration", hint: "Repartir de zéro à chaque projet" },
-  { id: "clients", icon: SVG.search, label: "Trouver des clients", hint: "Le carnet ne se remplit pas seul" },
-];
-const TOOLS = [
-  { id: "claude", label: "Claude" },
-  { id: "lovable", label: "Lovable" },
-  { id: "cursor", label: "Cursor" },
-  { id: "other", label: "Un autre outil" },
-];
+// The questions' options live in src/onboardingProfile.js, which the prompts'
+// paywall reads too; here they get their icons.
+const ICON_OF = {
+  food: "cup", beauty: "scissors", craft: "hammer", retail: "bag", care: "heart", other: "dots",
+  none: "search", old: "globe", social: "phone",
+  agency: "users", designer: "pen", dev: "code", starting: "rocket",
+  same: "copy", time: "clock", ideas: "bulb", clients: "search",
+};
+const withIcons = (list) => list.map(({ match, short, ...o }) => (ICON_OF[o.id] ? { ...o, icon: SVG[ICON_OF[o.id]] } : o));
+const BUSINESSES = withIcons(BASE_BUSINESSES);
+const HAS_SITE = withIcons(BASE_HAS_SITE);
+const ROLES = withIcons(BASE_ROLES);
+const PAINS = withIcons(BASE_PAINS);
+const TOOLS = BASE_TOOLS;
 const labelOf = (list, id) => list.find((o) => o.id === id)?.label || "";
 // The card's picture: the animated preview of a design of the catalogue that
 // fits the answer (shared/studio-prompt-catalog.js).
@@ -168,10 +151,6 @@ const saveState = (s) => {
     window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
     for (const key of OLD_KEYS) window.localStorage.removeItem(key);
   } catch { /* private mode */ }
-};
-// "/" opens on the gallery for this browser from now on (src/main.jsx).
-const rememberLibrary = () => {
-  try { window.localStorage.setItem("movento.entry", "prompts"); } catch { /* private mode */ }
 };
 const clearState = () => {
   try { window.localStorage.removeItem(STORE_KEY); } catch { /* private mode */ }
@@ -361,8 +340,7 @@ export default function Onboarding() {
 
   useEffect(() => {
     let active = true;
-    // At "/" the page keeps the site's own title (index.html), the one search engines know.
-    if (window.location.pathname !== "/") document.title = "Commencer · movento.dev";
+    document.title = "Commencer · movento.dev";
     auth("me").then((data) => {
       if (!active) return;
       const params = readParams();
@@ -542,15 +520,9 @@ function OnboardingQuiz({ me }) {
         // The answers stay on this browser: the Studio's sign-up, later, reads them.
         const done = record("card", values);
         track("onboarding_done", { icp: done.answers.icp });
-        if (done.answers.icp === "prompts") rememberLibrary();
         window.location.assign(paywallUrl(done.answers));
       }}
-      onExit={() => {
-        // Closed: "/" shows the gallery from now on (src/main.jsx), not this again.
-        if (me) return window.location.assign("/studio");
-        rememberLibrary();
-        window.location.assign("/prompts");
-      }}
+      onExit={() => window.location.assign(me ? "/studio" : "/")}
     />
   );
 }
