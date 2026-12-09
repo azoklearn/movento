@@ -136,6 +136,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Chaverse — Japanese Tea House Ink Slider", category: "Landing Page", type: "Landing", file: "Chaverse_Japanese_Tea_House.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/chaverse-teahouse-walk-v2.mp4", tags: ["Video Walk-in", "Ink Sweep Slider", "Canvas Petals"], gradient: "from-[#e0b860] via-[#7a1c1a] to-[#140b09]" },
   { title: "Noème — Perfume Pour Hero", category: "E-commerce", type: "Hero", file: "Perfume_Pour_Noeme_Crystal_Bottle.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/perfume-pour.mp4", tags: ["Video Pour", "WebGL Recolour", "Variant Switcher"], gradient: "from-[#f3cfd2] via-[#b9707f] to-[#3d0f2e]" },
   { title: "Northline Migration — Snow Geese Scroll Story", category: "Landing Page", type: "Landing", file: "Northline_Migration_Snow_Geese.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-creatures-descent.mp4", tags: ["Three.js", "Scroll Camera", "Shader Transitions"], gradient: "from-[#5d585b] via-[#2b292c] to-[#0e0d0f]" },
   { title: "Nightward — Calm Defence Security Landing", category: "SaaS", type: "Landing", file: "Nightward_Calm_Defence_Landing.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/soft-shield-security-stack.mp4", tags: ["Video Loop", "WebGL Icons", "Marquee"], gradient: "from-[#a9a5f3] via-[#3a3470] to-[#100c20]" },
@@ -498,6 +499,7 @@ const prompts = [
 // Only prompts whose .md is actually hosted in azoklearn/movento/prompts/ (or that open an
 // external link) are shown. Add a filename here as its content is added to the repo.
 const AVAILABLE_FILES = new Set([
+  "Chaverse_Japanese_Tea_House.md",
   "Perfume_Pour_Noeme_Crystal_Bottle.md",
   "Northline_Migration_Snow_Geese.md",
   "Nightward_Calm_Defence_Landing.md",
