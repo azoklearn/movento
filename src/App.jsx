@@ -498,6 +498,16 @@ const prompts = [
 
 // Only prompts whose .md is actually hosted in azoklearn/movento/prompts/ (or that open an
 // external link) are shown. Add a filename here as its content is added to the repo.
+// Off the site (9 Dec 2026): their images and videos were on Cloudinary
+// accounts that are disabled (res.cloudinary.com answers 401 "cloud_name … is
+// disabled"), so their previews and assets no longer load. The .md files are
+// kept: one comes back here once its media is hosted elsewhere.
+// Angelo_Elagage_Nancy_Landing.md, Avelon_Drive_Scroll_Film.md, Capia_Burger_Torn_Paper_Menu.md
+// Crimson_Rite_Tattoo_Scenes.md, Deepfrost_Arctic_Cabin_Walkthrough.md, Ducati_Superleggera_Scroll_Scrub.md
+// Keel_Chrome_Pear_Scroll_Film.md, Kromo_Photography_Scroll_Scenes.md, Logios_Dithered_Bust_Hero.md
+// Lumen_Co_Podcast_Studio.md, NHM_Hero.md, Pente_Fino_Barbershop_Spotlight.md
+// Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
+// Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
   "Chaverse_Japanese_Tea_House.md",
   "Perfume_Pour_Noeme_Crystal_Bottle.md",
@@ -520,16 +530,11 @@ const AVAILABLE_FILES = new Set([
   "VirtualFit_Spatial_TryOn_Arc.md",
   "Ciao_Energy_3D_Can_Carousel.md",
   "Letterbloom_Poppy_Type_Garden.md",
-  "Pente_Fino_Barbershop_Spotlight.md",
-  "Capia_Burger_Torn_Paper_Menu.md",
-  "Crimson_Rite_Tattoo_Scenes.md",
-  "Rastro_Night_Test_Drive.md",
   "Sunfizz_Soda_Bottle_Story.md",
   "Reshoot_AI_Beauty_Photography.md",
   "Embers_Foundry_Two_State_Gate.md",
   "Gelato_Lab_Flavour_Carousel.md",
   "Ombry_Print_Ring_Portfolio.md",
-  "Deepfrost_Arctic_Cabin_Walkthrough.md",
   "Savarra_Safari_Lodge_Slat_Renderer.md",
   "Halden_Glowing_Stoneware_Gallery.md",
   "Pearl_Tea_Boba_Pour.md",
@@ -540,17 +545,9 @@ const AVAILABLE_FILES = new Set([
   "Qasr_Lantern_Arcade_Hero.md",
   "Helio_Hot_Sauce_Glass_Bottle.md",
   "Lumen_Wick_Forming_Candle.md",
-  "Vaultline_Crystal_Cube_Scroll.md",
-  "Keel_Chrome_Pear_Scroll_Film.md",
-  "Uvra_Scroll_Harvest_Film.md",
-  "Kromo_Photography_Scroll_Scenes.md",
-  "Lumen_Co_Podcast_Studio.md",
   "Vektor_Lab_Curved_Gallery.md",
   "Folio_Room_Book_Orbit.md",
   "Mons_Unmask_Trail_Hero.md",
-  "Logios_Dithered_Bust_Hero.md",
-  "Avelon_Drive_Scroll_Film.md",
-  "Sunbrew_Bottle_Wheel.md",
   "Verane_Invest_In_Skyline.md",
   "GTA_6_Vice_Teaser_Hero.md",
   "Kyne_Aero_Vision_Sunglasses.md",
@@ -610,17 +607,14 @@ const AVAILABLE_FILES = new Set([
   "Heritage_Grove_Footer.md",
   "Cyber_Ronin_Spotlight_Hero.md",
   "SpaceEdu_Planet_Switcher_Hero.md",
-  "Ducati_Superleggera_Scroll_Scrub.md",
   "Fastshot_Composer_Hero.md",
   "Apogee_Data_Hero.md",
   "Mainframe_ARIA_Hero_Dark.md",
-  "Angelo_Elagage_Nancy_Landing.md",
   "Jack_3D_Creator.md",
   "Pizza.md",
   "Wandor_Hero.md",
   "Beanro_Coffee_Shop.md",
   "Aethera_Lending_Hero.md",
-  "NHM_Hero.md",
   "Love_Bag_Hero.md",
   "Pallet_Ross_Landing.md",
   "Valmax_Hero.md",
@@ -701,11 +695,9 @@ const AVAILABLE_FILES = new Set([
   "Evolve_AI_Platform_Hero.md",
   "Basilico_Luxury_Restaurant.md",
   "Maison_Horlogerie_Luxury_Watch.md",
-  "Vanta_Haute_Horlogerie_Scroll.md",
   "Pixzen_AI_Agency.md",
   "Creative_Developer_Portfolio_Hero.md",
   "Beauty_Categories_Grid.md",
-  "SPD_Red_Manifesto.md",
   "Max_Reed_Bento_Features.md",
   "Aurora_Weather_Dashboard.md",
   "Bali_Travel_App_Mockup.md",
