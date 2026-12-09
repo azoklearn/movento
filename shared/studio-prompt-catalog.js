@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Perfume_Pour_Noeme_Crystal_Bottle.md",
+    "title": "Noème — Perfume Pour Hero",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/perfume-pour.mp4",
+    "tags": [
+      "Video Pour",
+      "WebGL Recolour",
+      "Variant Switcher"
+    ]
+  },
+  {
     "file": "Northline_Migration_Snow_Geese.md",
     "title": "Northline Migration — Snow Geese Scroll Story",
     "category": "Landing Page",

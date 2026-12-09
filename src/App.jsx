@@ -136,6 +136,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Noème — Perfume Pour Hero", category: "E-commerce", type: "Hero", file: "Perfume_Pour_Noeme_Crystal_Bottle.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/perfume-pour.mp4", tags: ["Video Pour", "WebGL Recolour", "Variant Switcher"], gradient: "from-[#f3cfd2] via-[#b9707f] to-[#3d0f2e]" },
   { title: "Northline Migration — Snow Geese Scroll Story", category: "Landing Page", type: "Landing", file: "Northline_Migration_Snow_Geese.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-creatures-descent.mp4", tags: ["Three.js", "Scroll Camera", "Shader Transitions"], gradient: "from-[#5d585b] via-[#2b292c] to-[#0e0d0f]" },
   { title: "Nightward — Calm Defence Security Landing", category: "SaaS", type: "Landing", file: "Nightward_Calm_Defence_Landing.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/soft-shield-security-stack.mp4", tags: ["Video Loop", "WebGL Icons", "Marquee"], gradient: "from-[#a9a5f3] via-[#3a3470] to-[#100c20]" },
   { title: "VANTA R — Sports Car Configurator", category: "E-commerce", type: "Page", file: "Vanta_R_Car_Configurator.md", preview: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261205_062437_2a8444f8-f6f6-4207-8a98-89a8abfe8f20.png", tags: ["Car Configurator", "Circle Reveal", "Canvas"], gradient: "from-[#8c1526] via-[#2b1017] to-[#080606]" },
@@ -497,6 +498,7 @@ const prompts = [
 // Only prompts whose .md is actually hosted in azoklearn/movento/prompts/ (or that open an
 // external link) are shown. Add a filename here as its content is added to the repo.
 const AVAILABLE_FILES = new Set([
+  "Perfume_Pour_Noeme_Crystal_Bottle.md",
   "Northline_Migration_Snow_Geese.md",
   "Nightward_Calm_Defence_Landing.md",
   "Vanta_R_Car_Configurator.md",
