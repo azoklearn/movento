@@ -2218,6 +2218,9 @@ function WinbackOffer({ claim: explicit = "" }) {
   const close = () => { forget(); setOffer(null); track("winback_dismissed", { plan: offer.plan }); };
   const left = Math.max(0, Math.ceil((offer.endsAt - now) / 1000));
   const monthly = offer.plan !== "lifetime";
+  const yearly = offer.plan === "m12";
+  // "par mois" on the month, "par an" on the year, nothing on lifetime.
+  const per = yearly ? t("a year", "par an") : t("a month", "par mois");
   const price = eur(offer.price);
   const regular = eur(offer.regular);
 
@@ -2248,26 +2251,154 @@ function WinbackOffer({ claim: explicit = "" }) {
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
-          aria-label={monthly ? t("Offer on the monthly plan", "Offre sur le mensuel") : t("Offer on lifetime access", "Offre sur l'accès à vie")}
+          aria-label={yearly ? t("Offer on the yearly plan", "Offre sur l'annuel") : monthly ? t("Offer on the monthly plan", "Offre sur le mensuel") : t("Offer on lifetime access", "Offre sur l'accès à vie")}
           className="relative w-full max-w-[460px] overflow-hidden rounded-[30px] bg-[#0c0c0e] px-6 pb-7 pt-9 text-center shadow-[inset_0_0_0_1px_rgba(194,91,245,0.4),0_0_90px_-14px_rgba(150,120,255,0.55)] sm:px-9 sm:pb-8 sm:pt-10"
         >
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.22),rgba(124,140,255,0.08)_55%,transparent_78%)]" />
           <p className="relative text-[12px] font-bold uppercase tracking-[0.34em] text-[#C9B8FF]">{t("Wait!", "Attends !")}</p>
           <h2 className="relative mt-4 text-[clamp(1.9rem,7.4vw,2.6rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
             {monthly ? t("The whole catalogue", "Tout le catalogue") : t("Lifetime access", "L'accès à vie")}<br />
-            {t("for", "à")} <span className="bg-gradient-to-r from-[#FF6A7D] via-[#C25BF5] to-[#7C8CFF] bg-clip-text text-transparent">{price}</span>{monthly && <span className="text-[0.5em] font-medium tracking-[-0.02em] text-white/50"> {t("a month", "par mois")}</span>}
+            {t("for", "à")} <span className="bg-gradient-to-r from-[#FF6A7D] via-[#C25BF5] to-[#7C8CFF] bg-clip-text text-transparent">{price}</span>{monthly && <span className="text-[0.5em] font-medium tracking-[-0.02em] text-white/50"> {per}</span>}
           </h2>
           <p className="relative mx-auto mt-4 max-w-[340px] text-[15px] leading-7 text-white/60">
-            {monthly
+            {yearly
+              ? t(`Right now only: the same yearly plan, all ${availablePrompts.length} prompts without limit, for ${price} a year instead of ${regular}. You stop whenever you want.`, `Juste maintenant : le même abonnement annuel, les ${availablePrompts.length} prompts en illimité, pour ${price} par an au lieu de ${regular}. Tu arrêtes quand tu veux.`)
+              : monthly
               ? t(`Right now only: the same subscription, all ${availablePrompts.length} prompts, for ${price} a month instead of ${regular}. Every month, and you stop whenever you want.`, `Juste maintenant : le même abonnement, les ${availablePrompts.length} prompts, pour ${price} par mois au lieu de ${regular}. Chaque mois, et tu arrêtes quand tu veux.`)
               : t(`Right now only: the same access for life, all ${availablePrompts.length} prompts and every new one, for ${price} instead of ${regular}. Paid once.`, `Juste maintenant : le même accès à vie, les ${availablePrompts.length} prompts et tous ceux à venir, pour ${price} au lieu de ${regular}. Payé une seule fois.`)}
           </p>
           <p className="relative mt-6 text-[11.5px] font-medium uppercase tracking-[0.2em] text-white/40">{t("The offer ends in", "L'offre se termine dans")}</p>
           <p data-winback-timer role="timer" className="relative mt-1.5 text-[52px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{Math.floor(left / 60)}:{pad2(left % 60)}</p>
           <button type="button" onClick={take} disabled={busy} className="relative mt-7 flex h-14 w-full items-center justify-center rounded-full bg-white px-5 text-[15.5px] font-semibold text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.85)] transition duration-300 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60">
-            {busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : monthly ? t(`Take the offer at ${price} a month`, `Profiter de l'offre à ${price} par mois`) : t(`Take the offer at ${price}`, `Profiter de l'offre à ${price}`)}
+            {busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : monthly ? t(`Take the offer at ${price} ${per}`, `Profiter de l'offre à ${price} ${per}`) : t(`Take the offer at ${price}`, `Profiter de l'offre à ${price}`)}
           </button>
           {error && <p className="relative mt-3 text-xs leading-5 text-red-300">{error}</p>}
+          <button type="button" onClick={close} className="relative mt-4 text-sm font-medium text-white/50 underline decoration-white/25 underline-offset-4 transition hover:text-white">{t("No thanks", "Non merci")}</button>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+// Leaving the paywall without having started a payment: one last offer,
+// the downsell on each plan (DOWNSELL in api/_shared.js: −5 € on the month,
+// −10 € on the year and on lifetime). It shows once a visit, when the mouse
+// heads out of the window at the top, or on the phone's back button. The
+// ticket and its ten minutes are the server's; one click goes to Mollie.
+const EXIT_OFFER_KEY = "movento_exit_offer_seen";
+const EXIT_PLANS = [
+  { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
+  { id: "m12", name: ["Yearly", "Annuel"], per: ["a year", "par an"], what: ["Unlimited, cancel anytime", "Illimité, résiliable"] },
+  { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: [`${MONTHLY_DAILY_COPIES} prompts a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts par jour, résiliable`] },
+];
+function ExitOffer({ blocked = false }) {
+  const [offer, setOffer] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const blockedRef = useRef(blocked);
+  blockedRef.current = blocked;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY)) return undefined; } catch {}
+    let done = false;
+    const armedAt = Date.now();
+    async function show(source) {
+      // Not over another offer, a checkout, or in the first seconds.
+      if (done || blockedRef.current || document.querySelector("[data-winback]") || Date.now() - armedAt < 4000) return;
+      done = true;
+      try { window.sessionStorage.setItem(EXIT_OFFER_KEY, "1"); } catch {}
+      try {
+        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "downsell" }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.token || !d.prices) return;
+        setOffer({ token: d.token, until: Number(d.until), prices: d.prices });
+        setNow(Date.now());
+        track("exit_offer_shown", { source });
+      } catch {}
+    }
+    const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 0) show("mouse"); };
+    // The phone's back button: one entry pushed on arrival; going back to it
+    // shows the offer instead of leaving, and a second back leaves.
+    let pushed = false;
+    if (window.matchMedia?.("(pointer: coarse)").matches) {
+      try { window.history.pushState({ exitOffer: true }, ""); pushed = true; } catch {}
+    }
+    const onPop = () => { if (pushed) { pushed = false; show("back"); } };
+    document.addEventListener("mouseout", onOut);
+    window.addEventListener("popstate", onPop);
+    return () => { document.removeEventListener("mouseout", onOut); window.removeEventListener("popstate", onPop); };
+  }, []);
+
+  useEffect(() => {
+    if (!offer) return undefined;
+    const id = setInterval(() => {
+      const t0 = Date.now();
+      setNow(t0);
+      if (t0 >= offer.until) { setOffer(null); track("exit_offer_expired"); }
+    }, 250);
+    return () => clearInterval(id);
+  }, [offer]);
+
+  if (!offer) return null;
+  const left = Math.max(0, Math.ceil((offer.until - now) / 1000));
+  const close = () => { setOffer(null); track("exit_offer_dismissed"); };
+  const plans = EXIT_PLANS.filter((p) => offer.prices[p.id]);
+
+  async function take(plan) {
+    if (busy) return;
+    setBusy(plan);
+    setError("");
+    try {
+      const known = getStoredLeadEmail() || getStoredAccessEmail();
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
+      track("exit_offer_taken", { plan });
+      rememberStartedPayment(d.claim, plan);
+      window.location.assign(d.checkoutUrl);
+    } catch (err) {
+      setError(err.message);
+      setBusy("");
+    }
+  }
+
+  return (
+    <AnimatePresence>
+      <motion.div data-exit-offer initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={close}>
+        <div className="absolute inset-0 bg-black/80 backdrop-blur-md" />
+        <motion.div initial={{ opacity: 0, y: 30, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 280, damping: 26 }} onClick={(e) => e.stopPropagation()}
+          role="dialog" aria-modal="true" aria-label={t("A last offer", "Une dernière offre")}
+          className="relative w-full max-w-[460px] overflow-hidden rounded-[30px] bg-[#0c0c0e] px-5 pb-6 pt-8 text-center shadow-[inset_0_0_0_1px_rgba(194,91,245,0.4),0_0_90px_-14px_rgba(150,120,255,0.55)] sm:px-8 sm:pb-7">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.22),rgba(124,140,255,0.08)_55%,transparent_78%)]" />
+          <p className="relative text-[12px] font-bold uppercase tracking-[0.34em] text-[#C9B8FF]">{t("Wait!", "Attends !")}</p>
+          <h2 className="relative mt-3 text-[clamp(1.7rem,6.6vw,2.3rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("A last offer, for you.", "Une dernière offre, pour toi.")}</h2>
+          <p className="relative mt-2 text-[14px] leading-6 text-white/60">{t(`All ${availablePrompts.length} prompts, a little cheaper, for the next minutes only.`, `Les ${availablePrompts.length} prompts, un peu moins cher, pendant quelques minutes seulement.`)}</p>
+          <div className="relative mt-5 grid gap-2">
+            {plans.map((p) => {
+              const { price, regular } = offer.prices[p.id];
+              return (
+                <button key={p.id} type="button" disabled={Boolean(busy)} onClick={() => take(p.id)}
+                  className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition disabled:opacity-60 ${p.featured ? "bg-white text-black hover:bg-white/90" : "bg-white/[0.06] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}>
+                  <span>
+                    <span className="block text-[15px] font-semibold">{t(...p.name)}</span>
+                    <span className={`block text-[12.5px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.what)}</span>
+                  </span>
+                  <span className="flex items-baseline gap-1.5">
+                    {busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <>
+                      <span className={`text-[13px] line-through ${p.featured ? "text-black/40" : "text-white/40"}`}>{eur(regular)}</span>
+                      <span className="text-[22px] font-bold tracking-[-0.03em]">{eur(price)}</span>
+                      <span className={`text-[12px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.per)}</span>
+                    </>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="relative mt-5 text-[11.5px] font-medium uppercase tracking-[0.2em] text-white/40">{t("The offer ends in", "L'offre se termine dans")}</p>
+          <p role="timer" className="relative mt-1 text-[40px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{Math.floor(left / 60)}:{pad2(left % 60)}</p>
+          {error && <p role="alert" className="relative mt-3 text-xs leading-5 text-red-300">{error}</p>}
           <button type="button" onClick={close} className="relative mt-4 text-sm font-medium text-white/50 underline decoration-white/25 underline-offset-4 transition hover:text-white">{t("No thanks", "Non merci")}</button>
         </motion.div>
       </motion.div>
@@ -8179,6 +8310,7 @@ function PricingPage() {
   return (
     <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <WinbackOffer />
+      <ExitOffer blocked={Boolean(checkoutPlan)} />
       <AnimatePresence>
         {checkoutPlan && (
           <CheckoutOverlay
