@@ -26,8 +26,8 @@ const STORE_KEY = ONBOARDING_KEY;
 const OLD_KEYS = ["movento.onboarding.v3", "movento.onboarding.v2"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const euros = (n) => `${fmt(n)} €`;
-// The catalogue counts 273 designs today; said round, so it stays true as it grows.
-const DESIGNS = "270+";
+// The catalogue counts 255 designs; said round, so it stays true as it grows.
+const DESIGNS = "250+";
 
 // ---------------------------------------------------------------- icons
 

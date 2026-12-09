@@ -177,17 +177,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Deepfrost_Arctic_Cabin_Walkthrough.md",
-    "title": "Deepfrost — Arctic Cabin Walkthrough",
-    "category": "Landing Page",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/deepfrost-hero.mp4",
-    "tags": [
-      "Frame Scrub",
-      "Camera Walk",
-      "Masked Title"
-    ]
-  },
-  {
     "file": "Ombry_Print_Ring_Portfolio.md",
     "title": "OMBRY — 3D Ring of Prints Portfolio",
     "category": "Portfolio",
@@ -243,105 +232,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Pente_Fino_Barbershop_Spotlight.md",
-    "title": "Pente Fino — Barbershop Under One Spotlight",
-    "category": "Landing Page",
-    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/pente-fino/preview.mp4",
-    "tags": [
-      "Barbershop",
-      "Mirror Lights",
-      "Pinned Hero Dissolve"
-    ]
-  },
-  {
-    "file": "Capia_Burger_Torn_Paper_Menu.md",
-    "title": "Capiá — Burger Joint, Torn-Paper Menu",
-    "category": "Landing Page",
-    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/capia/preview.mp4",
-    "tags": [
-      "Restaurant",
-      "Exploded Menu Picker",
-      "Torn Paper Edges"
-    ]
-  },
-  {
-    "file": "Crimson_Rite_Tattoo_Scenes.md",
-    "title": "Crimson Rite — Tattoo Studio in Five Scenes",
-    "category": "Landing Page",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/crimson-rite.mp4",
-    "tags": [
-      "Tattoo Studio",
-      "Word Behind Statue",
-      "Scroll Scenes"
-    ]
-  },
-  {
-    "file": "Rastro_Night_Test_Drive.md",
-    "title": "Rastro — Night Test Drive",
-    "category": "Automotive",
-    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/rastro/preview.mp4",
-    "tags": [
-      "Scroll Film",
-      "Tachometer Needle",
-      "Road Drawing"
-    ]
-  },
-  {
-    "file": "Vaultline_Crystal_Cube_Scroll.md",
-    "title": "Vaultline — Crystal in a Glass Cube",
-    "category": "Fintech",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/crystal-scroll.mp4",
-    "tags": [
-      "CSS 3D Cube",
-      "Water Caustics",
-      "Dotted Terrain"
-    ]
-  },
-  {
-    "file": "Keel_Chrome_Pear_Scroll_Film.md",
-    "title": "Keel — Chrome Pear Scroll Film",
-    "category": "Agency",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/keel-landing.mp4",
-    "tags": [
-      "Scroll Film",
-      "Pixel Dissolve",
-      "Chrome Clouds"
-    ]
-  },
-  {
-    "file": "Uvra_Scroll_Harvest_Film.md",
-    "title": "Uvra — Scroll-Scrubbed Harvest Film",
-    "category": "Landing Page",
-    "preview": "https://www.profitizebuild.com/media/7f57314f-1772-4e8f-a25f-1dabac20f9b7/en/previa-card-d73bdc1d.mp4",
-    "tags": [
-      "Scroll Film",
-      "Canvas Frame Sequence",
-      "Chapter Nav"
-    ]
-  },
-  {
-    "file": "Kromo_Photography_Scroll_Scenes.md",
-    "title": "Kromo Photography — Seven Scroll Scenes",
-    "category": "Portfolio",
-    "preview": "https://res.cloudinary.com/ce2yatay/video/upload/kromo/preview.mp4",
-    "tags": [
-      "Lens Zoom Intro",
-      "Sideways Gallery",
-      "Slanted Wipes"
-    ]
-  },
-  {
-    "file": "Lumen_Co_Podcast_Studio.md",
-    "title": "Lumen & Co. — Podcast Growth Studio",
-    "category": "Agency",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/lumen-podcast-landing.mp4",
-    "tags": [
-      "3D Stat Block",
-      "Cover Fly-through",
-      "Drawn Route"
-    ]
-  },
-  {
     "file": "Vektor_Lab_Curved_Gallery.md",
     "title": "VEKTOR LAB — Curved WebGL Gallery",
     "category": "Portfolio",
@@ -372,39 +262,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "WebGL Reveal",
       "Magnetic Parallax",
       "Glitch Loader"
-    ]
-  },
-  {
-    "file": "Logios_Dithered_Bust_Hero.md",
-    "title": "Logios — Dithered Marble Bust",
-    "category": "Hero Section",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/logios-hero.mp4",
-    "tags": [
-      "WebGL Dither",
-      "Sprite Turntable",
-      "Pointer Wake"
-    ]
-  },
-  {
-    "file": "Avelon_Drive_Scroll_Film.md",
-    "title": "Avelon Drive — Scroll Film Car Rental",
-    "category": "Landing Page",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/avelon-drive-landing.mp4",
-    "tags": [
-      "Frame Sequence",
-      "GSAP ScrollTrigger",
-      "Fleet Carousel"
-    ]
-  },
-  {
-    "file": "Sunbrew_Bottle_Wheel.md",
-    "title": "Sunbrew — Kombucha Bottle Wheel",
-    "category": "E-commerce",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sunbrew-bottle-arc.mp4",
-    "tags": [
-      "Bottle Wheel",
-      "Shared Element",
-      "Drag Gallery"
     ]
   },
   {
@@ -1266,17 +1123,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Ducati_Superleggera_Scroll_Scrub.md",
-    "title": "Ducati Superleggera V4",
-    "category": "Landing Page",
-    "preview": "https://res.cloudinary.com/dk2kai0as/video/upload/vc_h264:baseline:3.1,w_960,q_auto,ac_none/v1787947016/0828_zq63qm.mp4",
-    "tags": [
-      "Scroll Scrub",
-      "Cinematic",
-      "Video"
-    ]
-  },
-  {
     "file": "Fastshot_Composer_Hero.md",
     "title": "Fastshot Composer",
     "category": "SaaS",
@@ -1318,17 +1164,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Aviation",
       "Luxury",
       "Video"
-    ]
-  },
-  {
-    "file": "Angelo_Elagage_Nancy_Landing.md",
-    "title": "Angelo Élagage Nancy",
-    "category": "Landing Page",
-    "preview": "https://res.cloudinary.com/du0hbrmvw/image/upload/v1787706054/Capture_d_e%CC%81cran_2026-08-26_a%CC%80_02.59.26_q9ouvp.png",
-    "tags": [
-      "Local Business",
-      "Français",
-      "SEO"
     ]
   },
   {
@@ -1417,17 +1252,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "3D",
       "Carousel",
       "Cards"
-    ]
-  },
-  {
-    "file": "Vanta_Haute_Horlogerie_Scroll.md",
-    "title": "Vanta Haute Horlogerie",
-    "category": "E-commerce",
-    "preview": "https://res.cloudinary.com/du0hbrmvw/video/upload/vc_h264:baseline:3.1,w_960,q_auto,ac_none/v1787221958/venta_rlsafx.mp4",
-    "tags": [
-      "Three.js",
-      "Scroll Scrub",
-      "Luxury"
     ]
   },
   {
@@ -1835,17 +1659,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "NFT",
       "Space",
       "Liquid Glass"
-    ]
-  },
-  {
-    "file": "SPD_Red_Manifesto.md",
-    "title": "S.P.D Red Manifesto",
-    "category": "Landing Page",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/animated%20(48).webp",
-    "tags": [
-      "Editorial",
-      "Bold",
-      "Video"
     ]
   },
   {
@@ -2429,17 +2242,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "SaaS",
       "Light",
       "Green"
-    ]
-  },
-  {
-    "file": "NHM_Hero.md",
-    "title": "NHM Hero",
-    "category": "Landing Page",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(75).webp",
-    "tags": [
-      "Museum",
-      "Editorial",
-      "Scroll"
     ]
   },
   {
