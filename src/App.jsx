@@ -2577,7 +2577,7 @@ const upsellPrice = (id) => ADDONS.find((a) => a.id === id)?.price || 0;
 function onboardingIcp() {
   try { return JSON.parse(window.localStorage.getItem("movento.onboarding.v4") || "{}")?.answers?.icp || ""; } catch { return ""; }
 }
-function PostPurchaseStudio({ email, held = [], className = "" }) {
+function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }) {
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -2610,7 +2610,7 @@ function PostPurchaseStudio({ email, held = [], className = "" }) {
     <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.16),transparent_75%)]" />
       <div className="relative">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t("Your access is open", "Ton accès est ouvert")}</span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {badge || t("Your access is open", "Ton accès est ouvert")}</span>
         <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Want us to do it for you?", "Tu veux qu'on le fasse pour toi ?")}</h2>
         <p className="mt-1.5 text-[13px] leading-5 text-white/55">{t("Paid once, no subscription. Added to your access right away.", "Payé une fois, sans abonnement. Ajouté à ton accès tout de suite.")}</p>
         <div className="mt-4 grid gap-2.5">
@@ -2636,12 +2636,51 @@ function PostPurchaseStudio({ email, held = [], className = "" }) {
           </button>
         )}
         {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
-        <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you just used is offered again if you saved it.", "Paiement sécurisé Mollie : la carte que tu viens d'utiliser t'est reproposée si tu l'as enregistrée.")}</p>
+        <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you saved with Mollie is offered again.", "Paiement sécurisé Mollie : la carte que tu as enregistrée chez Mollie t'est reproposée.")}</p>
         <div className="mt-3 text-right">
-          <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
+          <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); onClose?.(); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
         </div>
       </div>
     </motion.div>
+  );
+}
+
+// The same two options, offered to members as they arrive on the site: once
+// a visit, a moment after their access is confirmed, when an option is still
+// theirs to take. A trial is left alone.
+const MEMBER_UPSELL_KEY = "movento_member_upsell_seen";
+function MemberUpsellPopup({ email, held = [], active }) {
+  const [open, setOpen] = useState(false);
+  const missing = UPSELL.some((o) => !held.includes(o.id));
+  useEffect(() => {
+    if (!active || !email || !missing) return undefined;
+    try { if (window.sessionStorage.getItem(MEMBER_UPSELL_KEY)) return undefined; } catch {}
+    const timer = setTimeout(() => {
+      // Not over another dialog the page opened first.
+      if (document.querySelector("[role=dialog][aria-modal=true]")) return;
+      try { window.sessionStorage.setItem(MEMBER_UPSELL_KEY, "1"); } catch {}
+      setOpen(true);
+      track("member_upsell_shown");
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [active, email, missing]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (e) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <AnimatePresence>
+      <motion.div data-member-upsell initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[85] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={() => { setOpen(false); track("upsell_declined"); }}>
+        <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+        <motion.div role="dialog" aria-modal="true" aria-label={t("Options for your access", "Options pour ton accès")} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 280, damping: 26 }} onClick={(e) => e.stopPropagation()} className="relative max-h-[92dvh] w-full max-w-[460px] overflow-y-auto">
+          <button type="button" onClick={() => { setOpen(false); track("upsell_declined"); }} aria-label={t("Close", "Fermer")} className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-white/70 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
+          <PostPurchaseStudio email={email} held={held} badge={t("For you, Movento member", "Pour toi, membre Movento")} onClose={() => setOpen(false)} />
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
@@ -4322,6 +4361,7 @@ function MoventoPages() {
       {/* Off: the Studio is no longer sold as a subscription; members get the
           two options instead (PostPurchaseStudio, the account page). */}
       {STUDIO_ANNOUNCE_ON && <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />}
+      <MemberUpsellPopup email={accessEmail} held={myAddons} active={hasPremiumAccess && !trialActive} />
 
       <LandingHero />
 
