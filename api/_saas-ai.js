@@ -80,11 +80,13 @@ class Unusable extends Error {}
 // a small visual teaser extracted
 // from their saved page, never the source. `plan` is the owner's effective
 // plan, read when not given.
-function promptTeaser(html) {
+// The blurred look at a locked site: its headline and its first picture that
+// is not the business's logo (a logo blown up and blurred says nothing).
+function promptTeaser(html, logo = "") {
   const source = String(html || "");
   const heading = source.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "";
   const text = heading.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160);/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/\s+/g, " ").trim().slice(0, 120);
-  const image = source.match(/<img\b[^>]*\bsrc\s*=\s*["'](https?:\/\/[^"']+)["']/i)?.[1] || "";
+  const image = [...source.matchAll(/<img\b[^>]*\bsrc\s*=\s*["'](https?:\/\/[^"']+)["']/gi)].map((m) => m[1]).find((src) => !logo || src.replace(/&amp;/g, "&") !== logo) || "";
   return { headline: text, image: image.length <= 700 ? image : "" };
 }
 
@@ -95,7 +97,7 @@ export async function sitePayload(site, { withHtml = true, plan } = {}) {
   try { view.generating = Boolean(await redis().get(generatingKey(site.id))); } catch { view.generating = false; }
   if (withHtml && site.htmlAt) {
     const page = await pageRecord(site);
-    if (view.readOnly && site.promptLocked) view.teaser = promptTeaser(page?.html);
+    if (view.readOnly && site.promptLocked) view.teaser = promptTeaser(page?.html, site.brief?.logo || "");
     else if (isTemplateRecord(page)) out.html = templatePage(site, page, { url: out.url }) || undefined;
     else if (page?.html && (view.readOnly || page.html.length <= HTML_INLINE_MAX)) out.html = page.html;
   }
