@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
+import { visitorId } from "./visitor.js";
 import { getRef, refProps } from "./affiliate.js";
 import { CHRISTMAS_PROMO_END, christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
@@ -13,6 +14,7 @@ import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice 
 
 // The users' journeys of /admin, loaded with that page only.
 const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
+const AdminOnboarding = React.lazy(() => import("./AdminOnboarding.jsx"));
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
@@ -2249,7 +2251,7 @@ function WinbackOffer({ claim: explicit = "" }) {
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: offer.plan, offer: claim, ...(cameBack ? { left: true } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: offer.plan, offer: claim, ...(cameBack ? { left: true } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("winback_taken", { plan: offer.plan });
@@ -2331,7 +2333,7 @@ function ExitOffer({ blocked = false }) {
       done = true;
       try { window.sessionStorage.setItem(EXIT_OFFER_KEY, "1"); } catch {}
       try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "downsell" }) });
+        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "downsell" }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.token || !d.prices) return;
         setOffer({ token: d.token, until: Number(d.until), prices: d.prices });
@@ -2373,7 +2375,7 @@ function ExitOffer({ blocked = false }) {
     setError("");
     try {
       const known = getStoredLeadEmail() || getStoredAccessEmail();
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("exit_offer_taken", { plan });
@@ -2586,7 +2588,7 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
     setError("");
     track("upsell_checkout", { addons: ids.join(",") });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "addons", email, addons: ids }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: "addons", email, addons: ids }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       window.location.assign(d.checkoutUrl);
@@ -2705,7 +2707,7 @@ function PromptPacks() {
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick.id }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: pick.id }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("pack_checkout_opened", { pack: pick.id });
@@ -2768,7 +2770,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
     setSt({ loading: true, error: "" });
     try {
       const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: plan.id, ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -3568,20 +3570,9 @@ function getStoredLeadEmail() {
   return window.localStorage.getItem("movento_lead_email") || "";
 }
 
-// An anonymous id this browser keeps, sent with free copies only, so /admin
-// can count the people who took a free prompt without knowing who they are.
-function visitorId() {
-  try {
-    let id = window.localStorage.getItem("movento_vid");
-    if (!/^[a-z0-9]{8,40}$/.test(id || "")) {
-      id = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}${Math.random()}`).replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 32);
-      window.localStorage.setItem("movento_vid", id);
-    }
-    return id;
-  } catch {
-    return null;
-  }
-}
+// visitorId (src/visitor.js): an anonymous id this browser keeps, sent with
+// free copies so /admin can count who took one, and with the checkout so it
+// can tell which buyers did the onboarding.
 
 function fetchPromptText(item, email) {
   return fetch(`${API_BASE_URL}/api/prompt`, {
@@ -5167,7 +5158,7 @@ function AccountContent({ email }) {
     setPay({ loading: true, error: "" });
     track("addons_checkout_after", { addons: chosen.join("+") });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "addons", email, addons: chosen }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: "addons", email, addons: chosen }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       window.location.assign(d.checkoutUrl);
@@ -8308,7 +8299,7 @@ function PricingPage() {
   useEffect(() => { if (!welcome) return undefined; const timer = setInterval(() => setWelcomeNow(Date.now()), 500); return () => clearInterval(timer); }, [welcome]);
   const welcomeActive = welcome && welcome.until > welcomeNow;
   async function activateWelcome() {
-    const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "welcome" }) });
+    const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "welcome" }) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.token) throw new Error(data.error || "Impossible d'activer la réduction.");
     setWelcome(data); setWelcomeNow(Date.now()); try { sessionStorage.setItem("movento_welcome", JSON.stringify(data)); } catch {}
@@ -9304,6 +9295,7 @@ function AdminLeadsPage() {
         {state.error && <div className="mt-6 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm text-red-300">{state.error}</div>}
 
         <AdminOverview token={token} />
+        <React.Suspense fallback={null}><AdminOnboarding token={token} base={API_BASE_URL} /></React.Suspense>
         <React.Suspense fallback={null}><AdminJourney token={token} base={API_BASE_URL} /></React.Suspense>
         <AdminCustomPrompts token={token} />
 

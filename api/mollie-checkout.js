@@ -20,6 +20,7 @@
 // holds are left out; the payment is a one-off for the rest, and comes back
 // to /account.
 import { createHash, randomBytes } from "node:crypto";
+import { VISITOR_RE } from "./_onboarding-track.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, PROMPT_ADDONS_ON_SALE, UPSELL_BUNDLE_PRICE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
@@ -98,7 +99,7 @@ async function addonsCheckout(req, res, email) {
         cancelUrl: back,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
-        metadata: { plan: "addons", claim, addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}) },
+        metadata: { plan: "addons", claim, addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}) },
       },
     });
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "addons" }, { ex: 60 * 86400 });
@@ -231,7 +232,7 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.

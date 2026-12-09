@@ -1,0 +1,129 @@
+// Who did the onboarding, and did they buy.
+//
+// The onboarding (src/saas/Onboarding.jsx) reports each screen reached under
+// an anonymous id kept by the browser (src/visitor.js); the checkout sends the
+// same id, stored in the Mollie payment's metadata (`visitor`). When a payment
+// is tied to an email (api/_mollie.js grantPaid), the buyer is recorded with
+// that id, which links them to their onboarding, or says they had none. No
+// email is asked before paying, no IP is kept.
+//
+//   ob:visit:<vid>      { vid, first, last, steps: { id: t }, answers, done,
+//                         doneAt, source, emails }           (180 days)
+//   ob:visits           zset vid -> first seen
+//   ob:done             zset vid -> reached the offer
+//   ob:funnel           hash step -> visitors who reached it (all time)
+//   ob:funnel:<day>     the same, per day (Paris)              (120 days)
+//   ob:buyer:<email>    { email, vid, plan, amount, paidAt, payment }
+//   ob:buyers           zset email -> first paid
+import { Redis } from "@upstash/redis";
+
+let client;
+const redis = () => (client ||= Redis.fromEnv());
+
+const VISIT_TTL = 180 * 86400;
+const DAY_TTL = 120 * 86400;
+export const VISITOR_RE = /^[A-Za-z0-9_-]{16,40}$/;
+// The screens, in the order they come; "browse", "closed" and "paywall" are
+// how a visit ends (the gallery, the close button, the offer).
+export const OB_STEPS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card", "paywall", "browse", "closed"];
+const ANSWER_KEYS = ["icp", "business", "site", "budget", "role", "pain", "income", "tool"];
+
+const parse = (v) => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch { return null; } };
+const parisDay = (t = Date.now()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
+
+function cleanAnswers(input) {
+  const out = {};
+  if (!input || typeof input !== "object") return out;
+  for (const key of ANSWER_KEYS) {
+    const v = input[key];
+    if (typeof v === "number" && Number.isFinite(v)) out[key] = Math.round(v);
+    else if (typeof v === "string" && /^[a-z0-9_-]{1,24}$/i.test(v)) out[key] = v;
+  }
+  return out;
+}
+
+/** action "onboarding-visit": a screen reached. Quietly ignores anything malformed. */
+export async function recordVisit(body) {
+  const vid = String(body?.visitor || "");
+  const step = String(body?.step || "");
+  if (!VISITOR_RE.test(vid) || !OB_STEPS.includes(step)) return false;
+  const now = Date.now();
+  const key = `ob:visit:${vid}`;
+  const visit = parse(await redis().get(key)) || { vid, first: now, steps: {}, answers: {}, done: false, emails: [] };
+  const fresh = !visit.steps[step];
+  visit.last = now;
+  if (fresh) visit.steps[step] = now;
+  visit.answers = { ...visit.answers, ...cleanAnswers(body.answers) };
+  if (!visit.source && body.source) visit.source = String(body.source).replace(/[^\w.-]/g, "").slice(0, 40);
+  if (body.done === true && !visit.done) { visit.done = true; visit.doneAt = now; }
+  const p = redis().pipeline();
+  p.set(key, JSON.stringify(visit), { ex: VISIT_TTL });
+  p.zadd("ob:visits", { nx: true }, { score: visit.first, member: vid });
+  if (visit.done) p.zadd("ob:done", { nx: true }, { score: visit.doneAt, member: vid });
+  if (fresh) {
+    p.hincrby("ob:funnel", step, 1);
+    p.hincrby(`ob:funnel:${parisDay(now)}`, step, 1);
+    p.expire(`ob:funnel:${parisDay(now)}`, DAY_TTL);
+  }
+  await p.exec();
+  return true;
+}
+
+/**
+ * A first payment tied to an email (not a renewal): the buyer, with the
+ * visitor id the checkout carried, if any. Never throws: a payment's grant
+ * must not depend on this.
+ */
+export async function linkBuyer(email, payment, plan) {
+  try {
+    if (!email) return;
+    const vid = VISITOR_RE.test(String(payment?.metadata?.visitor || "")) ? String(payment.metadata.visitor) : "";
+    const key = `ob:buyer:${email}`;
+    const known = parse(await redis().get(key));
+    // The first purchase is the one the onboarding led to; a later one only
+    // fills in a visitor id the first lacked.
+    if (known && (known.vid || !vid)) return;
+    const paidAt = Date.parse(payment?.paidAt || payment?.createdAt || "") || Date.now();
+    const buyer = { email, vid: vid || known?.vid || "", plan, amount: payment?.amount?.value || "", paidAt: known?.paidAt || paidAt, payment: known?.payment || payment?.id || "" };
+    const p = redis().pipeline();
+    p.set(key, JSON.stringify(buyer));
+    p.zadd("ob:buyers", { nx: true }, { score: buyer.paidAt, member: email });
+    await p.exec();
+    if (vid) {
+      const visit = parse(await redis().get(`ob:visit:${vid}`));
+      if (visit && !visit.emails?.includes(email)) {
+        visit.emails = [...(visit.emails || []), email].slice(0, 5);
+        await redis().set(`ob:visit:${vid}`, JSON.stringify(visit), { ex: VISIT_TTL });
+      }
+    }
+  } catch (error) {
+    console.error("Onboarding link failed:", error?.message || error);
+  }
+}
+
+/** For /admin: the funnel, the buyers and whether each did the onboarding. */
+export async function onboardingReport({ limit = 200 } = {}) {
+  const r = redis();
+  const [visits, done, buyersCount, funnel, emails] = await Promise.all([
+    r.zcard("ob:visits"), r.zcard("ob:done"), r.zcard("ob:buyers"), r.hgetall("ob:funnel"),
+    r.zrange("ob:buyers", 0, Math.max(0, limit - 1), { rev: true }),
+  ]);
+  const buyers = [];
+  for (const email of emails || []) {
+    const b = parse(await r.get(`ob:buyer:${email}`)) || { email };
+    const visit = b.vid ? parse(await r.get(`ob:visit:${b.vid}`)) : null;
+    const reached = visit ? OB_STEPS.filter((s) => visit.steps?.[s]) : [];
+    buyers.push({
+      email, plan: b.plan || "", amount: b.amount || "", paidAt: b.paidAt || null,
+      tracked: Boolean(b.vid),
+      onboarding: visit ? { done: Boolean(visit.done), started: visit.first, doneAt: visit.doneAt || null, answers: visit.answers || {}, steps: reached, last: reached[reached.length - 1] || "", source: visit.source || "" } : null,
+    });
+  }
+  const withOnboarding = buyers.filter((b) => b.onboarding).length;
+  return {
+    visits, done, buyers: buyersCount,
+    funnel: Object.fromEntries(OB_STEPS.map((s) => [s, Number(funnel?.[s]) || 0])),
+    shown: buyers.length, withOnboarding, withoutOnboarding: buyers.filter((b) => b.tracked && !b.onboarding).length, untracked: buyers.filter((b) => !b.tracked).length,
+    list: buyers,
+  };
+}
