@@ -2741,13 +2741,81 @@ function CheckoutOverlay({ plan, prefillEmail, onClose, onUnlocked }) {
 }
 
 
-// Reassurance strip shown next to the buy buttons. Every claim here must stay true.
+// What a buyer wants to know just before paying, answered from the CGV and
+// the refund page: nothing here may promise more than they do.
+function BeforeYouPay() {
+  const [open, setOpen] = useState(0);
+  const items = [
+    {
+      q: t("And if it is not for me?", "Et si ça ne me convient pas ?"),
+      a: t(`Write to ${SUPPORT_EMAIL} within ${LEGAL.refundDays} days of your first purchase and you are refunded, no justification asked.`, `Écris à ${SUPPORT_EMAIL} dans les ${LEGAL.refundDays} jours qui suivent ton premier achat : tu es remboursé, sans justification.`),
+    },
+    {
+      q: t("Is lifetime really paid once?", "L'accès à vie, c'est vraiment un seul paiement ?"),
+      a: t("Yes. One payment, no subscription, nothing charged afterwards. Every prompt added later is included.", "Oui. Un seul paiement, sans abonnement, rien n'est prélevé ensuite. Tous les prompts ajoutés plus tard sont inclus."),
+    },
+    {
+      q: t("When do I get access?", "Quand est-ce que j'ai accès ?"),
+      a: t("Right after the payment, on the email you paid with: you can copy the prompts straight away, on any device.", "Juste après le paiement, avec l'email utilisé pour payer : tu copies les prompts tout de suite, sur n'importe quel appareil."),
+    },
+    {
+      q: t("Does it work with my tool?", "Ça marche avec mon outil ?"),
+      a: t("The prompts are written for Lovable, Cursor, Claude, v0, Bolt and Shopify: you paste them as they are.", "Les prompts sont écrits pour Lovable, Cursor, Claude, v0, Bolt et Shopify : tu les colles tels quels."),
+    },
+    {
+      q: t("Can I use them for clients?", "Je peux les utiliser pour des clients ?"),
+      a: t("Yes, the licence covers your own sites and your clients' sites, commercial use included.", "Oui, la licence couvre tes propres sites et ceux de tes clients, usage commercial compris."),
+    },
+  ];
+  return (
+    <div className="mx-auto mt-14 max-w-2xl">
+      <h2 className="text-center text-[22px] font-semibold tracking-[-0.03em] text-[#FAFAFA] sm:text-[26px]">{t("Before you pay", "Avant de payer")}</h2>
+      <div className="mt-6 divide-y divide-white/[0.08] rounded-3xl bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+        {items.map((item, i) => (
+          <div key={item.q}>
+            <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium text-white sm:px-6">
+              {item.q}
+              <span className={`grid h-7 w-7 flex-none place-items-center rounded-full bg-white/[0.06] text-white/70 transition ${open === i ? "rotate-45" : ""}`}><Icon name="close" className="h-3.5 w-3.5 rotate-45" /></span>
+            </button>
+            {open === i && <p className="px-5 pb-5 text-[14px] leading-6 text-white/60 sm:px-6">{item.a}</p>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// The cards a payment takes (Mollie's card checkout), as their own marks.
+const PAY_MARKS = [
+  { name: "Visa", d: "M9.112 8.262L5.97 15.758H3.92L2.374 9.775c-.094-.368-.175-.503-.461-.658C1.447 8.864.677 8.627 0 8.479l.046-.217h3.3a.904.904 0 01.894.764l.817 4.338 2.018-5.102zm8.033 5.049c.008-1.979-2.736-2.088-2.717-2.972.006-.269.262-.555.822-.628a3.66 3.66 0 011.913.336l.34-1.59a5.207 5.207 0 00-1.814-.333c-1.917 0-3.266 1.02-3.278 2.479-.012 1.079.963 1.68 1.698 2.04.756.367 1.01.603 1.006.931-.005.504-.602.725-1.16.734-.975.015-1.54-.263-1.992-.473l-.351 1.642c.453.208 1.289.39 2.156.398 2.037 0 3.37-1.006 3.377-2.564m5.061 2.447H24l-1.565-7.496h-1.656a.883.883 0 00-.826.55l-2.909 6.946h2.036l.405-1.12h2.488zm-2.163-2.656l1.02-2.815.588 2.815zm-8.16-4.84l-1.603 7.496H8.34l1.605-7.496z" },
+  { name: "Mastercard", d: "M11.343 18.031c.058.049.12.098.181.146-1.177.783-2.59 1.238-4.107 1.238C3.32 19.416 0 16.096 0 12c0-4.095 3.32-7.416 7.416-7.416 1.518 0 2.931.456 4.105 1.238-.06.051-.12.098-.165.15C9.6 7.489 8.595 9.688 8.595 12c0 2.311 1.001 4.51 2.748 6.031zm5.241-13.447c-1.52 0-2.931.456-4.105 1.238.06.051.12.098.165.15C14.4 7.489 15.405 9.688 15.405 12c0 2.31-1.001 4.507-2.748 6.031-.058.049-.12.098-.181.146 1.177.783 2.588 1.238 4.107 1.238C20.68 19.416 24 16.096 24 12c0-4.094-3.32-7.416-7.416-7.416zM12 6.174c-.096.075-.189.15-.28.231C10.156 7.764 9.169 9.765 9.169 12c0 2.236.987 4.236 2.551 5.595.09.08.185.158.28.232.096-.074.189-.152.28-.232 1.563-1.359 2.551-3.359 2.551-5.595 0-2.235-.987-4.236-2.551-5.595-.09-.08-.184-.156-.28-.231z" },
+];
+function PaymentMarks({ className = "" }) {
+  return (
+    <span className={`flex items-center gap-1.5 ${className}`}>
+      {PAY_MARKS.map((m) => (
+        <span key={m.name} title={m.name} className="grid h-7 w-10 place-items-center rounded-md bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+          <svg viewBox="0 0 24 24" className="h-[18px] w-[26px]" fill="currentColor" role="img" aria-label={m.name}><path d={m.d} /></svg>
+        </span>
+      ))}
+    </span>
+  );
+}
+const SECURE_PAYMENT = () => (CHECKOUT_PROVIDER_PUBLIC === "mollie" ? t("Secure payment by Mollie", "Paiement sécurisé par Mollie") : t("Secure payment", "Paiement sécurisé"));
+
+// Reassurance strip shown next to the buy buttons. Every claim here must stay
+// true: the refund is section 7 of the CGV (first purchase, on request, within
+// LEGAL.refundDays days), the payment is Mollie's.
 function Reassurance({ className = "" }) {
   return (
-    <div className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-white/40 ${className}`}>
-      <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3 w-3 text-white/45" /> {t("Secure payment", "Paiement sécurisé")}</span>
-      <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3 w-3 text-amber-500" /> {t("Instant access", "Accès immédiat")}</span>
-      <span className="flex items-center gap-1.5"><Icon name="check" className="h-3 w-3 text-emerald-500" /> {t("New prompts included", "Nouveaux prompts inclus")}</span>
+    <div className={`flex flex-col items-center gap-3 ${className}`}>
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">
+        <a href="/remboursement" className="flex items-center gap-1.5 font-medium text-emerald-300 transition hover:text-emerald-200"><Icon name="shield" className="h-3.5 w-3.5" /> {t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}</a>
+        <span className="flex items-center gap-1.5"><Icon name="lock" className="h-3.5 w-3.5 text-white/50" /> {SECURE_PAYMENT()}</span>
+        <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3.5 w-3.5 text-amber-400" /> {t("Instant access", "Accès immédiat")}</span>
+        <span className="flex items-center gap-1.5"><Icon name="check" className="h-3.5 w-3.5 text-emerald-400" /> {t("New prompts included", "Nouveaux prompts inclus")}</span>
+      </div>
+      <PaymentMarks className="text-white/75" />
     </div>
   );
 }
@@ -5468,6 +5536,12 @@ function LandingHero() {
             {t("Find clients in your city", "Trouver des clients dans ta ville")}
           </a>
         </motion.div>
+      {/* The three answers a first visit is looking for, under the button. */}
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.28 }} className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-white/55">
+        <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3.5 w-3.5 text-emerald-300" /> {t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}</span>
+        <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3.5 w-3.5 text-amber-400" /> {t("Instant access", "Accès immédiat")}</span>
+        <span className="flex items-center gap-1.5"><Icon name="lock" className="h-3.5 w-3.5 text-white/50" /> {t("Secure payment", "Paiement sécurisé")}</span>
+      </motion.div>
     </header>
   );
 }
@@ -5988,7 +6062,7 @@ function StickyOffer({ hidden }) {
         <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
           <div className="pointer-events-auto flex w-full max-w-[560px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
-              <span className="font-semibold text-white">{t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`)}</span> · {t("lifetime access", "accès à vie")}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t("Black Friday until 30 Nov.", "Black Friday jusqu'au 30 nov.")}</span>}
+              <span className="font-semibold text-white">{t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`)}</span> · {eur(PRICE_LIFETIME)} {t("for life", "à vie")}<span className="hidden sm:inline"> · <span className="text-emerald-300">{t(`money back within ${LEGAL.refundDays} days`, `remboursé sous ${LEGAL.refundDays} jours`)}</span></span>
             </p>
             <a href="/pricing" onClick={() => track("sticky_offer_clicked")} className="group inline-flex flex-none items-center gap-2 rounded-full bg-white py-1.5 pl-4 pr-1.5 text-[13px] font-semibold text-black transition hover:bg-white/90">
               {t("Unlock", "Débloquer")} <span className="grid h-7 w-7 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span>
@@ -8081,6 +8155,7 @@ function PricingPage() {
             </div>
           )}
           <Reassurance className="mt-8" />
+          <BeforeYouPay />
         </div>
       </section>
 
