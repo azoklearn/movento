@@ -228,6 +228,10 @@ function Signup({ answers, plan, me, founder = false, onEdit, focus }) {
   const [taken, setTaken] = useState("");
   const title = useRef(null);
   const shop = answers.icp === "shop";
+  // A buyer of the prompts (this browser's library email, or the link from the
+  // purchase) sees the founder price; the server grants it when the account
+  // is opened with that email, as the note below says.
+  const founderShown = founder || Boolean(libEmail || invited);
   const recommended = recommendFor(answers);
   const shownPlan = plan ? SAAS_PLANS[plan] : recommended;
   const dest = destination(plan);
@@ -289,8 +293,8 @@ function Signup({ answers, plan, me, founder = false, onEdit, focus }) {
       </div>}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-white/55">
         <span className="grid h-4 w-4 flex-none place-items-center rounded-full bg-[#4da3ff]/20 text-[#8cc6ff]"><Tick /></span>
-        <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span>{founder ? <> · <FounderPriceInline plan={shownPlan.id} suffix=" / mois" className="text-white/80" struckClass="text-white/40" /></> : <> · {perMonth(shownPlan.price)}</>}</span>
-        {founder && <FounderTag />}
+        <span>{plan ? "Formule choisie" : "Formule conseillée"} : <span className="font-semibold text-white">{shownPlan.name}</span>{founderShown ? <> · <FounderPriceInline plan={shownPlan.id} suffix=" / mois" className="text-white/80" struckClass="text-white/40" /></> : <> · {perMonth(shownPlan.price)}</>}</span>
+        {founderShown && <FounderTag />}
         {onEdit && <button type="button" onClick={onEdit} className="ml-auto inline-flex min-h-[32px] items-center text-[12.5px] font-semibold text-white/45 underline-offset-4 transition hover:text-white hover:underline">Modifier</button>}
       </div>
 
@@ -335,7 +339,7 @@ function Signup({ answers, plan, me, founder = false, onEdit, focus }) {
 
       <p className="mt-4 border-t border-white/[0.07] pt-4 text-center text-[12.5px] leading-5 text-white/45">
         {plan
-          ? <>Ensuite, tu actives l'offre {SAAS_PLANS[plan].name} : {euro(Math.min(founder ? founderPrice(plan) : SAAS_PLANS[plan].price, PROMO.prices[plan]))} le premier mois, puis {perMonth(founder ? founderPrice(plan) : SAAS_PLANS[plan].price)}{founder ? ` (−${FOUNDER_DISCOUNT} % membre fondateur)` : ""}.</>
+          ? <>Ensuite, tu actives l'offre {SAAS_PLANS[plan].name} : {euro(Math.min(founderShown ? founderPrice(plan) : SAAS_PLANS[plan].price, PROMO.prices[plan]))} le premier mois, puis {perMonth(founderShown ? founderPrice(plan) : SAAS_PLANS[plan].price)}{founderShown ? ` (−${FOUNDER_DISCOUNT} % membre fondateur)` : ""}.</>
           : `Rien à payer aujourd'hui : ${SAAS_PLANS.free.sites > 1 ? `${SAAS_PLANS.free.sites} designs personnalisés` : "un design personnalisé"} pour essayer. La formule ${recommended.name} quand tu veux le mettre en ligne.`}
       </p>
       {!me && (
