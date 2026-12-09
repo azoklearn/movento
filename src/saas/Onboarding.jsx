@@ -4,6 +4,7 @@ import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
 import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS, optionOf, picksFor } from "../onboardingProfile.js";
 import { auth } from "./api.js";
 import { track } from "../analytics.js";
+import { reportOnboarding } from "../visitor.js";
 import { ErrorNote, Spinner } from "./ui.jsx";
 import { blueButton } from "./AuthStage.jsx";
 
@@ -402,10 +403,15 @@ function OnboardingQuiz({ me }) {
 
   return (
     <Kit config={config}
-      onStep={(step, values) => record(step.id, values)}
+      onStep={(step, values) => {
+        record(step.id, values);
+        // Each screen reached, for the admin: who did the onboarding, how far.
+        reportOnboarding({ step: step.id, answers: draft.current.answers });
+      }}
       onAnswer={(id, value, values) => {
         if (id === "icp") track("onboarding_icp", { icp: value });
         if (id === "icp" && value === "browse") {
+          reportOnboarding({ step: "browse", answers: { icp: "browse" }, done: true });
           rememberLibrary();
           window.location.assign("/prompts");
           return;
@@ -416,10 +422,12 @@ function OnboardingQuiz({ me }) {
         // The answers stay on this browser: the Studio's sign-up, later, reads them.
         const done = record("card", values);
         track("onboarding_done", { icp: done.answers.icp });
+        reportOnboarding({ step: "paywall", answers: done.answers, done: true });
         if (done.answers.icp === "prompts") rememberLibrary();
         window.location.assign(paywallUrl(done.answers));
       }}
       onExit={() => {
+        reportOnboarding({ step: "closed", answers: draft.current.answers });
         // Closed: "/" shows the gallery from now on (src/main.jsx), not this again.
         if (me) return window.location.assign("/studio");
         rememberLibrary();

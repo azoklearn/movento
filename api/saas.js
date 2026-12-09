@@ -70,6 +70,7 @@ import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, 
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { createFromBrief, saveAsset } from "./_studio-brief.js";
+import { recordVisit } from "./_onboarding-track.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, STUDIO_SUBSCRIPTIONS_OPEN, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
@@ -130,6 +131,12 @@ export default async function handler(req, res) {
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   body = body && typeof body === "object" ? body : {};
   const action = String(body.action || "me");
+
+  // The onboarding's screens, from anyone (no account): api/_onboarding-track.js.
+  if (action === "onboarding-visit") {
+    try { await recordVisit(body); } catch (error) { console.error("Onboarding visit failed:", error?.message || error); }
+    return res.json({ ok: true });
+  }
 
   try {
     const email = await sessionEmail(req);
