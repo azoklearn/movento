@@ -2311,7 +2311,7 @@ function WinbackOffer({ claim: explicit = "" }) {
 
 // Leaving the paywall without having started a payment: one last offer,
 // the downsell on each plan (DOWNSELL in api/_shared.js: −5 € on the month,
-// −10 € on the year and on lifetime). It shows once a visit, when the mouse
+// −10 € on the year, −20 € on lifetime). It shows once a visit, when the mouse
 // heads out of the window at the top, or on the phone's back button. The
 // ticket and its ten minutes are the server's; one click goes to Mollie.
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
