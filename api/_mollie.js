@@ -153,7 +153,12 @@ export async function grantPaid(payment, email) {
   const renewal = payment.sequenceType === "recurring" || Boolean(payment.subscriptionId);
   // Remembered for the customer, so the monthly charges that follow find
   // their subscriber without asking Mollie each time.
-  if (payment.customerId) await redis().set(`mollie:customer-email:${payment.customerId}`, email).catch(() => {});
+  // And the other way: the options bought after (the upsell) are paid as this
+  // same Mollie customer, so its checkout offers the card already saved.
+  if (payment.customerId) {
+    await redis().set(`mollie:customer-email:${payment.customerId}`, email).catch(() => {});
+    await redis().set(`mollie:customer:${email}`, payment.customerId).catch(() => {});
+  }
 
   // A pack: its prompts credited once per payment, whoever calls first (the
   // webhook or the claim). The credits are spent on /choose.

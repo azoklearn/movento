@@ -584,6 +584,9 @@ export const MOLLIE_ADDONS = {
   ai: { price: Number(process.env.MOLLIE_ADDON_AI_PRICE || 29).toFixed(2), label: "On adapte le prompt pour toi (IA)" },
   custom: { price: (49).toFixed(2), label: "2 prompts sur mesure", credits: 2 },
 };
+// The two options sold after the prompts, the upsell: on the success page,
+// one click to Mollie's checkout. The other options stay off sale.
+export const UPSELL_ADDONS = ["ai", "leads"];
 // What "every option" means: lifetime members from before the prompts-only
 // lifetime, and lifetime + options. Options counted in requests stay out.
 export const INCLUDED_ADDONS = Object.keys(MOLLIE_ADDONS).filter((a) => !MOLLIE_ADDONS[a].credits);
