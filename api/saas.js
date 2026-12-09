@@ -70,7 +70,7 @@ import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, 
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { createFromBrief, saveAsset } from "./_studio-brief.js";
-import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
+import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, STUDIO_SUBSCRIPTIONS_OPEN, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
 import { customDomainsEnabled, vercelDomainClient } from "./_site-domains.js";
@@ -554,7 +554,12 @@ export default async function handler(req, res) {
     if (action === "checkout") {
       const plan = String(body.plan || "");
       if (!PAID_PLANS.includes(plan)) return fail(res, 400, "Formule inconnue.");
-      await accountOf(email);
+      const holder = await accountOf(email);
+      // Closed to new subscribers: only an account with a running Studio
+      // subscription may still change plan.
+      if (!STUDIO_SUBSCRIPTIONS_OPEN && !(holder?.subscriptionId && effectivePlan(holder).id !== "free")) {
+        return fail(res, 410, "L'abonnement Studio n'est plus proposé. Découvre les prompts Movento et leurs options.");
+      }
       const library = body.library === true;
       await note(email, "checkout", { plan, library });
       return saasCheckout(req, res, email, plan, { library });
