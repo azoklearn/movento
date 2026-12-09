@@ -22,7 +22,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
-import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
+import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
@@ -125,6 +125,18 @@ export default async function handler(req, res) {
       return res.json({ token, until });
     } catch { return res.status(503).json({ error: "La réduction est momentanément indisponible." }); }
   }
+  // Leaving the paywall: a ticket for the downsell, good for ten minutes, on
+  // the month, the year or lifetime (DOWNSELL). The page shows its clock.
+  if (req.body?.action === "downsell") {
+    if (!mollieReady()) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
+    try {
+      const token = randomBytes(24).toString("base64url");
+      const until = Date.now() + 10 * 60 * 1000;
+      await Redis.fromEnv().set(`mollie:downsell:${token}`, { until }, { ex: 11 * 60 });
+      const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p)).map((p) => [p, { price: downsellPrice(p), regular: Number(MOLLIE_PRICES[p]) }]));
+      return res.json({ token, until, prices });
+    } catch { return res.status(503).json({ error: "L'offre est momentanément indisponible." }); }
+  }
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);
   if (plan === "addons") {
@@ -162,6 +174,16 @@ export default async function handler(req, res) {
       welcome = true;
     } catch { return res.status(503).json({ error: "Impossible de vérifier la réduction. Réessaie." }); }
   }
+  let downsell = false;
+  if (req.body?.downsell) {
+    const token = String(req.body.downsell);
+    if (!Object.hasOwn(DOWNSELL, plan) || !/^[A-Za-z0-9_-]{32}$/.test(token)) return res.status(409).json({ error: "Cette offre est terminée. Les formules restent disponibles au prix affiché.", offerEnded: true });
+    try {
+      const record = await Redis.fromEnv().get(`mollie:downsell:${token}`);
+      if (!record || Date.now() >= Number(record.until)) return res.status(409).json({ error: "Cette offre est terminée. Les formules restent disponibles au prix affiché.", offerEnded: true });
+      downsell = true;
+    } catch { return res.status(503).json({ error: "Impossible de vérifier l'offre. Réessaie." }); }
+  }
   let testCode = false;
   if (req.body?.code) {
     if (plan !== TEST_CODE.plan || Date.now() > TEST_CODE.until || !testCodeMatches(req.body.code)) return res.status(409).json({ error: "Ce code n'est pas valable pour cette offre.", errorEn: "This code is not valid for this offer." });
@@ -171,7 +193,7 @@ export default async function handler(req, res) {
     } catch { return res.status(503).json({ error: "Impossible de vérifier le code. Réessaie." }); }
     testCode = true;
   }
-  const base = testCode ? TEST_CODE.price : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
+  const base = testCode ? TEST_CODE.price : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
   // Add-ons ticked on the card: on the month only, at the server's prices,
   // paid once with the first month. Lifetime + options carries them all; the
   // prompts-only lifetime none.
@@ -189,7 +211,7 @@ export default async function handler(req, res) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : lifetimeDescription(base, offer)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer ? " · offre spéciale" : ""}${addonText}`,
+        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : lifetimeDescription(base, offer || downsell)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
         customerId,
         // A subscription (3 months, the year) stores the card for the charges
         // that follow; lifetime is charged once.
@@ -204,7 +226,7 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.

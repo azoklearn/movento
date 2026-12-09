@@ -724,9 +724,19 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // the page: the timer the buyer sees is a real one. Never on a payment that
 // was itself the offer. A plan with no price here gets no offer; for the
 // month, the price is the price of every month, not of the first only.
+// The downsell: what comes off a plan's price when its buyer leaves, the
+// paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
+// win-back below). Real reductions on the price charged today.
+export const DOWNSELL = { m1: 5, m12: 10, lifetime: 10 };
+export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
-  // No active win-back offers.
-  prices: {},
+  // Left Mollie's page: the same plan, at the downsell price. For the month
+  // and the year it is the subscription's price from then on.
+  prices: {
+    get m1() { return downsellPrice("m1"); },
+    get m12() { return downsellPrice("m12"); },
+    get lifetime() { return downsellPrice("lifetime"); },
+  },
   windowHours: 48,
   minutes: 5,
 };
