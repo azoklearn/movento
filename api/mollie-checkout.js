@@ -21,7 +21,7 @@
 // to /account.
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { christmasPromoActive, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, PROMPT_ADDONS_ON_SALE, UPSELL_BUNDLE_PRICE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -78,7 +78,10 @@ async function addonsCheckout(req, res, email) {
     const addons = wanted.filter((a) => !held.includes(a) || MOLLIE_ADDONS[a].credits);
     if (!addons.length) return res.status(409).json({ error: "Tu as déjà ces options.", errorEn: "You already have these options." });
 
-    const amount = addons.reduce((sum, a) => sum + Number(MOLLIE_ADDONS[a].price), 0).toFixed(2);
+    // Both options of the upsell together: the bundle's price.
+    const separate = addons.reduce((sum, a) => sum + Number(MOLLIE_ADDONS[a].price), 0);
+    const bundle = addons.length === UPSELL_ADDONS.length && UPSELL_ADDONS.every((a) => addons.includes(a)) && UPSELL_BUNDLE_PRICE < separate;
+    const amount = (bundle ? UPSELL_BUNDLE_PRICE : separate).toFixed(2);
     const customerId = await customerFor(email);
     const claim = randomBytes(18).toString("base64url");
     const back = `${site}/account?email=${encodeURIComponent(email)}`;
@@ -86,14 +89,16 @@ async function addonsCheckout(req, res, email) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`,
+        description: bundle
+          ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${UPSELL_BUNDLE_PRICE}€`
+          : `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`,
         customerId,
         sequenceType: "oneoff",
         redirectUrl: `${back}&paid=${claim}`,
         cancelUrl: back,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
-        metadata: { plan: "addons", claim, addons: addons.join(","), email },
+        metadata: { plan: "addons", claim, addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}) },
       },
     });
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "addons" }, { ex: 60 * 86400 });
