@@ -135,6 +135,10 @@ function loadState() {
   if (step === "business" && answers.icp !== "shop") step = answers.icp === "pro" ? "role" : answers.icp === "prompts" ? "tool" : "icp";
   return { answers, plan, step };
 }
+// "/" opens on the gallery for this browser from now on (src/main.jsx).
+const rememberLibrary = () => {
+  try { window.localStorage.setItem("movento.entry", "prompts"); } catch { /* private mode */ }
+};
 const saveState = (s) => {
   try {
     window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
@@ -156,7 +160,8 @@ export default function Onboarding() {
 
   useEffect(() => {
     let active = true;
-    document.title = "Commencer · movento.dev";
+    // At "/" the page keeps the site's own title (index.html), the one search engines know.
+    if (window.location.pathname !== "/") document.title = "Commencer · movento.dev";
     auth("me").then((data) => {
       if (!active) return;
       const params = readParams();
@@ -402,9 +407,15 @@ function OnboardingQuiz({ me }) {
         // The answers stay on this browser: the Studio's sign-up, later, reads them.
         const done = record("card", values);
         track("onboarding_done", { icp: done.answers.icp });
+        if (done.answers.icp === "prompts") rememberLibrary();
         window.location.assign(paywallUrl(done.answers));
       }}
-      onExit={() => window.location.assign(me ? "/studio" : "/")}
+      onExit={() => {
+        // Closed: "/" shows the gallery from now on (src/main.jsx), not this again.
+        if (me) return window.location.assign("/studio");
+        rememberLibrary();
+        window.location.assign("/prompts");
+      }}
     />
   );
 }

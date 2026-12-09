@@ -45,10 +45,26 @@ function dropPromptPageviews(event) {
   }
 }
 
-// The prompt gallery is home at "/" and "/prompts"; its hero's "Découvrir"
-// opens the onboarding. Studio keeps its own routes under /studio, /tarifs,
-// /onboarding, /connexion and /app.
-const studio = typeof window !== "undefined" ? saasPage(window.location.pathname) : null;
+// The site opens on the onboarding: "/" asks who arrives (a shopkeeper, a web
+// pro, or only the prompts) and leads each to their offer. The prompt gallery
+// lives at "/prompts", and stays at "/" for those who came for it: a member of
+// the library on this browser, whoever chose the prompts or closed the
+// onboarding here before (movento.entry), and a link to "/" carrying an anchor
+// or the gallery's own parameters. Campaign parameters keep the onboarding.
+// Studio keeps its routes under /studio, /tarifs, /onboarding, /connexion, /app.
+const ENTRY_KEY = "movento.entry";
+const CAMPAIGN = /^(utm_[a-z_]+|ref|fbclid|gclid|ttclid|msclkid|pour|fondateur)$/i;
+function opensOnOnboarding() {
+  const { pathname, search, hash } = window.location;
+  if (pathname !== "/" || hash) return false;
+  if ([...new URLSearchParams(search).keys()].some((key) => !CAMPAIGN.test(key))) return false;
+  try {
+    if (window.localStorage.getItem("movento_access_email")) return false;
+    if (window.localStorage.getItem(ENTRY_KEY) === "prompts") return false;
+  } catch { /* storage disabled: the onboarding */ }
+  return true;
+}
+const studio = typeof window !== "undefined" ? saasPage(opensOnOnboarding() ? "/onboarding" : window.location.pathname) : null;
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
