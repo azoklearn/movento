@@ -22,7 +22,7 @@ const param = (name) => {
 };
 
 // Only a studio path, never another site.
-export const safeNext = (next) => (/^\/(app|admin)(\/|\?|$)/.test(String(next || "")) && !String(next).startsWith("//") ? String(next) : "/app");
+export const safeNext = (next) => (/^\/(app|admin|studio)(\/|\?|$)/.test(String(next || "")) && !String(next).startsWith("//") ? String(next) : "/studio");
 
 export function PasswordField({ value, onChange, autoComplete = "current-password", label = "Mot de passe", hint, ...rest }) {
   const [shown, setShown] = useState(false);

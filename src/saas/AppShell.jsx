@@ -5,7 +5,6 @@ import { SAAS_PLANS, founderPrice } from "../../shared/saas-config.js";
 import { auth, euro, saas, track } from "./api.js";
 import { usePromo } from "./promo.js";
 import { Badge, Button, Card, ErrorNote, Logo, Spinner, GRADIENT } from "./ui.jsx";
-import Dashboard from "./Dashboard.jsx";
 import Prospects from "./Prospects.jsx";
 
 const Explorer = lazy(() => import("./Explorer.jsx"));
@@ -203,10 +202,10 @@ function routeOf(pathname) {
 }
 
 const NAV = [
-  { href: "/app", label: "Tableau de bord", short: "Accueil", icon: "home" },
-  // The sidebar and the account menu only: the phone's tab bar keeps 5 slots.
-  { href: "/app/plan", label: "Plan 30 jours", short: "Plan", icon: "calendar", sidebarOnly: true },
-  { href: "/app/explorer", label: "Explorateur", short: "Explorer", icon: "search" },
+  // The Studio (/studio) is the home: a design made for a business. Finding
+  // clients (explorer, prospects) comes with Pro and Agence.
+  { href: "/studio", label: "Studio", short: "Studio", icon: "spark" },
+  { href: "/app/explorer", label: "Trouver des clients", short: "Clients", icon: "search", clients: true },
   { href: "/app/prospects", label: "Prospects", short: "Prospects", icon: "users" },
   { href: "/app/sites", label: "Mes sites", short: "Sites", icon: "layout" },
   { href: "/app/abonnement", label: "Abonnement", short: "Formule", icon: "card" },
@@ -234,7 +233,7 @@ function NotFound() {
   return (
     <Card className="mx-auto mt-10 max-w-md p-6 text-center">
       <p className="text-[18px] font-semibold tracking-[-0.03em] text-white">Page introuvable <span className="text-white/40">dans le studio.</span></p>
-      <Button as="a" href="/app" size="sm" className="mt-4">Retour au tableau de bord</Button>
+      <Button as="a" href="/studio" size="sm" className="mt-4">Retour au Studio</Button>
     </Card>
   );
 }
@@ -257,12 +256,13 @@ function PlanBox({ me, compact = false }) {
   );
 }
 
-function NavLink({ item, active, onClick }) {
+function NavLink({ item, active, onClick, locked = false }) {
   return (
     <a href={item.href} onClick={onClick} aria-current={active ? "page" : undefined}
       className={`flex min-h-[42px] items-center gap-3 rounded-xl px-3 text-[14px] font-medium transition ${active ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.04] hover:text-white"}`}>
       <Icon name={item.icon} className={`h-[18px] w-[18px] ${active ? "text-white" : "text-white/45"}`} />
       {item.label}
+      {locked && <span className={`ml-auto rounded-full px-2 py-0.5 text-[10.5px] font-bold text-white ${GRADIENT}`}>PRO</span>}
     </a>
   );
 }
@@ -352,6 +352,8 @@ export default function AppShell({ path }) {
   }, []);
 
   useEffect(() => { refreshMe(); }, [refreshMe]);
+  // The old dashboard: the Studio is the home now.
+  useEffect(() => { if (route.name === "dashboard") window.location.replace("/studio"); }, [route.name]);
 
   useEffect(() => {
     const onPop = () => setLoc({ path: window.location.pathname, search: window.location.search });
@@ -405,7 +407,7 @@ export default function AppShell({ path }) {
   }
 
   let page;
-  if (route.name === "dashboard") page = <Dashboard />;
+  if (route.name === "dashboard") page = <PageLoading />;
   else if (route.name === "explorer") page = <Explorer key="explorer" />;
   else if (route.name === "prospects") page = <Prospects openId={route.id || null} />;
   else if (route.name === "sites") page = <AppSites />;
@@ -438,7 +440,7 @@ export default function AppShell({ path }) {
           <Logo className="px-2" />
           <p className="mt-1 px-2 text-[12px] font-medium text-white/35">Studio</p>
           <nav className="mt-7 flex flex-col gap-1" aria-label="Studio">
-            {NAV.map((item) => <NavLink key={item.href} item={item} active={route.section === item.href} />)}
+            {NAV.map((item) => <NavLink key={item.href} item={item} active={route.section === item.href} locked={Boolean(item.clients) && me.plan?.id !== "free" && !(me.plan?.searches > 0)} />)}
           </nav>
           <div className="mt-auto flex flex-col gap-3">
             <PlanBox me={me} />

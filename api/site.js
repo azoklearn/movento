@@ -28,6 +28,7 @@ import { siteReadOnly } from "../shared/saas-config.js";
 import { canUseStudioSubdomain, cleanHost, isTemplateSite, pageRecord, publishedSiteUrl, siteByDomain, siteBySlug, siteByStudioSubdomain, studioSubdomain } from "./_saas-sites.js";
 import { customDomainsEnabled } from "./_site-domains.js";
 import { isTemplateRecord, templatePage } from "./_templates.js";
+import { readAsset } from "./_studio-brief.js";
 
 const SANDBOX = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms";
 const CSP = SANDBOX;
@@ -63,6 +64,21 @@ export default async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
     return res.status(405).send("Méthode non autorisée.");
+  }
+  // A picture given with a Studio brief (api/_studio-brief.js).
+  if (req.query?.asset) {
+    try {
+      const a = await readAsset(String(req.query.asset));
+      if (!a) return res.status(404).send("Image introuvable.");
+      res.setHeader("Content-Type", a.type);
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      return res.status(200).send(a.body);
+    } catch (error) {
+      console.error("Site asset failed:", error);
+      return res.status(500).send("Image indisponible.");
+    }
   }
   const slug = String(req.query?.slug || "").toLowerCase();
   const subdomain = studioSubdomain(req.headers?.host);

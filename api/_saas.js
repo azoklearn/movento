@@ -8,7 +8,7 @@
 // days' grace, like the prompt subscription); past it the account is on the
 // free plan again, with nothing deleted.
 import { Redis } from "@upstash/redis";
-import { SAAS_PLANS } from "../shared/saas-config.js";
+import { LEGACY_SAAS_PLANS, SAAS_PLANS } from "../shared/saas-config.js";
 
 const redis = () => Redis.fromEnv();
 const asObject = (value) => { if (typeof value !== "string") return value || null; try { return JSON.parse(value); } catch { return null; } };
@@ -44,6 +44,8 @@ export async function clearSaasPlan(email) {
 export function effectivePlan(account, now = Date.now()) {
   if (!account || !SAAS_PLANS[account.plan] || account.plan === "free") return SAAS_PLANS.free;
   if (account.until && now > Date.parse(account.until)) return SAAS_PLANS.free;
+  // Taken before the Studio's plans: the quotas it was sold with.
+  if (!account.v2 && LEGACY_SAAS_PLANS[account.plan]) return LEGACY_SAAS_PLANS[account.plan];
   return SAAS_PLANS[account.plan];
 }
 

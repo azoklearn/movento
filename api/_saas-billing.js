@@ -265,7 +265,8 @@ export async function grantSaasPayment(payment, email) {
       const keep = account && account.plan === plan && account.subscriptionId === subscriptionId ? account.until : null;
       // `founder`: this subscription runs at the founder price (and a change
       // of plan keeps it, see isFoundingMember).
-      await setSaasPlan(email, plan, { until: later(keep, until), customerId: payment.customerId, subscriptionId, paymentId: payment.id, cancelledSubscriptionId: null, cancelledAt: null, founder: Boolean(founderTerms(payment, plan)) });
+      // v2: taken on the Studio's plans (SAAS_PLANS), not the legacy quotas.
+      await setSaasPlan(email, plan, { until: later(keep, until), customerId: payment.customerId, subscriptionId, paymentId: payment.id, cancelledSubscriptionId: null, cancelledAt: null, founder: Boolean(founderTerms(payment, plan)), v2: true });
       outcome = previous ? "switched" : "granted";
     }
   }
