@@ -110,12 +110,6 @@ const QUOTE = { min: 500, max: 10000, initial: 3000 };
 const SITES = { min: 1, max: 50, initial: 4 };
 const DEFAULTS = { quote: QUOTE.initial, volume: SITES.initial };
 
-// "3 000 €, c'est 10 ans de Movento." Against the Starter plan's monthly price.
-function quoteNote(quote) {
-  const months = Math.floor(quote / STARTER.price);
-  const span = months >= 24 ? `${Math.floor(months / 12)} ans` : `${months} mois`;
-  return `${euros(quote)}, c'est ${span} de Movento.`;
-}
 // The smallest paid plan whose designs a month cover the sites delivered.
 const planFor = (volume) => PAID_PLANS.map((id) => SAAS_PLANS[id]).find((p) => p.sites >= volume) || SAAS_PLANS[PAID_PLANS[PAID_PLANS.length - 1]];
 // Finding clients comes with Pro: a pro whose problem is clients is shown Pro at least.
@@ -130,7 +124,7 @@ function recommendFor(answers) {
 const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
-const STEP_IDS = ["icp", "business", "site", "quote", "role", "pain", "volume", "tool", "commit", "card"];
+const STEP_IDS = ["icp", "business", "site", "quote", "role", "pain", "volume", "tool", "card"];
 const SIGNUP = "signup";
 const VALID = {
   icp: (v) => ICPS.some((o) => o.id === v),
@@ -196,7 +190,6 @@ function payload(answers, plan) {
       sitesPerMonth: answers.volume,
     }),
     recommendedPlan: recommendFor(answers).id,
-    committed: true,
     plan: plan || null,
   };
 }
@@ -401,7 +394,6 @@ function quizConfig(draft, me) {
       fontDisplay: '"Instrument Serif", Georgia, serif',
     },
     locale: "fr",
-    strings: { held: "C'est parti." },
     storagePrefix: "movento.studio",
     resume: false,
     initialState: {
@@ -442,7 +434,6 @@ function quizConfig(draft, me) {
         lead: "Le prix d'une agence", title: "Combien on t'a\ndemandé ?",
         body: "Ou ce que tu penses payer.",
         min: QUOTE.min, max: QUOTE.max, step: 100, initial: QUOTE.initial, unit: "€", format: fmt,
-        note: (quote) => quoteNote(quote),
       },
 
       // ---- a web pro: stand out, go faster
@@ -470,14 +461,7 @@ function quizConfig(draft, me) {
         options: TOOLS,
       },
 
-      // ---- the promise, held, then their card
-      {
-        id: "commit", when: (a) => a.icp !== "prompts", chapter: "go", type: "hold",
-        title: (a) => (a.icp === "shop" ? "Ton site premium,\nfait par toi." : "Des sites que\npersonne n'a."),
-        body: (a) => (a.icp === "shop" ? "Choisis un design, l'IA le remplit." : `${DESIGNS} designs animés, à personnaliser.`),
-        cta: "Maintiens pour commencer",
-        ms: 1100,
-      },
+      // ---- their card: the figure that answers them, then the sign-up
       {
         id: "card", chapter: "go", type: "reveal", pack: false,
         lead: "Pour toi",
