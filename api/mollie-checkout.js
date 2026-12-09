@@ -21,6 +21,8 @@
 // to /account.
 import { createHash, randomBytes } from "node:crypto";
 import { VISITOR_RE } from "./_onboarding-track.js";
+import { sessionEmail } from "./_auth.js";
+import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, PROMPT_ADDONS_ON_SALE, UPSELL_BUNDLE_PRICE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
@@ -58,6 +60,74 @@ function lifetimeDescription(amount, offer) {
   return label ? `Movento — Accès à vie · ${label}` : "Movento — Accès à vie";
 }
 
+// The card Mollie keeps for an email: a valid mandate on its customer, left
+// by a payment that stored the card (the month, the year). Only a card or
+// PayPal, which are charged at once; a bank debit takes days. The newest one,
+// still in date.
+const INSTANT_METHODS = new Set(["creditcard", "paypal"]);
+async function savedCard(email) {
+  let customerId = "";
+  try { customerId = String((await Redis.fromEnv().get(`mollie:customer:${email}`)) || ""); } catch {}
+  if (!customerId) customerId = String((await redisGetAccessRecord(email))?.customerId || "");
+  if (!/^cst_[A-Za-z0-9]+$/.test(customerId)) return null;
+  const list = await mollieApi(`/customers/${encodeURIComponent(customerId)}/mandates?limit=50`);
+  const today = new Date().toISOString().slice(0, 10);
+  const mandate = (list?._embedded?.mandates || [])
+    .filter((m) => m.status === "valid" && INSTANT_METHODS.has(m.method) && (!m.details?.cardExpiryDate || m.details.cardExpiryDate >= today))
+    .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
+  if (!mandate) return null;
+  const label = mandate.method === "paypal"
+    ? "PayPal"
+    : `${mandate.details?.cardLabel || "Carte"}${mandate.details?.cardNumber ? ` •••• ${String(mandate.details.cardNumber).slice(-4)}` : ""}`;
+  return { customerId, mandateId: mandate.id, method: mandate.method, label };
+}
+
+// One click: the options charged straight to the saved card, no page to go
+// through. Only for the browser signed in as that email (the session cookie),
+// so nobody can spend someone else's card by typing their address. Returns
+// null when there is no card to use, and the caller opens the usual checkout.
+async function chargeSavedCard(req, res, email, { addons, amount, description, metadata }) {
+  if ((await sessionEmail(req)) !== email) return null;
+  const card = await savedCard(email).catch((error) => { console.error("Mollie mandate lookup failed:", error); return null; });
+  if (!card) return null;
+  const redis = Redis.fromEnv();
+  // A double click charges once.
+  const lock = await redis.set(`mollie:oneclick:${email}`, 1, { nx: true, ex: 45 }).catch(() => "OK");
+  if (!lock) return res.status(409).json({ error: "Paiement déjà en cours…", errorEn: "A payment is already going through…", busy: true });
+  const host = req.headers["x-forwarded-host"] || req.headers.host;
+  let payment;
+  try {
+    payment = await mollieApi("/payments", {
+      method: "POST",
+      body: {
+        amount: { currency: "EUR", value: amount },
+        description,
+        customerId: card.customerId,
+        mandateId: card.mandateId,
+        sequenceType: "recurring",
+        webhookUrl: `https://${host}/api/mollie-webhook`,
+        metadata: { ...metadata, oneClick: "1" },
+      },
+    });
+  } catch (error) {
+    console.error("Mollie one-click charge failed:", error);
+    await redis.del(`mollie:oneclick:${email}`).catch(() => {});
+    return null;
+  }
+  if (payment.status === "paid") {
+    await grantPaid(payment, email).catch((error) => console.error("One-click grant failed (the webhook retries):", error));
+    // Held, the options cannot be bought twice: the next one can go now.
+    await redis.del(`mollie:oneclick:${email}`).catch(() => {});
+    return res.json({ charged: true, paid: true, addons, amount, card: card.label });
+  }
+  if (["failed", "canceled", "expired"].includes(payment.status)) {
+    await redis.del(`mollie:oneclick:${email}`).catch(() => {});
+    return res.status(402).json({ error: `${card.label} a été refusée. Paie avec une autre carte.`, errorEn: `${card.label} was declined. Pay with another card.`, declined: true });
+  }
+  // Pending for a few seconds: the page asks again (action "oneclick-status").
+  return res.json({ charged: true, paid: false, paymentId: payment.id, addons, amount, card: card.label });
+}
+
 // Options added later to an account that has access: the month, or the
 // prompts-only lifetime. The options it already holds are left out.
 async function addonsCheckout(req, res, email) {
@@ -83,6 +153,14 @@ async function addonsCheckout(req, res, email) {
     const separate = addons.reduce((sum, a) => sum + Number(MOLLIE_ADDONS[a].price), 0);
     const bundle = addons.length === UPSELL_ADDONS.length && UPSELL_ADDONS.every((a) => addons.includes(a)) && UPSELL_BUNDLE_PRICE < separate;
     const amount = (bundle ? UPSELL_BUNDLE_PRICE : separate).toFixed(2);
+    const description = bundle
+      ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${UPSELL_BUNDLE_PRICE}€`
+      : `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`;
+    const metadata = { plan: "addons", addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}) };
+    if (req.body?.oneClick) {
+      const sent = await chargeSavedCard(req, res, email, { addons, amount, description, metadata });
+      if (sent) return sent;
+    }
     const customerId = await customerFor(email);
     const claim = randomBytes(18).toString("base64url");
     const back = `${site}/account?email=${encodeURIComponent(email)}`;
@@ -90,16 +168,14 @@ async function addonsCheckout(req, res, email) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: bundle
-          ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${UPSELL_BUNDLE_PRICE}€`
-          : `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`,
+        description,
         customerId,
         sequenceType: "oneoff",
         redirectUrl: `${back}&paid=${claim}`,
         cancelUrl: back,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
-        metadata: { plan: "addons", claim, addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}) },
+        metadata: { ...metadata, claim },
       },
     });
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "addons" }, { ex: 60 * 86400 });
@@ -142,6 +218,38 @@ export default async function handler(req, res) {
       const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p)).map((p) => [p, { price: downsellPrice(p), regular: Number(MOLLIE_PRICES[p]) }]));
       return res.json({ token, until, prices });
     } catch { return res.status(503).json({ error: "L'offre est momentanément indisponible." }); }
+  }
+  // The card the upsell can charge in one click, for the signed-in member:
+  // only its label ("Visa •••• 4242"), never the mandate.
+  if (req.body?.action === "saved-card") {
+    const who = normalizeEmail(req.body?.email);
+    if (!who || !mollieReady() || (await sessionEmail(req)) !== who) return res.json({ card: null });
+    const card = await savedCard(who).catch(() => null);
+    return res.json({ card: card ? { label: card.label, method: card.method } : null });
+  }
+  // A one-click charge still pending: asked again by the page for a few
+  // seconds, the options granted as soon as Mollie says paid.
+  if (req.body?.action === "oneclick-status") {
+    const who = normalizeEmail(req.body?.email);
+    const id = String(req.body?.paymentId || "");
+    if (!who || !/^tr_[A-Za-z0-9]+$/.test(id) || (await sessionEmail(req)) !== who) return res.status(403).json({ error: "Non autorisé." });
+    try {
+      const payment = await mollieApi(`/payments/${encodeURIComponent(id)}`);
+      if (payment.metadata?.plan !== "addons" || normalizeEmail(payment.metadata?.email) !== who) return res.status(403).json({ error: "Non autorisé." });
+      if (payment.status === "paid") {
+        await grantPaid(payment, who);
+        await Redis.fromEnv().del(`mollie:oneclick:${who}`).catch(() => {});
+        return res.json({ paid: true });
+      }
+      if (["failed", "canceled", "expired"].includes(payment.status)) {
+        await Redis.fromEnv().del(`mollie:oneclick:${who}`).catch(() => {});
+        return res.json({ paid: false, declined: true, error: "Ta carte a été refusée. Paie avec une autre carte." });
+      }
+      return res.json({ paid: false, pending: true });
+    } catch (error) {
+      console.error("One-click status failed:", error);
+      return res.status(502).json({ error: "Vérification impossible pour le moment." });
+    }
   }
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);

@@ -154,7 +154,9 @@ export default async function handler(req, res) {
 
     if (payment.status === "paid") {
       if (await wasRefunded(payment.id)) return done(200, "ignoré : paiement déjà remboursé");
-      const renewal = payment.sequenceType === "recurring" || Boolean(payment.subscriptionId);
+      // An option charged in one click to the saved card is "recurring" for
+      // Mollie, but a sale.
+      const renewal = plan !== "addons" && (payment.sequenceType === "recurring" || Boolean(payment.subscriptionId));
       let outcome;
       if (email) {
         await grantPaid(payment, email);
@@ -169,7 +171,7 @@ export default async function handler(req, res) {
       return done(200, outcome, sent ? "envoyé" : "non envoyé (déjà envoyé ou Telegram non configuré)");
     }
 
-    if (payment.status === "failed" && (payment.sequenceType === "recurring" || payment.subscriptionId)) {
+    if (payment.status === "failed" && plan !== "addons" && (payment.sequenceType === "recurring" || payment.subscriptionId)) {
       const previous = email ? await redisGetAccessRecord(email) : null;
       const sent = await notifyTelegramOnce(`mollie:${payment.id}:failed`, `${test}💳 Prélèvement échoué (${label}) — Mollie\nL'accès s'arrêtera le ${previous?.accessUntil ? new Date(previous.accessUntil).toLocaleDateString("fr-FR") : "?"} sans nouveau paiement.\n${who}`);
       return done(200, "prélèvement échoué", sent ? "envoyé" : "non envoyé");
