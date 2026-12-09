@@ -5,7 +5,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, christmasPromoActive, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -2604,7 +2604,9 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
     }
   }
   const both = offers.map((o) => o.id);
-  const bothPrice = both.reduce((sum, id) => sum + upsellPrice(id), 0);
+  // Both together: the bundle's price, against the two bought one by one.
+  const bothSeparate = both.reduce((sum, id) => sum + upsellPrice(id), 0);
+  const bothPrice = both.length === UPSELL.length ? Math.min(UPSELL_BUNDLE_PRICE, bothSeparate) : bothSeparate;
 
   return (
     <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
@@ -2632,7 +2634,8 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
         {offers.length > 1 && (
           <button type="button" disabled={Boolean(busy)} onClick={() => buy(both, "both")} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(90deg,#C25BF5,#5b3bd9)] text-[14.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
             {busy === "both" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-            {t(`Take both · ${eur(bothPrice)}`, `Prendre les deux · ${eur(bothPrice)}`)}
+            {t("Take both", "Prendre les deux")} ·{bothPrice < bothSeparate && <span className="text-white/60 line-through">{eur(bothSeparate)}</span>}<span>{eur(bothPrice)}</span>
+            {bothPrice < bothSeparate && <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11.5px] font-bold">−{eur(bothSeparate - bothPrice)}</span>}
           </button>
         )}
         {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
