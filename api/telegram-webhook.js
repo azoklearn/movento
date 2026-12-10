@@ -132,16 +132,54 @@ async function mollieList(path, until, maxPages = 10) {
   return rows;
 }
 
-export function mollieSubscribersReport(subs) {
-  const ours = subs.filter((s) => ["m1", "m3", "m12"].includes(s.metadata?.plan || "m1"));
+// Who is subscribed through Mollie, and what the month brings: renewals
+// already charged this month, and those still to come before it ends, one
+// line each (date, plan, amount, email). Studio subscriptions left out.
+export function mollieSubscribersReport(subs, payments = [], now = new Date()) {
+  const isStudio = (x) => Boolean(x.metadata?.studio) || /studio/i.test(String(x.description || ""));
+  const ours = subs.filter((s) => !isStudio(s) && ["m1", "m3", "m12"].includes(s.metadata?.plan || "m1"));
   const active = ours.filter((s) => s.status === "active");
   const suspended = ours.filter((s) => s.status === "suspended");
   const byPlan = ["m3", "m12", "m1"].map((k) => [k, active.filter((s) => (s.metadata?.plan || "m1") === k).length]).filter(([, n]) => n);
-  return [
+
+  const day = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d));
+  const today = day(now);
+  const month = today.slice(0, 7);
+  const monthName = new Date(now).toLocaleDateString("fr-FR", { month: "long", timeZone: "Europe/Paris" });
+  const euros = (cents) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
+  const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  const planOf = (x) => PLAN_NAMES[x.metadata?.plan || "m1"] || "Abonnement";
+
+  // Charged this month by a subscription (not refunded, not an option).
+  const charged = payments
+    .filter((p) => p.status === "paid" && p.subscriptionId && !isStudio(p) && p.metadata?.plan !== "addons" && day(p.paidAt || p.createdAt).slice(0, 7) === month)
+    .map((p) => ({ at: day(p.paidAt || p.createdAt), cents: Math.round((Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0)) * 100), plan: planOf(p), email: p.metadata?.email || "" }))
+    .filter((p) => p.cents > 0)
+    .sort((a, b) => a.at.localeCompare(b.at));
+  // Still to be charged before the month ends.
+  const coming = active
+    .filter((s) => s.nextPaymentDate && s.nextPaymentDate >= today && s.nextPaymentDate.slice(0, 7) === month)
+    .map((s) => ({ at: s.nextPaymentDate, cents: Math.round(Number(s.amount?.value || 0) * 100), plan: planOf(s), email: s.metadata?.email || "" }))
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const sum = (rows) => rows.reduce((t, r) => t + r.cents, 0);
+  const line = (r) => `• ${ddmm(r.at)} · ${r.plan} · ${euros(r.cents)}${r.email ? ` · ${r.email}` : ""}`;
+
+  const out = [
     "👥 Abonnés Mollie",
     `${active.length} actif${active.length > 1 ? "s" : ""}${byPlan.length ? ` (${byPlan.map(([k, n]) => `${n} ${PLAN_NAMES[k]}`).join(", ")})` : ""}`,
     `${suspended.length} suspendu${suspended.length > 1 ? "s" : ""} (prélèvements en échec)`,
+    "",
+    `✅ Déjà prélevés en ${monthName} : ${charged.length} · ${euros(sum(charged))}`,
+    ...charged.map(line),
+    "",
+    `⏳ Encore à prélever en ${monthName} : ${coming.length} · ${euros(sum(coming))}`,
+    ...coming.map(line),
+    "",
+    `Total ${monthName} : ${euros(sum(charged) + sum(coming))} si tout passe.`,
+    ...(suspended.length ? ["", "⚠️ Suspendus :", ...suspended.map((s) => `• ${planOf(s)} · ${s.metadata?.email || s.customerId}`)] : []),
   ].join("\n");
+  // Telegram refuses a message over 4096 characters.
+  return out.length > 4000 ? `${out.slice(0, 3990)}\n…` : out;
 }
 
 export function subscribersReport(subs) {
@@ -175,7 +213,11 @@ async function answer(command) {
       const sales = (await mollieList("/payments?limit=250", since)).map(mollieSaleOf).filter(Boolean);
       return command === "/ventes" ? salesReport(sales, now, "Mollie") : latestReport(sales).replace("Derniers paiements", "Derniers paiements Mollie");
     }
-    if (command === "/abonnes") return mollieSubscribersReport(await mollieList("/subscriptions?limit=250"));
+    if (command === "/abonnes") {
+      const now = new Date();
+      const [subs, payments] = await Promise.all([mollieList("/subscriptions?limit=250"), mollieList("/payments?limit=250", parisStart(now, { month: true }))]);
+      return mollieSubscribersReport(subs, payments, now);
+    }
     return HELP;
   }
   if (!process.env.PADDLE_API_KEY) return "PADDLE_API_KEY n'est pas configurée : impossible de lire Paddle.";
