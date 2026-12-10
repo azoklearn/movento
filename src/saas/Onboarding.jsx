@@ -22,8 +22,8 @@ import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 // two options paid once are the upsell after the purchase (src/App.jsx
 // PostPurchaseStudio). v4: new questions, so an older draft starts over.
 //
-// The first screen makes the account (name, email, password: api/auth.js
-// "signup"), skipped by a browser already signed in. It is tied to the
+// Halfway, after two answers, a screen makes the account (name, email,
+// password: api/auth.js "signup"), skipped by a browser already signed in. It is tied to the
 // visit's anonymous id, so /admin sees who went how far, by name and email,
 // buyer or not (api/_onboarding-track.js). The purchase then needs no email
 // typed: /success knows who is signed in.
@@ -115,7 +115,7 @@ function paywallUrl(a) {
 const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
-const STEP_IDS = ["account", "icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card"];
+const STEP_IDS = ["icp", "business", "site", "role", "pain", "account", "budget", "shock", "income", "tool", "why", "card"];
 const VALID = {
   icp: (v) => v !== "browse" && ICPS.some((o) => o.id === v),
   business: (v) => BUSINESSES.some((o) => o.id === v),
@@ -271,7 +271,7 @@ function Recap({ answers }) {
 
 // ---------------------------------------------------------------- the account
 
-// The first screen: name, email, password. An address that already has an
+// Halfway through: name, email, password. An address that already has an
 // account signs in instead. Once done, the screen is gone from the flow.
 const field = "h-[52px] w-full rounded-2xl bg-white/[0.06] px-4 text-[16px] text-white outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/35 focus:shadow-[inset_0_0_0_1.5px_#C25BF5]";
 function AccountStep({ ctx, who }) {
@@ -296,6 +296,7 @@ function AccountStep({ ctx, who }) {
       const data = await auth(signup ? "signup" : "login", { email: email.trim(), password, ...(signup ? { name: name.trim(), visitor: visitorId() } : {}) });
       who.email = data.email;
       if (signup) who.name = name.trim();
+      who.fresh = true;
       track(signup ? "onboarding_signup" : "onboarding_login");
       ctx.next();
     } catch (err) {
@@ -355,15 +356,10 @@ function quizConfig(draft, me, who) {
     ],
     steps: [
       {
-        id: "account", when: () => !who.email, chapter: "you", type: "custom",
-        lead: "Bienvenue", title: "Crée ton compte",
-        render: reactStep((ctx) => <AccountStep ctx={ctx} who={who} />),
-      },
-      {
         id: "icp",
         chapter: "you",
         type: "choice",
-        lead: () => (who.name ? `Salut ${who.name.split(" ")[0]}` : "Bienvenue"),
+        lead: "Bienvenue",
         title: "Qu'est-ce qui\nt'amène ?",
         options: ICPS,
         links: [],
@@ -380,18 +376,6 @@ function quizConfig(draft, me, who) {
         lead: "Aujourd'hui", title: "Tu as déjà\nun site ?",
         options: HAS_SITE,
       },
-      {
-        id: "budget", when: is("shop"), chapter: "need", type: "ruler",
-        lead: "Ton budget", title: "Le maximum que tu peux\nmettre dans un site ?",
-        min: BUDGET.min, max: BUDGET.max, step: 100, initial: BUDGET.initial, unit: "€", format: fmt,
-      },
-      {
-        id: "shock", when: is("shop"), chapter: "need", type: "info",
-        lead: (a) => `${euros(a.budget ?? BUDGET.initial)} ?`,
-        title: "Tu n'as absolument pas\nbesoin de mettre autant.",
-        body: "Les mêmes designs premium qu'une agence, pour une fraction du prix.",
-        cta: "Je veux voir",
-      },
 
       // ---- a web pro: stand out, and what they want to earn
       {
@@ -404,9 +388,30 @@ function quizConfig(draft, me, who) {
         lead: "Sois honnête", title: "Ce qui te coûte\nle plus ?",
         options: PAINS,
       },
+
+      // ---- the account, halfway: after two answers about them, before the
+      // numbers and their offer (skipped when signed in)
+      {
+        id: "account", when: (a) => !who.email && a.icp !== "browse", chapter: "need", type: "custom",
+        lead: "Pour garder tes réponses", title: "Crée ton compte",
+        render: reactStep((ctx) => <AccountStep ctx={ctx} who={who} />),
+      },
+
+      {
+        id: "budget", when: is("shop"), chapter: "need", type: "ruler",
+        lead: () => (who.fresh && who.name ? `Merci ${who.name.split(" ")[0]}` : "Ton budget"), title: "Le maximum que tu peux\nmettre dans un site ?",
+        min: BUDGET.min, max: BUDGET.max, step: 100, initial: BUDGET.initial, unit: "€", format: fmt,
+      },
+      {
+        id: "shock", when: is("shop"), chapter: "need", type: "info",
+        lead: (a) => `${euros(a.budget ?? BUDGET.initial)} ?`,
+        title: "Tu n'as absolument pas\nbesoin de mettre autant.",
+        body: "Les mêmes designs premium qu'une agence, pour une fraction du prix.",
+        cta: "Je veux voir",
+      },
       {
         id: "income", when: is("pro"), chapter: "need", type: "ruler",
-        lead: "Ton objectif", title: "Combien veux-tu\ngagner par mois ?",
+        lead: () => (who.fresh && who.name ? `Merci ${who.name.split(" ")[0]}` : "Ton objectif"), title: "Combien veux-tu\ngagner par mois ?",
         min: INCOME.min, max: INCOME.max, step: 100, initial: INCOME.initial, unit: "€", format: fmt,
       },
 
@@ -449,8 +454,14 @@ function quizConfig(draft, me, who) {
 function OnboardingQuiz({ me, name }) {
   // Who is signed in: set by the account screen, read by the steps.
   const who = useRef({ email: me || "", name: name || "" }).current;
-  // Not signed in: the account screen first, whatever was answered before.
-  const [entry] = useState(() => { const s = loadState(); return me ? (s.step === "account" ? { ...s, step: "icp" } : s) : { ...s, step: "account" }; });
+  // Not signed in and back past the account screen (a saved draft): the
+  // account screen again; signed in, never it.
+  const AFTER = ["budget", "shock", "income", "why", "card"];
+  const [entry] = useState(() => {
+    const s = loadState();
+    if (me) return s.step === "account" ? { ...s, step: s.answers.icp === "shop" ? "budget" : "income" } : s;
+    return AFTER.includes(s.step) ? { ...s, step: "account" } : s;
+  });
   const draft = useRef(entry);
   const config = useMemo(() => quizConfig(entry, me, who), [entry, me, who]);
 
