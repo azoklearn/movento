@@ -485,7 +485,7 @@ video::-webkit-media-controls-start-playback-button {
   .mv-glow-blob { animation: none; }
 }
 
-/* The "Découvrir" button: a chrome pill. A light ring turns around it and a
+/* The hero's "Voir les prompts" button: a chrome pill. A light ring turns around it and a
    sheen sweeps across every few seconds; both stop under reduced motion. */
 .mv-chrome-wrap { isolation: isolate; overflow: hidden; background: rgba(255,255,255,.35); box-shadow: 0 18px 44px -16px rgba(194,91,245,.9), 0 6px 22px -10px rgba(255,255,255,.35); }
 .mv-chrome-spin { position: absolute; inset: -150%; z-index: -1; background: conic-gradient(from 0deg, #ffffff, #8d93a0, #f4e9ff, #C25BF5, #ffffff, #7c818c, #ffffff); animation: mv-chrome-turn 4s linear infinite; }

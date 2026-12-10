@@ -70,11 +70,16 @@ function opensOnOnboarding() {
   } catch { /* storage disabled: the onboarding */ }
   return true;
 }
+// The onboarding is off (10 Dec 2026): the prompts are the way in. Its old
+// links land on the home page; a Studio subscriber's "personnaliser" still
+// opens it.
+const leavingOnboarding = typeof window !== "undefined" && window.location.pathname === "/onboarding" && new URLSearchParams(window.location.search).get("personnaliser") !== "1";
+if (leavingOnboarding) window.location.replace(`/${window.location.search}`);
 const studio = typeof window !== "undefined" ? saasPage(opensOnOnboarding() ? "/onboarding" : window.location.pathname) : null;
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    {studio || <App />}
+    {leavingOnboarding ? null : studio || <App />}
     <Analytics beforeSend={dropPromptPageviews} />
   </React.StrictMode>
 );
