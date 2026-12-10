@@ -15,6 +15,9 @@
 //   ob:funnel:<day>     the same, per day (Paris)              (120 days)
 //   ob:buyer:<email>    { email, vid, plan, amount, paidAt, payment }
 //   ob:buyers           zset email -> first paid
+//   ob:account:<email>  { email, name, vid, at }  the account made on the
+//                       onboarding's first screen (name, email, password)
+//   ob:accounts         zset email -> account made
 import { Redis } from "@upstash/redis";
 
 let client;
@@ -25,7 +28,7 @@ const DAY_TTL = 120 * 86400;
 export const VISITOR_RE = /^[A-Za-z0-9_-]{16,40}$/;
 // The screens, in the order they come; "browse", "closed" and "paywall" are
 // how a visit ends (the gallery, the close button, the offer).
-export const OB_STEPS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card", "paywall", "browse", "closed"];
+export const OB_STEPS = ["account", "icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card", "paywall", "browse", "closed"];
 const ANSWER_KEYS = ["icp", "business", "site", "budget", "role", "pain", "income", "tool"];
 
 const parse = (v) => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch { return null; } };
@@ -101,13 +104,53 @@ export async function linkBuyer(email, payment, plan) {
   }
 }
 
+/**
+ * The account made on the onboarding's first screen, tied to the visit it
+ * started (the browser's anonymous id): from then on the visit has a name and
+ * an email. Never throws: the sign-up must not depend on this.
+ */
+export async function linkAccount(email, name, vid) {
+  try {
+    if (!email) return;
+    const id = VISITOR_RE.test(String(vid || "")) ? String(vid) : "";
+    const at = Date.now();
+    const p = redis().pipeline();
+    p.set(`ob:account:${email}`, JSON.stringify({ email, name: name || "", vid: id, at }));
+    p.zadd("ob:accounts", { nx: true }, { score: at, member: email });
+    await p.exec();
+    if (id) {
+      const visit = parse(await redis().get(`ob:visit:${id}`)) || { vid: id, first: at, last: at, steps: {}, answers: {}, done: false, emails: [] };
+      visit.account = { email, name: name || "", at };
+      if (!visit.emails?.includes(email)) visit.emails = [...(visit.emails || []), email].slice(0, 5);
+      await redis().set(`ob:visit:${id}`, JSON.stringify(visit), { ex: VISIT_TTL });
+      await redis().zadd("ob:visits", { nx: true }, { score: visit.first, member: id });
+    }
+  } catch (error) {
+    console.error("Onboarding account link failed:", error?.message || error);
+  }
+}
+
 /** For /admin: the funnel, the buyers and whether each did the onboarding. */
 export async function onboardingReport({ limit = 200 } = {}) {
   const r = redis();
-  const [visits, done, buyersCount, funnel, emails] = await Promise.all([
+  const [visits, done, buyersCount, funnel, emails, accountsCount, accountEmails] = await Promise.all([
     r.zcard("ob:visits"), r.zcard("ob:done"), r.zcard("ob:buyers"), r.hgetall("ob:funnel"),
     r.zrange("ob:buyers", 0, Math.max(0, limit - 1), { rev: true }),
+    r.zcard("ob:accounts"), r.zrange("ob:accounts", 0, Math.max(0, limit - 1), { rev: true }),
   ]);
+  // Everyone who made an account on the onboarding: how far they went, and
+  // whether they bought.
+  const accounts = [];
+  for (const email of accountEmails || []) {
+    const a = parse(await r.get(`ob:account:${email}`)) || { email };
+    const [visit, bought] = await Promise.all([a.vid ? r.get(`ob:visit:${a.vid}`).then(parse) : null, r.get(`ob:buyer:${email}`).then(parse)]);
+    const reached = visit ? OB_STEPS.filter((s) => visit.steps?.[s]) : [];
+    accounts.push({
+      email, name: a.name || "", at: a.at || null,
+      steps: reached, last: reached[reached.length - 1] || "", done: Boolean(visit?.done), answers: visit?.answers || {}, source: visit?.source || "",
+      bought: bought ? { plan: bought.plan || "", amount: bought.amount || "", paidAt: bought.paidAt || null } : null,
+    });
+  }
   const buyers = [];
   for (const email of emails || []) {
     const b = parse(await r.get(`ob:buyer:${email}`)) || { email };
@@ -125,5 +168,7 @@ export async function onboardingReport({ limit = 200 } = {}) {
     funnel: Object.fromEntries(OB_STEPS.map((s) => [s, Number(funnel?.[s]) || 0])),
     shown: buyers.length, withOnboarding, withoutOnboarding: buyers.filter((b) => b.tracked && !b.onboarding).length, untracked: buyers.filter((b) => !b.tracked).length,
     list: buyers,
+    accountsCount: accountsCount || 0,
+    accounts,
   };
 }
