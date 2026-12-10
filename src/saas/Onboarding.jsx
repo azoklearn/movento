@@ -4,7 +4,7 @@ import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
 import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS, optionOf, picksFor } from "../onboardingProfile.js";
 import { auth } from "./api.js";
 import { track } from "../analytics.js";
-import { reportOnboarding } from "../visitor.js";
+import { reportOnboarding, visitorId } from "../visitor.js";
 import { ErrorNote, Spinner } from "./ui.jsx";
 import { blueButton } from "./AuthStage.jsx";
 
@@ -20,9 +20,13 @@ import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 //   prompts  only the prompts
 // Every path ends on the prompts' paywall (/pricing?from=onboarding); the
 // two options paid once are the upsell after the purchase (src/App.jsx
-// PostPurchaseStudio). No Studio sign-up here: the Studio is no longer sold
-// (shared/saas-config.js STUDIO_SUBSCRIPTIONS_OPEN). v4: new questions, so an
-// older draft starts over.
+// PostPurchaseStudio). v4: new questions, so an older draft starts over.
+//
+// The first screen makes the account (name, email, password: api/auth.js
+// "signup"), skipped by a browser already signed in. It is tied to the
+// visit's anonymous id, so /admin sees who went how far, by name and email,
+// buyer or not (api/_onboarding-track.js). The purchase then needs no email
+// typed: /success knows who is signed in.
 const STORE_KEY = ONBOARDING_KEY;
 const OLD_KEYS = ["movento.onboarding.v3", "movento.onboarding.v2"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
@@ -111,7 +115,7 @@ function paywallUrl(a) {
 const readParams = () => {
   try { return new URLSearchParams(window.location.search); } catch { return new URLSearchParams(); }
 };
-const STEP_IDS = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card"];
+const STEP_IDS = ["account", "icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card"];
 const VALID = {
   icp: (v) => v !== "browse" && ICPS.some((o) => o.id === v),
   business: (v) => BUSINESSES.some((o) => o.id === v),
@@ -171,13 +175,17 @@ export default function Onboarding() {
       // The prompts-only door is gone: its links go to the gallery.
       if (["prompts", "galerie", "sites"].includes((params.get("pour") || "").toLowerCase())) { rememberLibrary(); window.location.replace("/prompts"); return; }
       const personalizing = params.get("personnaliser") === "1";
-      if (data.email && !personalizing) window.location.replace(memberDestination(params));
+      // A Studio subscriber goes to their Studio, a member of the prompts to
+      // the gallery; an account that holds nothing yet does the onboarding,
+      // without the account screen.
+      if (data.email && data.studio && !personalizing) window.location.replace(memberDestination(params));
+      else if (data.email && data.member && !personalizing) window.location.replace("/prompts");
       else setSession(data);
     }).catch((e) => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [attempt]);
 
-  if (session) return <OnboardingQuiz me={session.email} />;
+  if (session) return <OnboardingQuiz me={session.email} name={session.name} />;
   return (
     <main className="grid min-h-screen place-items-center bg-black px-5 text-center text-white">
       {error ? <div className="max-w-sm">
@@ -261,9 +269,62 @@ function Recap({ answers }) {
   );
 }
 
+// ---------------------------------------------------------------- the account
+
+// The first screen: name, email, password. An address that already has an
+// account signs in instead. Once done, the screen is gone from the flow.
+const field = "h-[52px] w-full rounded-2xl bg-white/[0.06] px-4 text-[16px] text-white outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/35 focus:shadow-[inset_0_0_0_1.5px_#C25BF5]";
+function AccountStep({ ctx, who }) {
+  const [mode, setMode] = useState("signup");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const signup = mode === "signup";
+
+  async function submit(e) {
+    e.preventDefault();
+    if (busy) return;
+    setError("");
+    if (signup && name.trim().length < 2) return setError("Entre ton prénom.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setError("Entre une adresse email valide.");
+    if (password.length < 8) return setError("Le mot de passe doit faire au moins 8 caractères.");
+    setBusy(true);
+    try {
+      const data = await auth(signup ? "signup" : "login", { email: email.trim(), password, ...(signup ? { name: name.trim(), visitor: visitorId() } : {}) });
+      who.email = data.email;
+      if (signup) who.name = name.trim();
+      track(signup ? "onboarding_signup" : "onboarding_login");
+      ctx.next();
+    } catch (err) {
+      setBusy(false);
+      // The address has an account: sign in with it.
+      if (signup && err.data?.auth === "login") { setMode("login"); setNote("Tu as déjà un compte avec cet email : connecte-toi."); return; }
+      setError(err.message);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-3 text-left" data-ob-account>
+      {note && <p className="rounded-2xl bg-[#C25BF5]/10 px-4 py-3 text-[13.5px] text-[#E2B9FF]">{note}</p>}
+      {signup && <input className={field} type="text" name="name" autoComplete="given-name" placeholder="Prénom" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoFocus />}
+      <input className={field} type="email" name="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={!signup} />
+      <input className={field} type="password" name="password" autoComplete={signup ? "new-password" : "current-password"} placeholder={signup ? "Mot de passe (8 caractères min.)" : "Mot de passe"} value={password} onChange={(e) => setPassword(e.target.value)} />
+      {error && <p role="alert" className="text-[13.5px] text-rose-300">{error}</p>}
+      <button type="submit" disabled={busy} className="mt-2 h-[54px] w-full rounded-full bg-white text-[17px] font-semibold text-black shadow-[0_18px_44px_-18px_rgba(194,91,245,0.9)] transition hover:bg-white/90 active:scale-[0.98] disabled:opacity-60">{busy ? "Un instant…" : signup ? "Créer mon compte" : "Me connecter"}</button>
+      <button type="button" onClick={() => { setMode(signup ? "login" : "signup"); setError(""); setNote(""); }} className="mt-1 text-center text-[13.5px] text-white/55 underline decoration-white/25 underline-offset-4 hover:text-white">
+        {signup ? "J'ai déjà un compte" : "Créer un compte"}
+      </button>
+      {signup && <p className="text-center text-[11.5px] leading-4 text-white/35">En continuant, tu acceptes les <a href="/cgv" className="underline">CGV</a> et la <a href="/confidentialite" className="underline">politique de confidentialité</a>.</p>}
+    </form>
+  );
+}
+
 // Short lines, a few words each: the title is read at a glance, the options
 // carry the rest.
-function quizConfig(draft, me) {
+function quizConfig(draft, me, who) {
   const { answers } = draft;
   const is = (icp) => (a) => a.icp === icp;
   return {
@@ -294,16 +355,18 @@ function quizConfig(draft, me) {
     ],
     steps: [
       {
+        id: "account", when: () => !who.email, chapter: "you", type: "custom",
+        lead: "Bienvenue", title: "Crée ton compte",
+        render: reactStep((ctx) => <AccountStep ctx={ctx} who={who} />),
+      },
+      {
         id: "icp",
         chapter: "you",
         type: "choice",
-        lead: "Bienvenue",
+        lead: () => (who.name ? `Salut ${who.name.split(" ")[0]}` : "Bienvenue"),
         title: "Qu'est-ce qui\nt'amène ?",
         options: ICPS,
-        links: [
-          // The prompts' members find their access on /account.
-          ...(!me ? [{ label: "J’ai déjà un accès", href: "/account" }] : []),
-        ],
+        links: [],
       },
 
       // ---- a shopkeeper: the most they would spend, then: no need
@@ -383,11 +446,13 @@ function quizConfig(draft, me) {
   };
 }
 
-function OnboardingQuiz({ me }) {
-  // Remount the kit only when switching between the quiz and the account form.
-  const [entry, setEntry] = useState(loadState);
+function OnboardingQuiz({ me, name }) {
+  // Who is signed in: set by the account screen, read by the steps.
+  const who = useRef({ email: me || "", name: name || "" }).current;
+  // Not signed in: the account screen first, whatever was answered before.
+  const [entry] = useState(() => { const s = loadState(); return me ? (s.step === "account" ? { ...s, step: "icp" } : s) : { ...s, step: "account" }; });
   const draft = useRef(entry);
-  const config = useMemo(() => quizConfig(entry, me), [entry, me]);
+  const config = useMemo(() => quizConfig(entry, me, who), [entry, me, who]);
 
   function record(step, values) {
     const current = draft.current;
@@ -429,7 +494,6 @@ function OnboardingQuiz({ me }) {
       onExit={() => {
         reportOnboarding({ step: "closed", answers: draft.current.answers });
         // Closed: "/" shows the gallery from now on (src/main.jsx), not this again.
-        if (me) return window.location.assign("/studio");
         rememberLibrary();
         window.location.assign("/prompts");
       }}

@@ -12,6 +12,7 @@
 // again), 200 once the access is granted.
 import { Redis } from "@upstash/redis";
 import { claimedEmail, grantPaid, wasRefunded } from "./_mollie.js";
+import { clearPassword, hasPassword, isAccount, sessionEmail } from "./_auth.js";
 import { MOLLIE_PLAN_LABELS, methodNotAllowed, mollieApi, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -73,6 +74,15 @@ export default async function handler(req, res) {
   }
 
   try {
+    // An account can be made with any address before buying (the onboarding's
+    // first screen). If this address's first purchase is claimed from a
+    // browser that is not signed in as it, its password may not be the
+    // buyer's: it is taken off, and the buyer sets their own (AuthGate), so
+    // nobody can register someone else's address and wait for them to pay.
+    if (!(await isAccount(email)) && (await hasPassword(email)) && (await sessionEmail(req)) !== email) {
+      await clearPassword(email);
+      console.log("Pre-purchase password cleared at the first claim:", email);
+    }
     const { plan, subscriptionId } = await grantPaid(payment, email);
     // The email on Mollie's side too: on the customer (receipts, the
     // dashboard) and on the subscription the renewals come from.

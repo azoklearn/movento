@@ -6,11 +6,11 @@ import { BUSINESSES, HAS_SITE, PAINS, ROLES, labelOf } from "./onboardingProfile
 
 const ICP = { shop: "Commerçant", pro: "Pro du web", prompts: "Prompts", browse: "A vu les sites" };
 const STEP_LABELS = {
-  icp: "1er écran (choix du profil)", business: "Son commerce", site: "A déjà un site ?", budget: "Budget max", shock: "« Pas besoin de mettre autant »",
+  account: "Création du compte", icp: "1er écran (choix du profil)", business: "Son commerce", site: "A déjà un site ?", budget: "Budget max", shock: "« Pas besoin de mettre autant »",
   role: "Son métier", pain: "Ce qui lui coûte", income: "Objectif de revenus", why: "Douleur → solution", card: "« Pour toi »",
   paywall: "Arrivé sur l'offre", browse: "« Voir directement les sites »", closed: "A fermé l'onboarding",
 };
-const FUNNEL = ["icp", "business", "site", "budget", "shock", "role", "pain", "income", "why", "card", "paywall", "browse", "closed"];
+const FUNNEL = ["account", "icp", "business", "site", "budget", "shock", "role", "pain", "income", "why", "card", "paywall", "browse", "closed"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const when = (t) => (t ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(t)) : "—");
 const PLAN = { lifetime: "À vie", lifetime_plus: "À vie + options", m1: "Mensuel", m3: "3 mois", m12: "Annuel" };
@@ -40,9 +40,10 @@ export default function AdminOnboarding({ token, base = "" }) {
       {!data && !error && <p className="mt-3 text-sm text-white/45">Chargement…</p>}
       {data && (
         <>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[
               ["Ont commencé l'onboarding", data.visits],
+              ["Ont créé un compte", data.accountsCount],
               ["Sont arrivés à l'offre", data.done],
               ["Acheteurs avec onboarding", data.withOnboarding],
               ["Acheteurs sans onboarding", data.withoutOnboarding],
@@ -72,7 +73,27 @@ export default function AdminOnboarding({ token, base = "" }) {
             </ul>
           </details>
 
-          <div className="mt-4 overflow-x-auto">
+          <p className="mt-5 text-[13px] font-semibold text-white/75">Inscrits sur l'onboarding ({fmt(data.accountsCount || 0)})</p>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[13px]">
+              <thead className="text-[11px] uppercase tracking-wide text-white/40">
+                <tr><th className="py-2 pr-3 font-medium">Inscrit</th><th className="py-2 pr-3 font-medium">Parcours</th><th className="py-2 font-medium">Achat</th></tr>
+              </thead>
+              <tbody>
+                {(data.accounts || []).map((a) => (
+                  <tr key={a.email} className="border-t border-white/[0.06] align-top">
+                    <td className="py-2 pr-3"><span className="text-white/90">{a.name || "—"}</span><br /><span className="text-white/55">{a.email}</span><br /><span className="text-white/35">{when(a.at)}{a.source ? ` · via ${a.source}` : ""}</span></td>
+                    <td className="py-2 pr-3 text-white/60">{a.done ? <span className="font-semibold text-emerald-300">Jusqu'à l'offre</span> : <span className="text-amber-200">Arrêté à : {STEP_LABELS[a.last] || a.last || "—"}</span>}<br />{answersText(a.answers)}</td>
+                    <td className="py-2">{a.bought ? <span className="font-semibold text-emerald-300">{PLAN[a.bought.plan] || a.bought.plan}{a.bought.amount ? ` · ${a.bought.amount} €` : ""}</span> : <span className="text-white/40">Pas encore</span>}</td>
+                  </tr>
+                ))}
+                {!(data.accounts || []).length && <tr><td colSpan={3} className="py-3 text-white/45">Personne ne s'est encore inscrit sur l'onboarding.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="mt-5 text-[13px] font-semibold text-white/75">Acheteurs</p>
+          <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[13px]">
               <thead className="text-[11px] uppercase tracking-wide text-white/40">
                 <tr><th className="py-2 pr-3 font-medium">Acheteur</th><th className="py-2 pr-3 font-medium">Achat</th><th className="py-2 font-medium">Onboarding</th></tr>

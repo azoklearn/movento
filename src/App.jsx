@@ -6835,6 +6835,14 @@ function BackgroundsPage({ hasAccess }) {
 
 function SuccessPage() {
   const [email, setEmail] = useState(getStoredAccessEmail);
+  // Signed in (the account made on the onboarding): the email is already
+  // known, so the buyer has nothing to type.
+  useEffect(() => {
+    let alive = true;
+    fetch(`${API_BASE_URL}/api/auth`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "me" }) })
+      .then((r) => r.json()).then((d) => { if (alive && d?.email) setEmail((current) => current || d.email); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const [status, setStatus] = useState({ loading: false, ok: false, error: "" });
   // Which plans the bonus ebook ships with is EBOOK_KINDS' business, not this
   // page's. Unknown plans get it: a paying customer must never be denied by a
@@ -7827,6 +7835,8 @@ function PrivacyPage() {
           <li>Ton <strong className="text-white/75">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
+          <li>Ton <strong className="text-white/75">prénom, ton email et ton mot de passe</strong> (chiffré, jamais lisible) quand tu crées ton compte au début du questionnaire d'accueil, pour te connecter et retrouver ton accès.</li>
+          <li>Ton <strong className="text-white/75">parcours dans le questionnaire d'accueil</strong> : les écrans atteints, tes réponses et la source de ta visite, rattachés à un identifiant aléatoire gardé par ton navigateur, puis à ton compte et à ton achat, pour savoir ce qui t'a amené et améliorer le parcours. Aucune adresse IP n'est conservée.</li>
           <li>L'<strong className="text-white/75">historique de ton utilisation du Studio</strong> (connexions, pages ouvertes, recherches, prospects, sites créés et modifiés), rattaché à ton compte, pour te dépanner et améliorer le service.</li>
         </ul>
         <p>Les données de carte bancaire sont traitées uniquement par {PAYMENT_PROVIDER.name} ; Movento n'y a jamais accès.</p>

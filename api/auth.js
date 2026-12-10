@@ -3,8 +3,10 @@
 //   me       who is signed in on this browser
 //   setup    { email, password }  first password of an address that holds a
 //            purchase and has none; signs in
-//   signup   { email, password }  new studio account (free plan) with its
-//            password; signs in
+//   signup   { email, password, name?, visitor? }  new account (free plan)
+//            with its password; signs in. From the onboarding's first screen
+//            it carries the name and the browser's anonymous id, which ties
+//            the account to the visit (api/_onboarding-track.js).
 //   login    { email, password }  signs in
 //   logout   signs this browser out
 //   change   { current, password }  new password for the signed-in address;
@@ -14,7 +16,8 @@
 // a while past a few misses, so a password cannot be guessed by trying.
 import { Redis } from "@upstash/redis";
 import { methodNotAllowed, normalizeEmail, redisIsBlocked } from "./_shared.js";
-import { createSaasAccount } from "./_saas.js";
+import { createSaasAccount, effectivePlan, getSaasAccount, setSaasPlan } from "./_saas.js";
+import { linkAccount } from "./_onboarding-track.js";
 import { deviceOf, note } from "./_journey.js";
 import { checkPassword, endAllSessions, endSession, hasPassword, isAccount, passwordProblem, sessionEmail, setPassword, startSession } from "./_auth.js";
 
@@ -43,7 +46,14 @@ export default async function handler(req, res) {
     const redis = Redis.fromEnv();
     const ip = ipOf(req);
 
-    if (action === "me") return res.json({ email: (await sessionEmail(req)) || null });
+    if (action === "me") {
+      const me = await sessionEmail(req);
+      if (!me) return res.json({ email: null });
+      // What the address holds: a purchase (the prompts) or a paid Studio plan,
+      // so the onboarding can send a member to their space.
+      const [member, account] = await Promise.all([isAccount(me).catch(() => false), getSaasAccount(me).catch(() => null)]);
+      return res.json({ email: me, member, studio: effectivePlan(account).id !== "free", name: account?.name || "" });
+    }
 
     if (action === "logout") {
       await note(await sessionEmail(req).catch(() => null), "logout");
@@ -92,10 +102,14 @@ export default async function handler(req, res) {
       if (await hasPassword(email)) return res.status(409).json(taken);
       if (await redisIsBlocked(email)) return res.status(403).json({ error: "Cette adresse ne peut pas créer de compte.", errorEn: "This address cannot create an account." });
       if (!(await setPassword(email, password, { onlyIfNone: true }))) return res.status(409).json(taken);
-      await createSaasAccount(email);
+      const account = await createSaasAccount(email);
+      // The name, as typed: letters, spaces and the usual marks, 60 at most.
+      const name = String(req.body?.name || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+      if (name) await setSaasPlan(email, account?.plan || "free", { name }).catch(() => {});
       await startSession(res, email);
-      console.log("Studio account created:", email);
-      await note(email, "signup", { device: deviceOf(req) });
+      console.log("Account created:", email);
+      await note(email, "signup", { device: deviceOf(req), ...(req.body?.visitor ? { from: "onboarding" } : {}) });
+      if (req.body?.visitor) await linkAccount(email, name, String(req.body.visitor));
       return res.json({ ok: true, email });
     }
 
