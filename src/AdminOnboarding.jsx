@@ -10,7 +10,7 @@ const STEP_LABELS = {
   role: "Son métier", pain: "Ce qui lui coûte", income: "Objectif de revenus", why: "Douleur → solution", card: "« Pour toi »",
   paywall: "Arrivé sur l'offre", browse: "« Voir directement les sites »", closed: "A fermé l'onboarding",
 };
-const FUNNEL = ["account", "icp", "business", "site", "budget", "shock", "role", "pain", "income", "why", "card", "paywall", "browse", "closed"];
+const FUNNEL = ["icp", "business", "site", "role", "pain", "account", "budget", "shock", "income", "why", "card", "paywall", "browse", "closed"];
 const fmt = (n) => new Intl.NumberFormat("fr-FR").format(n);
 const when = (t) => (t ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(t)) : "—");
 const PLAN = { lifetime: "À vie", lifetime_plus: "À vie + options", m1: "Mensuel", m3: "3 mois", m12: "Annuel" };

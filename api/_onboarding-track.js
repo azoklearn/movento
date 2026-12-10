@@ -28,7 +28,7 @@ const DAY_TTL = 120 * 86400;
 export const VISITOR_RE = /^[A-Za-z0-9_-]{16,40}$/;
 // The screens, in the order they come; "browse", "closed" and "paywall" are
 // how a visit ends (the gallery, the close button, the offer).
-export const OB_STEPS = ["account", "icp", "business", "site", "budget", "shock", "role", "pain", "income", "tool", "why", "card", "paywall", "browse", "closed"];
+export const OB_STEPS = ["icp", "business", "site", "role", "pain", "account", "budget", "shock", "income", "tool", "why", "card", "paywall", "browse", "closed"];
 const ANSWER_KEYS = ["icp", "business", "site", "budget", "role", "pain", "income", "tool"];
 
 const parse = (v) => { if (v && typeof v === "object") return v; try { return JSON.parse(v); } catch { return null; } };
