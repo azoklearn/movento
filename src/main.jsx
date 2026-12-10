@@ -45,7 +45,12 @@ function dropPromptPageviews(event) {
   }
 }
 
-// The site opens on the onboarding: "/" asks who arrives (a shopkeeper, a web
+// Off for now (10 Dec 2026): "/" is the landing page again, and the
+// onboarding opens from its "Découvrir" button (/onboarding). Set to true to
+// open the site on the onboarding again, as below.
+const ONBOARDING_AT_ENTRY = false;
+
+// When on, the site opens on the onboarding: "/" asks who arrives (a shopkeeper, a web
 // pro, or only the prompts) and leads each to their offer. The prompt gallery
 // lives at "/prompts", and stays at "/" for those who came for it: a member of
 // the library on this browser, whoever chose the prompts or closed the
@@ -55,6 +60,7 @@ function dropPromptPageviews(event) {
 const ENTRY_KEY = "movento.entry";
 const CAMPAIGN = /^(utm_[a-z_]+|ref|fbclid|gclid|ttclid|msclkid|pour|fondateur)$/i;
 function opensOnOnboarding() {
+  if (!ONBOARDING_AT_ENTRY) return false;
   const { pathname, search, hash } = window.location;
   if (pathname !== "/" || hash) return false;
   if ([...new URLSearchParams(search).keys()].some((key) => !CAMPAIGN.test(key))) return false;
