@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MoventoLogo } from "./brand.jsx";
+import { MoventoLogo, MoventoMark } from "./brand.jsx";
 import { AnimatePresence, motion } from "framer-motion";
+import { createPortal } from "react-dom";
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
@@ -2686,6 +2687,67 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
         <div className="mt-3 text-right">
           <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); onClose?.(); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
         </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// The hero's first door: a chrome pill, its light sweeping across, and on the
+// click a dark veil that opens from the button and carries the visitor into
+// the onboarding (a page of its own, black too, so the hand-over is seamless).
+// The onboarding's code is fetched as soon as the pointer comes near.
+const warmOnboarding = () => { import("./saas/Onboarding.jsx").catch(() => {}); };
+function DiscoverButton() {
+  const [launch, setLaunch] = useState(null);
+  useEffect(() => {
+    // Back from the onboarding (the page kept in memory): no veil left over.
+    const reset = (e) => { if (e.persisted) setLaunch(null); };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+  const go = (e) => {
+    track("hero_studio_onboarding");
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    e.preventDefault();
+    const r = e.currentTarget.getBoundingClientRect();
+    setLaunch({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    setTimeout(() => window.location.assign("/onboarding"), 1050);
+  };
+  return (
+    <>
+      <a href="/onboarding" onClick={go} onPointerEnter={warmOnboarding} onFocus={warmOnboarding} onTouchStart={warmOnboarding} data-discover className="mv-chrome-wrap group relative inline-flex rounded-full p-[1.5px] transition duration-300 hover:-translate-y-0.5 active:scale-[0.97]">
+        <span aria-hidden="true" className="mv-chrome-spin" />
+        <span className="mv-chrome relative inline-flex h-12 items-center gap-3 rounded-full pl-6 pr-1.5 text-[15px] font-semibold">
+          <span className="relative z-[1]">{t("Discover", "Découvrir")}</span>
+          <span className="relative z-[1] grid h-9 w-9 place-items-center rounded-full bg-[#0b0b0d] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+        </span>
+      </a>
+      {/* On the body: the hero animates with a transform, which would hold a
+          fixed veil inside it. */}
+      {typeof document !== "undefined" && createPortal(<AnimatePresence>{launch && <LaunchVeil key="veil" {...launch} />}</AnimatePresence>, document.body)}
+    </>
+  );
+}
+
+function LaunchVeil({ x, y }) {
+  const at = `${Math.round(x)}px ${Math.round(y)}px`;
+  return (
+    <motion.div aria-hidden="true" className="fixed inset-0 z-[200] grid place-items-center bg-black"
+      initial={{ clipPath: `circle(0px at ${at})` }} animate={{ clipPath: `circle(150vmax at ${at})` }}
+      transition={{ duration: 0.8, ease: [0.76, 0, 0.24, 1] }}>
+      <motion.div className="absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_50%,rgba(194,91,245,0.28),transparent_70%)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.25 }} />
+      <div className="relative flex flex-col items-center">
+        <div className="relative grid place-items-center">
+          <motion.span className="absolute h-40 w-40 rounded-full border border-white/25" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.35], opacity: [0, 0.8, 0] }} transition={{ duration: 0.9, delay: 0.3, ease: "easeOut" }} />
+          <motion.span className="block" initial={{ opacity: 0, scale: 0.6, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} transition={{ duration: 0.55, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+            <MoventoMark className="h-14 w-auto text-white drop-shadow-[0_0_28px_rgba(194,91,245,0.75)]" />
+          </motion.span>
+        </div>
+        <motion.span className="mt-8 h-[2px] w-40 overflow-hidden rounded-full bg-white/10" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>
+          <motion.span className="block h-full rounded-full bg-gradient-to-r from-white/40 via-white to-[#C25BF5]" initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 0.6, delay: 0.42, ease: "easeInOut" }} />
+        </motion.span>
+        <motion.p className="mt-4 text-[13px] font-medium tracking-wide text-white/55" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>{t("Let's find what fits you", "On trouve ce qu'il te faut")}</motion.p>
       </div>
     </motion.div>
   );
@@ -5827,10 +5889,7 @@ function LandingHero() {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           {/* Two doors: the onboarding first (who arrives, and what fits them),
               the gallery second. */}
-          <a href="/onboarding" onClick={() => track("hero_studio_onboarding")} className="group inline-flex h-12 items-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold text-black shadow-[0_18px_44px_-18px_rgba(194,91,245,0.9)] transition duration-300 hover:-translate-y-0.5">
-            {t("Discover", "Découvrir")}
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
-          </a>
+          <DiscoverButton />
           <a href="#prompts" onClick={() => track("hero_cta_gallery")} className="inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition hover:bg-white/[0.06] hover:text-white">
             {t("See the prompts", "Voir les prompts")}
           </a>
