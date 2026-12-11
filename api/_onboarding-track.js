@@ -18,6 +18,10 @@
 //   ob:account:<email>  { email, name, vid, at }  the account made on the
 //                       onboarding's first screen (name, email, password)
 //   ob:accounts         zset email -> account made
+//   disc:<email>        { email, source, other, at }  "Où as-tu découvert
+//                       Movento ?", answered after the purchase
+//   disc:list           zset email -> answered
+//   disc:counts         hash source -> buyers who said so
 import { Redis } from "@upstash/redis";
 
 let client;
@@ -130,6 +134,35 @@ export async function linkAccount(email, name, vid) {
   }
 }
 
+// "Where did you discover Movento?", asked on /success after the purchase
+// and its upsell. One answer per buyer: a later one replaces it, the counts
+// follow.
+export const DISCOVERY_SOURCES = ["instagram", "tiktok", "twitter", "linkedin", "other"];
+export async function recordDiscovery(email, source, other) {
+  if (!email || !DISCOVERY_SOURCES.includes(source)) return false;
+  const note = source === "other" ? String(other || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) : "";
+  const key = `disc:${email}`;
+  const before = parse(await redis().get(key));
+  const at = Date.now();
+  const p = redis().pipeline();
+  p.set(key, JSON.stringify({ email, source, other: note, at }));
+  p.zadd("disc:list", { score: at, member: email });
+  if (before?.source !== source) {
+    p.hincrby("disc:counts", source, 1);
+    if (before?.source) p.hincrby("disc:counts", before.source, -1);
+  }
+  await p.exec();
+  return true;
+}
+
+async function discoveryReport(limit) {
+  const r = redis();
+  const [counts, emails] = await Promise.all([r.hgetall("disc:counts"), r.zrange("disc:list", 0, Math.max(0, limit - 1), { rev: true })]);
+  const answers = [];
+  for (const email of emails || []) { const d = parse(await r.get(`disc:${email}`)); if (d) answers.push(d); }
+  return { counts: Object.fromEntries(DISCOVERY_SOURCES.map((s) => [s, Math.max(0, Number(counts?.[s]) || 0)])), answers };
+}
+
 /** For /admin: the funnel, the buyers and whether each did the onboarding. */
 export async function onboardingReport({ limit = 200 } = {}) {
   const r = redis();
@@ -170,5 +203,6 @@ export async function onboardingReport({ limit = 200 } = {}) {
     list: buyers,
     accountsCount: accountsCount || 0,
     accounts,
+    discovery: await discoveryReport(limit),
   };
 }
