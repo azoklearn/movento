@@ -138,6 +138,11 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Redline Works — Motorsport Vortex Hero", category: "Portfolio", type: "Hero", file: "Redline_Works_Motorsport_Vortex.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/redline-vortex.mp4", tags: ["Three.js Spiral", "Scroll Pinned", "Card Flight"], gradient: "from-[#D01C35] via-[#3a0d12] to-[#0d0809]" },
+  { title: "Kumo — Spinning Matcha Latte Scroll", category: "E-commerce", type: "Landing", file: "Kumo_Matcha_Latte_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kumo-latte-scroll.mp4", tags: ["Three.js GLB", "Scroll Poses", "Ribbon Marquee"], gradient: "from-[#FFDEE7] via-[#F4A3B8] to-[#4A1B2C]" },
+  { title: "Moo-Moo — Oat Milk Carton Wheel", category: "E-commerce", type: "Landing", file: "Moo_Moo_Oat_Milk_Carton.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/moo-moo-oat-milk.mp4", tags: ["Three.js Carton", "GSAP Wheel", "Rainbow Intro"], gradient: "from-[#FBE3A0] via-[#5B93BA] to-[#1E2A3A]" },
+  { title: "FIGGO — Vinyl Street Figures", category: "E-commerce", type: "Hero", file: "Figgo_Vinyl_Street_Figures.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/figgo-vinyl-crowd.mp4", tags: ["360° Turntable", "Colour Flood", "Split-Flap Word"], gradient: "from-[#F2479B] via-[#F03700] to-[#111111]" },
+  { title: "LUMÉ — Jasmine Hand Cream Scroll Film", category: "E-commerce", type: "Landing", file: "Lume_Jasmine_Hand_Cream_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/jasmine-cream-scroll-v2.mp4", tags: ["Scroll-Scrubbed Video", "WebCodecs Frames", "Chapter Reveals"], gradient: "from-[#FAF9F6] via-[#E6E2DD] to-[#2B2622]" },
   { title: "Chaverse — Japanese Tea House Ink Slider", category: "Landing Page", type: "Landing", file: "Chaverse_Japanese_Tea_House.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/chaverse-teahouse-walk-v2.mp4", tags: ["Video Walk-in", "Ink Sweep Slider", "Canvas Petals"], gradient: "from-[#e0b860] via-[#7a1c1a] to-[#140b09]" },
   { title: "Noème — Perfume Pour Hero", category: "E-commerce", type: "Hero", file: "Perfume_Pour_Noeme_Crystal_Bottle.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/perfume-pour.mp4", tags: ["Video Pour", "WebGL Recolour", "Variant Switcher"], gradient: "from-[#f3cfd2] via-[#b9707f] to-[#3d0f2e]" },
   { title: "Northline Migration — Snow Geese Scroll Story", category: "Landing Page", type: "Landing", file: "Northline_Migration_Snow_Geese.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sky-creatures-descent.mp4", tags: ["Three.js", "Scroll Camera", "Shader Transitions"], gradient: "from-[#5d585b] via-[#2b292c] to-[#0e0d0f]" },
@@ -511,6 +516,11 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Redline_Works_Motorsport_Vortex.md",
+  "Kumo_Matcha_Latte_Scroll.md",
+  "Moo_Moo_Oat_Milk_Carton.md",
+  "Figgo_Vinyl_Street_Figures.md",
+  "Lume_Jasmine_Hand_Cream_Scroll.md",
   "Chaverse_Japanese_Tea_House.md",
   "Perfume_Pour_Noeme_Crystal_Bottle.md",
   "Northline_Migration_Snow_Geese.md",

@@ -1,6 +1,61 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Redline_Works_Motorsport_Vortex.md",
+    "title": "Redline Works — Motorsport Vortex Hero",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/redline-vortex.mp4",
+    "tags": [
+      "Three.js Spiral",
+      "Scroll Pinned",
+      "Card Flight"
+    ]
+  },
+  {
+    "file": "Kumo_Matcha_Latte_Scroll.md",
+    "title": "Kumo — Spinning Matcha Latte Scroll",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kumo-latte-scroll.mp4",
+    "tags": [
+      "Three.js GLB",
+      "Scroll Poses",
+      "Ribbon Marquee"
+    ]
+  },
+  {
+    "file": "Moo_Moo_Oat_Milk_Carton.md",
+    "title": "Moo-Moo — Oat Milk Carton Wheel",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/moo-moo-oat-milk.mp4",
+    "tags": [
+      "Three.js Carton",
+      "GSAP Wheel",
+      "Rainbow Intro"
+    ]
+  },
+  {
+    "file": "Figgo_Vinyl_Street_Figures.md",
+    "title": "FIGGO — Vinyl Street Figures",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/figgo-vinyl-crowd.mp4",
+    "tags": [
+      "360° Turntable",
+      "Colour Flood",
+      "Split-Flap Word"
+    ]
+  },
+  {
+    "file": "Lume_Jasmine_Hand_Cream_Scroll.md",
+    "title": "LUMÉ — Jasmine Hand Cream Scroll Film",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/jasmine-cream-scroll-v2.mp4",
+    "tags": [
+      "Scroll-Scrubbed Video",
+      "WebCodecs Frames",
+      "Chapter Reveals"
+    ]
+  },
+  {
     "file": "Chaverse_Japanese_Tea_House.md",
     "title": "Chaverse — Japanese Tea House Ink Slider",
     "category": "Landing Page",
