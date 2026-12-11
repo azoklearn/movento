@@ -2691,6 +2691,70 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
   );
 }
 
+// "Où as-tu découvert Movento ?", under the upsell on /success: one tap on a
+// network sends it (api/saas.js "discovery", for the signed-in buyer);
+// "Autre" asks for a word first. Asked once per browser.
+const DISCOVERY_KEY = "movento_discovery_done";
+const DISCOVERY = [
+  { id: "instagram", label: "Instagram" },
+  { id: "tiktok", label: "TikTok" },
+  { id: "twitter", label: "X (Twitter)" },
+  { id: "linkedin", label: "LinkedIn" },
+  { id: "other", label: ["Other", "Autre"] },
+];
+function DiscoverySurvey({ className = "" }) {
+  const [done, setDone] = useState(() => { try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
+  const [other, setOther] = useState(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  if (done === true) return null;
+  async function send(source, note = "") {
+    if (busy) return;
+    setBusy(source);
+    setError("");
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "discovery", source, other: note }) });
+      if (!r.ok) throw new Error();
+      track("discovery_answer", { source });
+      try { window.localStorage.setItem(DISCOVERY_KEY, source); } catch { /* asked again next time */ }
+      setDone("thanks");
+    } catch {
+      setError(t("That did not go through. Try again.", "Ça n'est pas passé. Réessaie."));
+    }
+    setBusy("");
+  }
+  return (
+    <motion.div data-discovery initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.3 }} className={`rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
+      {done === "thanks" ? (
+        <p className="text-center text-[15px] font-semibold text-white">{t("Thanks! 🙏", "Merci ! 🙏")}</p>
+      ) : (
+        <>
+          <p className="text-[17px] font-semibold tracking-[-0.02em] text-white">{t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}</p>
+          <p className="mt-1 text-[13px] text-white/50">{t("One tap, it helps us a lot.", "Un clic, ça nous aide beaucoup.")}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {DISCOVERY.map((o) => (
+              <button key={o.id} type="button" disabled={Boolean(busy)} aria-pressed={other !== null && o.id === "other"}
+                onClick={() => (o.id === "other" ? setOther((v) => (v === null ? "" : v)) : send(o.id))}
+                className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition disabled:opacity-60 ${o.id === "other" && other !== null ? "bg-white text-black" : "bg-white/[0.07] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.12]"}`}>
+                {busy === o.id && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+                {Array.isArray(o.label) ? t(...o.label) : o.label}
+              </button>
+            ))}
+          </div>
+          {other !== null && (
+            <form onSubmit={(e) => { e.preventDefault(); send("other", other); }} className="mt-3 flex gap-2">
+              <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={80} autoFocus placeholder={t("Google, a friend, YouTube…", "Google, un ami, YouTube…")}
+                className="h-10 min-w-0 flex-1 rounded-full bg-white/[0.06] px-4 text-[14px] text-white outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/35 focus:shadow-[inset_0_0_0_1.5px_#C25BF5]" />
+              <button type="submit" disabled={Boolean(busy)} className="h-10 flex-none rounded-full bg-white px-4 text-[14px] font-semibold text-black disabled:opacity-60">{t("Send", "Envoyer")}</button>
+            </form>
+          )}
+          {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
+        </>
+      )}
+    </motion.div>
+  );
+}
+
 // The same two options, offered to members as they arrive on the site: once
 // a visit, a moment after their access is confirmed, when an option is still
 // theirs to take. A trial is left alone.
@@ -3124,6 +3188,9 @@ function Reassurance({ className = "" }) {
     </div>
   );
 }
+
+// The prompt first in the gallery, whatever the filter or the order.
+const GALLERY_LEAD = "Ciao_Energy_3D_Can_Carousel.md";
 
 function Icon({ name, className = "h-4 w-4" }) {
   const common = {
@@ -4049,9 +4116,13 @@ function MoventoPages() {
       if (galleryFilter !== "all" && p.category !== galleryFilter) return false;
       return `${p.title} ${p.category} ${p.tags.join(" ")}`.toLowerCase().includes(q);
     });
-    if (galleryOrder !== "recent") return list;
     // Stable: same-day additions keep the catalogue's order between them.
-    return list.map((p, i) => ({ p, i })).sort((a, b) => (addedAt(b.p) - addedAt(a.p)) || (a.i - b.i)).map(({ p }) => p);
+    const ordered = galleryOrder !== "recent" ? list : list.map((p, i) => ({ p, i })).sort((a, b) => (addedAt(b.p) - addedAt(a.p)) || (a.i - b.i)).map(({ p }) => p);
+    // Ciao Energy leads the gallery whatever the filter or the order, unless
+    // a search is typed (then only what matches it).
+    if (q.trim()) return ordered;
+    const lead = galleryPrompts.find((p) => p.file === GALLERY_LEAD);
+    return lead ? [lead, ...ordered.filter((p) => p.file !== GALLERY_LEAD)] : ordered;
   }, [query, galleryFilter, galleryOrder, galleryPrompts]);
 
   async function verifyAccess(email = accessEmail, options = {}) {
@@ -4505,7 +4576,7 @@ function MoventoPages() {
               const ownedAlone = ownedPrompts.has(item.file);
               const unlocked = hasPremiumAccess || isFree || ownedAlone;
               return (
-                <motion.div key={item.title} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} className="relative">
+                <motion.div key={item.title} data-gallery-card={item.file} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} className="relative">
                   <PreviewCard item={item} held={hasPremiumAccess || ownedAlone} onClick={() => copyPrompt(item)} onPreview={openPreview} badge={
                     // Icon only, no word: the state is in the glyph (lock,
                     // copy, gift, check) and the label lives in the tooltip.
@@ -7018,6 +7089,9 @@ function SuccessPage() {
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
         {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" />}
+
+        {/* After the purchase and its upsell: how they found us. */}
+        {status.ok && <DiscoverySurvey className="mt-4" />}
 
         {/* Bonus ebook — on the plans EBOOK_KINDS grants it to */}
         {status.ok && ebookEarned && <EbookCard className="mt-4" />}

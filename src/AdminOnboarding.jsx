@@ -73,6 +73,28 @@ export default function AdminOnboarding({ token, base = "" }) {
             </ul>
           </details>
 
+          {data.discovery && (
+            <div className="mt-5">
+              <p className="text-[13px] font-semibold text-white/75">Où ils ont découvert Movento (après l'achat)</p>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {[["instagram", "Instagram"], ["tiktok", "TikTok"], ["twitter", "X (Twitter)"], ["linkedin", "LinkedIn"], ["other", "Autre"]].map(([k, label]) => (
+                  <div key={k} className="rounded-xl bg-white/[0.04] p-3">
+                    <p className="text-[22px] font-semibold text-white">{fmt(data.discovery.counts?.[k] || 0)}</p>
+                    <p className="text-[12px] text-white/50">{label}</p>
+                  </div>
+                ))}
+              </div>
+              {data.discovery.answers?.length > 0 && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-[12.5px] text-white/60">Réponses une par une ({fmt(data.discovery.answers.length)})</summary>
+                  <ul className="mt-2 grid gap-1 text-[12.5px]">
+                    {data.discovery.answers.map((d) => <li key={d.email} className="text-white/70">{when(d.at)} · {d.email} · <span className="font-semibold text-white">{d.source === "other" ? `Autre${d.other ? ` : ${d.other}` : ""}` : d.source}</span></li>)}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+
           <p className="mt-5 text-[13px] font-semibold text-white/75">Inscrits sur l'onboarding ({fmt(data.accountsCount || 0)})</p>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[13px]">

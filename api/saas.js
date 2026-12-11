@@ -62,7 +62,7 @@
 // site-undo { id } goes back to the page before the last change (twice: redo).
 import { randomBytes } from "node:crypto";
 import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads } from "./_leads.js";
-import { sessionEmail } from "./_auth.js";
+import { isAccount, sessionEmail } from "./_auth.js";
 import { deviceOf, note, noteOnce } from "./_journey.js";
 import { customerAccessLevel, methodNotAllowed, normalizeEmail } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
@@ -70,7 +70,7 @@ import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, 
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { createFromBrief, saveAsset } from "./_studio-brief.js";
-import { recordVisit } from "./_onboarding-track.js";
+import { recordDiscovery, recordVisit } from "./_onboarding-track.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, STUDIO_SUBSCRIPTIONS_OPEN, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
@@ -140,6 +140,13 @@ export default async function handler(req, res) {
 
   try {
     const email = await sessionEmail(req);
+
+    // "Où as-tu découvert Movento ?" on /success: a signed-in buyer, once.
+    if (action === "discovery") {
+      if (!email || !(await isAccount(email))) return res.status(401).json({ error: "Connecte-toi d'abord.", errorEn: "Sign in first." });
+      const ok = await recordDiscovery(email, String(body.source || ""), body.other);
+      return ok ? res.json({ ok: true }) : res.status(400).json({ error: "Réponse inconnue.", errorEn: "Unknown answer." });
+    }
 
     if (action === "me") {
       if (!email) return res.json({ email: null, plan: SAAS_PLANS.free, account: null, usage: { searches: 0, sites: 0, assistant: 0 }, hosted: 0, onboarding: null, founder: false, libraryAccess: false, promo: promoFor() });
