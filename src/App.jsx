@@ -3125,6 +3125,9 @@ function Reassurance({ className = "" }) {
   );
 }
 
+// The prompt first in the gallery, whatever the filter or the order.
+const GALLERY_LEAD = "Ciao_Energy_3D_Can_Carousel.md";
+
 function Icon({ name, className = "h-4 w-4" }) {
   const common = {
     className,
@@ -4049,9 +4052,13 @@ function MoventoPages() {
       if (galleryFilter !== "all" && p.category !== galleryFilter) return false;
       return `${p.title} ${p.category} ${p.tags.join(" ")}`.toLowerCase().includes(q);
     });
-    if (galleryOrder !== "recent") return list;
     // Stable: same-day additions keep the catalogue's order between them.
-    return list.map((p, i) => ({ p, i })).sort((a, b) => (addedAt(b.p) - addedAt(a.p)) || (a.i - b.i)).map(({ p }) => p);
+    const ordered = galleryOrder !== "recent" ? list : list.map((p, i) => ({ p, i })).sort((a, b) => (addedAt(b.p) - addedAt(a.p)) || (a.i - b.i)).map(({ p }) => p);
+    // Ciao Energy leads the gallery whatever the filter or the order, unless
+    // a search is typed (then only what matches it).
+    if (q.trim()) return ordered;
+    const lead = galleryPrompts.find((p) => p.file === GALLERY_LEAD);
+    return lead ? [lead, ...ordered.filter((p) => p.file !== GALLERY_LEAD)] : ordered;
   }, [query, galleryFilter, galleryOrder, galleryPrompts]);
 
   async function verifyAccess(email = accessEmail, options = {}) {
@@ -4505,7 +4512,7 @@ function MoventoPages() {
               const ownedAlone = ownedPrompts.has(item.file);
               const unlocked = hasPremiumAccess || isFree || ownedAlone;
               return (
-                <motion.div key={item.title} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} className="relative">
+                <motion.div key={item.title} data-gallery-card={item.file} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 15 }} className="relative">
                   <PreviewCard item={item} held={hasPremiumAccess || ownedAlone} onClick={() => copyPrompt(item)} onPreview={openPreview} badge={
                     // Icon only, no word: the state is in the glyph (lock,
                     // copy, gift, check) and the label lives in the tooltip.
