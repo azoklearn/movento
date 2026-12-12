@@ -116,6 +116,8 @@ Full URLs, in order 0–5:
 - Timeline labels collapse to just numbers: segments 22px wide, the active one 44px, look names hidden.
 - The VIEW cursor is disabled.
 
+From ≤ 1260px, the title already moves to `top: 78px`, because the nav pill reaches it.
+
 At ≤ 1100px, timeline segments are 30px wide and the active one is 120px.
 
 ---
@@ -138,7 +140,7 @@ At ≤ 1100px, timeline segments are 30px wide and the active one is 120px.
 
 ## 5. Floating nav pill
 
-- **Position:** fixed, horizontally centred over the runway: `left: calc((100vw - var(--sw))/2); translateX(-50%); top: clamp(14px, 2.4vh, 22px)`.
+- **Position:** fixed, horizontally centred over the runway: `left: calc((100vw - var(--sw))/2); translateX(-50%); top: clamp(14px, 2.4vh, 22px)`. At ≤ 820px, where the sidebar is as wide as the screen, use `left: 50%`.
 - **Box:** height 46, radius 24, padding 0 8.
 - **Surface:**
   - background `rgba(28,30,35,.78)`, 1px `--line` border, `blur(14px)` backdrop;
@@ -176,13 +178,14 @@ FEET= runwayH * (narrow ? .86 : .85)                                         // 
 - `.model`: absolute, `width: var(--mw); height: var(--mh); margin-left: calc(var(--mw)/-2)`, `transform-origin: 50% 100%`, `pointer-events: none`.
 - It contains:
   - **`.fig`**, filling the box: the look image at `center bottom / contain`, with `-webkit-box-reflect: below -2px linear-gradient(transparent 68%, rgba(255,255,255,.22))`. This produces the floor reflection.
-  - **`.hit`**, the only clickable area: `left: 29%; right: 29%; top: 3%; bottom: 2%; pointer-events: auto; cursor: none`, with the default cursor on the centre model. This body-sized hit area means the centre model's transparent margins never block clicks on its neighbours.
+  - **`.hit`**, the only clickable area: `left: 29%; right: 29%; top: 3%; bottom: 2%; pointer-events: auto`, with the default cursor on the centre model. On the others, set `cursor: none` only while the VIEW circle is shown. This body-sized hit area means the centre model's transparent margins never block clicks on its neighbours.
 
 ### 6.3 Continuous position and depth table
 
 `pos` is a float carousel position (start 2). Each frame, for each model `i`:
 - `d = wrap(i − pos)` into `[−3, 3)`;
-- interpolate linearly through this table by `a = |d|`.
+- interpolate linearly through this table by `a = |d|`;
+- with six models, the one at the far end would jump from one side to the other: when `d > 2.4`, also draw a copy of it at `d − 6`, and fade the original out between 2.6 and 3.
 
 | a | x offset | scale | feet lift | blur px | brightness | opacity |
 |---|---|---|---|---|---|---|
@@ -232,7 +235,7 @@ The result is that neighbours overlap the centre slightly, and the row recedes i
 - **Marker:**
   - two 24px glass dots per look, at the pin fractions of the centre model box;
   - fill `rgba(255,255,255,.16)`, 1px white border, `blur(6px)` backdrop, 6px white core;
-  - a `::before` ring pulsing (scale .6 → 1.7, 2.2 s).
+  - a `::before` ring (`inset: -5px`) pulsing (scale .6 → 1.7, 2.2 s).
 - **Appearing:** each springs in with `scale 0 → 1` and `.45s cubic-bezier(.3,1.6,.5,1)`, staggered 120 ms + k·120 ms after a transition ends.
 - **Tooltip:** sits to the right, in a dark glass box `rgba(20,22,26,.85)`, and shows "**Piece name**  $price.00" (the price muted).
 - **Linking with the sidebar:**
@@ -311,7 +314,7 @@ The result is that neighbours overlap the centre slightly, and the row recedes i
   - Toast: "Look name — full look added · saved 10%", or "Full look already in your bag".
   - The label becomes `FULL LOOK IN BAG` when both pieces are in the bag.
 - **Toast:**
-  - Fixed, centred over the runway at `top: clamp(70px, 9vh, 84px)`.
+  - Fixed, centred over the runway (`left: 50%` at ≤ 820px) at `top: clamp(70px, 9vh, 84px)`.
   - Dark glass `rgba(28,30,35,.92)`, 12px text.
   - Slides 10px down into place; auto-hides after 1.7 s.
 

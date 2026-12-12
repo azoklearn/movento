@@ -94,7 +94,7 @@ The sky and statue go almost black (about 16–19/255, measured from the referen
 - Link style: Montserrat italic 200, lowercase as written, `letter-spacing: .005em`, `line-height: 1`, colour `--ink`, opacity .94, no underline, `white-space: nowrap`.
   - Font size `calc(19.2px * var(--nu))`.
   - `padding: 7px 4px; margin: −7px 0 0 −4px`, which gives a 24 px+ tap target without moving the text.
-  - `transition: opacity .3s`; on hover and focus-visible: opacity 1, no outline.
+  - `transition: opacity .3s`; on hover and focus-visible: opacity 1. On focus-visible also show `outline: 1px solid currentColor; outline-offset: 4px`.
 - **Desktop layout** (when not small):
   - `nu = clamp(u, 0.62, 1.6)`.
   - Each link's left = `fx + data-x × u`.
@@ -166,7 +166,7 @@ Under `prefers-reduced-motion: reduce`, the light jumps straight to the pointer 
 
 ## 11. Acceptance checklist
 
-- At rest the scene is near-black. The sky and statue are barely visible and the stone is dim. Only the six nav words and the Q are bright.
+- At rest the scene is near-black, except for the lantern's resting circle on the statue. The sky and statue are barely visible and the stone is dim. Only the six nav words and the Q are bright.
 - Moving the pointer shows a soft full-colour circle (about 320 px radius at 1440 wide) that glides after the pointer, with a small warm glowing orb on the arrow tip.
 - While the light sweeps left, the arcade and statue drift left and the sky drifts right. New sky appears between the pillars, and no layer edge ever shows.
 - The nav sits on the cornice band; the Q sits centred on the pool edge below the plinth.

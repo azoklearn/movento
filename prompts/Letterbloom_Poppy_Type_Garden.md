@@ -17,7 +17,7 @@ Head: title "Letterbloom", meta description "Type, and poppies grow from your le
 
 ## 2. Palettes
 
-Each palette has seven colours: background, flower, stem & leaf, flower line (the fine lines on petals), type, and poppy core (the dark centre and stamen dots). The leaf vein and the pod rib lines use the background colour. The default and first palette is Ember.
+Each palette has six colours: background, flower, stem & leaf, flower line (the fine lines on petals), type, and poppy core (the dark centre and stamen dots). The leaf vein and the pod rib lines use the background colour. The default and first palette is Ember.
 
 | # | Name | Background | Flower | Stem & leaf | Flower line | Type | Core |
 |---|---|---|---|---|---|---|---|
@@ -71,9 +71,9 @@ Letters are laid out by measuring each glyph at 100 px in the canvas font and ca
 
 All randomness uses a seeded mulberry32 generator. Each word gets a random word seed; every letter in a word shares it plus its index, so a word has one character. Per-word parameters (from the word seed): poppy chance 0.24–0.46, leafiness 0.6–1.4, lean −0.3…0.3, bloom scale 0.85–1.3, curviness 0.8–1.4, bridge chance 0.45–0.8 (capped 0.95). All geometry is in units of the type size S, relative to the letter's baseline centre (negative y is up). w = the letter's width in S units.
 
-**Vine path**: 40 steps of equal length from a base point in a start direction; at step fraction u the heading is dir + bend × u + amp × sin(u × π × waves + phase) × min(1, 3u), with amp = (0.35–0.8) × curviness, waves 1–2.6, bend −0.6…0.6. A "curl" tip appends a 1.6-turn spiral (14 points, radius 0.05–0.10 shrinking to half) to either side.
+**Vine path**: 40 steps of equal length from a base point in a start direction; at step fraction u the heading is dir + bend × u + amp × sin(u × π × waves + phase) × min(1, 3u), with amp = (0.35–0.8) × curviness, waves 1–2.6, bend −0.6…0.6. A "curl" tip appends a 0.8-turn spiral (1.6π rad, 14 points, radius 0.05–0.10 shrinking to half) to either side.
 
-**Weave**: each stem is split at 1–3 random points (between 15% and 85% of its length) into segments that alternate between behind the letters (layer 0) and in front (layer 1); 30% of the cuts leave a 2–5% gap. Leaves and tips take the layer of the segment they sit on.
+**Weave**: each stem is split at 1–3 random points (between 15% and 85% of its length) into segments that alternate between behind the letters (layer 0) and in front (layer 1); 30% of the cuts leave a 2–5% gap. The last segment of a stem always takes the layer of its poppy, so a flower is never cut off from its stem. Leaves and tips take the layer of the segment they sit on.
 
 **Per letter**:
 - 1 upward stem (a second with probability 0.45): base x random within ±35% of the letter width, base y 0 to −0.3, direction straight up ± lean/2 ± 0.35 rad, length 0.6–1.1, delays 40 ms and 170 ms. The first letter of every word always ends its first stem in a poppy.
@@ -113,7 +113,7 @@ All shapes are filled or stroked smooth paths: closed shapes go through the midp
 - Centre: 80 ms after the last petal starts, a progress value grows with ease-out cubic over 520 ms. A dark core disc of radius 0.24R × progress (slightly wavy, 86% as tall as wide) at (0, −0.02R) in the core colour; when R ≥ 9 a ring of 11 stamen dots (radius 0.045R) at 0.33R from the centre pops in one after another; on top, a small seed-cap disc (0.085R × 0.075R) in the stem colour.
 - Inner parts are lifted toward the pointer by depth (petals 0–0.12, core 0.3, cap 0.36) for the turning effect.
 
-**Butterfly** (size s = max(14, 0.15 × S)): four wing ellipses per side (lower wing centre (0.46, 0.28), radii 0.36 × 0.3, tilted 0.5; upper wing centre (0.55, −0.32), radii 0.55 × 0.36, tilted −0.55), slightly wavy, filled in the type colour and compressed horizontally by 0.12 + 0.88 × open; when open > 0.3 each upper wing gets a flower-colour tip spot and two fine dark veins (background colour); a slim body ellipse (0.07 × 0.46) and two curved antennae in the stem colour.
+**Butterfly** (size s = max(14, 0.15 × S)): four wing ellipses, two per side (lower wing centre (0.46, 0.28), radii 0.36 × 0.3, tilted 0.5; upper wing centre (0.55, −0.32), radii 0.55 × 0.36, tilted −0.55), slightly wavy, filled in the type colour and compressed horizontally by 0.12 + 0.88 × open; when open > 0.3 each upper wing gets a flower-colour tip spot and two fine dark veins (background colour); a slim body ellipse (0.07 × 0.46) and two curved antennae in the stem colour.
 - Clicking the canvas spawns one (max 6; the oldest leaves when a 7th comes). It enters from the nearer side edge at a random height and flies to the nearest free poppy that has been open for over 700 ms, landing 0.55R above its centre. Flight: steering speed min(0.34, 0.06 + 0.0016 × distance) px/ms, velocity eased at 0.06 per 16 ms, flutter wobble sin(7t) × 0.12 and cos(4.3t) × 0.1, vertical bob sin(13t) × 0.6 px, body tilt following horizontal velocity (±0.5 rad), wingbeat |cos(17t)|. Perched: it follows the poppy, wings mostly half closed (0.25 + 0.15 sin), with a short fast flapping burst whenever sin(0.9t + seed) > 0.75. If its poppy disappears it flies off up and out. With no poppy available it wanders around the click point for 3.5 s and leaves.
 
 **Planted poppies**: double-clicking or double-tapping the canvas (two taps within 340 ms and 40 px, at most one plant per 1.8 s) plants a free-standing poppy (0.24 × S, random rotation) at that spot that blooms like the others and lasts 60 s, fading and sinking over its last 2.2 s. At most 14 at once.
@@ -136,7 +136,7 @@ Panel, top to bottom:
 - "PALETTE": a two-column grid of the ten palettes as cards (radius 12 px, padding 6 px 6 px 8 px), each with a 44 px preview strip in the palette background showing an 18 px flower dot, a 12 px stem dot overlapping it by 4 px, and "Aa" in Playfair 18 px in the type colour, with the name below; the selected card has a white border.
 - "EXPORT · 1080 × 1080 LOOP" (1 px #262624 top border, 20 px padding): a white filled pill "Export MP4 loop" (or WebM, black 500-weight text, padding 12 px 14 px), an outline pill "PNG frames (.zip)", and a status line.
 
-The poster garden is generated from the words with a seed (7 by default), laid out with the same rules on a 1080 square, then scaled (up to 1.25 ×) and centred on the type so the whole garden fits inside a 6% margin (half-size 0.44 × 1080). It loops continuously; time t runs modulo the preset length T. Letters are always shown in full.
+The poster garden is generated from the words with a seed (7 by default), laid out with the same rules on a 1080 square, then scaled (up to 1.25 ×) and centred on the type so the whole garden fits inside a 6% margin (half-size 0.44 × 1080). It loops continuously; time t runs modulo the preset length T. Letters are always shown in full, except in the Typed preset, which types them.
 - **Breathe (3 s)**: fully grown. Each point sways x by sin(φ + 0.004 x_letter + 1.1h) × 0.03 S × h and y by cos(φ + 0.003x) × 0.008 S × h, with φ = 2π t/T; leaves and poppies rotate sin(φ + 0.7 id) × 0.12 rad.
 - **Grow & wither (6 s)**: letters are "typed" every min(110, 3000/n) ms starting at 200 ms, words are cut at spaces, and from 4.2 s letters wither one by one from the end (spacing min(60, 900/n) ms, 600 ms wither).
 - **Typed (5 s)**: letters appear one by one every min(85, 3600/n) ms from 300 ms with a blinking caret (400 ms period); the frame goes blank after 4.4 s and restarts.

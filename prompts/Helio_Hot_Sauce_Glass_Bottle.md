@@ -64,7 +64,7 @@ There are two flavour states. Only the hero changes colour; sections 2–4 stay 
 | Hero copy, line 1 | Bright heat. Deep flavour. Solar is our signature hot sauce, | Golden heat. Sharp habanero. Flare is our sunniest hot sauce, |
 | Hero copy, line 2 | crafted for people who like things a little hotter. | made for people who like their mornings a little louder. |
 | Sauce colour / attenuation colour / emissive | #f06414 / #b0400e / #ff3c00 | #ffb020 / #d98a12 / #ff9a00 |
-| Sauce attenuation distance | 3.2 × R | 3.8 × R |
+| Sauce attenuation distance (also multiply by the bottle's on-screen scale) | 3.2 × R | 3.8 × R |
 | Label ink | #e6c254 | #14120b |
 
 ## 5. Scaling system
@@ -86,6 +86,8 @@ Section 0 (hero):
 - An invisible button over the giant word: width 1209, centred at x 725, height 0.4 × 1209, centred on y 453. Clicking it starts a flavour switch.
 - Screen-reader copies of the word and hero copy (visually hidden).
 
+In sections 1 and 3, the left and right edges of the solid headlines are the edges of the text advance, not of the ink.
+
 Section 1: solid "SLOW" (right edge x 1338, cap-centre y 222, cap 163) and "BURN" (right edge x 1388, cap-centre y 417, cap 160), mustard Anton. ORDER NOW pill centred at x 840, y 676, 160 × 52.
 
 Section 3: solid "ALL GOOD" (right edge x 1384, cap-centre y 244, cap 132) and "HEAT" (left edge x 1036, cap-centre y 401, cap 139). ORDER NOW pill at x 1226, centre y 616, 158 × 50.
@@ -100,13 +102,13 @@ Each section is a full-viewport plane in the 3D scene, textured with a 2D canvas
 
 Section 0, the hero, is drawn in three layers per flavour, for the switch shader:
 1. Static layer: the background colour and the two-line hero copy in Newsreader, 23 px design size, at x 55 with baselines y 770 and 803.
-2. Word mask: the giant word, white on transparent, Anton fitted so its ink width is exactly 1209 design px, centred at x 725, with its cap-centre at y 453. At 1440 wide the word is about 480 px tall.
+2. Word mask: the giant word, white on transparent, Anton fitted so its advance width (measureText().width) is exactly 1209 design px, centred at x 725, with its cap-centre at y 453. At 1440 wide the word is about 480 px tall.
 3. Overlay: the NEW starburst (22 points, 14% point depth, radius 70) centred at (137, 252), with "NEW" in Anton at 0.52 × radius, centred, baseline at centre + 0.2 r. The overlay draws ON TOP of the word.
 
 Sections 1–3 are drawn into one canvas each:
 - Section 1: outline headline lines "YUP, IT", "BITES" and "BACK." in Anton, strokeText only (ink, line width 1.7 × S, round joins), cap 163, left x 55, cap-centres y 222, 412 and 603. Copy in Newsreader 23 at x 55 with baselines 754 and 789: "Real chillies. Black pepper. A slow build" / "of heat that keeps you coming back."
-- Section 2: outline "MADE IN SMALL", "BATCHES, FELT", "FOR HOURS.", cap 124, cap-centres 203, 354 and 506. Copy at baselines 686 and 721: "Small batches, big flavour. We let time," / "real ingredients and patience do the work." The taco photo card is drawn with a rounded-rect clip of radius 40, x 763, 622 × 555, vertically centred on y 453, cover-cropped.
-- Section 3: outline "NOT YOUR", "AVERAGE", "DRIZZLE.", cap 124, cap-centres 177, 321 and 456. Three feature blurbs sit at x 55, 477 and 825.
+- Section 2: outline "MADE IN SMALL", "BATCHES, FELT", "FOR HOURS.", line width 2.4 × S, cap 124, cap-centres 203, 354 and 506. Copy at baselines 686 and 721: "Small batches, big flavour. We let time," / "real ingredients and patience do the work." The taco photo card is drawn with a rounded-rect clip of radius 40, x 763, 622 × 555, vertically centred on y 453, cover-cropped.
+- Section 3: outline "NOT YOUR", "AVERAGE", "DRIZZLE.", line width 2.4 × S, cap 124, cap-centres 177, 321 and 456. Three feature blurbs sit at x 55, 477 and 825.
   - Titles: Archivo Narrow 600, 13 px, colour #8790b0, letter-spacing 1.4 px, baseline 587.
   - Body: Newsreader 16 at baselines 618 and 647.
   - Text: REAL INGREDIENTS / "No shortcuts. Just pure," / "bold flavour."; SMALL BATCHES / "Crafted in small batches" / "for maximum taste."; LASTING HEAT / "A slow burn that" / "sticks around."
@@ -157,7 +159,7 @@ Profile: the bottle is a solid of revolution, traced from the mockup. Its axis r
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | r | 0.1 | 30 | 58 | 74 | 84 | 89 | 90 | 90 | 87.5 | 83 | 78 | 71 | 59 | 47 | 40 | 34.6 | 33 | 33.3 |
 
-Sample it every 2 units with linear interpolation, then Gaussian-smooth the radius (σ = 9 px, window ±30 px; leave u < 20 alone). A spline overshoots and leaves a visible ridge where the body meets the shoulder.
+Sample it every 2 units with linear interpolation, then Gaussian-smooth the radius (σ = 9 px, window ±30 px; do not change the points at u < 20, but still count them when averaging their neighbours). A spline overshoots and leaves a visible ridge where the body meets the shoulder.
 
 Meshes (LatheGeometry, 128 segments). Build them along +Y, then rotate their parent −90° about Z so the neck points to screen-right:
 
@@ -183,7 +185,7 @@ Meshes (LatheGeometry, 128 segments). Build them along +Y, then rotate their par
    - over the last 18 units: closes with a rounded end, r = 39.8 × √(1 − 0.92 e²).
 
    A small bead (+0.9 × a Gaussian around start + 4) rounds the drip tips. Material: MeshPhysicalMaterial with colour #a50f17, roughness 0.3, clearcoat 1, clearcoatRoughness 0.12, sheen 0.3 in #ff5a5a, envMapIntensity 1.2.
-4. **Label.** An open CylinderGeometry with radius R + 0.8, height 230, centred at u 165, 128 segments, covering a 250° arc centred on the front (thetaStart −125°). Material: MeshStandardMaterial in the flavour's label ink colour, with the label art as `alphaMap` (no colour space), transparent, roughness 0.45, depthWrite off. The text runs around the bottle, so SOLAR reads along the circumference like a printed label. For FLARE, build a second alpha map in a canvas:
+4. **Label.** An open CylinderGeometry with radius R + 0.8, height 230, centred at u 165, 128 segments, covering a 250° arc centred on the front (thetaStart −125°). Material: MeshStandardMaterial in the flavour's label ink colour, with the label art as `alphaMap` (no colour space), transparent, roughness 0.45, depthWrite off, envMapIntensity 0, with an emissive of the same ink colour at about 0.5 so the lettering keeps its colour in the light. The text runs around the bottle, so SOLAR reads along the circumference like a printed label. For FLARE, build a second alpha map in a canvas:
    - draw the label art;
    - fill a black rectangle at (655, 274, 736 × 392) on the 2048 × 1360 image;
    - draw "FLARE" in white Anton, stretched to fill exactly x 669–1377 with baseline 652 and cap height 368.
@@ -255,7 +257,7 @@ Hero shader (fragment, on the hero plane's UVs). The inputs are the two static l
   - badge radius 40 at (300, 300);
   - the copy wraps in Newsreader 17 from x 20, baseline 650, 26 px leading;
   - ORDER NOW 130 × 42 at x 20, y 760;
-  - hero chilli 120 wide at (230, 330).
+  - hero chilli 120 wide at (230, 330), slightly overlapping the NEW badge.
 - **Section 1:**
   - outline headline cap 66 at cap-centres 190, 270, 350;
   - SLOW and BURN cap 66, right-aligned at 370, at 585 and 662;
@@ -270,7 +272,11 @@ Hero shader (fragment, on the hero plane's UVs). The inputs are the two static l
   - ALL GOOD and HEAT cap 54, right-aligned at 370, at 330 and 392;
   - blurbs stacked at x 20: titles at 600, 660, 720 and one-line bodies at 620, 680, 740;
   - ORDER NOW at 795.
-- **Bottle:** length 330, centred at (195, 470). Objects scale down accordingly.
+- **Bottle:** length 330, centred at (195, 470).
+- **Floating objects:** same cells, rotations and parallax as on desktop, at these places (centre x, y · width):
+  - section 1: chilli 296, 208 · 112; peppercorns 238, 284 · 24 (rot 0), 326, 318 · 28 (1.2), 150, 676 · 26 (0.6) and 318, 792 · 28 (2.6), four instead of five; cell 1 at 84, 612 · 92;
+  - section 2: cell 0 at 84, 780 · 92; cell 1 at 338, 766 · 70; cell 2 at 236, 796 · 24;
+  - section 3: cell 0 at 318, 176 · 104 (3.14) and 304, 790 · 126 (3.3); cell 2 at 196, 808 · 18.
 - Nothing may leave the viewport. Body text stays at least 15 px and tap targets at least 34 px tall.
 
 ## 14. Reduced motion

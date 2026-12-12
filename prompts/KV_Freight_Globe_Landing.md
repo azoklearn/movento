@@ -47,7 +47,7 @@ Declare each with `font-display: swap`, give Archivo the weight range `400 800` 
 ## 3. Head, colours and units
 
 - **Head:** `<title>KV Freight</title>` and a meta description: "KV runs air, ocean, road and customs brokerage as one network under one accountable team." Use the viewport meta `width=device-width, initial-scale=1, viewport-fit=cover`.
-- **Entrance guard:** a tiny inline script in the head adds the class `js-anim` to `<html>`. Under that class, every element marked `.ent` starts at opacity 0. An `.anim-done` class (added by a 4 s failsafe) forces them all to opacity 1.
+- **Entrance guard:** a tiny inline script in the head adds the class `js-anim` to `<html>`. Under that class, every element marked `.ent` starts at opacity 0. An `.anim-done` class (added by a 4 s failsafe) forces those of the hero to opacity 1: limit the rule to `.anim-done .hero .ent`, or the sections below lose their scroll entrances.
 
 | Token | Value | Use |
 |---|---|---|
@@ -83,6 +83,7 @@ The page has no horizontal scroll (`overflow-x: clip` on body). All boxes use `b
 **Structure.**
 - `div.hwrap` (relative) wraps `section.hero#top` (white, z-index 1, 100vh/100svh tall, overflow hidden).
 - In `sticky` mode the wrapper is 165vh tall and the hero is `position: fixed; top:0; left:0; right:0`. The hero stays put for the whole glow transition, and the extra 65vh reserves the scroll.
+- Because the hero is fixed, a plain `href="#top"` does not scroll: give every such link a click handler that calls `scrollTo(0, 0)`.
 - Inside the hero, `div.gwrap` (absolute, inset 0) holds `<canvas id="globe">`, which fills it. `div.hf` holds all the copy and nav.
 
 **`div.hf`** is a 1440 × 900 frame in `--uc` units, absolutely positioned at left 0, and centred vertically: top = max(0, (vh − 900·uc)/2).
@@ -142,7 +143,7 @@ The page has no horizontal scroll (`overflow-x: clip` on body). All boxes use `b
 7. **City pins and labels.**
    - Rotterdam (51.92° N, 4.48° E), Lagos (6.45° N, 3.39° E) and Santos (23.96° S, 46.33° W).
    - Pin: a cobalt dot of radius max(3, 4.6·uv) with a 1.5px white ring.
-   - Label: centred above the pin, its baseline at (pin radius + .55·label size) above the centre. JetBrains Mono 500, uppercase, label size 12.5·uv on desktop and max(9.5, 12.5·uv) on phones, letter-spacing .05em, #111.
+   - Label: centred above the pin, its baseline at (pin radius + .55·label size) above the centre. JetBrains Mono 500, uppercase, label size 12.5·uv on desktop and max(9.5, 12.5·uv) on phones, short landscape phones included, letter-spacing .05em, #111.
    - Alpha: clamp(z·5) × the pin's entrance progress, so pins fade as they rotate toward the limb and disappear behind it.
 
 **Globe timing after load** (t = seconds since load):
@@ -275,7 +276,7 @@ This is the existing KV services hero, unchanged, attached after the stats.
      - **Beside it:** a 250-unit column of two Archivo paragraphs at 12 units, line-height 1.5, white at 62% opacity, 1em apart: "From air to sea, from customs clearance to the last mile, we bring decades of practice to every freight discipline." and "One integrated network means one partner, one point of contact and full visibility from origin to destination."
      - **Then five cards,** each 270 units wide with 30 units of side padding and a 1px left divider in white at 12% opacity (none on the first).
      - **Each card:** a 38-unit white line icon (stroke 1.4, round caps and joins), a two-line Anton title at 26 units (line-height 1.05, 22 units below the icon), and Archivo body text at 12.4 units (line-height 1.5, 14 units below the title).
-   - **The "Our services" outline pill:** centred, 36 units from the bottom.
+   - **The "Our services" outline pill:** centred, about 20 units from the bottom (36 on phones).
      - 1px border in white at 70%, radius 999px, padding 11 × 22 units.
      - Archivo 500 at 10 units, letter-spacing .1em, uppercase.
      - Once the truck settles, it fades in and rises 24px into place over .6s (cubic-bezier(.2,.7,.2,1)).
@@ -332,7 +333,7 @@ When it finishes, remove the element's `.ent` class so it stays visible.
 | 900 | 800 | Paragraph | Fade up 14px |
 | 1000 / 1180 / 1360 | 1100 | Route arcs | Draw along their length |
 | 1040 | 800 | Buttons | Fade up 14px |
-| 4000 | — | Failsafe | Add `.anim-done`, which forces every `.ent` element visible |
+| 4000 | — | Failsafe | Add `.anim-done`, which forces every `.ent` element of the hero visible |
 
 The headline's scroll glitch-out (section 6) only takes over after the last line's reveal has finished.
 

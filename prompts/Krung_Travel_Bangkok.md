@@ -54,7 +54,7 @@ There are three stacked full-bleed slides. Each slide has:
 - **A photo layer:** inset −3%, `background-size: cover`, base scale 1.04.
 - **A top tint:** `linear-gradient(180deg, rgba(84,64,74,.42) 0%, rgba(84,64,74,.08) 26%, transparent 46%)`, which gives the mauve band behind the nav.
 - **A giant title** inside the slide, so the wipe reveals the title together with the photo:
-  - Urbanist 700, uppercase, line-height .9, white-space nowrap.
+  - Urbanist 700, uppercase, line-height .9, letter-spacing .01em, white-space nowrap.
   - Each word is wrapped so it can rise from a mask.
   - Each word is filled with a vertical gradient clipped to the text: `rgba(255,255,255,.97)` at 0%, `.86` at 36%, `.16` at 100%. The letters look like frosted metal that fades into the photo at the bottom.
 
@@ -62,7 +62,7 @@ There are three stacked full-bleed slides. Each slide has:
 |---|---|---|---|---|---|
 | 1 | Bangkok skyline at sunset with the pixelated tower and the river | `WELCOME TO BANGKOK` (one line) | 8.25vw, left 2.6vw, top 74 px + 3.2vh | center 62% | Wat Arun (bottom) |
 | 2 | Thai teak-house living room opening onto a sunset river terrace | `FIND PLACE TO STAY` | 8.25vw, same position | center 55% | floating market (middle) |
-| 3 | Low-angle porcelain-mosaic temple prang against a blue-grey sky | `EXPLORE` / `BANGKOK` (two lines) | 9.6vw, left 7vw, top 74 px + 5vh, line-height .95 | center 40% | tuk-tuk (top) |
+| 3 | Low-angle porcelain-mosaic temple prang against a blue-grey sky | `EXPLORE` / `BANGKOK` (two lines) | 9.6vw, left 7vw, top 74 px + 5vh, line-height .98 | center 40% | tuk-tuk (top) |
 
 **Slide photos** (load at w=2400):
 - Slide 1: https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261115_005348_d02f5076-330a-4062-960b-b000a310d6e4.png&w=2400&q=85
@@ -77,7 +77,7 @@ The cloud asset is white clouds on pure black. It is composited with `mix-blend-
 
 - **Bottom cloud bank:** a box at left/right −4%, bottom −6%, 78% of the hero height, z-index 7. It holds two copies of the cloud image, `cover`, anchored center bottom. Each copy has a mask that fades its top from transparent at 0% to opaque at 38%, so no rectangular edge ever shows.
   - Front copy: drifts sideways from −2.5% to +2.5% over 26 s, alternating, ease-in-out.
-  - Back copy: mirrored horizontally at 85% opacity, drifting ±3% sideways and 4% vertically over 34 s.
+  - Back copy: at 85% opacity (not mirrored), drifting ±3% sideways and 4% vertically over 34 s.
 - **Top cloud layer:** the same image, flipped vertically. It sits from −30% to 50% of the hero height and starts at opacity 0. On scroll it fades in (opacity = scrollY / (0.45 × viewport height)) and moves up. Its mask fades the opposite edge.
 - **Bottom fade:** an overlay over the lowest 46% of the hero, `rgba(247,217,198,0)` → `.45` at 45% → `.92` at 82% → solid `#f7d9c6`. The photo melts into the peach page.
 
@@ -161,6 +161,7 @@ The result: scrolling down buries the city in cloud above the search bar, exactl
 
 ## 5. Search bar
 
+- **In the DOM:** put it outside the hero element, in a wrapper shared with it. The hero has `overflow: hidden`, which would cut the date and guest popovers.
 - **Size and position:** absolutely centred, `min(900px, 100% − 40px)` wide, 90 px tall, radius 26 px, bottom 20vh + 2 px.
 - **Look:** `rgba(255,255,255,.93)` with the shadow `0 18px 60px rgba(120,70,60,.16)`, z-index above the clouds.
 - **Fields:** four. Each has a 16 px thin-line icon, a 21 px Urbanist 500 label and a 13 px muted sub-label.
@@ -228,7 +229,7 @@ Clicking any card (except its heart) opens a fixed full-screen white detail page
     - The name in Gilda Display at about 38 px.
     - "Hosted by", a 20 px avatar and "Ploy Sirikul".
     - "About {name}" in Gilda Display.
-    - A paragraph about Thonburi, the Grand Palace, Wat Arun, river ferries to Chinatown street food and a lantern-lit teak terrace.
+    - The paragraph: "From here the old canals of Thonburi, the Grand Palace and the spires of Wat Arun are a short boat ride away. River ferries stop nearby and carry you to Chinatown street food in minutes, and every evening ends on a lantern-lit teak terrace as the sun goes down over the Chao Phraya."
     - A booking card (white, radius 18 px, soft shadow):
       - the price at 26 px with "/night";
       - a pale grey box with Check In and Check Out, showing the dates chosen in the hero search (default Dec 22 and Dec 27, 2026);

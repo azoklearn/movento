@@ -127,7 +127,7 @@ The serif italic appears in these places only:
 
 - Hero headline: "radiantly" at 1.08em with letter-spacing −0.02em.
 - How it works heading: "idea" at 1.06em.
-- How it works crawling column: "glow" in "Keeps the glow", at 1.06em, weight 400, letter-spacing −0.1rem. It appears twice because the column is duplicated.
+- How it works crawling column: "glow" in "Keeps the glow", at 1.06em, weight 400, letter-spacing −0.1rem. It appears three times because the column is repeated three times.
 - Trusted-by wordmarks with class b, set directly in the serif italic at 2rem: "Kivra" and "Maisy & Co".
 - Step headlines at 1.08em with letter-spacing −0.04rem: "looks." (01), "options." (02), "favorite." (03) and "export." (04).
 - The `.what__title .it` rule (1.04em) exists in the CSS, but nothing in the DOM uses it.
@@ -329,7 +329,7 @@ A hidden 0×0 SVG (position absolute, aria-hidden) at the top of the body define
     - Tag "How it works" in u-tag.
     - h2 with data-flash: 4.6rem, line-height 1.02, weight 400, letter-spacing −.14rem. Text: "From your " + italic "idea" (1.06em) + line break + "to on-brand" + line break + "images.".
   - **Right column.** flex 1, height 34rem, flex column, overflow hidden, with the 12% / 88% vertical mask from section 5.
-    - It holds two identical columns, the second aria-hidden. Each runs the CSS animation "columnanima".
+    - It holds three identical columns, the last two aria-hidden (two are not tall enough to fill the window through the whole loop). Each runs the CSS animation "columnanima".
     - Each column holds three items, each with padding 1.6rem 0 1.9rem. The phrase inside is 6.5rem, line-height 1, weight 500, letter-spacing −.24rem, nowrap.
     - Phrases: "Shoots images", "Makes motion", "Keeps the " + italic "glow" (1.06em, weight 400, −.1rem).
 - **Bottom row** (how__bottom). Flex, top-aligned, margin-top 4.5rem, padding-top 2.5rem, border-top 1px var(--lines).
@@ -429,7 +429,7 @@ The page ends after slide 4. There is no footer.
 
 - **Root.** The scale switches to the 1.878vw formula. --h1 becomes 4.5rem and --h2 5.5rem.
 - **Header.** Unchanged.
-- **Menu.** The open state uses the narrower size (16.2rem × 39rem, padding 5rem 1rem 1rem 1rem).
+- **Menu.** The open state uses the narrower size (16.2rem × 39rem, padding 5rem 1rem 1rem 1rem; 42rem tall at ≤ 767px so the last item is not cut).
 - **Hero.**
   - --R becomes min(30vw, 30svh) and min-height 52rem.
   - The chip list moves to a horizontal strip: top auto, bottom 5.5rem, left and right 0, height 2.5rem, centred. Its wrap becomes a 32rem-wide row with gap 0.
@@ -498,7 +498,7 @@ The page ends after slide 4. There is no footer.
 - **New-visitor counter.**
   - Steps are 0, 17, 35, 58, 76, 89, 100 with total T = 2.5 s, run on a GSAP timeline with delay .5.
   - Each segment tweens a plain number from the previous step to the next over 2.5/6 ≈ 0.4167 s with ease power2.out, writing Math.round of the value into the counter.
-  - The first segment is 0 to 0, a short hold. The counter reaches 100 at 3.0 s.
+  - There are six segments, 0→17→35→58→76→89→100. The counter reaches 100 at 3.0 s.
   - The number is printed with no "%" sign.
 - **Returning-visitor text.** The counter text becomes "Synced". It also gets its own fromTo: from opacity 0, y 8px, blur 6px to opacity 1, y 0, blur 0, over .2 s with delay .1 and ease power2.out.
 - **Main timeline.**
@@ -518,7 +518,7 @@ The page ends after slide 4. There is no footer.
 |---|---|---|---|---|---|
 | Preloader children (3) | opacity 0→1, blur 20px→0 | 0 | 1.0 | 0.05 | power2.out |
 | Preloader photos | hard-cut z-index swaps | 0.5, then every 0.5 | instant | — | — |
-| Counter | 0→17→35→58→76→89→100 | 0.5 (first segment holds at 0) | 6 × 0.4167 = 2.5 | sequential | power2.out per segment |
+| Counter | 0→17→35→58→76→89→100 | 0.5 | 6 × 0.4167 = 2.5 | sequential | power2.out per segment |
 | Preloader children | opacity 1→0, blur 0→20px | 3.6 | 1.0 | 0.05 | power2.in |
 | Preloader overlay | opacity 1→0 | 4.7 | 0.6 | — | power2.in |
 | "preloader:done" fires (T₀) | — | ≈ 5.3 | — | — | — |
@@ -619,8 +619,8 @@ A TreeWalker collects every text node inside the element. Each node is split on 
 
 ### 8.12 How it works column crawl and brightness
 
-- **Crawl.** CSS keyframe "columnanima": translateY 0% to −100% over 24 s, linear, infinite, on both duplicated columns. The phrase list rises endlessly inside the masked 34rem window.
-- **Brightness loop.** A requestAnimationFrame loop with fadeFinish = .15. Each frame, for each of the six phrases, it measures the phrase relative to the window:
+- **Crawl.** CSS keyframe "columnanima": translateY 0% to −100% over 24 s, linear, infinite, on all three columns. The phrase list rises endlessly inside the masked 34rem window.
+- **Brightness loop.** A requestAnimationFrame loop with fadeFinish = .15. Each frame, for each of the nine phrases, it measures the phrase relative to the window:
   - top = phrase top − window top, bottom = top + phrase height, H = window height.
   - Default opacity is .2.
   - If the phrase is at least partly visible (bottom > 0 and top < H):

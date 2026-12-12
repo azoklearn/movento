@@ -7,7 +7,7 @@ The page is one 100vh screen on warm paper (#f4f1ea). Its parts:
 - **Top bar:**
   - centred stacked wordmark;
   - a pill search bar;
-  - the counter "2,400 books · 186 curators" on the left;
+  - the counter "2,400 books · 186 curators" on the left, with a second line "Updated every Friday";
   - a "My Shelf" pill on the right.
 - **Centre:**
   - the headline "One Shelf for / Every [mini book] Curious Mind.";
@@ -44,9 +44,9 @@ All motion is spring physics in one requestAnimationFrame loop. Match every deta
 
 Every cover is a Higgsfield PNG with a **transparent background**: the cover's colour must be painted behind it with CSS `background-color`. Load the covers through:
 
-`https://images.higgs.ai/?default=1&output=webp&url=<encodeURIComponent(png)>&w=900&q=85`
+`https://images.higgs.ai/?default=1&output=webp&url=<encodeURIComponent(png)>&w=880&q=85`
 
-Use `w=900` for books, 300 for the fly animation, 200 for shelf thumbnails, 160 for the mini book and 120 for search thumbnails.
+Use `w=880` for books, 300 for the fly animation, 200 for shelf thumbnails, 160 for the mini book and 120 for search thumbnails.
 
 The PNG base is:
 
@@ -135,9 +135,9 @@ Base tilts per book (degrees): -16, 12, -8, 15, -13, 9, -18, 11, -6, 17, -12, 7.
 
 **Orbit (default):**
 
-- **Ring path.** A superellipse with exponent .5 per axis (a rounded rectangle) and radii .42W × .43H around (W/2, .53H). It is sampled at 720 points and **parameterised by arc length**, so the 12 books are evenly spaced. Each book's position is `phase/2π + k/n`.
+- **Ring path.** A superellipse with exponent .5 per axis (a rounded rectangle) and radii .42W × .43H around (W/2, .53H). It is sampled at 720 points and **parameterised by arc length**, so the 12 books are evenly spaced. Each book's position is `phase/2π + k/n`, with `phase` starting at −.36 rad.
 - **Rotation.** `phase` drifts at .035 rad/s. The wheel adds to `phaseV` (`delta × .00009`), dragging empty space spins it, and `phaseV` decays at .93 per frame.
-- **Top clearance.** Books crossing the top centre (`|x| < .2W`) rise by up to `.17H + .35BH` and shrink 25%, so the logo and search stay clear.
+- **Top clearance.** Books crossing the top centre (`|x| < .2W` from the centre, .36W on phones) rise by up to `.17H + .35BH` and shrink 25%, so the logo and search stay clear. With `u = 1 − |x|/.2W`, the rise follows `sin(u·π/2)^1.5` and the shrink follows `smoothstep(0, 1, u)`.
 - **Parallax:** `x += (mx-.5)×-38×depth` and `y += (my-.5)×-26×depth`, with `depth = .6 + seed×.8`. Add a bob of `sin(t×.7 + i×1.7)×5px` and a sway on rz.
 - **Tilt:** `rx = (my-.5)×-16`, `ry = (mx-.5)×22`.
 - **Cursor repel:** inside 1.25×BW, push away by up to .35×BW.
@@ -188,7 +188,8 @@ Base tilts per book (degrees): -16, 12, -8, 15, -13, 9, -18, 11, -6, 17, -12, 7.
 - **Add to shelf:**
   - a cover clone flies along an arc into the My Shelf counter (900 ms, rotating and scaling to .08);
   - the counter bumps;
-  - the button turns green: "On your shelf ✓".
+  - the button turns green: "On your shelf ✓";
+  - a toast says, for example, `"Shaping Identity" added to your shelf`.
 - **The My Shelf pill** opens a drop-down of saved mini covers; clicking one opens that book.
 
 ## 6. Hero copy
@@ -199,7 +200,7 @@ Base tilts per book (degrees): -16, 12, -8, 15, -13, 9, -18, 11, -6, 17, -12, 7.
   - a results drop-down with cover thumbnails, the match highlighted in `#ffe066`, arrow-key selection, Enter to open, and the empty state "No books match…";
   - the `/` key focuses it.
 - **Headline:** Inter Tight 500, clamp(40px, 5.6vw, 92px), letter-spacing -.045em, line-height 1.02. The two lines rise in from masks.
-- **Mini book:** an inline 3D book (.62em × .84em, rotated -9°) between "Every" and "Curious".
+- **Mini book:** an inline 3D book (.62em × .84em, upright) between "Every" and "Curious".
   - It flips on rotateY every 2.6 s to the next cover.
   - Hover scales it to 1.12.
   - Clicking it shuffles the ring, randomising tilts and kicking velocities, with the toast "Shelf shuffled".
@@ -212,8 +213,14 @@ Base tilts per book (degrees): -16, 12, -8, 15, -13, 9, -18, 11, -6, 17, -12, 7.
 ## 7. Responsive (<760px)
 
 - Hide the counter and hints.
-- The headline is 10.2vw.
-- Book width is `min(30vw, 140px)`, and the ring radii are .5W × .42H.
-- **Focus:** the book sits at top centre (`.34H`), and the panel moves to the bottom without the note.
+- The headline is 8.4vw and the subline at most 250px wide.
+- Book width is `min(30vw, 140px)`, and the ring radii are .5W × .42H. Books also slide outwards by up to .14W as they pass beside the headline (full effect near .47H, none beyond .3H from it), so they never cover the title.
+- **Focus:** the opened pair (cover and first page) is centred at the top (`.34H`), and the panel moves to the bottom without the note.
 - The grid uses 3 columns.
 - The layout switch is centred at the bottom.
+
+## 8. Head and reduced motion
+
+- Title: `Folio Room — One Shelf for Every Curious Mind`.
+- Meta description: "Folio Room is a digital library of design books for curious creatives: 2,400 books, 186 curators, one shelf."
+- With `prefers-reduced-motion: reduce`: no intro burst, no drift of the ring, no bob or sway, no automatic flip of the mini book, and CSS transitions are near-instant. Dragging, filtering, the grid and opening a book still work.

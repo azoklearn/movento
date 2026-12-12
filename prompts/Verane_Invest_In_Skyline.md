@@ -9,7 +9,7 @@ All images load through the Higgsfield image proxy: `https://images.higgs.ai/?de
 | Asset | Result URL | Proxy width | Size and notes |
 |---|---|---|---|
 | Hero plate (sky, centre tower, skyline, harbour, no text or UI) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_114206_b326116b-1b08-4b0a-95c7-e0b20c6986ee.png | 2048 | 2048×1360. The tower is centred at x≈1024. Its crown top is at y≈316, its base at y≈1222, and the tallest rooftops of the skyline start at y≈890. |
-| Room plate (dark indigo room, three-pane window, man in a navy suit from behind, steps with rose light strips; the window glass is flat chroma green #00FF00) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_114205_7235737c-137f-49d3-b967-ff0d65b5c4d3.png | 2048 | 2048×1360. Green glass bounding box x 523–1527, y 175–948 (centre 1025, 561.5), mullions at x 834–854 and 1200–1220, top of the steps at y≈735, bottom of the steps at y≈860. |
+| Room plate (dark indigo room, three-pane window, man in a navy suit from behind, steps with rose light strips; the window glass is flat chroma green #00FF00) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_114205_7235737c-137f-49d3-b967-ff0d65b5c4d3.png | 2048 | 2048×1360. Green glass bounding box x 523–1527, y 175–948 (centre 1025, 561.5), mullions at x 834–854 and 1200–1220, top of the steps at y≈1037, bottom of the steps at y≈1232. |
 | House photo sheet (2×2 grid of four dusk house photos) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_114207_afc537ef-59b8-44f3-bea8-6e64ae6af08f.png | 1400 | 2048×1360. Quadrants: top-left a dark-grey ranch house with a pink tree; top-right a cream two-storey house; bottom-left a timber-and-glass A-frame cottage; bottom-right a stone manor under a pink sky. |
 | Hero video (Kling 3, 5 s loop, first frame = last frame; water ripples, reflections and window lights move, sky and tower are still) | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_131845_acb065cd-9dea-4e18-8f20-1d2634228a92.mp4 | direct link, used as is | 1280×720, 24 fps, 5.04 s, H.264, no audio. It shows rows 208–1360 of the hero plate (a 2048×1152 crop), so place it over exactly that band. |
 
@@ -62,7 +62,7 @@ Everything is computed in JavaScript on load, on resize and when fonts are ready
   - card title 12 px, card subtitle 11 px, price 12 px, spec row 11 px, spec icons 13 px.
 - **Plate cover:** sc = max(W/2048, H/1360), pw = 2048·sc, ph = 1360·sc, ox = (W − pw)/2, oy = (H − ph)/2. heroImg and towerImg are placed at (ox, oy) with size pw × ph. The video goes at left ox, top oy + 208·sc, size pw × 1152·sc, with object-fit: fill. The `.sky` div goes at left ox, top oy − 0.6·ph, size pw × 1.6·ph. The room layer box is pw × ph, and its offset (ox, oy) is folded into its transform (see section 7).
 - **Glass on screen:** g = { x: ox + 1025·sc, y: oy + 561.5·sc, w: 1004·sc, h: 773·sc }.
-- **Room end scale:** sEnd = phone ? min(1, 0.92·W/g.w) : 1.
+- **Room end scale:** sEnd = phone ? min(1, 0.92·W/g.w, max(0.5·W/g.w, (gridTop − 6·s − navBottom − 10·s)/(1057·sc))) : 1. The last term makes the window and the steps fit between the nav and the cards (gridTop = top of the card grid).
 
 ## 5. Elements and exact styling
 
@@ -97,7 +97,7 @@ navBottom, the lowest edge of the four nav items, is measured after placing them
 - **Portrait:** wordW = W − 40·s, cap = wordW·150/1303, left 20·s, cap top just under the script (see below).
 
 **Script "Invest in"** (`#script`, in front of the tower). Pinyon Script 400, white, nowrap. It is sized and placed from its ink box (canvas measureText ascent + descent for the ink height, actualBoundingBoxLeft + Right for the ink width).
-- **Desktop and landscape:** the ink width is min(W·406/1440, wordW·406/1303) and the ink's left edge is at W·73/1440. It is placed from the headline, not from the screen height: the script's ink bottom overlaps the caps by 16.4% of the script's own ink height (ink top = capTop − inkHeight·0.836), exactly as on the mockup (script ink y 329–469 over caps starting at 446). This keeps the pair locked together on wide (2560×1080) and short (667×375) screens alike.
+- **Desktop and landscape:** the ink width is min(W·406/1440, wordW·406/1303) and the ink's left edge is at W·73/1440. It is placed from the headline, not from the screen height: the script's ink top = capTop − inkHeight·1.27, so it sits just above the caps (its ink is about 84 px high at 1440×900). This keeps the pair locked together on wide (2560×1080) and short (667×375) screens alike.
 - **Portrait:** the ink width is min(W·0.5, 260·s), at left 20·s, with its ink top 20·s under the build block. The headline's cap top then sits at scriptInkTop + inkHeight·1.04, a small gap so the pair reads cleanly at phone size.
 
 **"Shape Your Future." block (`#build`).** This is a flex row, centre-aligned, with gap 28·s.
@@ -110,7 +110,7 @@ navBottom, the lowest edge of the four nav items, is measured after placing them
 - Desktop position: right W·68/1418, top H·182/1012.
 - The four lines: "Discover remarkable homes and towers set over a calm lit harbor," / "from quiet garden villas to lofty sky suites with sweeping views. A" / "calm advisor guides you from the very first visit to the final" / "key, so you find the place that fits."
 - Short desktop or landscape screens (H < 620): the block gets a width of 0.4·W and the spans become inline and wrap, so the text floor never pushes it into the build block.
-- Portrait: the spans become inline and wrap, at max(12 px, 12.5·s), with left and right 20·s, bottom 4.5% of H, over the `.shade` scrim. The scrim covers the bottom 34%, linear-gradient(to top, rgba(30,20,60,.55), transparent), and its opacity follows the paragraph's.
+- Portrait: the spans become inline and wrap, at max(12 px, 12.5·s), with left and right 20·s, bottom 4.5% of H, over the `.shade` scrim. The scrim covers the bottom 38%, linear-gradient(to top, rgba(24,16,52,.86), rgba(24,16,52,.7) 45%, transparent), and its opacity follows the paragraph's.
 
 **Room layer.** A canvas at 2048×1360. When the room plate loads:
 - Draw it, then key out the green per pixel. With r, g, b in 0–1: m = max(r, b) and k = g − m. If k > 0.05, alpha = 1 − smoothstep(0.10, 0.38, k), and green is clamped to min(g, m·0.96).
@@ -139,7 +139,7 @@ navBottom, the lowest edge of the four nav items, is measured after placing them
   - The two rows must fit between top = navBottom + 14·s and bottom = H − 12·s with a 12·s gap. If they don't, first shrink cs (down to 0.5), then the photo ratio --ph (down to 0.45), re-measuring each time.
   - Top cards: y = min(max(top, their mockup y), bottom − 2·cardHeight − gap). Bottom cards: y = max(min(bottom − cardHeight, their mockup y), top + cardHeight + gap). The rows can never overlap.
   - If two rows still can't fit (landscape phones), all four cards go in one row along the bottom, each min(266·s, (W − 24·s − 3·8·s)/4) wide with --ph 0.5, in the order Lumen, Cedar, Maple, Rosewood. The left two slide in from the left and the right two from the right, the inner pair 0.3 s later.
-- **Portrait:** a centred 2×2 grid, gap 10·s, 16·s from the bottom. Card width cw = min(266·s·0.9, (W − 32·s − gap)/2) and cs = cw/266, so the cards are laid out at that width (not scaled down with a transform) and the text keeps its floors. The room's final glass centre (gyEnd) is set so the bottom step ends just above the card grid, but never so high that the top of the window frame goes under the nav (gyEnd ≥ navBottom + 10·s + glassHeight·sEnd/2).
+- **Portrait:** a centred 2×2 grid, gap 10·s, 16·s from the bottom. Card width cw = min(266·s·0.9, (W − 32·s − gap)/2) and cs = cw/266, so the cards are laid out at that width (not scaled down with a transform) and the text keeps its floors. The room's final glass centre (gyEnd) is set so the bottom step ends just above the card grid, but never so high that the top of the window frame goes under the nav (gyEnd ≥ navBottom + 10·s + glassHeight·sEnd/2). sEnd (section 4) leaves room for both.
 
 ## 6. Timeline 1: the intro (seconds I since the hero plate is decoded and fonts are ready; 3.5 s failsafe)
 
@@ -147,7 +147,7 @@ All curves are cubic-bezier evaluated with Newton iteration. They were fitted to
 
 | What | Window | Easing | Values |
 |---|---|---|---|
-| Camera pan on the tower (sky, skyline and tower layers together) | 0–2.6 s | cubic-bezier(.45,.6,.65,1) | translateY from +0.355·H to 0, scale from 1.13 to 1 (the tower top travels from 61% to 26% of the height, near-linear for the first second) |
+| Camera pan on the tower (sky, skyline and tower layers together) | 0–2.6 s | cubic-bezier(.45,.6,.65,1) | translateY from +0.355·H to 0, scale from 1.13 to 1 (the tower top travels from about 53% to 22% of the height at 1440×900, near-linear for the first second) |
 | Skyline rise (heroImg and video only, on top of the pan) | 1.15–2.2 s, then 2.2–3.5 s | cubic-bezier(.08,.9,.45,.95), then cubic-bezier(.45,0,.55,1) | absolute offset +0.45·H → −0.063·H (overshoot) → 0. Applied inside the view as translateY((offset·H − panY)/(viewScale)) |
 | Nav fade-in | 1.45–2.0 s | cubic-bezier(.33,0,.2,1) | opacity 0 → 1 |
 | Headline "SKYLINE" rise | 2.6–4.5 s | cubic-bezier(.3,.15,.2,1) | translateY from +0.62·H to 0 (plus the pan offset) |
@@ -171,7 +171,7 @@ The scroll progress is pT = clamp(−story.top / (story.height − H)). It is sm
 **Pull-back maths, computed every frame:**
 - q = clamp(1 − lnS/1.93).
 - Room scale S = e^lnS · sEnd^q.
-- Glass centre y: gy = lerp(g.y, gyEnd, q). gyEnd is g.y on desktop. On phones it is min(g.y, top of the card grid − 6·s − (860 − 561.5)·sc·sEnd), so the bottom step ends just above the cards.
+- Glass centre y: gy = lerp(g.y, gyEnd, q). gyEnd is g.y on desktop. On phones it is min(g.y, top of the card grid − 6·s − (1232 − 561.5)·sc·sEnd), so the bottom step ends just above the cards.
 - The room layer is shown when T ≥ 8.98 and the canvas is keyed: `translate(g.x, gy) scale(S) translate(−g.x + ox, −g.y + oy)`.
 - **The view always covers the visible glass.** The glass on screen is g.w·S by g.h·S around (g.x, gy). Clip it to the screen to get the rect R. Then kc = max(R.w/W, R.h/H), and R's centre is (rcx, rcy).
 - The view and tower layers both get `translate(rcx, R.bottom) scale(push) translate(−rcx, −R.bottom) translate(rcx, rcy + panY) scale(kc·panScale) translate(−W/2, −H/2)`. Before the pull-back R is the whole screen (kc = 1, the hero). At the end R is the window glass, so the distant skyline shrinks into the window more slowly than the room: natural parallax.
