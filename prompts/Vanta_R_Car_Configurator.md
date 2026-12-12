@@ -5,8 +5,8 @@ Give me the superdetailed exact prompt to recreate this page exactly as it is, i
 Build a single-file, full-screen **car configurator** for a fictional crimson track coupe called **VANTA R**. The page never scrolls like a document. It is one fixed viewport with four configuration steps, and each step change is a scripted camera or mask transition:
 
 1. **Colours:** a side view of the car on a blackish stage, with a colour row underneath (Crimson, Ember, Carbon, Bone). Picking a colour reveals the newly painted car (and its own stage tint) inside a circle that grows from the car's centre.
-2. **Wheels:** the camera zooms 2.23× onto the front wheel, which then spins and slows. Three wheel cards appear on the right. Picking a wheel spins the old rim into a motion blur and lands the new one.
-3. **Interior:** a circle opens on the front wheel hub and floods the screen with a cabin photo that zooms from about 3× down to 1×. Five material cards appear along the bottom. Picking a material cuts to a close-up and grows the new trim out of a dot.
+2. **Wheels:** the camera zooms 2.23× onto the rear wheel, which then spins and slows. Three wheel cards appear on the right. Picking a wheel spins the old rim into a motion blur and lands the new one.
+3. **Interior:** a circle opens on the rear wheel hub and floods the screen with a cabin photo that zooms from about 3× down to 1×. Five material cards appear along the bottom. Picking a material cuts to a close-up and grows the new trim out of a dot.
 4. **Finish:** a pale summary panel wipes in from the right with a top-down view of the car sliding in and four spec cards. Going back wipes the dark scene in from the right.
 
 **How the user moves between steps:**
@@ -113,7 +113,7 @@ The page stays at `opacity:0` until `document.fonts.ready` and this asset build 
     - Sliding pill: absolute, full height, background `#f0ece9`, behind the active tab.
     - Price **"$ 189,000"**: 24 px weight 300, letter-spacing −.01em, `margin-left:auto`.
     - **"Next step →"** button: height 44 px, padding 0 30 px, 1 px `--accent` border, accent text 12 px weight 500, a 12 px arrow icon. Hover sets opacity .55.
-  - **`#world`**, the camera layer (`transform-origin:0 0`). It holds `#layers` (four paint layers, each with one `.carbox` holding the side image) and `#rimbox` (a `.carbox` at z-index 5 holding two wheel **slots**, rear and front).
+  - **`#world`**, the camera layer (`transform-origin:0 0`). It holds `#layers` (four paint layers, each with one `.carbox` holding the side image) and `#rimbox` (a `.carbox` at z-index 5 holding two wheel **slots**, front and rear).
     - Each slot holds a `.dip` disc (inset 2%, round, `#050404`, opacity 0) and three `.rs` stacks. Each `.rs` holds the rotating rim `<img class="rim">` and the static `<img class="cal">` on top. Only the selected wheel's stack is at opacity 1.
   - **`#ticker`**, the colour row: absolute, full width, height 110 px, z-index 5. The `#track` inside slides horizontally.
     - Each item `.tk` is 200 px wide and centred on its x (`margin-left:-100px`). It holds a number "01–04" (16 px weight 300 muted), the name (22 px weight 400, white when centred, `#a89c9c` otherwise) and a 24 px round dot in the paint colour (`margin-top:14px`).
@@ -138,7 +138,7 @@ The page stays at `opacity:0` until `document.fonts.ready` and this asset build 
       - right half: `background-size:320%`, position 100% 60%, `brightness(.75)`
     - Selected card: background `#f0ece9`, title in accent, `.35s` transitions.
 - **`#light`**, the Finish panel: absolute, inset 0, z-index 30, background `#f0ece9`, `clip-path:inset(0 0 0 100%)` (hidden off the right edge).
-  - **Light header:** the same markup. Tab bar `#e4dfdc` with tab text `#6e6461`. The pill is `#121010` with white active text. The button reads **"Checkout →"** with an accent background and white text.
+  - **Light header:** the same markup. Tab bar `#e4dfdc` with tab text `#6e6461`. The pill is `#121010` with white active text. The button reads **"Checkout →"** with an accent background and white text. Clicking it confirms the build without leaving the page: the label becomes "Build saved ✓" for 1.8 s (announced through an `aria-live="polite"` region), then returns to "Checkout →". Connect a real checkout there.
   - **`#topbox`:** four stacked top-view images. Only the chosen paint shows (opacity 1). They are feathered with `radial-gradient(closest-side,#000 88%,transparent 100%)`.
   - **`#specs`:** a two-column grid with a 16 px gap. Each card: 1 px `#dcd5d1` border, background `#f6f3f1`, padding 20 px 20 px 18 px, min-height 100 px. Labels are 9 px uppercase with letter-spacing .12em, `#8c827f`, weight 500. Values are 16 px.
     - **Range:** 620 km, with "(est.)" 12 px weight 300 `#a89e9b`.
@@ -151,7 +151,7 @@ The page stays at `opacity:0` until `document.fonts.ready` and this asset build 
 
 The side images are 3840×2160. Their geometry is:
 - car spans x 230 to 3526, car centre (1878, 1104), wheel bottoms at y 1601
-- hubs at (903,1333) rear and (2920,1333) front
+- hubs at (903,1333) front and (2920,1333) rear (the car faces left)
 - rim radius 220; slot disc radius 220 × 340/322
 
 Variables: `vw`, `vh`, `mob = vw ≤ 600`, `tab = vw ≤ 1100`, and `hdr` = bottom of the dark header.
@@ -166,7 +166,7 @@ Variables: `vw`, `vh`, `mob = vw ≤ 600`, `tab = vw ≤ 1100`, and `hdr` = bott
 **Camera:** `#world` transform = `translate(ox,oy) scale(s) translate(−ox,−oy)`.
 - `s = 1 + 1.23·zoom + push`.
 - `oy` = screen y of the wheel bottoms (`top + 1601k`), so the ground line stays pinned.
-- `ox = (2.23·hubX − target) / 1.23`, where `hubX` = the front hub's screen x and `target` = 0.36·vw on desktop or 0.5·vw on tablet/mobile. At full zoom, the front hub lands on that x.
+- `ox = (2.23·hubX − target) / 1.23`, where `hubX` = the rear hub's screen x and `target` = 0.36·vw on desktop or 0.5·vw on tablet/mobile. At full zoom, the rear hub lands on that x.
 
 **Ticker:**
 - Top = `vh·0.57 + max(0, oy − 0.57·vh) + 40` on desktop, `oy + 70` on tablet, `oy + 60` on mobile. It is capped at `vh − 130` (mobile `vh − 110`).
@@ -227,7 +227,7 @@ Variables: `vw`, `vh`, `mob = vw ≤ 600`, `tab = vw ≤ 1100`, and `hdr` = bott
 **Wheels → Interior:**
 - Wheel cards fade out (stagger 0 / 0.13 / 0.2, 0.5 s). Pill slides to Interior after 0.1 s.
 - The camera pushes in: `push` goes 0 → 0.22 over 1.3 s outCubic.
-- At 0.42 s, a disc opens **on the front hub** (its live screen position) with the radius table, in reel px with rim = 25: (0,9) (.07,14) (.15,19) (.22,25) (.28,29) (.37,38) (.43,62) (.52,110) (.58,200) (.65,330).
+- At 0.42 s, a disc opens **on the rear hub** (its live screen position) with the radius table, in reel px with rim = 25: (0,9) (.07,14) (.15,19) (.22,25) (.28,29) (.37,38) (.43,62) (.52,110) (.58,200) (.65,330).
   - Screen radius = value ÷ 25 × the rim's on-screen radius (220 · k · camera scale), capped at 1.2 × the viewport diagonal.
   - Inside the disc, `#frame` is scaled by `max(1, 330 / value)^0.45` around the hub (about 3.2× at the start, 1× at the end).
 - Then the clip is removed and the frame settles from 1.02 to 1 in 0.2 s outCubic.
@@ -283,7 +283,7 @@ Variables: `vw`, `vh`, `mob = vw ≤ 600`, `tab = vw ≤ 1100`, and `hdr` = bott
 - No element is loaded from a local path. Every image comes from the images.higgs.ai links above, and all processing happens in canvas at load.
 - The car side views show no box edge and no grey stage rectangle. Each paint has its own stage tone.
 - The colour circle starts as a small dot at the car centre and covers the screen in 0.53 s. The ticker glides with it.
-- The front wheel spins and slows after the zoom lands. A newly picked wheel blurs in and stops dead. The red calipers never rotate.
+- The rear wheel spins and slows after the zoom lands. A newly picked wheel blurs in and stops dead. The red calipers never rotate.
 - The interior disc grows from the hub with the cabin zoomed inside. Material picks cut to a close-up and grow from a dot.
 - Finish wipes in from the right with the car sliding in. Going back wipes the dark scene in from the right with its content sliding.
 - Scroll never changes the tab. Tabs and Next step are the only step changes. Option clicks only preview.

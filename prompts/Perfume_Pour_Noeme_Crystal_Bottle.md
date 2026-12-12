@@ -6,8 +6,8 @@ The idea: On a pale blush-pink studio background, a thin stream of rose-gold liq
 
 ## Asset (use this exact URL)
 
-1. **Pour video** (16:9, 1920 × 1080, 5.04 s, 24 fps, no sound. First frame: a faceted crystal block at about 30% across with a rose-gold stream splashing on top. Last frame: the finished perfume bottle in the same place with a last drop above the cap. Background: flat pale blush pink with a glossy floor reflection.)
-   https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261207_064526_8389eac1-065f-419d-9809-f929a951d39c.mp4
+1. **Pour video** (16:9, 1920 × 1080, 5.04 s, 24 fps, H.264, no sound; served with CORS headers, so load it with `crossorigin="anonymous"` to draw it into WebGL. First frame: a faceted crystal block at about 30% across with a rose-gold stream splashing on top. Last frame: the finished perfume bottle in the same place with a last drop above the cap. Background: flat pale blush pink with a glossy floor reflection.)
+   https://movento.dev/prompt-assets/noeme-perfume-pour.mp4
 
 Fonts (Google Fonts): **Cormorant Garamond** 500 (logo and the big title), **Poppins** 400/500/600 (everything else).
 
@@ -42,7 +42,7 @@ Switching: click a dash, or press the left/right arrow keys. Each text line (eye
 Sizes are in rem, where 1 rem = 16 px at 1600 × 900 and scales with min(1vw, 1.778vh). Text colour #3D0F2E.
 
 - **Nav** (8 rem tall, 5.2 rem side padding): logo "Noème" in Cormorant Garamond 500 at 4.1 rem on the left. On the right, links Home (underlined), Fragrances, The House, Journal, About at 1.22 rem with 3.5 rem gaps; hovering draws a thin underline from the left. Then a search icon and a bag icon (1.9 rem, 1.5 px strokes).
-- **Copy block**: left edge at 57.8% of the width, vertically centred (shifted up 4%), 30 rem wide:
+- **Copy block**: left edge at 57.8% of the width, vertically centred and shifted down by 4% of its own height (`top: 50%; transform: translateY(-46%)`), 30 rem wide:
   - eyebrow, 1.36 rem, weight 500, letter-spacing 0.17em, uppercase
   - title, Cormorant Garamond 500, 9.4 rem, line-height 0.9, letter-spacing −0.025em; slides up out of a clipping mask over 1.1 s on load
   - subtitle, 1.5 rem, weight 600, letter-spacing 0.2em, uppercase
