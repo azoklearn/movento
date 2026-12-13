@@ -1,5 +1,6 @@
 import { customerAccessLevel, redisGetAddons, methodNotAllowed, normalizeEmail, redisGetOwnedPrompts, redisGetPromptCredits, redisIsBlocked, syncPackCreditsFromWhop, TRIAL_PROMPT_FILES } from "./_shared.js";
 import { authHeaders, hasPassword, sessionEmail } from "./_auth.js";
+import { hasDiscovery } from "./_onboarding-track.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
@@ -23,7 +24,9 @@ export default async function handler(req, res) {
     const answer = async (held) => {
       const holds = held.hasAccess || held.trial || held.owned.length > 0 || held.credits > 0;
       if (!holds) return res.json(held);
-      if ((await sessionEmail(req)) === email) return res.json({ ...held, auth: "ok" });
+      // `discovered`: whether they have said where they found Movento; the
+      // page asks a buyer who has not, on their next visit.
+      if ((await sessionEmail(req)) === email) return res.json({ ...held, auth: "ok", discovered: await hasDiscovery(email) });
       const mode = (await hasPassword(email)) ? "login" : "setup";
       authHeaders(res, email, mode);
       return res.json({ hasAccess: false, trial: false, owned: [], credits: 0, auth: mode });

@@ -155,6 +155,11 @@ export async function recordDiscovery(email, source, other) {
   return true;
 }
 
+/** Whether this buyer has answered "Où as-tu découvert Movento ?". */
+export async function hasDiscovery(email) {
+  try { return Boolean(await redis().get(`disc:${email}`)); } catch { return true; }
+}
+
 async function discoveryReport(limit) {
   const r = redis();
   const [counts, emails] = await Promise.all([r.hgetall("disc:counts"), r.zrange("disc:list", 0, Math.max(0, limit - 1), { rev: true })]);
