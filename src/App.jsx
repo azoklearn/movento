@@ -2712,7 +2712,7 @@ const DISCOVERY = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "other", label: ["Other", "Autre"] },
 ];
-function DiscoverySurvey({ className = "" }) {
+function DiscoverySurvey({ className = "", onDone }) {
   const [done, setDone] = useState(() => { try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
   const [other, setOther] = useState(null);
   const [busy, setBusy] = useState("");
@@ -2728,6 +2728,7 @@ function DiscoverySurvey({ className = "" }) {
       track("discovery_answer", { source });
       try { window.localStorage.setItem(DISCOVERY_KEY, source); } catch { /* asked again next time */ }
       setDone("thanks");
+      onDone?.();
     } catch {
       setError(t("That did not go through. Try again.", "Ça n'est pas passé. Réessaie."));
     }
@@ -2761,6 +2762,39 @@ function DiscoverySurvey({ className = "" }) {
           {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
         </>
       )}
+    </motion.div>
+  );
+}
+
+// "Où as-tu découvert Movento ?" for a buyer who never answered it (they
+// bought before it existed, or left /success without scrolling to it): a
+// card at the bottom of the screen a few seconds into the visit, once no
+// other dialog is open. "Plus tard" puts it off until the next visit.
+const DISCOVERY_LATER_KEY = "movento_discovery_later";
+function DiscoveryPrompt({ active }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!active) return undefined;
+    try {
+      if (window.localStorage.getItem(DISCOVERY_KEY) || window.sessionStorage.getItem(DISCOVERY_LATER_KEY)) return undefined;
+    } catch { /* asked anyway */ }
+    let timer = setTimeout(function tryOpen() {
+      // Not over the members' offer or any other dialog: wait for it to close.
+      if (document.querySelector("[role=dialog][aria-modal=true]")) { timer = setTimeout(tryOpen, 1500); return; }
+      setOpen(true);
+      track("discovery_prompt_shown");
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [active]);
+  if (!open) return null;
+  const later = () => { try { window.sessionStorage.setItem(DISCOVERY_LATER_KEY, "1"); } catch {} setOpen(false); };
+  return (
+    <motion.div data-discovery-prompt initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}
+      className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-[440px] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:mx-0" role="region" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}>
+      <div className="relative">
+        <button type="button" onClick={later} aria-label={t("Later", "Plus tard")} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-white/60 hover:text-white"><Icon name="close" className="h-3.5 w-3.5" /></button>
+        <DiscoverySurvey className="shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]" onDone={() => setTimeout(() => setOpen(false), 1400)} />
+      </div>
     </motion.div>
   );
 }
@@ -3960,6 +3994,9 @@ function MoventoPages() {
   // The options bought with the access (ADDONS). The prompt panel reads it to
   // offer the AI adaptation to those who hold it.
   const [myAddons, setMyAddons] = useState([]);
+  // A buyer who has not said where they found Movento (asked on /success
+  // since 11 Dec 2026): asked again on their visits until they answer.
+  const [askDiscovery, setAskDiscovery] = useState(false);
   const [accessStatus, setAccessStatus] = useState({ loading: false, message: "", error: "" });
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
   const [leadEmail, setLeadEmail] = useState(getStoredLeadEmail);
@@ -4177,6 +4214,7 @@ function MoventoPages() {
       setOwnedPrompts(new Set(owned));
       setPromptCredits(credits);
       setMyAddons(Array.isArray(data.addons) ? data.addons : []);
+      setAskDiscovery(data.auth === "ok" && data.discovered === false && (Boolean(data.hasAccess) || (Array.isArray(data.owned) && data.owned.length > 0)));
 
       if (data.hasAccess) {
         window.localStorage.setItem("movento_access_email", normalizedEmail);
@@ -4478,6 +4516,7 @@ function MoventoPages() {
           two options instead (PostPurchaseStudio, the account page). */}
       {STUDIO_ANNOUNCE_ON && <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />}
       <MemberUpsellPopup email={accessEmail} held={myAddons} active={hasPremiumAccess && !trialActive} />
+      <DiscoveryPrompt active={askDiscovery && !trialActive} />
 
       <LandingHero />
 

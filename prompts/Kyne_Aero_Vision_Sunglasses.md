@@ -98,7 +98,7 @@ The page is one 100vh screen with **four scenes**:
 ## 5. Scene 1 — Hero
 
 **Wordmark marquee:**
-- At top 25vh: four copies of the wordmark strip side by side.
+- At top 25vh: four copies of the wordmark strip side by side, 3vw apart.
 - Each img is `min(84vh, 46vw)` tall with negative top and bottom margins (−31% and −38% of that height) to crop the empty space, plus a vertical mask that feathers the crop edges.
 - It scrolls left continuously, faster while scenes change.
 - It shifts slightly with the mouse.
@@ -133,13 +133,13 @@ The page is one 100vh screen with **four scenes**:
 - **Copy** (left, top 30vh):
   - a striped lime-gradient swatch;
   - `lens.{acid}` (Inter Tight 500; the braces content is lime);
-  - two mono uppercase paragraphs.
+  - two mono uppercase paragraphs: "Seeing the world in a way that feels new / isn't easy. Aero.Vision bends light, / glare and time — a photochromic shield / that reacts before you do." and "Built for fast mornings and long rides. A / single wrap lens, 24 grams of liquid- / chrome frame, zero pressure points."
   - Each line rises through its mask in a stagger.
-- **Bottom meta:** two mono notes.
-- **Three hotspots** (30 px circles with "+" and a lime ping ring) pop in. Hovering or clicking one opens a frosted card (lime mono title and body) that unrolls downward with `clip-path`:
-  - PHOTOCHROMIC LENS
-  - LIQUID-CHROME FRAME
-  - GRIP TEMPLES
+- **Bottom meta:** two mono notes: "Exploring speed as an act / of self-expression" and "Inspired by riders. Powered by / Swiss optics. Move with us."
+- **Three hotspots** (30 px circles with "+" and a lime ping ring) pop in. Hovering or clicking one opens a frosted card (lime mono title and body; left / top positions in brackets) that unrolls downward with `clip-path`:
+  - PHOTOCHROMIC LENS (36% / 42.2%): "Clear at dawn, full tint at noon. One wrap shield that reacts before you do."
+  - LIQUID-CHROME FRAME (62% / 34.2%): "Injected TR-90 with a vapour-deposited mirror finish. 24 g total."
+  - GRIP TEMPLES (80% / 56.1%): "Soft-touch tips that hold on harder when you sweat. Zero pressure points."
 
 ## 7. Lens colour system
 
@@ -159,18 +159,18 @@ The page is one 100vh screen with **four scenes**:
 - **Bubble:** the blob video, `min(96vw, 1700px)` at top 41%, with a screen blend.
 - **Playback:** it **plays from 0 when the scene is entered** and holds its last frame. The morph is a sphere that swells, stretches into an oval, then pinches into three fused bubbles.
 - **Icons:** three white icons with an RGB split (`drop-shadow(-3px 0 red) drop-shadow(3px 0 cyan)`) sit at **27%, 50% and 73%** of the video width, at 48% height. They pop in with scale and a −40° rotation **as each lobe forms** (video time ≥ 3.7 s, staggered by .15 s), and glitch-skew on hover:
-  - a six-petal flower;
+  - a five-petal flower;
   - a faceted crystal drop;
   - three wave lines.
 - **Labels** under the lobes (mono key with an Unbounded value): "WEIGHT .24g", "LENS .photochromic" (lower), "FIT .wrap".
-- **Marquee:** the "QUICK FACTS" strip at 76%, cropped and masked the same way as the wordmark, scrolling continuously.
+- **Marquee:** the "QUICK FACTS" strip at 76%, `min(39vh, 22vw)` tall, its copies 2vw apart, cropped and masked the same way as the wordmark, scrolling continuously.
 - **Exit:** the bubble closes to a horizontal slit and the marquee clips away.
 
 ## 9. Scene 4 — Outro
 
 - **On entry:** **12 black vertical slice bars** cover the screen and collapse (`scaleY` 1 → 0, staggered from the centre). This restarts cleanly on every entry.
-- **Logo:** the 3D logo video plays and loops, `min(92vw, 1500px)` wide with a screen blend.
-- **Text:** "SEE IT BEFORE IT HAPPENS." (Unbounded 800, skewed) and a "PRE-ORDER · $289" pill rise in.
+- **Logo:** the 3D logo video plays and loops, `min(92vw, 1500px)` wide, centred at 46% of the height, with a screen blend.
+- **Text:** "SEE IT BEFORE IT HAPPENS." (Unbounded 800, skewed, at about 70.7vh) and a "PRE-ORDER · $289" pill rise in.
 
 ## 10. Pre-order panel and toast
 
@@ -189,6 +189,8 @@ The page is one 100vh screen with **four scenes**:
 - The detail image moves below the copy.
 - The footer keeps the date, scene dashes and coordinates.
 - Swipes navigate between scenes.
+
+**Reduced motion** (`prefers-reduced-motion: reduce`): scene changes take 0.5 s, both marquees stand still, the slice bars clear at once, and the ping rings, the intro and the product pop are off. Navigation works the same.
 
 ## 12. Do not
 

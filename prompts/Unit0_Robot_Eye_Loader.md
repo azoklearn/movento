@@ -78,7 +78,7 @@ The same parts are re-stacked to fill a tall screen (landscape phones and anythi
   - VOLT: left 4vw, top = covers-top, tilt −6°.
   - SCAN: right 4vw, top = covers-top + 0.42 × w, tilt +4°.
   - ECHO: left 12vw, top = covers-top + 0.86 × w, tilt −3°, z-index 4 (on top on phones so its title shows).
-- Checked at 390×844, 320×568, 768×1024 (fan layout) and 812×375 (desktop composition): nothing scrolls sideways, every part stays visible, and the covers are clipped only at the bottom edge.
+- Checked at 390×844, 320×568, 768×1024 (fan layout) and 812×375 (desktop composition): nothing scrolls sideways, every part stays visible, and covers are only ever clipped at the bottom edge, on short screens (at 390×844 the fan ends about 170 px above it).
 
 ## 7. Section 2 entrance (triggered by the loader)
 
@@ -107,7 +107,7 @@ The loader is one IIFE in a `<script>` inside `<head>` (so it runs before the pa
 - **Flicker**: every cell gets a random brightness jitter of ±0.08, re-rolled 12 times per second.
 - **Scanlines**: every odd row's brightness × 0.84.
 - **Alpha** = fade-in alpha × (0.3 + 0.7 × brightness).
-- **Fade-in**: each cell has its own appear time = random × 0.33 s + (row / rows) × 0.12 s (random but slightly top-down), and fades to full over 0.15 s.
+- **Fade-in**: each cell has its own appear time = random × 0.33 s + (row / rows) × 0.12 s (random but slightly top-down), and fades to full over 0.15 s, so the whole picture is there after about 0.6 s.
 - **Glyph atlas**: pre-render every character in every colour once into a canvas (92 columns × 32 rows of 8 × 12 cells, at device pixel ratio), using the 600-weight monospace font at 11px, centred in its cell. Each frame, clear `frame` to the background colour and `drawImage` each cell's glyph from the atlas with `globalAlpha`. This keeps ~13,500 cells at 60 fps.
 - **Colours**: two 16-step ramps built from the palette (mix = linear RGB interpolation):
   - Orange ramp, 5 stops: deep (accent mixed 80% toward the background, about #3c2015), dark (accent mixed 38% toward black, about #964f2e), accent `#f2804a`, light (accent mixed 50% toward white, about #f9c0a5), white.
@@ -152,7 +152,7 @@ During the morph (m eases 0 → 1) the iris region becomes the superellipse |dx|
 
 ### 8.7 Dissolve into pixels (1.3 s)
 - At the start, set the canvas to `pointer-events: none`, copy the last `frame` into `rem`, and read its pixels once.
-- Divide the screen into **12 px blocks**. Seeds are every sparkle (x, y, size) plus the centre star (screen centre, size = unit × 1.9 × 0.47 × 2.2). For each block, effective distance = min over seeds of max(0, distance − 1.2 × seed size) / (1 + seed size / 30), so bigger seeds eat faster. Each block's delay = (0.72 × distance / max distance + 0.15 × random) × 1.3 s.
+- Divide the screen into **12 px blocks**. Seeds are every sparkle (x, y, size) plus the centre star (screen centre, size = unit × 1.9 × 0.47 × 2.2). For each block, effective distance = min over seeds of max(0, distance − 1.2 × seed size) / (1 + seed size / 30), so bigger seeds eat faster. Each block's delay = (0.72 × distance / max distance + 0.15 × random) × 1.3 s. If the max distance is 0 (the sparkles already cover the whole screen), treat distance / max distance as 0 instead of dividing by zero: the blocks then go in random order over about 0.2 s.
 - When a block's delay passes, clear it from `rem` so the website shows through. Sample its colour (average of 5 points). If its luminance is above 0.32, spawn it as a falling pixel square of its own colour; above 0.62 it splits into four half-size squares. Particles: vx random ±140 px/s, vy −60 to −280 px/s (an upward kick), gravity 900 px/s², fading out linearly over 1 s.
 - Each sparkle bursts when reached: 6 + size/5 small glowing squares (2–5 px, white or light orange, `shadowBlur` 8).
 - During the first 60% of the dissolve, each frame draws three horizontal glitch slices: a random band 6–32 px tall copied from `rem` and shifted sideways 10–50 px.
@@ -167,7 +167,7 @@ During the morph (m eases 0 → 1) the iris region becomes the superellipse |dx|
 - On load the screen is never white: the warm near-black cover is there before the first canvas frame.
 - The closed eye is a thin seam at the exact centre; the shutters open symmetrically in 1 s; the iris darts left, right and up-left, and blinks once at about 2.4 s.
 - Zoom to 1.9×, the iris morphs into a sharp concave 4-point star, the cream housing fades away, ✦ sparkles twinkle with glow, and the progress bar fills bottom-left.
-- The loader falls apart in 12 px blocks spreading out from every sparkle, bright blocks fall as pixels, and there are sideways glitch slices early on.
+- The loader falls apart in 12 px blocks spreading out from every sparkle (or in random order over about 0.2 s when the sparkles already cover the screen), bright blocks fall as pixels, and there are sideways glitch slices early on.
 - About 6.6 s in, "UNIT/0" paints in letter by letter in `#ff8f5a`, edge to edge, caps from 79u to 443u; then VOLT, SCAN and ECHO rise into their tilts (−8.3°, −4.4°, +6°) with SCAN on top, overlapping the letters' bottoms.
 - When finished: no canvas, no injected style, scrolling restored, `eyeloader:done` fired once, and `EyeLoader.replay()` replays.
 - Phones: logo and "Home" on top, wordmark across the full width, covers as a staggered fan; no sideways scroll at 320 px.

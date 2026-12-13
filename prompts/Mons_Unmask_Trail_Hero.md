@@ -1,6 +1,6 @@
 # MONS — Unmask Trail Hero: full recreation brief
 
-Build a single-file, one-screen product hero for a fictional techwear brand, **MONS** (a rain-shell system). A hooded model in a smoked visor and face mask stands in front of a giant black wordmark. Moving the cursor over the model paints a soft, blobby "unmask" trail that reveals the same man without the visor and mask, edged with a glowing cherry-red rim, and fades back in about 0.8 s. Everything except the model drifts away from the cursor (magnetic repel parallax). The page opens with a black pixel-font loader and a horizontal slice-glitch wipe. Small kit pieces show a red tag on hover and a dark spec card on click.
+Build a single-file, one-screen product hero for a fictional techwear brand, **MONS** (a rain-shell system). A hooded model in a smoked visor and face mask stands in front of a giant black wordmark. Moving the cursor over the model paints a soft, blobby "unmask" trail that reveals the same man without the visor and mask, edged with a glowing cherry-red rim, and fades back in about 0.4 s. Everything except the model drifts away from the cursor (magnetic repel parallax). The page opens with a black pixel-font loader and a horizontal slice-glitch wipe. Small kit pieces show a red tag on hover and a dark spec card on click.
 
 The page must fill the viewport exactly (no scroll), work with a mouse and with touch, scale from 320 px phones to 2560 px desktops, and switch everything off under reduced motion.
 
@@ -53,7 +53,7 @@ All scene content lives in one **1440×900 design frame** (`#frame`, `transform-
 |---|---|---|---|
 | L (landscape) | width/height ≥ 1.05 and height ≥ 560 | `s = vw/1440`, `fx = 0`. If the aspect ratio is wider than 1.6, `fy = 0` (the bottom crops); otherwise `fy = vh − 900·s` (frame anchored to the bottom, flat bg above). | `min(vw/1440, vh/900)` |
 | S (short landscape, phones) | landscape with height < 560 | `s = vh/900`, `fx = 0.64·vw − 700·s`, `fy = 0` (model on the right) | `s`. A left column of width `--colw = clamp(190, fx + 300·s − 32, 330)` px holds the copy card (top 56) and the hint panel (bottom 14). |
-| P (portrait) | width/height < 1.05 | The HUD stacks at the top: copy card at top 64, hint panel 10 px under it. Let `stackBottom = 64 + cardH + 10 + hintH + 12`. Then `s = min(vw/420, (vh − stackBottom)/780, vw/900·1.9)`, `fx = vw/2 − 705·s`, `fy = vh − 900·s` (a close crop on the head). | `min(1, vw/900)` |
+| P (portrait) | width/height < 1.05 | The HUD stacks at the top: copy card at top 64, hint panel 10 px under it, both 16 px from the left edge. Let `stackBottom = 64 + cardH + 10 + hintH + 12`. Then `s = min(vw/420, (vh − stackBottom)/780, vw/900·1.9)`, `fx = vw/2 − 705·s`, `fy = vh − 900·s` (a close crop on the head). | `min(1, vw/900)` |
 
 In S and P the wordmark is refitted into the visible window of the frame (from the column edge, or 0, to the right edge, minus 20 px padding each side). Its font size becomes `326·min(1, avail/1280)`, its left is centred in the window minus `0.0755·font`, and its top is `131 − 0.107·font`. The left chevron is shifted to the viewport's left edge (`--clx = −fx/s`) and the right chevron to its right edge (`--crx = winR − 1440`). The tags shift right by `--tagx = max(0, (colR − fx)/s + 16/s − 255)` so they never cross the left edge. The tags and their brackets/leader lines are hidden on P below 640 px wide and on S below 700 px wide.
 
@@ -107,7 +107,7 @@ Tag style: red background, white JetBrains Mono 700, 11 px, letter-spacing .02em
 - Position: left `max(16, 40k)`, bottom `max(16, 55k)`, `width: max-content`, min-width `min(100vw − 32, 418k)`.
 - Surface: `--panel` background, text #E9EAEC, top-left and bottom-right corners cut 12 px. Padding: `max(10, 20k)` vertically, `max(14, 20k)` on the right, `max(34, 56k)` on the left.
 - A hatched strip on the left (`max(8, 12k)` wide, from 8 px to 8 px vertically, `repeating-linear-gradient(-45deg, #E9EAEC 0 2px, transparent 2px 5px)`).
-- Two lines: `Hover to unmask / click a piece to view` and `Scroll ↓`, in JetBrains Mono 500, `max(11, 10.5k)`, line-height 1.7, letter-spacing .1em, uppercase, nowrap. They wrap below 420 px and in S.
+- Two lines: `Hover to unmask / click a piece to view` and `Scroll ↓`, in JetBrains Mono 700, `max(11, 10.5k)`, line-height 1.7, letter-spacing .1em, uppercase, nowrap. They wrap below 420 px and in S.
 
 ### 5.10 Hover tip `#tip` and spec card `#spec` (fixed, above everything)
 - **Tip:** a red label (the piece name, JetBrains Mono 700, 11 px, padding 5 8) above a dark line `CLICK TO VIEW` with a red `[SPECS]`. It follows the pointer at +18/+16, flips to the other side near the edges, and fades over 160 ms.
@@ -120,7 +120,7 @@ Tag style: red background, white JetBrains Mono 700, 11 px, letter-spacing .02em
 ### 6.1 Unmask trail (WebGL)
 - **Trail buffer:** an offscreen 2D canvas of 360×239 (the model box's aspect), cleared to black. A pointer position in frame coords maps to the trail as `x = fx/1440·360`, `y = (fy + 28)/956·239`.
 - **Stamping:** for each pointermove (mouse always; touch or pen only while pressed), stamp soft radial blobs along the segment from the previous point. The radius is `r = 24 + 10·min(1, d/18)` trail px, where d is the segment length, with step `r·0.25`. Each blob is a radial gradient: white .9 at 0, .55 at 0.6, 0 at 1, composited `lighter`. A jump of more than 70 trail px starts a new trail instead of streaking.
-- **Decay:** every frame, fill the buffer with black at alpha `1 − 0.05^(dt/850)`. That is exponential decay with a time constant of about 0.85 s, so a reveal fades back to the mask in about 0.8 s. The rAF loop runs only while `energy` (set to 1 on input, multiplied by `0.05^(dt/900)` per frame) is above .004, then clears the buffer and stops.
+- **Decay:** every frame, fill the buffer with black at alpha `1 − 0.05^(dt/850)`. The buffer falls to 5 % in 0.85 s, so a reveal fades back to the mask in about 0.4 s, because the edge threshold is crossed early. The rAF loop runs only while `energy` (set to 1 on input, multiplied by `0.05^(dt/900)` per frame) is above .004, then clears the buffer and stops.
 - **Fragment shader** (layer A = texture 0, B = 1, trail = 2; premultiplied output):
   - Animated noise: `nz = vnoise(uv·(14, 9.3) + t·(.35, −.2))·.55 + vnoise(uv·(34, 22) − t·.5)·.45`.
   - `tr = trail(uv) + (nz − .5)·.16`, which gives the blobby, wobbling edge.

@@ -31,7 +31,7 @@ All images go through the Higgsfield image proxy:
 
 `https://images.higgs.ai/?default=1&output=webp&url=<encoded png url>&w=800&q=85`
 
-Use `w=800` for cards and `w=1100` for the detail overlay. The PNG base is:
+Use `w=800` for cards and `w=880` for the detail overlay. The PNG base is:
 
 `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261119_<id>.png`
 
@@ -98,7 +98,7 @@ Load textures with `THREE.TextureLoader` (`setCrossOrigin('anonymous')`, `minFil
 - A palette list at right 1%, stacked vertically and right-aligned:
   - items: BLACK, RED, GREEN, YELLOW, BLUE;
   - font-size max(8px, .66vw), line-height 1.18, opacity .6;
-  - the active item is at opacity 1 with a "▪ " prefix.
+  - the active item (GREEN on load) is at opacity 1 with a small square before it. Draw the square in CSS: the "▪" character is not in the latin subset of the font.
 
 **Title:**
 
@@ -129,7 +129,11 @@ The strip is 3 copies of the 10 cards (30 meshes), wrapped infinitely: `x = wrap
   - The two centre cards are about 44% of H tall.
   - The next ones are about 38%.
   - The outer ones are about 33%, with their tops lifting slightly.
-- On mobile (<760px): `topY` base .26, `botY` base .60, and distances multiplied by 1.6.
+- In portrait (H ≥ W), use these values instead:
+  - `CARD_W = min(.56, .28*H/W)` and a pitch of `CARD_W + .02`, in viewport widths (218 × 338 px at 390×844);
+  - `topY = H*(.20 - .03*smoothstep(.30, .50, |dxn|))`, with `dxn` the same distance as on desktop;
+  - `botY = H*(.60 - .08*smoothstep(.25, 1., |uX|/PITCH))`;
+  - on resize, multiply `pos` and `target` by new pitch / old pitch.
 - The card is vertically centred between topY and botY, scaled by `uS`.
 - Mix to the grid rect by `uGrid`.
 
@@ -140,9 +144,9 @@ The strip is 3 copies of the 10 cards (30 meshes), wrapped infinitely: `x = wrap
   - Split the card into a **5 × 7 grid** of cells.
   - Each cell gets a random threshold `r = hash(cell + seed)*.92 + .04`.
   - Cells whose `r > uRev` are covered with near-black `vec3(.043, .043, .058)`.
-  - Cells within .12 of opening show a pixelated sample of the image: the cell-centre texel × .8, mixed at .85.
+  - Cells that opened less than .12 of `uRev` ago show a pixelated sample of the image: the cell-centre texel × .8, mixed at .85.
 - **Reveal timing.** `uRev` animates 0→1 over 750 ms:
-  - every time a card **enters** the visible range (|x| < .62), with a random 0–120 ms delay;
+  - every time a card **enters** the visible range (|x| < .62; in portrait |x| < .52 + CARD_W/2), with a random 0–120 ms delay;
   - on load (intro reveal staggered by distance: `(time - .2 - |x|*.8)/.9`).
 - **Loading and hover.** Show a flat dark `vec3(.05)` until the texture loads. Hover brightens by 8% and scales by 1.5%.
 
@@ -154,8 +158,8 @@ The strip is 3 copies of the 10 cards (30 meshes), wrapped infinitely: `x = wrap
 
 ## 5. Motion (measured from the reference)
 
-- **Input.** Wheel (either axis), pointer drag and arrow keys move `target`; there is **no idle drift and no snapping**.
-  - Wheel: `target += delta × .00042` (×2 on mobile).
+- **Input.** Wheel (either axis), pointer drag and arrow keys move `target`; there is **no idle drift and no snapping**. One exception, in portrait: on release of a drag the strip settles on the nearest card, and a flick faster than .25 px/ms moves at least one card.
+  - Wheel: `target += delta × .00042` (in portrait, × PITCH/.1786).
   - Drag: `target = start - dx/W × 1.1`.
   - Arrows: ± one pitch, rounded.
 - **Easing.** Every frame: `pos += (target - pos) × (1 - (1 - .12)^(dt×30))`. That is a ~10-frame ramp and a ~30-frame decay at 30 fps, like the reference.
@@ -172,7 +176,7 @@ Render the flat background and the cards into a `WebGLRenderTarget` at device-pi
 1. **Rounded-rect SDF of the viewport.**
    - Corner radius: `.22 × min(W, H)`.
    - `d` is the distance inside the edge.
-   - Rim width: `.17 × min(W, H)`, widened by up to 30% along the bottom (`smoothstep(.25, 0, uv.y)`).
+   - Rim width: `.17 × min(W, H)`, widened by up to 30% along the bottom (`1. - smoothstep(0., .25, uv.y)`).
    - `t = clamp(1 - d/rim, 0, 1)`.
 2. **Refraction.**
    - Take the outward normal `n` from finite differences of the SDF.
@@ -207,11 +211,11 @@ The palette buttons lerp `uBase` at 5% per frame to:
 - **Click a card** (no drag) to open a detail overlay:
   - fixed, `rgba(15,14,20,.92)`, a 2-column grid;
   - it opens with `clip-path: inset(50% 0 50% 0)` → `inset(0)` over .7s `cubic-bezier(.77,0,.18,1)`.
-  - Left side: the 1100px image (70vh tall, aspect .68, 0.6vw corner radius), covered by the same **5×7 dark-block grid**, whose blocks vanish at random (delay 300–1000 ms).
+  - Left side: the 880px image (70vh tall, aspect .68, 0.6vw corner radius), covered by the same **5×7 dark-block grid**, whose blocks vanish at random (delay 300–1000 ms).
   - Right side: "EXPERIMENT 0N" in muted text, the label at 4.5vw, and the description (max 44ch, line-height 1.7).
   - "CLOSE" sits top-right; Esc also closes it.
 - **LIST/GRID** morphs the strip into a centred 5×2 grid:
-  - cards .13W wide, aspect .68;
+  - cards .13W wide, aspect .68 (in portrait, 2 columns × 5 rows instead: see section 8);
   - progress lerps at `1 - .88^(dt×60)`;
   - every card re-runs its block reveal;
   - the title, rule and cross fade out.
@@ -229,6 +233,10 @@ The palette buttons lerp `uBase` at 5% per frame to:
 - **Title, rule and cross:**
   - title: left 6%, top 82%, 10vw;
   - rule: left 6%, top 89%, width 50%;
-  - cross: 46vw at top 70%.
-- **Strip:** the curve maths takes the mobile constants from section 4.
-- **Overlay:** stacks into one column.
+  - cross: `min(46vw, 40vh)` wide, at top 70%;
+  - the big title is hidden while the overlay is open.
+- The strip, grid, title, rule, cross and overlay rules below apply in portrait (H ≥ W); only the nav and footer follow the 760px limit.
+- **Strip:** the curve maths takes the portrait constants from section 4.
+- **Grid:** 2 columns × 5 rows, cards .37W wide, aspect .68, column gap .03W, row gap `max(30px, .05W)`. The first row starts 20px under the top fade and scrolling ends when the last row reaches the bottom fade. A vertical drag moves it 1:1, then glides by velocity (px/ms) × 200px; the wheel and the arrow keys (one row) work too. Easing `1 - .7^(dt×60)`, clamped at both ends.
+- **Fades over the grid:** from .045H + 40px to .045H + 18px at the top, and from .021H + 84px to .021H + 56px at the bottom. Allow for the glass when clipping: the visible edge sits at `d + max(0, 1 - d/rim)² × rim × .46`, with rim = .17 × min(W, H) at the top and .21 × min(W, H) at the bottom.
+- **Overlay:** stacks into one column, with the image `min(56vh, 88vw/.68)` tall.

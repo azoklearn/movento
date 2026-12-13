@@ -117,7 +117,7 @@ A port of the reference site's `initCanvasEffect`. One WebGL context per canvas:
 1. Discard outside the layer rect (bounds in GL pixels; `y` flipped: `by = H − y − h`).
 2. `lc = local 0..1` position. Cell index `ci = floor(lc·grid)`, cell centre `cc0 = (ci+.5)/grid`. Apply `flipX` / `flipY`, then sample the texture at the cell centre.
 3. Discard if alpha `< .01`, or if `r, g, b` are all `< cut`:
-   - `cut` = `.035` for images, `.01` for videos, `.003` for the hills, so their near-black ground still draws.
+   - `cut` = `.035` for images, `.01` for videos, `.003` for the hills, so their near-black ground still draws, and `0` with no edge erosion for layers drawn from a canvas (the wordmark and other generated shapes).
    - Also discard if any of the 8 neighbouring texels (1 texel radius) fails the same test. This erodes ragged edges.
 4. Levels: `rgb = clamp((rgb·255 − blackPoint)/(whitePoint − blackPoint))`, with optional `pow(rgb, gamma)` first. Brightness `br = avg(rgb)·alpha`.
 5. Optional bottom fade: `br = mix(br, 1, 1 − smoothstep(0, fade, lc.y))`.
@@ -156,7 +156,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
     - burger: two 30u-wide lines, 2u thick, 13u apart (border-top and border-bottom of one box), followed by the text "MENU" with a 14u gap
     - "ABOUT"
     - both links are 13u Krona One and go to `#prologue`
-  - **Centre:** "SAVARRA" in Syncopate 700, 30u, letter-spacing .01em, linking to `#top`.
+  - **Centre:** "SAVARRA" in Syncopate 700, about 13u, letter-spacing .01em, linking to `#top`.
   - **Right** (gap 26u):
     - "EN" in 13u Krona One
     - a pill "CONSULTATION": height 35u, padding 0 22u, radius 999, background `#c9926a`, cream text 12.5u, linking to `#prologue`
@@ -169,7 +169,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
     2. Split into `cols` columns (desktop 240, mobile 150). Each column gets a random brightness `.7–.9` (seeded LCG, `seed 7`, `×16807 mod 2147483647`).
     3. Each column also gets random drips: up to 60 px above its top-most letter pixel and up to 90 px below its bottom-most, each `rand·rand`. Drips are a centred stripe 34% of the column wide.
   - **Render:** with the slat shader, `xSquares = cols`, `ySquares 60`, `blackPoint 255`, fill cream, `bgOpacity 0`.
-  - **Load-in:** tween `whitePoint` from `255.5 → 0` over **1.6 s**, delay **.35 s**, ease `Out`. The lines grow in.
+  - **Load-in:** tween `whitePoint` from `254.9 → 0` over **1.6 s**, delay **.35 s**, ease `Out`. The lines grow in.
 - **Badge:**
   - circle: `146u`, `left calc(50% − 58u)`, `bottom max(372u, 18px + 182u)`, border 1.5u `rgba(240,226,212,.9)`
   - text "INVEST IN / SAVARRA", 12u, line-height 1.35, links to `#prologue`
@@ -197,7 +197,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
   - the whole `.hero-w` scales to **.3** (ease `Out`, duration 1): the hero shrinks into a small window over the sand
   - `.hero-s` fades to 0 over the first third
 - Mobile:
-  - label + wordmark: `yPercent −60`, fade out
+  - label + wordmark: `yPercent −60`, fade out, from `"top top"` to `"75% bottom"`
   - from `50% bottom` to `bottom bottom`: the hero scales to .55
 
 **Magnetic buttons** (MENU, CONSULTATION, badge; hover-capable devices only):
@@ -212,7 +212,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
   3. acacia (desktop only): `x 70%, y 42%, w 43.5%, h 52%`, BP 55 / WP 175, grid 150×100
   4. herd video: `x 0, y 72%, w 72%, h 32%`, BP 15 / WP 255, grid 200×150
   5. cloud (desktop only): `x 5%, y 25%, w 65%, h 45vw`, gamma .55, BP 25 / WP 255
-  6. egrets video: `x −33.33%, y 30%, w 33.33%, h 33.33vw` (66.66 on mobile), BP 255 / WP 0 (inverted)
+  6. egrets video: `x −33.33%, y 30%, w 33.33%, h 33.33vw` (on mobile `x −66.66%, w 66.66%, h 66.66vw`), BP 255 / WP 0 (inverted)
 - Scroll motion:
   - `start "50% bottom" → end "bottom top"` (scrub): hills levels to 45/175 and huts to 75/150
   - cloud `x → −30%` from `"top bottom"` to `"bottom 50%"`
@@ -237,7 +237,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
   - layer: `w 20%`, `h 20vw`, `y 39%`, BP 255 / WP 0, grid 140×140
   - they **fly forward** with a GSAP timeline: `x −20% → 100%`, 7 s, linear, `repeat −1`, `repeatDelay 2`
   - the flight plays only while the section intersects (mobile: `x −50%`, `y 40%`, `50%/50vw`, 5 s)
-- Mobile positions:
+- Mobile positions (the drawing area ends 52u above the bottom of the section, so the trees do not cover the PROLOGUE label that follows):
   - left tree `−22/52/70/48`
   - right tree `52/64/52/36`
   - herd `−4/72/92/26`
@@ -276,7 +276,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
   - `<h2>` 42u below the label: Cormorant Garamond 600, 90u, uppercase, line-height .74, letter-spacing −.012em
   - line 1 "WHY SAVARRA"; line 2 "CAPTIVATES" indented 107u
 - **Cards** (absolute `<a>`):
-  - styling: background = the cards sheet at `background-size 204% 204%`; shadow `0 10u 30u rgba(60,35,15,.22)`
+  - styling: background = the cards sheet at `background-size 204% 204%` (the cream edges of the cards are part of the image sheet, not a CSS border); shadow `0 10u 30u rgba(60,35,15,.22)`
   - each card has a 36u round arrow button 14u from the bottom-right corner (1.5u white ring, chevron drawn with two borders)
   - c1 tented suite: `left 628, top 93, 408×275`, bg-pos `1% 1%`, z 3
   - c2 stone bath: `left 1050, top 143, 275×182`, bg-pos `99% 1%`, z 2
@@ -295,7 +295,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
 - **Title:** `scale 0 → 1`, ease `InOut`, from `"top 70%"` to `"top −40%"`.
 - **Draw-in:** egrets and trees tween to their final levels, linear, from `"top 80%"` to `"top −60%"`.
 - **Cards:** one timeline from `"top top"` to `"bottom bottom"` (scrub). Cards are seeded (`seed 3`), for each card i:
-  - **Random values:**
+  - **Random values** (`±1` is `rand() < .5 ? 1 : −1`; draw them in this order: x size, x sign, y sign, rotation size, rotation sign):
     - `r.x = (10·rand+20)·±1`
     - `r.y = 5·±1`
     - `r.rot = (5·rand+5)·±1`
@@ -317,7 +317,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
 - **Unit:** `--u = 100vw/390` (`100vh/390` in landscape).
 - **Hero:**
   - 200vh tall, showing the plate image
-  - nav keeps the burger, logo and pill, and hides "ABOUT" and "EN"; logo 17u
+  - nav keeps the burger, logo and pill, and hides "ABOUT", "EN" and the word "MENU" (the burger icon stays); the three items are spaced evenly so the logo never touches the CONSULTATION pill; logo 17u
   - label at `top 78u`, 13u
   - wordmark `358u × 70u`, 150 columns, at `bottom 34px + 92u`
   - badge 100u at `top 128u`, centred
@@ -325,7 +325,7 @@ Result: dark tones become wide bars and bright tones thin bars. Inverting the le
   - the hero shrinks to .55 on scroll
   - the `.intro-bg` scene is hidden; the `.intro-over` scene is 100vh tall starting at 100vh
 - **Landscape phones:** wordmark left-aligned `330u × 46u`; badge 80u at top-right; label at `top 62u`.
-- **Prologue:** auto height, padding `70u 0 330u`; the quote flows in normal order at 25u.
+- **Prologue:** auto height, padding `70u 0 330u`; the quote flows in normal order at 25u. Its trees stop 52u above the bottom edge.
 - **Sound icon:** moves to bottom-right.
 - Every text is ≥ 11 px and every tap target ≥ 24 px.
 

@@ -4,7 +4,7 @@ Build a single-page landing hero for an invented finance-automation product call
 
 ## Assets (use these exact URLs)
 
-1. Hand rotation clip (green screen, 1244×1664, 24 fps, 5.04 s, 121 frames, no audio): https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261201_070502_bacae70d-69f5-465a-a251-724e51cef5d2.mp4
+1. Hand rotation clip (green screen, 1244×1664, 24 fps, 5.04 s, 121 frames; it has an audio track, so keep the video muted): https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261201_070502_bacae70d-69f5-465a-a251-724e51cef5d2.mp4
 2. Hand still on green (shown until the clip is cached, and for reduced motion): https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261201_070316_b451f241-844e-4014-9990-8d306472fdfd.png&w=900&q=90
 3. Fonts from Google Fonts: Inter Tight 400 and 500; JetBrains Mono 400 and 500. Stylesheet: https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap
 
@@ -32,7 +32,7 @@ Use a root font size of min(100vw / 143.2, 100vh / 86), so 1rem is 10px on a 143
 
 ## Hero — layers from back to front
 
-**1. Wire layer (full bleed SVG, viewBox 1432×860, slice).** Nine thin 1.6px paths in the wire colour with 16px rounded corners, forming a circuit diagram that leaves the centre clear:
+**1. Wire layer (full bleed SVG, viewBox 1432×860, slice).** Nine thin 1.6px paths in the wire colour with 16px rounded corners, forming a circuit diagram that leaves the centre clear. Where a wire turns, "to x…" gives the end of its straight part; the 16px corner comes next, so for example "to x140, down" means the vertical runs at x156:
 - left top: from the left edge at y262 to x140, down to y444, right to x296
 - left: from the left edge at y318 to x280, then straight down to the bottom at x296
 - a long line from the left edge at y500, stepping up to y452 at x86 and running right to x1136
@@ -65,7 +65,7 @@ Four of these paths carry a travelling pulse: a 60px amber dash (2px, round caps
 
 **7. Info block (bottom left, 2.4rem / 2.6rem inset, 51rem wide).** A JetBrains Mono tag "✻ /Info/" (1rem, #77726a, small asterisk icon), then 3.4rem below a paragraph at 3rem, line-height 1.075, −0.05em: "Ostrel helps finance managers automate manual work, gain real-time visibility into financial performance, and make faster, data-driven decisions with intelligent AI-powered automation." — ink up to "financial", the remainder in the dim grey.
 
-**8. Finance cards (bottom right, 1.3rem / 2rem inset, 0.9rem gap, above the hand).** Two 27.5×19.6rem cards, radius 0.3rem, card background, shadow 0 1.6rem 3rem rgba(40,15,10,.22).
+**8. Finance cards (bottom right, 1.3rem from the right edge and 2rem from the bottom, 0.9rem gap, above the hand).** Two 27.5×19.6rem cards, radius 0.3rem, card background, shadow 0 1.6rem 3rem rgba(40,15,10,.22).
 - Card 1 "Total Expenses", date "Feb 01, 2025 - Feb 05, 2025", amount "$ 678.23", badge "10.5%" + "from last month", legend "All categories": Dining & Drinks $603.19, Charity & Donations $44.70, Uncategorized $30.00.
 - Card 2 "Total Income", same date, amount "$ 15,000.00", badge "9.5%", legend: Salary & Wages $7,000.00, Freelance Income $7,300.00, Uncategorized $700.00.
 - Shared details: title 0.92rem weight 500; date 0.68rem in the secondary colour; top-right a cream icon tile (clock), a maroon icon tile (bars) and a maroon "Total ⌄" pill, each 1.75rem high; amount 1.85rem; the badge is a maroon mono chip with a small trend icon; bottom-left a 6.8rem donut (cream ring, 11-unit stroke, with a grey #8d8784 arc that draws in over 1.6s half a second after load); legend in 0.52–0.65rem type with cream bullet dots.
@@ -79,7 +79,7 @@ Deep oxblood background, cream text, centred, padding-top 10rem.
 - Pill: cream 2.7rem-high tag with a small asterisk and "ABOUT US" (1.3rem, weight 500), with a faint 0.15rem cream outline.
 - Statement, 88rem wide, 5.75rem, line-height 1.04, −0.055em, 6.4rem below the pill: "Ostrel [three tiles] helps finance managers eliminate manual work, gain real-time visibility into financial performance, and make faster, data-driven decisions through intelligent AI automation." After "Ostrel" sits a row of three overlapping rounded tiles (0.66em, colours #3b3432, #8c8683, cream) each with an asterisk; on hover the outer tiles fan out and rotate ±12°. Every word starts dim (#8b7b75) and turns cream in reading order as the section scrolls into view (progress = how far the paragraph's top has risen from 95% of the viewport height over a 75%-viewport distance; 0.35s colour transition per word).
 - Stats, 13rem below: three equal columns separated by 1px cream hairlines at 45% opacity. Numbers 5.2rem, −0.05em, tabular: "500+", "80%", "$20B+"; labels 2.15rem in #b9aaa2: "Companies Optimizing", "Faster Financial Reporting", "Financial Data Processed". When the row is 40% visible the numbers count up from zero over 1.4s with a cubic ease-out.
-- Bronze panel, 17rem below: a full-width 26rem-tall block with only the top corners rounded (1.6rem), filled with a metallic gradient at 100° (#6a4a37 → #3a211c → #3d241e → #8d7458 → #d8c7a4 → #9c8463 → #b9a583), darkened at top and bottom, with a blurred diagonal light streak whose horizontal position follows the cursor (20%–80%).
+- Bronze panel, 17rem below: a 26rem-tall block with a 2rem margin on the left and right, and only the top corners rounded (1.6rem), filled with a metallic gradient at 100° (#6a4a37 → #3a211c → #3d241e → #8d7458 → #d8c7a4 → #9c8463 → #b9a583), darkened at top and bottom, with a blurred diagonal light streak whose horizontal position follows the cursor (20%–80%).
 
 ## Responsive and accessibility
 

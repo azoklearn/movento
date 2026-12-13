@@ -136,7 +136,7 @@ The light (the "core") sits at (axis.x, axis.y, z0 − dz × 12), far behind the
 - Target = scroll progress p (0…13). Displayed position disp eases to it: disp += (target − disp) × (1 − e^(−6·dt)) (40 instead of 6 with reduced motion).
 - Load intro: disp starts at −5.5 (0 with reduced motion) and eases to 0, so on load the whole spiral flies forward out of the light and the cards sweep round into place — about 1 s to settle.
 - Velocity v = Δdisp / dt; warp eases toward clamp(|v| × .32, 0, 1.3) at rate 5. Fast scrolling spreads the spiral (cards farther apart in depth, slightly tighter angles) and bends the cards harder.
-- Spin += dt × .03 × (1 − openAmount × .7): the whole spiral turns very slowly by itself.
+- Idle sway: phase += dt × .25 × (1 − openAmount × .7) and spin = .12 × sin(phase), in radians: the whole spiral sways very slowly around its place (about .03 rad/s at most). Never let spin grow without limit: an endless rotation carries the front card off the screen within a minute. With reduced motion spin stays 0.
 - Travel = disp × .5 + time × .04 (rings in the background drift outward).
 - openAmount eases to 1 while a case is open, 0 otherwise, at rate 5.
 - Pointer parallax: the pointer in −1…1 over the pin (y up) is eased into "look" at rate 3; camera rotation x = look.y × .035, y = −look.x × .05 (zero with reduced motion). Leaving the stage resets the pointer to 0.
@@ -159,7 +159,7 @@ On click (a press without dragging) or Enter on the stage, or a click on an Inde
 - The case layer opens, the page scrolls instantly to that campaign, and the card's openProgress animates 0 → 1 over .95 s with ease-in-out-cubic (closing: 1 → 0 over .85 s with ease-out-quart; with reduced motion .32 s as a cross-fade).
 - Target: a point in front of the camera that maps the card exactly onto the left slot rectangle. Slot width F = max(40, min(slotWidth, slotHeight × 1.6)); distance D = 2.5 × viewportHeight / (2 × F × tan(fov/2)); the slot centre is converted to world units at that distance and transformed by the camera matrix.
 - Position = lerp(spiral position, target, progress) plus an arc toward the camera of sin(π × progress) × .7. Rotation = slerp(spiral orientation, camera orientation with a pointer tilt of (pointer.y × .1, −pointer.x × .14), progress), plus a roll around the view axis of sin(π × progress) × .22 × ±1 (random sign per flight). The card flattens as it travels and is drawn on top (no depth test once progress > .02).
-- Everything else dims: the other cards fade and fog by openAmount, the background darkens by 60 %, the spin slows to 30 %.
+- Everything else dims: the other cards fade and fog by openAmount, the background darkens by 60 %, the idle sway slows to 30 %.
 - Switching cases with the arrows sends the previous card back (to 0) and the new one out (to 1) at the same time.
 
 ### 7.6 Background shader (full-screen triangle behind everything)

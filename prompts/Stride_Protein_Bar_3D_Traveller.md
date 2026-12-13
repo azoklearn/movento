@@ -28,8 +28,8 @@ All five wrappers sit upright in one row. Each one has crimped seals at the top 
 
 | # | Flavour | Wrapper box | Flavour colour | Ingredient bit used |
 |---|---|---|---|---|
-| 0 | Peanut Cocoa | 98, 145, 403, 849 | `#b79474` | bit 1 |
-| 1 | Berry Oat | 620, 145, 402, 849 | `#ab9ac4` | bit 0 |
+| 0 | Peanut Cocoa | 98, 145, 403, 849 | `#b79474` | bit 0 |
+| 1 | Berry Oat | 620, 145, 402, 849 | `#ab9ac4` | bit 1 |
 | 2 | Salted Caramel | 1137, 145, 402, 849 | `#d1ad6c` | bit 2 |
 | 3 | Mint Chip | 1661, 145, 402, 849 | `#94bdb4` | bit 3 |
 | 4 | Strawberry | 2184, 145, 403, 849 | `#d396a7` | bit 4 |
@@ -38,8 +38,8 @@ The ingredient bits sit in a second row below the wrappers:
 
 | Bit | Box | Content |
 |---|---|---|
-| 0 | 650, 1090, 340, 305 | blueberries and raspberry |
-| 1 | 110, 1125, 280, 255 | chocolate chunks and peanuts |
+| 0 | 650, 1090, 340, 305 | chocolate chunks and peanuts |
+| 1 | 110, 1125, 280, 255 | blueberries and raspberry |
 | 2 | 1175, 1110, 320, 285 | salted caramel cube |
 | 3 | 1680, 1085, 380, 305 | mint leaves and dark chocolate |
 | 4 | 2280, 1095, 250, 295 | half strawberry |
@@ -165,7 +165,7 @@ Both textures use `CanvasTexture`, `colorSpace = SRGB`, `anisotropy = 8`.
 
 **Material:** each bar has its own `MeshPhysicalMaterial` for the front and for the back, so each bar can fade on its own:
 - `map` = the flavour texture; changing flavour only swaps the map
-- `transparent: true`, `alphaTest: 0.5`, so the silhouette follows the art
+- `transparent: true`, `alphaTest: 0.5 × opacity` (updated each frame, or the bar vanishes halfway through a fade), so the silhouette follows the art
 - `roughness 0.45`, `metalness 0`, `clearcoat 0.5`, `clearcoatRoughness 0.32`, `envMapIntensity 0.42`
 
 **Lighting:**
@@ -175,7 +175,7 @@ Both textures use `CanvasTexture`, `colorSpace = SRGB`, `anisotropy = 8`.
 - Renderer: `antialias`, `alpha`, sRGB output, no tone mapping
 - Pixel ratio: min(devicePixelRatio, 2), or 1.75 below 820 px wide
 
-**Shadow:** each bar has a soft contact shadow behind it. It is a separate plane, 1.25 × 1.04·BH units, using a radial-gradient canvas texture (rgba(30,18,40,.55) fading to transparent), with `depthWrite: false` and `renderOrder −1`:
+**Shadow:** each bar has a soft contact shadow behind it. It is a separate plane, 1.25 × 1.04·BH units, using a radial-gradient canvas texture (rgba(30,18,40,.55) fading to transparent), with `depthWrite: false` and `renderOrder −1`. The gradient is a pool near the foot of the plane (centre at 80% of its height, about half its width and 45% of its height in radius), cut by the lower edge:
 - Position: 5% of the bar's height lower than the bar, and 0.32·height behind it.
 - Same z-rotation as the bar.
 - Width scaled by max(0.3, |cos(ry)|), so it narrows when the bar turns edge-on.
@@ -350,7 +350,9 @@ The slots are defined by the offset k from the centre:
 | 01 | REAL FOOD, / FIRST | Oats, nuts, fruit. / Nothing you can't say. | 0° (front) |
 | 02 | PRESSED, / NOT BAKED | Real ingredients. / Clean energy. | 180° (back, nutrition panel) |
 | 03 | WRAPPED / SAME DAY | Cold-pressed at dawn. / Sealed by noon. | 360° (front) |
-| 04 | the selected flavour's name, one word per line (shown at 0.72em when a word is longer than 9 letters) | 12g plant protein. / No crash. | 720° (a full extra turn back to the front) |
+| 04 | the selected flavour's name, one word per line | 12g plant protein. / No crash. | 720° (a full extra turn back to the front) |
+
+Any headline with a line of more than 9 characters, in any step, is shown at 0.72em.
 
 **The flip** (measured from the reference):
 - **Trigger:** each step change starts a time-based tween, not scroll-scrubbed, from the current angle to the step's angle.
@@ -362,8 +364,8 @@ The slots are defined by the offset k from the centre:
 - The front frame fades as 1 − clamp(4q). The outline number fades the same way. `.in-dark` opacity = clamp(3.5q)·0.42.
 - The bar keeps spinning: ry += 720°·q.
 - 20 sprite pieces fly out in a single wave. There's no looping: each piece flies out once.
-  - 70% use the selected flavour's ingredient bit; the rest use random bits.
-  - Each piece has a seeded random angle a, phase ph = i/20 (+ up to 0.03), spin of ±360°, and size factor 0.7–1.4.
+  - They leave along a spiral, grouped by ingredient, in this order: 6 of the selected flavour's bit, 3 of bit 1, 3 of bit 0, 3 of bit 4, 4 of bit 3, then 1 more of the selected flavour (7 of 20 in all).
+  - Piece i has the angle a = 0.39·i rad (± 0.04, seeded), phase ph = i/20 (+ up to 0.03), spin of ±360°, and size factor 0.7–1.4.
   - s = clamp((q − 0.45·ph)/0.55). A piece is hidden while s is 0 or 1.
   - R = 0.55·hypot(vw, vh); base size = 0.085·min(vw, vh)
   - radius = (0.06 + s^1.5·0.95)·R
@@ -472,7 +474,7 @@ Effects during the journey:
 - **Hero:**
   - Title at bottom 120px + safe area, clamp(40px, 12.5vw, 64px), wrapping between words.
   - Counter at top 76 / right 14, 56px.
-  - Autoplay at top 142 / right 16.
+  - Autoplay at top 142 / right 16; below 360px wide, hide its label and keep only the switch.
   - Next button 48px, placed above the title.
   - Title size = min(clamp(40px, 12.5vw, 64px), (vw − 36)·100/w), where w is the longest word's width at 100px. Long names such as "STRAWBERRY" always fit the screen.
   - Rings 1500px across with 30/60px bands.
@@ -485,7 +487,7 @@ Effects during the journey:
 - **Shop:**
   - Headline 62px.
   - The caption flows under it (13.5px).
-  - The cards become a horizontal snap strip: each 68vw (maximum 300px), min(108vw, 440px) tall, radius 18; bar 31% × 60% at top 28%; "+" 44px.
+  - The cards become a horizontal snap strip: each 68vw (maximum 300px), min(108vw, 440px) tall, radius 18; bar 60% of the card's height with its width set by its proportions, at top 28%; "+" 44px.
 - **Builder:**
   - Headline 44px.
   - The glow becomes a centred square, min(100%, 360px).

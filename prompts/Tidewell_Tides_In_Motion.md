@@ -56,7 +56,7 @@ All sizes are computed in JS on load and on resize, and written as CSS custom pr
 - `--n` = nav/edge unit: mobile `min(1, W/560)`, desktop `clamp(W/1440, 0.62, 1.25)`.
 - `--hfs` hero headline size: mobile `min(W*.12, H*.09)`, desktop `min(W*.074, H*.135)` (≈106 px at 1440×900).
 - `--ic` pixel icon size = `hfs*.62`.
-- `--pfs` process headline: mobile `min(W*.085, 40)`, desktop `min(W*.0335, H*.062)`.
+- `--pfs` process headline: mobile `min(W*.085, (W−32)/11.65, 40)`, desktop `min(W*.0335, H*.062)`.
 - `--sfs` sky words: mobile `min(W*.09, 44)`, desktop `min(W*.042, H*.078)`.
 - `--mfs` manifesto line: mobile `min(W*.11, H*.075)`, desktop `min(W*.05, H*.1)`.
 - `--camw` camera width: mobile `min(W*.62, H*.34)`, desktop `min(W*.19, H*.36)`.
@@ -76,7 +76,7 @@ All sizes are computed in JS on load and on resize, and written as CSS custom pr
      - Headline holder at top 41%, height 0, font `--hfs`, weight 560, tracking −0.035em, line-height 1, ink. Role heading level 1, aria-label "Tides in Motion". It contains the word row (centred, each character its own inline-block span, start hidden) and an icon layer (7 absolutely positioned pixel icons).
      - Paper plane element (62u square, sprite of the plane crop), hidden until it flies.
    - **Pinned stage** (`position:sticky; top:0; height:100vh/100svh; overflow:hidden; bg`), containing in z order:
-     - Process block (z 4), top 20% (17% on mobile), centred, 16 px side padding: two-line headline at `--pfs`, weight 500, line-height 1.12, tracking −0.03em: line 1 "**From** shore [chip] **to** product", line 2 "built **through** real process" (bold words above = muted grey; the rest ink). Each word is an inline-block. The chip is 1.05em × 0.92em, radius .16em, vertical-align −.12em, margin 0 .14em, shadow `0 .06em .18em rgba(31,36,48,.18)`, showing Grid C's top-right cell (sailboat at dawn). Sub-line "Turning concepts into working digital products." at `pfs*.27`, weight 400, `#5B5A62`, margin-top `pfs*.42`. Dark pill **View All Collections** + arrow: height `pfs*.64`, font `pfs*.25`, padding 0 `.28pfs` 0 `.32pfs`, radius `.2pfs`, margin-top `.38pfs`.
+     - Process block (z 4), top 20% (17% on mobile), centred, 16 px side padding: two-line headline at `--pfs`, weight 500, line-height 1.12, tracking −0.03em: line 1 "**From** shore [chip] **to** product", line 2 "built **through** real process" (bold words above = muted grey; the rest ink). Each word is an inline-block. The chip is 1.05em × 0.92em, radius .16em, vertical-align −.12em, margin 0 .14em, shadow `0 .06em .18em rgba(31,36,48,.18)`, showing Grid C's top-right cell (sailboat at dawn). Sub-line "Turning concepts into working digital products." at `max(11px, pfs*.27)`, weight 400, `#5B5A62`, margin-top `pfs*.42`. Dark pill **View All Collections** + arrow: height `pfs*.64`, font `max(11px, pfs*.25)`, padding 0 `.28pfs` 0 `.32pfs`, radius `.2pfs`, margin-top `.38pfs`.
      - Cards layer (z 2): 12 card divs.
      - Sky panel (z 6), full stage, initially hidden: the sky plate (inset −4%, cover), the sky video over it (left/top −4%, 108% size, object-fit cover, fades in to opacity .78 over 1.2 s once playing, playbackRate **0.6**, muted, looped, playsinline), the camera (centred at 50%/51%, width `--camw`, drop shadow `0 camw*.12 camw*.08 rgba(60,52,70,.22)`), top-left words "**Not just** visuals" at left 40n/top 104n, and bottom-right words "**Real** products **that** run" at right 40n/bottom 46n (mobile: 16 px insets, top 84 px / bottom 28 px). Sky words: `--sfs`, ink, grey words `#8D8893`, tracking −0.03em, each word an inline-block.
      - Blackout layer (z 8), colour dark, opacity 0.
@@ -92,7 +92,7 @@ Each card pose is `[x, y, rotation°, scale, opacity]` (x/y = card centre in sta
 
 - **Card spacing (fan and wheel):** neighbouring cards always keep a visible gap. The angular step between cards is `step(R) = 2·asin(1.05·cw / (2R))`, so the chord between two card centres is 1.05 × the card width (a small, even gap of about 5% of a card).
 - **Fan (hero, cards 0–5).** Desktop: `R = 1250*W/1440`, angle `θ = (i − 2.5) × step(R)`, centre `cx = W*.55`, `cy = H*.86 + R`; x = `cx + R*sinθ − W*.02`, y = `cy − R*cosθ`, rotation θ. Mobile: `R = W*1.35`, θ = `(i − 2.5) × step(R)`, `cx = W*.5`, `cy = H*.86 + R`, y gets `+cw*.2`. Cards 6–11 wait hidden at `(W*.5, H*1.4)`.
-- **Scatter** (fractions of W, H, rotation): desktop 0 `(.08,.46,−20)`, 1 `(.20,.86,−12)`, 2 `(.80,.84,14)`, 3 `(.38,1.04,−8)`, 4 `(.92,.42,16)`, 5 `(.62,1.04,9)`; cards 6–11 stay invisible. Mobile cards 0–5: `(.06,.60,−20)`, `(.45,.66,12)`, `(.94,.60,16)`, `(.22,.93,−14)`, `(.72,.96,9)`, `(.5,1.3,0)`. On screens shorter than 500 px, scatter y values below .1 are lifted by .08. No card may cover the nav or the process text.
+- **Scatter** (fractions of W, H, rotation): desktop 0 `(.08,.46,−20)`, 1 `(.20,.86,−12)`, 2 `(.80,.84,14)`, 3 `(.38,1.04,−8)`, 4 `(.92,.42,16)`, 5 `(.62,1.04,9)`; cards 6–11 stay invisible. Mobile cards 0–5: `(.06,.60,−20)`, `(.45,.66,12)`, `(.94,.60,16)`, `(.22,.93,−14)`, `(.72,.96,9)`, `(.5,1.3,0)`. No card may cover the nav or the process text.
 - **Pile:** x = `W*.5 + ((i%3)−1)*cw*.08`, y = `H*.62 + (((i*7)%5)−2)*cw*.04`, rotation `±(4 + i*1.3)°` (sign alternates by index), opacity 1.
 - **Wheel/arc:** 12 slots; `slot = ((i + rot) mod 12) − 5.5`; angle = slot × step(R) (the same gap rule as the fan); `R = 900*W/1440` desktop or `W*1.2` mobile; centre `(W*.5, H*.82 + R)` desktop or `(W*.5, H*.76 + R)` mobile; x = `cx + R*sin`, y = `cy − R*cos`, rotation = angle; visible only when |angle| < 62°. `rot` = −3 × (wheel progress) so the cards travel right-to-left along the arc.
 
@@ -133,11 +133,11 @@ Story progress `p = clamp((sy − story.top) / (story.height − H), 0, 1)`. Pha
 
 | p range | Motion |
 |---|---|
-| 0 → ~0.06 | The hero section scrolls away 1:1. The headline fades from opacity 1 to 0 as its top moves from `navHeight + 1.9×fontSize` down to `navHeight + 0.55×fontSize`, so it disappears before it reaches the nav |
+| 0 → ~0.06 | The hero section scrolls away 1:1. The headline fades from opacity 1 to 0 as its top moves from `min(its resting top, navHeight + 1.9×fontSize)` down to `navHeight + 0.55×fontSize`, so it disappears before it reaches the nav |
 | .004 → .085 | Cards blend from fan to scatter (eInOut) |
 | .05 → .075 | The process block fades in (opacity follows p). Below .05 it is hidden and its word reveal resets, so scrolling back up never overlaps the hero headline |
 | > .078 | Process words reveal once (time-based): word i fades in, rises from .35em and un-blurs from 6 px over 0.55 s, starting at i×0.11 s (ease-out cubic). Sub-line 0.7–1.2 s, button 0.85–1.35 s (fade + 8 px rise) |
-| .21 → .31 | All cards gather into the centre pile (eInOut); cards 8–11 fade in during this |
+| .21 → .31 | All cards gather into the centre pile (eInOut); cards 6–11 fade in during this |
 | .31 → .41 | Pile fans out into the wheel along the bottom (eGlide) |
 | .41 → .57 | The wheel turns 3 slots, cards travelling right-to-left (eInOut) |
 | .57 → .62 | Hold: the wheel rests |
@@ -151,7 +151,7 @@ Story progress `p = clamp((sy − story.top) / (story.height − H), 0, 1)`. Pha
 - Stickers and objects: 120 ms delay, then scale 0 → 1 with a back-out (1.15) over 0.5 s, rotating from −14° to their resting angle.
 
 Track contents, in order:
-1. Intro block (font .72em, two rows, gap .26em): row 1 "**Designing** motion", row 2 "that moves **people.**" (bold = grey `#6E7180`). Three small labels (font .24em of the line, padding .3em .6em, radius .16em, ink text, shadow `0 .12em .3em rgba(0,0,0,.35)`): "motion studio" `#EFCEBE` at top −.95em/left 0, rotated −6°; "since the tide turned" `#EBC9AE` at top −1.1em/left 3.4em, −4°; "coast to coast" `#BAD9E6` at bottom −1em/left .6em, +4°.
+1. Intro block (font .72em, two rows with line-height 1.1, .26em between the words of a row): row 1 "**Designing** motion", row 2 "that moves **people.**" (bold = grey `#6E7180`). Three small labels (font .24em of the intro block, padding .3em .6em, radius .16em, ink text, shadow `0 .12em .3em rgba(0,0,0,.35)`): "motion studio" `#EFCEBE` at top −.95em/left 0, rotated −6°; "since the tide turned" `#EBC9AE` at top −1.1em/left 7.5em, −4°; "coast to coast" `#BAD9E6` at bottom −1em/left .6em, +4°.
 2. Conch shell object, 1.25em wide, −12°.
 3. "**Crafting**".
 4. A vertical stack: label "tidal" `#DDAD95` (−8°, with a small ink dot at its top-right corner) over the small label "and immersive" `#B0AEC6` (+6°).

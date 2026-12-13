@@ -81,13 +81,14 @@ The unit u is the smaller of (viewport width ÷ 1440) and (viewport height ÷ 90
   - (b) 92% of the viewport width,
   - (c) the gap between the bottom of the nav (plus 3.5% of the viewport height) and the baseline, divided by 0.88.
 
-  Turn each width into a font-size using the measured width per em. The result is about 290–295 px at 1440×900.
-- **Baseline**: on landscape and desktop screens it sits at 43% of the stage height. That's just below the man's head top, so his head overlaps the lower part of "mm" and the tallest towers just touch the letters' feet. On portrait screens (height more than 1.2 × width), where the man is much larger, it sits at 36.2%, so his head only touches the base of the word.
-- **Kicker**: its font-size is 0.118 × the word's size. Its top sits at the baseline minus the cap height (0.727 em) minus 0.02 em, so it rests on the cap line between the tall S and the lowercase letters. It's shifted 0.1 em left of centre.
+  Turn each width into a font-size using the measured width per em. The result is about 288 px at 1440×900.
+- **Baseline**: on landscape and desktop screens it is drawn at 42% of the stage height (use 43% in size rule (c) above). That's just below the man's head top, so his head overlaps the lower part of "mm" and the tallest towers just touch the letters' feet. On portrait screens (height more than 1.2 × width), where the man is much larger, it sits at 36.2%, so his head only touches the base of the word.
+- **Kicker**: its font-size is 0.118 × the word's size. Its top sits at the baseline minus the cap height (0.727 em) minus 0.02 em, so it rests on the cap line between the tall S and the lowercase letters. It isn't centred: its left edge sits 0.1 em (of the giant word) to the left of the viewport's centre line.
 - **Layering**: because the mid layer is above the headline, the city overlaps the word's feet. Because the front layer is above that, the man's head overlaps the word.
 
 ## 7. Opening layers (above the stage)
 
+- The nav has z-index 8, so it stays above both boxes below.
 - An "opening" box covering the hero (z-index 6) holds the aerial still and, on top of it, the tilt video. Both are object-fit cover, and the video starts transparent.
 - A "doors" box covering the hero (z-index 7) holds two panels, each 50% wide and full height. Both use the door image at background-size 200% 100%. The left panel shows the image's left half (background-position 0 50%) and the right panel its right half (100% 50%). Together they show the whole closed door, with the seam exactly in the centre.
 
@@ -109,9 +110,8 @@ One master clock. Every element is a Web Animation of the full 7.4 s duration wi
 | 2.90 → 3.70 | Top shade | opacity 0 → 1, ease-in-out, so the sky doesn't darken in one step at the handoff |
 | 2.90 → 4.30 | Back layer | translateY 0 → −1.5%, cubic-bezier(.45,0,.35,1) |
 | 2.90 → 4.30, hold to 4.60, → 6.90 | Mid layer | translateY 0 → −4% with cubic-bezier(.45,0,.3,1), hold, then −4% → 0 with cubic-bezier(.45,0,.55,1). The city rises over the word's feet, then sinks back to uncover them. |
-| 3.00 → 4.80 | Headline block | translateY 6% → 0, cubic-bezier(.3,0,.4,1). The word drifts up after its reveal. |
 | 3.35 → 6.00 → 7.30 | Front layer | translateY 66% (fully below the frame) → −2.5% with cubic-bezier(.2,.5,.2,1). Most of the rise is done by about 4.5 s. Then it settles −2.5% → 0 with cubic-bezier(.45,0,.55,1), a soft bob at the end. |
-| 7.4 | Everything | at rest. The intro class is removed and the opening and door boxes are hidden. |
+| 7.4 | Everything | at rest (the back layer stays at −1.5%). The intro class is removed and the opening and door boxes are hidden. |
 
 Start states, applied while an "intro" class is on the hero so nothing flashes before the clock starts: the nav at opacity 0, the letters and kicker at opacity 0, and the front layer at translateY 66%.
 
@@ -132,7 +132,7 @@ There are two video elements with the same rain clip, stacked on the back image.
   - The nav sits 16 px from the top with 18 px side padding.
 - **At 360 px and narrower**: links shrink to 11 px with 6 px padding.
 - **Short landscape screens** (height up to 500 px):
-  - The nav is one row, 12 px from the top, 34 px tall, with 24 px side padding.
+  - The nav is one row, 12 px from the top, 34 px tall, with 24 px side padding. Below about 680 px wide it does not fit: keep the two rows of the small-screen nav.
   - Wordmark 13 px; 12 px text everywhere else.
   - Enquire button 32 px tall.
   - The pill bar is centred, 34 px tall with 28 px links.

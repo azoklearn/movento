@@ -119,7 +119,7 @@ There are three layout tiers: **tall** when W/H ≤ 1.05; otherwise **short** wh
 - Scale S in tall = the smaller of 0.46H/504 and W/430.
 - Scale S in wide and short = the smaller of W/1180 and [the smaller of 0.56H and max(560, 0.315W)]/504.
 - H0 = 504S. The small-detail unit U = max(S, 0.68).
-- Each print's rail position is the running sum of widths and gaps, taken at the print's centre. Circumference = that total, but at least 2π·420·S. Radius R = circumference/2π (about 794 at 1440×900).
+- Each print's rail position is the running sum of widths and gaps, taken at the print's centre. Circumference = that total, but at least 2π·420·S; if that minimum applies, spread the spare length evenly between the gaps. Radius R = circumference/2π (about 794 at 1440×900).
 - The lens is a 30° vertical field of view. Near distance D = (H/2)/tan(15°), so one scene unit at the front is one pixel. Clip planes are 20 and 16000.
 - A point x along the rail measured from the front, at curvature k, sits at X = sin(kx)/k, Z = R − 2sin²(kx/2)/k, with outward normal (sin kx, 0, cos kx). When k is below 0.000001 it sits at X = x, Z = R, normal (0,0,1). Y is 0 at the rail and negative downward. The closed ring has k = 1/R.
 - The ring position is a continuous number where one unit is one print. Convert it to pixels by interpolating between neighbouring print centres, wrapping endlessly by the circumference.
@@ -164,9 +164,9 @@ Each print is a sheet of 12 columns by 14 rows with u across and v from 0 at the
 
 Run two equal simulation steps per animation frame, with frame time clamped to 1/240..1/30.
 
-**Wheel.** Use the larger of deltaX and deltaY (line units ×33, page units ×H), divided by the pixel distance from the current print to the next, and add it to the target. Prevent page scrolling but leave Ctrl+wheel to browser zoom. The goal approaches the target at rate 5. Position follows the goal on a critically damped spring of stiffness 30. 0.16 s after the last wheel event, round the target to a whole print.
+**Wheel.** Use the larger of deltaX and deltaY (line units ×33, page units ×H), divided by the pixel distance from the current print to the next, and add it to the target. Prevent page scrolling but leave Ctrl+wheel to browser zoom. The goal approaches the target at rate 5. Position follows the goal on a critically damped spring of stiffness 30. 0.16 s after the last wheel event, round the target to a whole print. If that would land back on the print where the wheel movement started although the wheel moved by more than 0.15 print, go one print in the direction moved: a single mouse notch must always reach the next print.
 
-Check values for a target of two prints: 0.25 at 0.2 s, 1.12 at 0.5 s, 1.83 at 1 s, 1.98 at 1.5 s, at rest by 2.5 s.
+Check values for a target of two prints: 0.21 at 0.2 s, 1.02 at 0.5 s, 1.80 at 1 s, 1.97 at 1.5 s, at rest by 2.5 s.
 
 **Drag.** It begins after 6 px of movement. The target = its starting value − dx/(distance to next print). The goal equals the target, with stiffness 140. Tilt = starting tilt + 0.28° per pixel of downward movement, clamped to −78°..84°. On release, if speed exceeds 0.4 prints/s, carry 0.3 s of velocity (never short of the goal in that direction), round to a print, and go one further if that would stop less than 0.14×speed ahead. Otherwise round to the nearest print.
 
@@ -202,7 +202,7 @@ Clicking any front-facing print (cosine of its angle at least 0.15, hit-tested o
 - Thumbnails appear at the same moment by clip-path from inset(0 0 100% 0) to inset(0): 1.1 s on the same curve, delayed 0.3 s + 0.07 s each. The row's left edge follows the print's bottom-left corner, 16 px below it in wide and 8 px otherwise.
 - The caption shows the opened print after 2.4 s, however it is moved afterwards.
 
-While open, a horizontal drag slides the print along the rail, but its edges stay 24 px inside the screen.
+While open, a horizontal drag slides the print along the rail, but its edges stay 24 px inside the screen. On closing, the ring settles on the print nearest to the front.
 
 ## 14. Thumbnails and the ink-soak photo change
 

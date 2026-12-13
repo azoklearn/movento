@@ -52,7 +52,7 @@ After this, every bird has its head on +X, its back up on +Y and its wings along
 
 ## 4. Page structure (DOM in order)
 
-Root font size is clamp(12px, .6944vw, 16px), so 1rem is 10px at 1440 px wide. It is 13px below 1024 px and 12px below 744 px. body: Exo 2 300, colour ink, background dark, antialiased. Links have no underline.
+Root font size is clamp(12px, .6944vw, 16px), so 1rem is 12px at 1440 px wide and reaches 16px at 2304 px. It is 13px below 1024 px and 12px below 744 px. body: Exo 2 300, colour ink, background dark, antialiased. Links have no underline.
 
 1. **Loader** (fixed, full screen, z 50). Background radial-gradient(circle at 50% 50%, #3b383b 0%, #1f1d1f 70%). Centred ring 9rem square: an SVG viewBox 0 0 100 100 rotated -90°, with two circles at r 48 and stroke-width 1. The track uses stroke rgba(238,239,242,.18); the arc uses #eeeff2 with stroke-dasharray 301.6 and its dashoffset animating from 301.6 to 0. A centred percentage number (1rem, letter-spacing .2em) sits on top. At the bottom (3rem up) is the line "Click anywhere to enable audio" (.75rem, .3em tracking, uppercase, opacity .6). A click on the loader turns the wind audio on.
 2. **Canvas** (fixed, inset 0, 100vw × 100vh, z 0).
@@ -83,7 +83,7 @@ Root font size is clamp(12px, .6944vw, 16px), so 1rem is 10px at 1440 px wide. I
 - Each frame: camPath = scrollPosition × pathRange end.
 - **Camera tweens.** Build two paused timelines from the exported markers.
   - Camera timeline: for each pair of cam-marker entries [pathProgress, time], tween cameraPathProgress to the next marker's pathProgress over (next time − this time). The same tween moves cameraFocalLength to focal-length[n+1][0], or to focal-length[0][0] when that entry is missing.
-  - Ease: none, but camInOut for every segment when there are more than two markers.
+  - Ease: none, but camInOut for every segment when the section's **cam-marker** list has more than two entries. Both timelines of a section share that ease: in Section 4 the camera has two markers, so its target also moves with ease none (with camInOut there the camera turns away from the geese).
   - Target timeline: built the same way from tgt-marker, tweening cameraTargetPathProgress.
   - Each frame, set both timelines' progress to camPath.
 - **Camera placement each frame:**
@@ -125,6 +125,7 @@ Soft particles are THREE.Points with additive blending, depthWrite off and fog s
   - Each goose has a random start u, a speed clamp(rand, .5, 1), an offset (rand ±1 along the loop normal, ±3 vertical, ±1 along the tangent) and a scale of .3 to 1 × .78.
   - Each frame: u = fract(start + time × .1 × speed). Interpolate the position and tangent and add the offsets. The goose faces along the tangent with world up as up.
 - **Snow.** 3,000 points (1,500 on phones) in x/z ±10 and y -16…0, size .022 to .066, opacity .352, soft .6.
+- Vignette .55.
 
 ### Section 2 — the moon (700vh)
 - Camera data: focal-length [[65, -0.0017], [80, 1]]; cam-marker [[0, 0], [0, 0.596], [1, 1]]; tgt-marker [[0, 0], [0, 0.596], [1, 1]]; ui-marker [[0, 0.0818], [0, 0.207], [0, 0.3322], [0, 0.4574], [0, 0.5826], [0.3044, 0.7162]]; cam-path [[0, -4.7923, -23.277], [0.285, -3.8584, -22.0058], [0.8017, -3.729, -20.9838], [0.9678, -4.6098, -20.7366], [0.9688, -7.3717, -20.7359]]; tgt-path [[0, -4.7923, -17.8219], [0.5203, -4.4738, -17.8219], [1.2697, -4.4301, -17.8219], [1.6758, -4.8978, -17.8219], [1.7095, -5.8607, -17.8219], [1.7095, -8.4414, -17.8219]]. Shoal paths: sardine-low-1 [[3.9386, -4.3706, -20.5378], [0.2552, -6.0128, -20.299], [-4.2074, -6.1072, -19.7174]]; sardine-low-2 [[-4.0513, -3.9438, -18.7252], [-2.2827, -3.2139, -17.2501], [0.4138, -4.7276, -13.6991]]; sardine-low-2-pat [[0.8226, -3.8194, -13.3795], [3.2274, -3.8977, -15.9616], [4.6625, -5.4632, -18.9568]]; sardine-low-3 [[0.8226, -3.8194, -13.3795], [3.2274, -3.8977, -15.9616], [4.6625, -5.4632, -18.9568]].
@@ -169,7 +170,7 @@ Soft particles are THREE.Points with additive blending, depthWrite off and fog s
   - Cracks = smoothstep(.02, 0, |n2 − .52|)·.5 + smoothstep(.015, 0, |n3 − .5|)·.25, mixed toward (.93, .94, .96).
   - **Seen from above:** the reflection is domeCol(normalize(reflect(view) + small noise), 0). The Fresnel term is .25 + .75·pow(1 − max(−V.y, 0), 5), and colour = mix(base, reflection, fresnel·.8). Past 250…1400 units the surface fades into domeCol(view direction pushed just below the horizon, 0).
   - **Seen from below:** a dark (.16,.155,.165) to bright (.72,.72,.75)·(.7+.5·n2) gradient by pow(up, 1.2), with cracks glowing, fading to (.12,.115,.125) over 10…120 units.
-- A dark BackSide box 600 × 300 × 600 centred at y -150.5 (#121113) forms the under-ice volume.
+- A BackSide box 600 × 300 × 600 that follows the camera forms the under-ice volume, drawn only while the camera is below the ice. It is not a flat colour: with el = |asin(view direction y)| and y = min(camera y, 0), k = .062 + .2·exp(y/2.2) + .14·exp(−el/.012)·exp(y/2) + .05·exp(−el/.09), colour = (.99, .985, 1.09)·k. The water is mid grey just under the surface, sinks to near black with depth, and has a thin bright line at the horizon.
 - HemisphereLight(#f2efe9, #6a6770, 2.2) and DirectionalLight(#fff5e6, 1.5) at (0, .4, 1).
 - **Particles.**
   - 5,000 ice-crystal points (2,500 on phones) under the ice: x ±40, y -30…-.5, z -40…60, size .02 to .07, opacity .5.
@@ -280,8 +281,8 @@ Shared type: headlines are 4.4rem, weight 300, line-height 1.08, letter-spacing 
 
 | Section | Marker | Kind (in / out / visible) | Position | Text |
 |---|---|---|---|---|
-| 1 | 0 | landing | centred, bottom padding 20vh, title 5rem | "Ten thousand miles / on white wings", kicker "Follow the great migration" |
-| 1 | .3686 | intro (same as landing) | centred, bottom padding 20vh, 3rem, max 52rem | "Every autumn the snow geese leave the Arctic and fly south in flocks so large they turn the sky white." |
+| 1 | 0 | landing (.15 / .15 / 0) | centred, bottom padding 20vh, title 5rem | "Ten thousand miles / on white wings", kicker "Follow the great migration" |
+| 1 | .3686 | intro (same as landing, .15 / .15 / 0) | centred, bottom padding 20vh, 3rem, max 52rem | "Every autumn the snow geese leave the Arctic and fly south in flocks so large they turn the sky white." |
 | 2 | .0818 | project (.05 / .03 / .03): title at 0, subtitle at .6, text at .7, button fades in at .8 | centred | "Introducing / Northline Migration", subtitle "Tracking the great flyways" (1.5rem), text "A five-year study that follows the snow geese from the Arctic tundra to the southern lakes, one flock at a time.", pill button "The Journey" |
 | 2 | .7162 | standard (.1 / .02 / .03) | left, 9vw, vertically centred | "We will follow / three flyways" + "From the Arctic coast to the southern wetlands, small tags will map every stop the flocks make on their way south." |
 | 3 | .2892 | capture (.2 / .6): fadeUp title, then the inner block moves yPercent −100 (sine.in) in the second half | centred, 22vh from the top | "What the ice / remembers" |

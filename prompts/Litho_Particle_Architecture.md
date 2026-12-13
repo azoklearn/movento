@@ -52,7 +52,7 @@ Oswald is used for every big display word (hero title 700, other titles, marquee
 ## 4. Fixed layers (outside the scroll wrapper)
 
 ### Header `#main-header`
-- Fixed to the top, full width, z-index 40, background `#0c0a07`, padding .75rem 0. Starts at opacity 0 (the intro animates it in).
+- Fixed to the top, full width, z-index 40, background `#0c0a07`, padding .75rem 0. Starts at opacity 0 (the intro animates it in). Keep `will-change: transform` on it permanently: it makes the header the containing block of the fixed dropdown, whose `top: 100%` would otherwise put it off-screen when the intro is skipped.
 - `nav`: flex, space-between, items centred, padding 0 1rem, no max-width.
 - **Logo, left:** `<a href="#home" data-cursor="400" class="logo" aria-label="Litho home">LITH<i></i></a>`.
   - The text is Montserrat 900, 22px, letter-spacing .14em, line-height 1. The link is inline-flex, items centred, min-height 28px, gap .08em.
@@ -88,7 +88,7 @@ Everything sits inside `#smooth-wrapper > #smooth-content > main#content`. `#con
   - Font size `var(--fit)`, set by `fitTitle()`: set 100px, measure the h1 as inline-block, then set `--fit = min(100 × availableWidth / measuredWidth, innerHeight × 0.26)` px. Here `availableWidth` is the container width minus 2 × its padding.
   - The result is one full-width line: "BUILD" solid, "WITH" outlined, "LIGHT" solid. Rerun it on resize and after fonts load.
 - `p#main-description.subtitle`: `We shape <strong>spatial stories</strong> where architecture meets <strong>digital craft</strong>, helping studios sell buildings <strong>before they exist.</strong>`
-  - Max-width 560px, 1.25rem (1.5rem at ≥1024px, and 2rem with max-width 760px at ≥1920px), line-height 1.35, opacity 0.
+  - Max-width 560px, 1.25rem (1.5rem at ≥1024px, and 2rem with max-width 760px at ≥1920px), line-height 1.35, opacity 0. Its words are split into inline-block spans with `overflow: hidden`, which opens the lines to about 40px apart on desktop.
 - The pavilion particle object floats centred above the title in the upper part of the screen (see section 7).
 
 ### Section 2: expertise `section#craft`
@@ -185,10 +185,11 @@ The uniforms (`uOpacity` 1, or 0.5 at ≤768px; `uProgress`; `uIntro`; `uTime`; 
 
 ### 6c. Fragment shader
 
+- **Colour space:** build the colours with `new THREE.Color("#…")` so they sit in three's linear working space, and add no `OutputPass` or colour conversion at the end of the composer. The dark, saturated tones depend on it: converted to sRGB, the scene looks washed out.
 - **Round point:** `strength = smoothstep(0.7, 0.8, 1 − 2 × distance(gl_PointCoord, 0.5))`.
 - **Colour:** `pct = noise3D((vPos + uTime × 0.5) × 0.5) × 2 − 0.5`, using the classic mod289/perm value noise. `color = mix(#c47a52, #d9b892, pct)`. pct deliberately runs outside 0–1, giving brighter highlights and deeper terracotta.
 - **Alpha:** `rgb = strength × color`, `a = vScale × vOpacity × uIntro`. Then:
-  - `a *= (1 − smoothstep(1, −3, vPos.z) × 0.8) × (1 − vVawe × 0.3)` (points far behind and points mid-burst fade);
+  - `a *= (1 − (1 − smoothstep(−3, 1, vPos.z)) × 0.8) × (1 − vVawe × 0.3)` (points far behind and points mid-burst fade);
   - `a *= uOpacity`.
 
 ### 6d. Per-frame motion
@@ -268,7 +269,7 @@ Failsafe: if the page is still hidden 9 s after load and everything is built, fo
 - A paused timeline. `onStart` sets the dropdown to `autoAlpha 1`; `onReverseComplete` sets it to 0.
 - It adds `gsap.from(items, {duration: 0.5, ease: "back", autoAlpha: 0, y: −50, stagger: {amount: 0.2}})`.
 - Desktop: plays on `mouseenter` and reverses on `mouseleave`.
-- ≤768px: a click toggles it, and the timeline also fades the dropdown background from `rgba(12,10,7,0)` to `rgba(12,10,7,0.9)`.
+- Below 1024px: a click toggles it, and the timeline also fades the dropdown background from `rgba(12,10,7,0)` to `rgba(12,10,7,0.9)`.
 - Clicking an item scrolls to its hash and reverses the menu.
 
 **Mouse:**

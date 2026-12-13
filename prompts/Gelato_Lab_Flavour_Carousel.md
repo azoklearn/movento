@@ -198,8 +198,8 @@ z-index  = 4 + round(100 − ad*20)  // front bowl on top
 - Mask (both `mask-image` and `-webkit-mask-image`), with `ri = D/2 · 354/462.5 · u` and `ro = D/2 · u`:
   `radial-gradient(circle closest-side, transparent (ri−1)px, #000 (ri+.5)px, #000 (ro−1.5)px, transparent (ro)px)`
 - Transform each frame: `translate((cx − D/2)·u, (cy − D/2)·u) rotate(p·72°)`. The ring turns with the bowls.
-- `#ringShadow`: the same size, not rotated, moved down 10u; background `radial-gradient(circle closest-side, transparent (ri − 10u), rgba(25,12,45,.16) (ri + 6u), rgba(25,12,45,.16) (ro − 4u), transparent (ro + 14u))`.
-- Z-order inside the stage: ring shadow, ring, title (z 3), bowl shadows and bowls (z ≥ 4), props, labels and button (z 6).
+- `#ringShadow`: the same size, not rotated, `border-radius: 50%`, moved down 10u; background `radial-gradient(circle closest-side, transparent (ri − 10u), rgba(25,12,45,.16) (ri + 6u), rgba(25,12,45,.16) (ro − 4u), transparent (ro + 14u))`.
+- Z-order inside the stage: ring shadow, ring, title (z 3), bowl shadows and bowls (z ≥ 4), props, labels and button (z 6). A bowl passing through the front during a change has a higher z than the labels, so it briefly covers "ARTISAN": this is intended.
 
 On desktop the ring centre is at `y = 418 − 430 = −12`, just above the frame, so you see a U-shaped lower arc. The big front bowl covers its bottom, and the two side bowls sit on its arms near the top corners.
 

@@ -8,7 +8,7 @@ Build a SaaS landing page for a fictional sales CRM called **Halden** as one HTM
 - Serif: **Newsreader** variable (optical size 6–72, weight 300–500), used at weight 340; fallbacks "Iowan Old Style", Georgia, serif.
 - Blue `#2b8bf2` (hover `#1f78dc`); ink `#14161c`; muted `#7b7f8a`; hairline `#e6e7ea`; paper white; page backdrop `#bdbdbd`.
 - Easing for all UI motion: cubic-bezier(.2, .8, .2, 1). Body text 16 px / 1.5, letter-spacing −0.01em. No rounded corners on buttons, tabs or images (only the chart card and avatars are rounded).
-- The whole page is a white sheet, max width 1480 px, centred on the grey backdrop with 6 px of white padding on all sides, so the hero image has a thin white frame.
+- The whole page is a white sheet, max width 1480 px, centred on the grey backdrop with 24 px of white padding on all sides (6 px below 860 px wide), so the hero image has a white frame.
 
 ## 2. Assets (all seven must be used)
 
@@ -23,7 +23,7 @@ All textures load with anonymous cross-origin.
 
 ## 3. Hero
 
-- Height: clamp(440px, 46.6vw, 100svh − 12px). A full-size canvas fills it (crosshair cursor); UI sits on top.
+- Height: clamp(440px, 48.1vw, 100svh − 48px) (100svh − 12px below 860 px wide). A full-size canvas fills it (crosshair cursor); UI sits on top.
 - **Nav** (16 px from the top, 14 px from the sides): left, a white box min(344px, 56vw) × 52 px containing a small quarter-arc logo glyph and the word **"Halden"** (22 px, weight 500, −0.03em) and, flush right inside it, a 46 px blue square menu button with two thin white lines that spread apart on hover. Right: a white **"Sign In"** text link and a blue **"Contact Sales"** button (52 px tall, 32 px side padding, 16 px weight 500).
 - Bottom centre: a tiny uppercase hint "Move to tear the sky" (11 px, letter-spacing .14em, white) that fades out on first pointer move.
 
@@ -32,9 +32,9 @@ All textures load with anonymous cross-origin.
 One full-screen fragment shader composites three textures: the sky (the "paper"), the painting underneath, and the hand on top. Work in aspect-corrected coordinates with the origin at the centre and the height spanning 1 unit.
 
 - **Hole field**: a signed field that is positive where the paper is torn away. It is the smooth union (soft maximum, blend 0.045) of:
-  - the *base hole*: centred slightly below the middle (0, −0.03), radius 0.235 × an opening factor, squeezed 14 % horizontally so it is a little taller than wide, with low-frequency fractal noise (±0.08) making its outline irregular;
+  - the *base hole*: centred slightly below the middle (0, −0.03), radius 0.235 × an opening factor, stretched horizontally by about 1.25 so it is a little wider than tall, with low-frequency fractal noise (±0.08) making its outline irregular;
   - up to 18 *cursor tears*: circles around recent pointer positions, radius about 0.085–0.115, each growing in over the first 7 % of its life and shrinking away with a smoothstep over 2.8 s; the live cursor position always carries a 0.075 circle while the pointer is over the canvas; a click drops a big 0.17 tear that lasts 4.2 s. A new tear is added each time the pointer has travelled 0.055 units.
-  - Then three octaves of edge noise are added to the whole field (amplitudes 0.05 at frequency 13, 0.022 at 42, 0.006 at 120) so every edge is ragged like ripped paper.
+  - Then three octaves of edge noise are added to the whole field (total range, peak to peak, 0.05 at frequency 13, 0.022 at 42 and 0.01 at 120, that is ±0.025, ±0.011 and ±0.005) so every edge is ragged like ripped paper.
 - **Paper edge**: just outside the hole runs a white torn-paper core whose width varies with noise between 0.007 and 0.023; it is off-white (about #fbfaf6) with fine fibre noise and darkens slightly right at the hole. Outside the core the printed sky is darkened up to 13 % in a soft 0.05-wide band (the lifted lip) with a thin highlight just before the core.
 - **Inside the hole**: the painting, darkened to 42 % at the rim and reaching full brightness 0.075 units in, so the paper visibly casts a shadow into the opening.
 - **Sky**: cover-fitted, zoomed 6 %, drifting sideways very slowly (±1.2 % on a 2-minute sine), warped by a slow noise flow of 0.6 %, and shifted up to 0.6 % with the pointer. The painting is cover-fitted, zoomed 10 % and shifted up to 1.6 % the opposite way, giving parallax depth.
@@ -51,7 +51,7 @@ One full-screen fragment shader composites three textures: the sky (the "paper")
 
 ## 5. Features
 
-Two columns (text left, image right at 43.5 % width), generous vertical padding (clamp(70px, 10.4vw, 150px) top).
+Two columns (text left, image right at 43.5 % width), generous vertical padding (clamp(70px, 7.2vw, 150px) top).
 
 - **Tab bar**: a solid blue bar up to 580 px wide and 52 px tall with 6 px padding and four equal tabs — "Outreach", "Automation", "Analytics", "Integrations" — white 14 px labels. A white slab slides under the active tab (0.55 s) and its label turns ink. A thin white progress line under the active tab fills over 4.2 s, then the next tab activates automatically; hovering the bar pauses it, and clicking any tab stops the auto-advance.
 - **Heading** (serif, clamp(34px, 3.75vw, 54px), line-height 1.02, max 8.7em) and **paragraph** (17.5 px grey, max 27.5em). On tab change they blur 6 px, drop 14 px and fade, swap text, and return.
@@ -66,7 +66,7 @@ Two columns (text left, image right at 43.5 % width), generous vertical padding 
 
 ## 6. Night band
 
-- A band clamp(300px, 31vw, 460px) tall, inset to the page padding, running the same shader with the sky on top and the starry sky underneath, no base hole and no hand. Instead the paper is torn away along a ragged, slightly slanted vertical line at about 60 % across (noise amplitude ±0.17), so the left is daytime clouds and the right is stars, with the same white torn edge. The split sweeps in from the right on load. Cursor tears work here too and last 3.6 s.
+- A band clamp(300px, 28.8vw, 460px) tall, inset to the page padding, running the same shader with the sky on top and the starry sky underneath, no base hole and no hand. Instead the paper is torn away along a ragged, slightly slanted vertical line at about 60 % across (noise amplitude ±0.17), so the left is daytime clouds and the right is stars, with the same white torn edge. The split sweeps in from the right on load, overshoots well to the left, then settles at 60 %. Cursor tears work here too and last 3.6 s.
 - Over it in white: serif headline **"Turn Data Into"** / **"Decisions"** (clamp(36px, 4.4vw, 64px), line-height 0.98) top-left with the same line reveal; bottom-left the sentence "Every call, email and deal in one place, so the next move is always obvious."; bottom-right a white **"Contact Sales"** button that turns blue on hover.
 - Footer row: "© 2026 Halden Labs" left, "Privacy · Terms · Status" right, 13.5 px grey.
 

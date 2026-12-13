@@ -50,7 +50,7 @@ There are 16 bottle instances. Instance i uses flavour `i % 8`, so every flavour
      - Menu button: a 2×2 grid of 4px rounded squares with a 3px gap, then the word "MENU" (Manrope 700 13px, letter-spacing .08em), cream, min 32×32px.
      - "SHOP" pill: Manrope 800 12px, letter-spacing .08em, 1.5px cream border, radius 999px, padding 9px 24px. On hover it fills cream with cocoa text. A click glides to the lineup.
 3. `#hero` overlay:
-   - `h1.title`: the current flavour name. Top-left at left 3.4vw, top max(92px, 11vh). Barlow 900 italic, size clamp(54px, 7.4vw, 112px), line-height 1, letter-spacing −.015em, cocoa, uppercase. Overflow hidden with height equal to one line, so names roll vertically.
+   - `h1.title`: the current flavour name. Top-left at left 3.4vw, top max(92px, 11vh). Barlow 900 italic, size clamp(54px, 7.4vw, 112px), line-height 1, letter-spacing −.015em, cocoa, uppercase. Give it both a left and a right bound (right 3.4vw) instead of letting it shrink to fit, because the rolling names are absolutely positioned. Overflow hidden with height equal to one line, so names roll vertically.
    - Arrow buttons bottom-right (right 3.2vw, bottom max(40px, 6vh), 16px gap). Each is a 52px circle with a 2px cream border at .95 alpha, cream fill at .08 alpha, shadow `0 4px 18px rgba(150,60,30,.12)` and an 18px chevron (stroke 2). On hover the fill rises to .22 alpha and the button scales to 1.06; while pressed it scales to .96.
    - `.strip`: a 3px glowing line on the bottom edge. Its gradient runs transparent → flavour tint (18%) → white (50%) → flavour tint (82%) → transparent, with box-shadows `0 0 22px 6px` and `0 0 70px 18px` in the flavour colour. The flavour colour comes from the CSS variables --sc and --sg, set every frame.
 4. `#story` overlay:
@@ -84,8 +84,8 @@ There are 16 bottle instances. Instance i uses flavour `i % 8`, so every flavour
     - Before `opaque_fragment`, alpha is patched to `a + fresnel·.3 + smoothstep(.22, 1.1, maxRGB(outgoingLight))·.9`, where fresnel = (1 − |n·v|)^2.2. Only the rims and specular highlights become opaque, which keeps the juice colour rich.
     - Droplet normal map: a 512² canvas with 340 seeded radial-gradient drops (radius 2–15px), converted to normals with strength 2.2. Repeat 3 × 2.4, normalScale .42.
   - **Liquid:** a lathe (96 segments) of (0,.06) (.38,.06) (.465,.09) (.49,.16) (.49,1.08) (.493,1.2) (.487,1.33) (.443,1.5) (.36,1.69) (.272,1.86) (.214,2.0) (.196,2.12) (.19,2.24) (0,2.24). MeshPhysicalMaterial in the flavour liquid colour, roughness .22, emissive in the same colour, clearcoat .7.
-  - **Crown cap:** a lathe (126 segments) of (0,2.425) (.17,2.425) (.222,2.415) (.244,2.39) (.252,2.36) (.254,2.3) (.246,2.285). Below y 2.4, vertices are pushed out radially by `1 + .04·max(0,cos(21φ))^.7` to form 21 crimps. MeshStandardMaterial in the cap colour, metalness .55, roughness .32.
-  - **Front label:** an open CylinderGeometry with radius .528, height .94, centred on +z, covering an arc of (.94·2)/.528 rad. It sits at y .6 from the base and uses the sheet cell as its map with alphaTest .5, roughness .55, clearcoat .25.
+  - **Crown cap:** a lathe (126 segments) of (.246,2.285) (.254,2.3) (.252,2.36) (.244,2.39) (.222,2.415) (.17,2.425) (0,2.425), in this bottom-to-top order (the reverse turns the cap inside out). Below y 2.4, vertices are pushed out radially by `1 + .04·max(0,cos(21φ))^.7` to form 21 crimps. MeshStandardMaterial in the cap colour, metalness .55, roughness .32.
+  - **Front label:** an open CylinderGeometry with radius .528, height .94, centred on +z, covering an arc of (.94·2)/.528 rad. It sits at y .6 from the base and uses the sheet cell as its map with alphaTest .5, roughness .55, clearcoat .25, clearcoatRoughness .45.
   - **Back label:** an open cylinder with radius .528, height .88, arc 2.4 rad centred on π, at y .62.
     - The 1024×700 canvas holds the brush-banner shape in cream, "SUNFIZZ" (900 italic 104px, ink colour, at y 118) and "SPARKLING FRUIT SODA" (800 italic 30px, at y 156).
     - Three rows at canvas y 175, 325 and 475, each 140px tall, spanning x 150–874:
@@ -98,14 +98,14 @@ There are 16 bottle instances. Instance i uses flavour `i % 8`, so every flavour
 - **Hero disc:**
   - A clear cylinder with radius 1 and height .05 (opacity .22).
   - An additive torus ring with radius 1 and tube .007. Its colour is the flavour cap colour lerped .25 toward white, ×1.5.
-  - A flattened radial-glow plane (3.2 × 1.1, tilted).
+  - A flattened radial-glow plane (3.2 × 1.1, tilted), opacity .3, toneMapped off.
   - The whole disc is scaled by (hc·1.25, hc·1.2, hc·1.25) and sits at the bottom of the centre bottle.
-- **Row glow:** an additive open cylinder with radius .544, height .3 and arc 2.1 rad around π, holding a horizontal/vertical feathered glow texture. It is attached to the centre bottle and follows the active back-label row.
+- **Row glow:** an additive open cylinder with radius .544, height .3 and arc 2.1 rad around π, holding a horizontal/vertical feathered glow texture whose peak alpha is about .5. It is attached to the centre bottle and follows the active back-label row.
 
 ## 5. Background shader (a full-screen quad drawn first)
 
 The background is a gradient from bottom to top colour. On top of it:
-- Glow: `glowColour · amount · exp(−|(uv − glowPos)·(aspect,1)|² · radius)`.
+- Glow: `glowColour · amount · .9 · exp(−|(uv − glowPos)·(aspect,1)|² · radius) · (1 − colour·.55)`, so it never burns out the light areas.
 - Floor sheen: `glow · floor · smoothstep(.5, 0, uv.y) · .55`.
 - Clouds: `fbm` (5 octaves) at uv·aspect·1.35, drifting at (.022, .011)·t, plus a second fbm at ×1.8 with weight .32, passed through smoothstep(.42, .86). The result mixes toward #FFE6DA by cloud·.5.
 - Manifesto type: two canvas textures, sharp (blur 5px) and soft (blur 26px), each 2048×1024 with "REAL FRUIT" / "REAL FIZZ" in white 900 italic fitted to 1880px wide. They are mixed by `sharp`, given per-pixel animated grain (×.82–1.18), and tinted #FFF1E8 at amount·.78. The text box is centred at uTxtY (.47 portrait to .5 landscape) and is uTxtW of the screen width (1.02 portrait to .92 landscape).
@@ -136,7 +136,7 @@ Phase palettes (top / bottom / glow / glow position / glow amount / glow radius 
   - z = −min(|d|,6)·.32
   - rotZ = tilt[i]·smoothstep(0, 1, |d|), rotY = −d·.2
   - idle: y += sin(1.1t + 1.7i)·.035, rotZ += sin(.8t + 2.3i)·.025, rotY += sin(.5t + i)·.06
-- **Story:** start height lerp(.9, 1.08, k)·VH, at x = lerp(0, −.17, k)·W, top at lerp(.15, .44, k)·VH, tilt rotZ lerp(.12, .3, k). Close-up scale = min(start·lerp(1.25, 1.22, k), lerp(.78, .36, k)·W / 1.04) at x = lerp(0, −.165, k)·W. The active row's centre is placed at y = lerp(−.19, 0, k)·VH.
+- **Story:** start height lerp(.9, 1.08, k)·VH, at x = lerp(0, −.17, k)·W, top at lerp(.15, .44, k)·VH, tilt rotZ lerp(.12, .3, k). Close-up scale = min(start·lerp(1.25, 1.22, k), lerp(.78, .318, k)·W / 1.04) at x = lerp(0, −.165, k)·W. The active row's centre is placed at y = lerp(−.19, 0, k)·VH (−.27 instead of −.19 on screens less than 620px tall, so it stays clear of the copy).
 - **Manifesto:** height min(lerp(.5, .7, k)·VH, .36·W·2.43/1.05), centre y = lerp(−.16, −.1, k)·VH.
 - **Lineup:** height lerp(.42, .6, k)·VH. For slot u = slot − easeInOut(l)·2: z = 1.4 − 1.55u; x runs linearly from −.3W·.86 (u = 0) to .48W·3.19 (u = 15), plus min(0,u)·.35W for bottles leaving on the left; the floor is at (−.43·VH)·.86; rotY = −.38 + sin(.8u + 2.5l)·.12.
 
@@ -155,7 +155,7 @@ Phase palettes (top / bottom / glow / glow position / glow amount / glow radius 
   - A click (under 6px of movement) raycasts the glass: clicking a side bottle centres it.
   - ‹ › buttons and the arrow keys: target ±1. A horizontal trackpad swipe adds deltaX/220, then snaps 130 ms after the last wheel event.
   - Hover: a side bottle lifts .09 and brightens, and the cursor is grab/grabbing/pointer.
-  - Lighting: the centre bottle is fully lit and side bottles dim by up to 48% (liquid colour ×(.42 + .58L), emissive .08 + .34L, labels .48 + .52L).
+  - Lighting: the centre bottle is fully lit and side bottles dim by up to 48% (liquid colour ×(.42 + .58L), emissive .08 + .34L, labels .48 + .52L, with L = 1 − .48·min(|d|,1)).
   - When the centre flavour changes, the title rolls: the new name slides in from below (or above when moving backwards) over .62 s with the ease token while the old one slides out. The disc ring, glow and bottom strip cross-fade to the flavour colour with exp(−4dt) smoothing.
 - **Hero → story (a):**
   - Side bottles slide out by ±.9W·a and shrink by 25%.
@@ -190,7 +190,7 @@ Phase palettes (top / bottom / glow / glow position / glow amount / glow radius 
   - Nav is 68px, the logo 30px, and the word "MENU" is hidden.
   - Hero title: left 20px, top max(78px, 10vh), size clamp(46px, 13vw, 80px).
   - Arrows: 48px, bottom-right 20px.
-  - Story copy: top max(86px, 11vh), full width with 20px gutters, title clamp(50px, 13vw, 84px), body 15px. The icons become a 44px row at the bottom right.
+  - Story copy: top max(86px, 11vh), full width with 20px gutters, title clamp(50px, 13vw, 84px), body 15px. In portrait the copy sits over the bottle, so put a soft peach veil (a vertical gradient fading to transparent) behind it. The icons become a 44px row at the bottom right.
   - The 3D layout uses the k = 0 values in section 7.
 - **≤ 360px wide:** logo 25px, SHOP padding 7px 11px.
 - **Short landscape (height ≤ 520px and aspect ≥ 1):** keeps the desktop split. The icon column is at left 3vw and the copy at left 51.5vw. Titles are clamp(40px, 6vw, 64px).

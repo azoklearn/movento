@@ -43,7 +43,7 @@ Stacking: loader glow and caption (bottom), video layer, nav z 20, hero side UI 
 4. **Nav** (absolute top 0, height 72u, colour driven by `--navc`, starts ink, ends white):
    - Logo "LUMEN & WICK", Libre Caslon Text 24u, line-height 1, letter-spacing .01em, at left 32u, top 24u, link to /.
    - Links "OUR STORY", "PRODUCTS", "SUSTAINABILITY": centred (left 50%, translateX(-50%)), top 28u, gap 40u, Inter 500 13.5u, letter-spacing .02em, plain links to /.
-   - Menu icon: right 30u, top 27u, 46u × 16u (min 24×24 touch), two 1.5 px lines top and bottom.
+   - Menu icon: right 30u, top 29u, 46u × 23u (min 24×24 touch), two 1.5 px lines top and bottom.
    - Hairline: left 32u to right 30u, top 71u, 1 px currentColor at .55 opacity.
 5. **Hero side UI** (white text):
    - Note at left 2.2%, top 12.9%: "Discover the world of Lumen & Wick" (Inter 500, 13.5u) + pill "EST 1872" (12u, letter-spacing .08em, padding 3u 12u, 1 px amber border, fully rounded, 10u left margin); below with 10u gap, two lines "Premium candles for slower days, / brighter moments." 13u, line-height 1.45, 80% opacity.
@@ -57,7 +57,7 @@ Stacking: loader glow and caption (bottom), video layer, nav z 20, hero side UI 
    - Copy (two layered copies, centred and left-aligned, cross-faded): width 430u, Inter 14.5u, line-height 1.55, rgba(26,20,12,.82): "Small moments. A deeper pace. Lumen & Wick turns everyday rituals into something more, with candles crafted for the art of slow living."
    - "DISCOVER →" link, ink.
    - Text card: background #221d18, text #f3e7d5, radius 14u, padding 30u. A 26u round outline icon with a plus at top-right (14u inset); heading "What is the art / of slow evenings?" Fraunces 300 33u, line-height 1.18; body "It's the pause between the noise, the warmth of a candle and the comfort of simply being." 13.5u, line-height 1.55, 85%, max-width 330u; "Learn more →" bottom-right (30u, 26u), 13u, underlined with a 1 px line.
-   - Tile L (sheet TR, the woman with eyes closed) with a ↗ circle icon; Tile R (sheet BR, the tray) with a → circle icon. Both radius 14u, shadow `0 10u 30u rgba(26,20,12,.18)`. Icons: 26u (min 22 px), 1 px white border, centred SVG.
+   - Tile L (sheet TR, the woman with eyes closed) with a ↗ circle icon; Tile R (sheet BR, the tray) with a → circle icon. Both radius 14u, shadow `0 10u 30u rgba(26,20,12,.18)`. Tile R stacks above the text card, which passes under it while they move. Icons: 26u (min 22 px), 1 px white border, centred SVG.
 
 **Panel slots (invisible measuring boxes, panel-local):**
 
@@ -65,7 +65,7 @@ Stacking: loader glow and caption (bottom), video layer, nav z 20, hero side UI 
 |---|---|---|
 | Title | centred, top 9.2vh, 88u | left 24u, top 22u, 104u |
 | Copy | centred, top 9.2vh + 96u, centred text | right 170u, top 20u, left-aligned |
-| Discover | centred, top 9.2vh + 192u | right edge of copy column −150u (lines up under the copy's left), top 92u |
+| Discover | centred, top 9.2vh + 192u | left edge = left edge of the left-aligned copy, top 92u |
 | Tile L | centre at 12.5vw / 13.7vh, 144u square | left 24u, top 128u, width 56% − 32u, bottom 16u |
 | Tile R | centre at 89.7vw / 22.5vh, 144u square | right 24u, bottom 16u, width 44% − 32u, height 58% of (panel − 160u) − 16u |
 | Text card | (off-screen right) | right 24u, top 128u, width 44% − 32u, height 42% of (panel − 160u) |
@@ -76,7 +76,7 @@ Stacking: loader glow and caption (bottom), video layer, nav z 20, hero side UI 
 - Title block centred (text-align centre): "LUMEN" 76u; paragraph width 320u, 13.5u (min 12 px), 16u below, auto margins. Both the hero slot and the loader slot are centred at top 12.2%, so the shared title only fades colour while staying in place.
 - Hero DISCOVER centred at top 30.6%.
 - Video and poster: not full-cover. Width `min(260vw, 150vh)`, aspect 1276/720, centred at left 50%, top 44%, with a vertical mask `linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent)` so it melts into the stage. The jar sits at roughly half the screen width, between the copy and the cards.
-- Note hidden. Award card left 4.6%, bottom 10.4%, width 44%, auto height, padding 14u 10u 12u, laurels 26u × 36u, year 26u, title 16u, copy 11 px. Photo card right 4.6%, bottom 10.4%, width 44%, height 168u.
+- Note hidden. Award card left 4.6%, bottom 10.4%, width 44%, auto height, padding 14u 10u 12u, laurels 26u × 36u, year 26u, title 16u, copy 11 px with `white-space: nowrap` and slightly tighter letter-spacing so each line still fits at 390 px. Photo card right 4.6%, bottom 10.4%, width 44%, height 168u.
 - Explore More at 93.2%, line 24u. Caption at 77%. Glow 420u.
 - Panel step 1: title 50u at top 8vh; copy width 300u at 8vh + 58u; discover at 8vh + 150u; tiles 76u squares at left 14u / 8vh + 140u and right 14u / 8vh + 162u (flanking the Discover link).
 - Panel step 2: title 56u at left 16u, top 18u; copy (width 300u) at left 16u, top 76u; discover at left 16u, top 174u; Tile L full width (16u margins) from top 206u down to 33% + 16u above the bottom; text card bottom-left and tray bottom-right, each 50% − 22u wide and 33% − 12u tall, 16u from the bottom. Text card: padding 14u, heading 19u with 30u right padding, body hidden, "Learn more" at right 14u, bottom 12u.
@@ -106,7 +106,7 @@ The hero video keeps playing through the whole intro and ends on the lit candle.
 
 - Lenis: `lerp .06, smoothWheel true, syncTouch true, syncTouchLerp .06`. lenis@1.1.13 ignores autoRaf, so call `lenis.raf(now)` inside the single rAF loop. s = `lenis.scroll`, H = innerHeight, W = innerWidth.
 - **Panel:** top = max(H − s, 0.09 H); `transform: translateY(top)`. Step 1 (peek) is reached at s = 0.375 H (panel covers the bottom 37.5%). Step 2 ends at s = 0.91 H (panel top just under the nav). Max scroll = 0.91 H.
-- **Hero foreground** (note, award, photo card, hero Discover, Explore More, title block) moves up 1:1 via the CSS `translate` property: `translate: <intro x> <intro y − s>`. Each element fades and blurs as its centre nears the top: o = clamp((offsetTop + height/2 − s − 0.1 H) / (0.32 H)); opacity = intro opacity × o; `filter: blur((1 − o) × 9 px)` while o < 1. The video stays pinned and is covered by the panel.
+- **Hero foreground** (note, award, photo card, hero Discover, Explore More, title block) moves up 1:1 via the CSS `translate` property: `translate: <intro x> <intro y − s>`. Each element fades and blurs as its centre nears the top: o = clamp((offsetTop + height/2 − s − 0.1 H) / (0.32 H)); opacity = intro opacity × o; `filter: blur((1 − o) × 9 px)` while o < 1. Before any scroll every element is fully visible: o = 1 at s = 0, and the formula is blended in over the first 0.04 H of scroll. The video stays pinned and is covered by the panel.
 - **Grid progress:** g = clamp((s − 0.375 H) / (0.535 H)), linear in panel travel, as measured on the reel.
   - Title: translate lerp(step-1 slot, step-2 slot, g), scale lerp(h1/h2, 1, g), transform-origin 0 0.
   - Copy: both copies translate between the slots; the centred one fades out and the left one fades in over g 0.38 → 0.46.
