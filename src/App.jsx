@@ -2581,7 +2581,7 @@ const upsellPrice = (id) => ADDONS.find((a) => a.id === id)?.price || 0;
 function onboardingIcp() {
   try { return JSON.parse(window.localStorage.getItem("movento.onboarding.v4") || "{}")?.answers?.icp || ""; } catch { return ""; }
 }
-function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }) {
+function PostPurchaseStudio({ email, held = [], className = "", badge, onClose, onSettled }) {
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -2625,6 +2625,7 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
         }
         track("upsell_oneclick_paid", { addons: ids.join(","), paid: Boolean(paid) });
         setAdded({ ids, amount: Number(d.amount), card: d.card, pending: !paid });
+        onSettled?.("added");
         setBusy("");
         return;
       }
@@ -2694,7 +2695,7 @@ function PostPurchaseStudio({ email, held = [], className = "", badge, onClose }
           ? <p data-saved-card className="mt-3 flex items-start gap-2 text-[12px] leading-5 text-white/50"><Icon name="lock" className="mt-0.5 h-3.5 w-3.5 flex-none" /><span>{t(`Charged straight away to your ${card.label}, saved with Mollie. Paid once, no subscription.`, `Débité tout de suite sur ta ${card.label}, déjà enregistrée chez Mollie. Payé une fois, sans abonnement.`)}</span></p>
           : <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you saved with Mollie is offered again.", "Paiement sécurisé Mollie : la carte que tu as enregistrée chez Mollie t'est reproposée.")}</p>}
         <div className="mt-3 text-right">
-          <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); onClose?.(); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
+          <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); onClose?.(); onSettled?.("declined"); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
         </div>
       </div>
     </motion.div>
@@ -2763,6 +2764,30 @@ function DiscoverySurvey({ className = "", onDone }) {
         </>
       )}
     </motion.div>
+  );
+}
+
+// The same question as a pop-up, on /success once the upsell is settled.
+function DiscoveryModal({ open, onClose }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    track("discovery_modal_shown");
+    return () => window.removeEventListener("keydown", key);
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div data-discovery-modal initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={onClose}>
+          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
+          <motion.div role="dialog" aria-modal="true" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ type: "spring", stiffness: 280, damping: 26 }} onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[440px]">
+            <button type="button" onClick={onClose} aria-label={t("Close", "Fermer")} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-white/60 hover:text-white"><Icon name="close" className="h-3.5 w-3.5" /></button>
+            <DiscoverySurvey onDone={() => setTimeout(onClose, 1400)} />
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -6904,6 +6929,14 @@ function SuccessPage() {
     return () => { alive = false; };
   }, []);
   const [status, setStatus] = useState({ loading: false, ok: false, error: "" });
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
+  const discoveryAsked = useRef(false);
+  const askDiscoveryAfter = useCallback((ms) => {
+    if (discoveryAsked.current) return;
+    try { if (window.localStorage.getItem(DISCOVERY_KEY)) return; } catch { /* asked anyway */ }
+    discoveryAsked.current = true;
+    setTimeout(() => setDiscoveryOpen(true), ms);
+  }, []);
   // Which plans the bonus ebook ships with is EBOOK_KINDS' business, not this
   // page's. Unknown plans get it: a paying customer must never be denied by a
   // lookup that merely failed to identify their plan.
@@ -7062,6 +7095,12 @@ function SuccessPage() {
     }
   }
 
+  // Nothing left to offer after the purchase (both options already held):
+  // the question comes once the access shows.
+  useEffect(() => {
+    if (status.ok && UPSELL.every((o) => addons.includes(o.id))) askDiscoveryAfter(2500);
+  }, [status.ok, addons, askDiscoveryAfter]);
+
   return (
     <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
       <WinbackOffer />
@@ -7137,10 +7176,11 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" />}
+        {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" onSettled={(how) => askDiscoveryAfter(how === "added" ? 1800 : 500)} />}
 
-        {/* After the purchase and its upsell: how they found us. */}
-        {status.ok && <DiscoverySurvey className="mt-4" />}
+        {/* After the purchase and its upsell (taken or declined, or none left
+            to offer): how they found us, in a pop-up of its own. */}
+        <DiscoveryModal open={discoveryOpen} onClose={() => setDiscoveryOpen(false)} />
 
         {/* Bonus ebook — on the plans EBOOK_KINDS grants it to */}
         {status.ok && ebookEarned && <EbookCard className="mt-4" />}
