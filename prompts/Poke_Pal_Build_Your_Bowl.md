@@ -94,13 +94,14 @@ H(file, w) = 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURICo
 - `body` has `cursor: none` everywhere (the glove replaces it).
 - `#counter`: fixed at `inset: -2%`, `bg` at cover, plus a soft vignette.
 - `#scene`: a centred, contained 16:9 box; all positions below are in `u`.
+- **Phones in portrait:** the contained scene is then only about 219 px tall (390 px wide), too small to build a bowl. At `(orientation: portrait) and (max-width: 900px)`, cover the page with a fixed cream overlay above everything (glove included) showing the POKE PAL logo and "Turn your phone sideways to build your bowl." in Fredoka, and restore the normal cursor there; in landscape the scene works unchanged (it fills the screen height and every size stays in `u`).
 
 ---
 
 ## 3. Header and stickers
 
 **Nav band (`#band`):**
-- fixed, full width, at the top of the scene, `3.1u` tall, coral;
+- fixed, full width, at the top of the viewport (or at the scene top when the scene is letterboxed: `top: max(0px, 50vh − 28.125u)`), `3.1u` tall, coral;
 - a scalloped bottom edge: a `.7u` repeating radial-gradient strip of coral half-circles.
 - Teal-dark links: Menu, Build Your Poke Bowl, Bowls, Sides, Drinks, Help. Each gets an underline that scales in on hover.
 - Right side: "How it works" with a ringed **?**. It opens a cream popover with 3 numbered steps:
@@ -111,12 +112,12 @@ H(file, w) = 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURICo
 **Logo** at `(2.2u, 4.6u)`:
 - "POKE" teal over "PAL" coral, Lilita at `3.9u`, line-height .82;
 - a white text stroke (`.16u`, paint-order stroke) and a small drop shadow.
-- Beside it, "Fresh bowls.<br>Better days." in Caveat Brush coral at `1.8u`, rotated −5°.
+- Beside it, at `(12.4u, 5.3u)`, "Fresh bowls.<br>Better days." in Caveat Brush coral at `1.8u`, rotated −5°.
 
 **Stickers:**
-- "Better together.": teal Caveat sticker, top-right, +3°.
+- "Better together.": teal Caveat sticker, top-right at `right 2.2u, top 4.7u`, +3°.
 - "Make it yours!": coral Caveat brush sticker at bottom-left `(2u, 51.6u)`, −3°.
-- "Poke Pal!": coral Caveat sticker at bottom-right, −6°.
+- "Poke Pal!": plain coral Caveat text (no sticker background, `1.9u`, a thin white text stroke, opacity .9) at bottom-right, `right 2.3u, top 51.8u`, −6°.
 
 ---
 
@@ -140,7 +141,7 @@ H(file, w) = 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURICo
 **Pans:**
 - each `9.2u × 9.4u`, in two columns at x `2.4u` and `12.4u`, rows at y `11.8 / 21.4 / 31 / 40.6u`;
 - order: Sushi rice, Salmon, Tuna, Avocado, Edamame, Cucumber, Mango, Seaweed salad.
-- Each pan has a teal **tag** below it: a white circle with an emoji icon, the name, and the price.
+- Each pan has a teal **tag** at its bottom edge (tag top at `100% − .35u` of the pan, centred): a white circle with an emoji icon, the name, and the price.
   - Prices: rice `$8.00`; salmon and tuna `+$3.00`; avocado and mango `+$1.00`; edamame, cucumber and seaweed `+$0.75`.
   - The tag turns coral once that ingredient is used.
 - Hover: the pan lifts 5px and scales 1.03.
@@ -152,22 +153,22 @@ H(file, w) = 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURICo
 
 **Open box:**
 - `left 29.5u, top 22.4u, 42u × 28u`.
-- **Bowl:** sized to 98% of the left compartment's height, centred in it. The compartment interior is `[330,223]–[1249,968]` in box pixels. The bowl crossfades from empty to rice.
+- **Bowl:** sized to 98% of the left compartment's height, centred in it. The compartment interior is `[330,223]–[1249,968]` in bxo sheet pixels. The bowl crossfades from empty to rice.
 - **Rice surface:** an ellipse at `cx .5, cy .375, rx .43, ry .31` of the bowl box.
-- **Right compartment** (`[1274,337]–[1757,866]`): holds a cream "Poke Bowl / Fresh ingredients · Big vibes" card in Caveat coral, at −2°.
+- **Right compartment** (`[1274,337]–[1757,866]` in bxo sheet pixels): holds a cream "Poke Bowl / Fresh ingredients · Big vibes" card in Caveat coral, at −2°, 70% × 72% of the compartment (left 15%, top 12%).
 
 **Sides:**
 - `11u × 12.4u` at `x ≈ 83.5u`, tops `8.2 / 21.8 / 35.4u`;
 - teal tags: "Miso soup $2.50", "Gyoza $4.00", "Prawn crackers $3.50".
 
 **Bottom bar:**
-- a cream pill centred at `top 51.2u`;
+- a cream pill centred horizontally at `top 51.2u`, `51.2u × 2.9u`;
 - four steps, each a ringed number: **Choose base**, **Add proteins**, **Pick toppings**, **Select sauce**.
   - A done step fills teal with a ✓.
   - The current step gets a teal-light background.
 - Then the live **total** (Courier, counts up over 450ms), a coral **Top it off ↗** (enabled once there is rice and at least one topping), and an underlined **↺ Undo**.
 
-**Toast:** a teal pill above the bar that springs in for 1.6 s.
+**Toast:** a teal pill above the bar, centred at `top 47.6u`, that springs in for 1.6 s.
 
 ---
 
@@ -179,6 +180,8 @@ H(file, w) = 'https://images.higgs.ai/?default=1&output=webp&url=' + encodeURICo
 - **grab:** a closed fist, used while holding something.
 
 Drawing: coral `#f2766a` fill, `#a8392f` 2.2px outline, drop shadow.
+- Shapes (58×62 viewBox): **open** = four rounded finger bars (x 15/23.5/32/40.5, about 8 wide, 22–28 tall from y 3–11), a thumb bar rotated −40° on the left and a rounded palm `M13 28h36v15c0 10-7 16-18 16s-18-6-18-16z`, with three short crease lines; **point** = one index bar (x 17, y 1.5, 9 × 32), a 34 × 34 fist (rx 11) at (14, 24) and a thumb rotated −30°, with two knuckle curves; **grab** = a 38 × 35 fist (rx 13) at (11, 21) topped by four knuckle circles and a thumb rotated −14°.
+- Hotspots (the pointer position inside the 58×62 box): open `(29, 18)`, point `(21, 3)` (index tip), grab `(29, 28)`.
 
 ---
 
@@ -208,11 +211,12 @@ Drawing: coral `#f2766a` fill, `#a8392f` 2.2px outline, drop shadow.
 - Clicking a pile sends it flying back to its pan, with the toast "Salmon removed.".
 
 **Sauces.**
-- Pick up a bottle (rice must be in) and press/drag over the bowl. The bottle tips to −158° and **draws sauce along your path**.
-- The sauce goes on a canvas over the toppings, clipped to the rice ellipse:
-  - a dark under-stroke;
-  - the colour stroke at `4.2%` of the canvas width;
-  - a light highlight stroke offset up-left.
+- Pick up a bottle (rice must be in; pressing a bottle before rice does not pick it up and toasts "Start with sushi rice!") and press/drag over the bowl. The bottle tips to −158° and **draws sauce along your path**.
+- The sauce comes out of the nozzle tip: the top-centre of the held bottle sprite, i.e. from the glove point, `L = 16u × .3` along the bottle's rotation `a`: `(x + L·sin a, y − L·cos a)` (the held bottle pivots at 50% 30%).
+- The sauce goes on a canvas over the toppings, clipped to the rice ellipse, round caps and joins (`lw` = `4.2%` of the canvas width):
+  - a dark under-stroke: `rgba(30,12,4,.38)`, width `1.3·lw`, offset `(+.08·lw, +.22·lw)`;
+  - the colour stroke at width `lw`;
+  - a light highlight stroke offset up-left: `rgba(255,255,255,.42)`, width `.28·lw`, offset `(−.18·lw, −.2·lw)`.
   - Colours: shoyu `#3a1c0e`, spicy mayo `#ee8a3a`, ponzu `#e9dcae`.
 - On release the bottle flies back to its spot, rotating upright with a spring.
 - Toast: "Spicy mayo on top."
@@ -224,9 +228,9 @@ Drawing: coral `#f2766a` fill, `#a8392f` 2.2px outline, drop shadow.
 - A side dropped anywhere else flies home, with the toast "Drop it in the side spot!".
 
 **Top it off ↗.**
-- About 90 pieces fall from above onto the rice and settle: sesame seeds (cream), nori strips (dark green-black) and scallion dots (green).
+- About 90 pieces fall from above onto the rice and settle: sesame seeds (cream `#f6ead0` ellipses, `.3u × .17u`, 50%), nori strips (dark green-black `#16211c`, `.75u × .15u`, radius 2px, 25%) and scallion dots (green radial-gradient circles, `.34u`, 25%). Each lands at a random point within 90% of the rice ellipse with a random rotation, falling from `−14u` over .7s with a random delay up to 650ms.
 - Toast: "One very good bowl."
-- After 650ms the **receipt** slides in from the left over the pans, rotated −1.2°:
+- After 650ms the **receipt** slides in from the left over the pans to `left 1.3u, top 9.6u`, `21u` wide, rotated −1.2°:
   - cream paper with a scalloped bottom edge (CSS mask);
   - "POKE PAL" (Lilita, teal) and "ONE VERY GOOD BOWL";
   - dashed rules;
@@ -240,12 +244,14 @@ Drawing: coral `#f2766a` fill, `#a8392f` 2.2px outline, drop shadow.
 - Card contents:
   - "Good food.<br>Coming your way." in Lilita;
   - fields: Your name, Phone;
-  - a select: "Pick up at" (two Poke Pal locations) or "Deliver to" (two addresses), depending on the chosen mode;
+  - a select: "Pick up at" ("Poke Pal — Harbor Street", "Poke Pal — Market Square") or "Deliver to" ("14 Linden Avenue, Apt 3", "82 Ocean Boulevard"), depending on the chosen mode;
   - the total;
   - **Place my order ↗**.
-- Placing the order shows a teal circle with an animated tick, "Order #PP-2481", and "Build another bowl", which resets everything.
+- Placing the order shows a teal circle with an animated tick, "Order #PP-2481", and "Build another bowl", which resets everything: it closes the checkout, empties the bowl (no rice, piles, sauces, side, garnish or receipt), clears the Undo history, sets the mode back to Pick up and stays in the open builder with the toast "Grab some sushi rice to start.".
 
 **Undo** (and Cmd/Ctrl-Z) restores the previous state: piles, sauces, side and the topped / receipt state.
+
+While the bowl is topped off (receipt open), the builder is locked: pans, bottles, sides and piles cannot be picked up or removed; only "← Back to building", Undo and Checkout act.
 
 ---
 

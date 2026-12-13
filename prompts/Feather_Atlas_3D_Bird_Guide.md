@@ -6,11 +6,11 @@ Kingfisher image (transparent PNG): {CDN}hf_20261004_073256_f9e3e60d-acdc-4925-b
 Kingfisher 3D model (GLB):          {CDN}hf_20261004_073345_12721630-c589-442f-8884-e4a445cd8980.glb
 Hoopoe image (transparent PNG):     {CDN}hf_20261004_073256_21ed095c-d038-4ab5-87b7-b44e527ec449.png
 Hoopoe 3D model (GLB):              {CDN}hf_20261004_073347_06b339a7-70bc-4ecd-9e72-1a4143264da9.glb
-There is no video on the page.
+Both GLBs are large (Kingfisher 18.0 MB, Hoopoe 20.7 MB): compress each with `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 2048` and load them with MeshoptDecoder (GLTFLoader.setMeshoptDecoder). There is no video on the page.
 
 === LIBRARIES ===
 Import map: "three" -> https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js and "three/addons/" -> https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/
-Use GLTFLoader, DRACOLoader (decoder path https://www.gstatic.com/draco/versioned/decoders/1.5.7/), MeshoptDecoder and RoomEnvironment from three/addons. Do not use OrbitControls.
+Use GLTFLoader, MeshoptDecoder and RoomEnvironment from three/addons. The GLBs are not Draco-compressed, so DRACOLoader is not required (if you keep it, decoder path https://www.gstatic.com/draco/versioned/decoders/1.5.7/). Do not use OrbitControls.
 
 === FONTS (Google Fonts) ===
 Display: "Newsreader" (opsz 6..72; weights 400, 500; italic 400). Body/UI: "Nunito Sans" (opsz 6..12; weights 400, 600, 700).
@@ -45,7 +45,7 @@ A single <canvas id="gl"> is absolutely positioned over the whole hero (inset 0,
 
 3) Right column (section.info): grid rows auto / minmax(0,1fr), gap 16px, padding 13px 26px 14px 0.
  - Top row: search field (flex 1, height 32px, background var(--panel), 1px border, radius 8px, 15px magnifier icon, placeholder "Search species, habitats, or regions…" at 11.5px), bell icon button (32px), account button showing a 24px ink-filled circle with a user icon.
- - Detail card: background var(--panel), 1px border var(--line), radius 6px, padding 22px 20px 16px, overflow-y auto (thin scrollbar). Inside, an <article aria-live="polite"> as a flex column containing in order:
+ - Detail card: background var(--panel), 1px border var(--line), radius 6px, padding 22px 20px 16px, overflow-y auto (thin scrollbar), display flex, flex-direction column. Inside, an <article aria-live="polite"> as a flex column (flex 1 0 auto, so it fills the card) containing in order:
    eyebrow with the family name (uppercase, same eyebrow style);
    h1 bird name: Newsreader 500, clamp(40px,4.2vw,54px), line-height 1, letter-spacing -.025em, margin-top 8px;
    three tag pills (11.5px, padding 6px 13px, radius 999px, background var(--chip)), margin-top 16px;
@@ -73,7 +73,7 @@ Kingfisher (selected by default) — Latin: Alcedo atthis — family: ALCEDINIDA
 
 === 3D SCENE ===
 WebGLRenderer on the full-hero canvas: alpha true, antialias true, pixel ratio min(devicePixelRatio, 2), sRGB output, NeutralToneMapping, exposure 1.05. Environment: PMREM of RoomEnvironment (blur 0.04), environmentIntensity 0.95. PerspectiveCamera FOV 26, looking down -Z at the origin. Key DirectionalLight color #fff4e2 intensity 1.6 at (2.5, 4, 5); rim DirectionalLight #bfd8ff intensity 0.5 at (-4, 2, -3).
-Each bird has a rig: pivot Group (slide, scale, idle sway) > spin Group (user rotation quaternion) > holder Group > GLB scene. On load: compute the bounding sphere, re-centre the model on the sphere centre, scale the holder by 1/radius so every bird has radius 1; set max anisotropy on base-color maps; disable frustum culling. Home orientation for both birds: Euler order YXZ, yaw 0.75 rad, pitch 0.12 rad (three-quarter view, bill pointing right).
+Each bird has a rig: pivot Group (slide, scale, idle sway) > spin Group (user rotation quaternion) > holder Group > GLB scene. On load: compute the bounding sphere as the union of each mesh's geometry.boundingSphere in world space (not the Box3 half-diagonal), re-centre the model on the sphere centre, scale the holder by 1/radius so every bird has radius 1; set max anisotropy on base-color maps; disable frustum culling. Home orientation for both birds: Euler order YXZ, yaw 0.75 rad, pitch 0.12 rad (three-quarter view, bill pointing right).
 Load the active bird first, then preload the other in the background.
 Framing: measure the hero and the stage with ResizeObserver. Target centre = stage centre horizontally, 44% of stage height vertically. Target radius in pixels px = min(stageWidth*0.5, stageHeight*0.6) * 1.16. Each frame set camera.position.z = heroHeight / (2 * tan(FOV/2) * px * zoom) and call camera.setViewOffset(W, H, W/2 - cx, H/2 - cy, W, H) so the origin renders at the stage centre without distortion. Ease cx, cy, px toward targets with factor 1 - exp(-dt*7); ease zoom with rate 6.
 
@@ -83,7 +83,7 @@ Framing: measure the hero and the stage with ResizeObserver. Target centre = sta
 - Turn pill: left arrow queues -90deg yaw, right arrow +90deg, "360°" queues a full +360deg; the queue is consumed each frame by step = queue * (1 - exp(-dt*4.2)).
 - Double-click the stage (or key 0): slerp back to the home orientation (rate 6) and zoom back to 1.
 - Keyboard on the focused stage: arrow keys rotate by 0.18 rad; + / - zoom by 1.2.
-- Close-up Detail button: toggles zoom between 2.6 and 1; aria-pressed true while zoom > 2.2.
+- Close-up Detail button: toggles zoom between 2.6 and 1; aria-pressed true while the target zoom (not the eased value) is > 2.2.
 - Expand button: toggles class "focus" on the hero: sidebar fades and slides left 24px, right column fades and slides right 24px, tabs fade and slide up 16px (all .5s var(--ease), pointer-events none); the framing target becomes the whole hero, centred at 50% height, so the bird glides to the middle and grows. Escape closes it.
 - Light button: toggles data-light between "day" and "dusk" (CSS tokens swap with .6s transitions; also set the body background to #14170f in dusk). Lights ease (rate 4) to dusk values: environmentIntensity 0.28, key 2.6 with color #ffc98a, rim 1.9, exposure 1.0; day values as listed above.
 - Idle life: after 1.8s without interaction, ease in over 1.5s a slow sway on the pivot: rotation.y = sin(t*0.55)*0.16, rotation.x = sin(t*0.9)*0.03; plus a constant hover position.y = sin(t*1.3 + index)*0.028.
@@ -94,12 +94,12 @@ Framing: measure the hero and the stage with ResizeObserver. Target centre = sta
 Hide the sidebar; grid becomes minmax(0,1fr) | clamp(280px,36vw,340px); centre column left padding 20px.
 
 === PHONE (max-width 760px) ===
-Hero becomes a flex column, still exactly 100dvh, no page scroll.
- 1. Top bar (padding 10px 14px 0): "Feather Atlas" in Newsreader 21px on the left; search collapses to a 32px round icon button (input hidden), then bell and account.
+Hero becomes a flex column, still exactly 100dvh, no page scroll. The right column becomes display:contents so its top bar and card join the hero's flex flow.
+ 1. Top bar (order -1, padding 10px 14px 0): "Feather Atlas" in Newsreader 21px on the left; search collapses to a 32px round icon button (input hidden), then bell and account.
  2. Centre column (flex 1, padding 10px 14px 6px): the two tabs share the width equally; each tab becomes a horizontal layout with the 44x40 image on the left and name (15px) + Latin name (12px) stacked on the right, padding 6px 10px. Rail buttons shrink to 34px with 7px gap; turn pill at bottom 30px; caption 15px; hint hidden; ground shadow at bottom 17%, height 30px.
- 3. Detail card becomes a bottom sheet: z-index 7 (above the canvas), max-height 40dvh, internally scrollable, radius 16px 16px 0 0, top border only, padding 14px 16px plus safe-area inset at the bottom; h1 34px; h2 19px.
+ 3. Detail card becomes a bottom sheet that stays in the flex flow below the centre column (position relative, flex none): z-index 7 (above the canvas), max-height 40dvh, internally scrollable, radius 16px 16px 0 0, top border only, padding 14px 16px plus safe-area inset at the bottom; h1 34px; h2 19px.
  In focus mode on phone the sheet slides down out of view and the top bar fades out.
 One-finger drag rotates, two-finger pinch zooms.
 
 === ALSO ===
-Short desktop viewports (max-height 620px): reduce centre and sidebar top padding and hide the featured-card image and text. prefers-reduced-motion: disable idle sway/hover, make the tab switch instant and collapse CSS animation/transition durations. Tabs use role="tab" with aria-selected; rail buttons have aria-labels and aria-pressed; the stage has an aria-label explaining drag, zoom and double-click reset. No horizontal overflow at 375px wide.
+Short desktop viewports (max-height 620px): reduce centre and sidebar top padding and hide the featured-card image and text. prefers-reduced-motion: disable idle sway/hover, make the tab switch instant and collapse CSS animation/transition durations (all elements, the loader ring included: it does not spin). Tabs use role="tab" with aria-selected; rail buttons have aria-labels and aria-pressed; the stage has an aria-label explaining drag, zoom and double-click reset. No horizontal overflow at 375px wide.

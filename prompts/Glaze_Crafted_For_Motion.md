@@ -31,6 +31,7 @@ All self-hosted woff2 (latin subset) from Fontsource on jsDelivr, `font-display:
 
 | Family | Weight | URL |
 |---|---|---|
+| Inter Tight | 300 | `https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-300-normal.woff2` |
 | Inter Tight | 400 | `https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-400-normal.woff2` |
 | Inter Tight | 500 | `https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-500-normal.woff2` |
 | Inter Tight | 600 | `https://cdn.jsdelivr.net/fontsource/fonts/inter-tight@latest/latin-600-normal.woff2` |
@@ -67,7 +68,7 @@ Body font: Inter Tight, fallback `system-ui, sans-serif`, `-webkit-font-smoothin
   - Nav, 52u after the logo, gap 25u, Inter Tight 18u, colour `#1e2128`: **Co-Create, Product, Blocks, Templates, Pricing, Blog**. Hover: opacity 0.55 (0.2 s). The nav fades with a 0.35 s opacity transition.
   - A "More" button pushed to the far right of the pill: 30u square, holding a vertical two-dot glyph (two 2-unit-radius circles 12 units apart in a 4 × 16 viewBox), drawn 4u × 16u.
 - **Right pill**: height 60u, 2u lower than the left pill (margin-top 2u), padding 0 13u 0 22u, gap 18u, Inter Tight 18u: a plain **Login** link, then **Try for free** as a dark chip (background `#16191f`, text `#fafafa`, radius 9u, padding 8u 16u; hover background `#2b3140`).
-- **Compact state**: once `scrollY > 40`, the left pill animates to width 250u (just logo + dots) and the nav fades to opacity 0 and stops taking clicks. Scrolling back to the top restores it.
+- **Compact state**: once `scrollY > 40`, the left pill animates to width 250u (only the logo stays visible; the nav and More button are clipped by the pill's overflow) and the nav fades to opacity 0 and stops taking clicks. Scrolling back to the top restores it.
 
 ## 6. Section 1 — Hero
 
@@ -98,7 +99,7 @@ Body font: Inter Tight, fallback `system-ui, sans-serif`, `-webkit-font-smoothin
 ### Physics world (Rapier) — the same rig and tuning as a real keychain
 - World gravity (0, −9.81, 0); fixed timestep 1/60 s stepped from an accumulator (frame delta capped at 0.1 s).
 - Every body: linear damping **2.3**, angular damping **2.9**, can sleep.
-- Collision groups (Rapier interaction groups, membership in the upper 16 bits, filter in the lower 16; group bit = 1 << n): groups **none = 0, tags = 1, chain = 2**. Charms ("tags") are in *tags* and collide with *tags*. Chain links are in *chain* and collide with *none* (they pass through everything). The small start/end rings of every chain are in *chain* and collide with *tags* and *chain*.
+- Collision groups (Rapier interaction groups, membership in the upper 16 bits, filter in the lower 16; group bit = 1 << n): groups **none = 0, tags = 1, chain = 2**. Charms ("tags") are in *tags* and collide with *tags*. Chain links are in *chain* and collide with *none* (they pass through everything). The small start/end rings of every chain are in *chain* and collide with *chain* only (charms accept only *tags*, so rings never touch the charms).
 - **Main keyring**: a steel torus, radius 0.5, tube 0.04, at (0, 3.2, 0), facing the camera (a visual only; it sits just above the top edge of the frame on desktop).
 - Attachment points lie on that ring: for an angle θ (degrees), the point is (0.5·cos(θ−90°), 0.5·sin(θ−90°)) relative to the ring centre, so 0° is the bottom of the ring.
 
@@ -106,9 +107,9 @@ Body font: Inter Tight, fallback `system-ui, sans-serif`, `-webkit-font-smoothin
 1. A fixed anchor body at base.
 2. A **start ring** body at base: collider a cuboid with half extents (0.12·0.12, 0.12, 0.12), density 5; drawn as a steel torus radius 0.12, tube 0.0144, turned 90° about Y (edge-on). Spherical joint anchor↔start ring at their origins.
 3. **N link bodies**, each spawned at base + (0.5, 0, 0) (they swing into place on the first frames): ball collider radius 0.1, density 1, group chain/none. Spherical joint from the start ring's local (0, −0.12, 0) to link 0's origin. Consecutive links are joined with **rope joints** of maximum length L (0.06 for metal chains).
-4. An **end ring** body at base: same as the start ring but radius 0.08. Spherical joint from the last link's local (0, −0.08, 0) to the end ring's origin.
+4. An **end ring** body at base: same as the start ring but radius 0.08 (collider half extents (0.08·0.12, 0.08, 0.08); torus radius 0.08, tube 0.0096). Spherical joint from the last link's local (0, −0.08, 0) to the end ring's origin.
 5. The **charm body**, spawned at (base.x, base.y, z): its collider and density are listed below; it is welded to the end ring with a **fixed joint** — end ring origin ↔ the charm's local point (0, offset, 0). The offset always puts the end ring just *above* the charm's collider, so nothing rubs at rest and the bunch settles completely still.
-6. A constant outward force on the charm (set once, persists): with angle φ, F = (0.7·cos(φ−90°), 0.7·sin(φ−90°), z). This fans the charms apart like a real bunch of keys.
+6. A constant outward force on the charm (set once, persists): with angle φ, F = (0.7·cos(φ−90°), 0.7·sin(φ−90°), z), where z = the charm's spawn z. This fans the charms apart like a real bunch of keys.
 
 Chain links are drawn with one instanced mesh per chain: each instance sits at its link body's position, oriented along the chain (direction to the next link, or from the previous one for the last), with that direction smoothed per frame (lerp factor 10·dt). Metal links are a steel oval: a torus radius 0.062, tube 0.02, scaled 1.5 along Y, colour `#a9afba`, metalness 1, roughness 0.2, and each link is twisted about its own axis by i·16°, plus 90° on every other link, so neighbouring links interlock visually.
 
@@ -139,7 +140,7 @@ At rest the keychain is completely still. Only the mouse moves it:
 - For every charm body within **radius 2** of P (distance d, d > 0): apply an impulse along the vector from P to the charm of magnitude **4.4 · (1 − d/2)² · dt / d** per unit of that vector. Near charms get shoved away from the cursor, swing on their chains and settle back within ~5 s thanks to the damping.
 
 ### Entrance physics (the drop-in)
-When the entrance starts: one GSAP timeline, defaults duration 1.5 s, delay 0.5 s, `elastic.out(1,1)`. Track 1 moves the camera rig y from −4 to 0. Track 2 runs a dummy progress 0 → 1 alongside; on every update set every body's gravity scale to **−0.25** (the charms float up while the camera rises to meet them) and, once progress reaches 1, to **1** for good (they drop and swing into place).
+When the entrance starts: one GSAP timeline, defaults duration 1.5 s, delay 0.5 s, `elastic.out(1,1)`. Track 1 moves the camera rig y from −4 to 0. Track 2 runs a dummy progress 0 → 1 alongside; on every update set every body's gravity scale to **−0.25** (the charms float up while the camera rises to meet them) and, when the eased dummy value first reaches 1, to **1** for good (they drop and swing into place).
 
 ## 7. Section 2 — Logo ticker
 
@@ -183,7 +184,7 @@ The section (`overflow: hidden`, position relative) holds two blocks in this ord
 | 5 | V1 | 66.2% | kinetic "MOTION" |
 
 - Each slot holds one absolutely positioned **block** (z-index 1, `will-change: transform`) containing one **tile** (below).
-- **Playhead**: an orange (`#ff5512`) vertical line 2u wide from top 12.5% to bottom 4.5%, above the clips (z-index 2), with a pill on top showing the running timecode (white 11.5u, weight 600, tabular numbers, padding 5u 7u, radius 6u, `#ff5512`). While playing it starts at 2.4 s, counts up in real time, sweeps the ruler (left = 8% + 89.6% × t / 6) and wraps at 6 s; the label reads `00:SS.cc`. The pause button freezes it together with the tile video.
+- **Playhead**: an orange (`#ff5512`) vertical line 2u wide from top 12.5% to bottom 4.5%, above the clips (z-index 2), with a pill on top showing the running timecode (the pill sits just above the line's top end, centred: `translate(-50%, -82%)` from that end) (white 11.5u, weight 600, tabular numbers, padding 5u 7u, radius 6u, `#ff5512`). While playing it starts at 2.4 s, counts up in real time, sweeps the ruler (left = 8% + 89.6% × t / 6) and wraps at 6 s; the label reads `00:SS.cc`. The pause button freezes it together with the tile video.
 
 ### Tiles
 - Each tile is clipped with a squircle clip-path (object-bounding-box path: a superellipse with exponent 4.2, sampled at 160 points).
@@ -242,4 +243,4 @@ No loader; no entrance tweens; the camera starts at its final position with grav
 - The timeline comes first: five clips staggered over V1/V2, playing their motion loop under a sweeping orange playhead.
 - The centred sentence below wraps in three lines exactly as listed, with five empty inline slots.
 - Scrolling down to the sentence sends the five clips flying off the tracks, staggered and wobbling, into the slots; scrolling up sends them back onto the tracks.
-- No network failures; all eight fonts load; works at 390 px wide.
+- No network failures; all nine font files load; works at 390 px wide.

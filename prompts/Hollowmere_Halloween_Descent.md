@@ -77,7 +77,7 @@ Self-host them; the single file embeds both as base64 WOFF2 (Latin subset).
 
 | Family | Use | Source |
 |---|---|---|
-| Oswald (variable, 200–700) | The hero title and subtitle | https://fonts.googleapis.com/css2?family=Oswald:wght@300..700 |
+| Oswald (variable, 300–700) | The hero title and subtitle | https://fonts.googleapis.com/css2?family=Oswald:wght@300..700 |
 | Inter (variable, 100–900) | Nav, headings, body, buttons | https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600 |
 
 ## Tokens
@@ -104,7 +104,7 @@ Self-host them; the single file embeds both as base64 WOFF2 (Latin subset).
 - **Type:** Inter 500, 12px, links in `rgba(244,240,255,.82)` turning white on hover.
 - **Left,** 5.6vw apart: "Our Story", "The Rites", "Visitors".
 - **Centre, the logo:** a 26 × 24 SVG. A solid white triangle (13,1 → 25,23 → 1,23) with a crescent-moon notch: a 3.4px night-coloured circle at (13, 15.2) overlapped by a 3px white circle at (14.4, 14.4).
-- **Right:** "Gallery" and "Journal" (both link to the finale), then a "Tickets" box: 1px `rgba(244,240,255,.6)` border, padding 9px 14px, 2px radius, filling white with night-coloured text on hover.
+- **Right,** 5.6vw apart: "Gallery" and "Journal" (both link to the finale), then a "Tickets" box: 1px `rgba(244,240,255,.6)` border, padding 9px 14px, 2px radius, filling white with night-coloured text on hover.
 - **On load:** the nav slides down from `translateY(−100%)` over 900ms with a 500ms delay.
 
 ### Scene shell
@@ -280,7 +280,7 @@ Positions are left and top in % of the art box; widths are % of art width. `canv
 
 - **Sprites:** ghost2 at 66 / 26 (width 3 %), ghost1 at 27 / 38 (width 2.6 %), and 3 bats in the band 24–40 %.
 
-**Copy** is centred: `left: 50%; translateX(−50%); top: 30%; width: 60%; text-align: center`.
+**Copy** is centred: `left: 50%; translateX(−50%); top: 30%; width: 60%; max-width: none; text-align: center`.
 - **`h2`:** "See you at midnight.", `clamp(34px, 4.4vw, 78px)`.
 - **Rule:** centred.
 - **Buttons:** "Get tickets" (white, links to the finale) and "Plan your visit" (ghost button: transparent with a 1px `rgba(244,240,255,.6)` border).
@@ -297,7 +297,7 @@ There is **no footer**: the page ends on the finale scene.
 | Paragraph | Inter 400, 14px, line height 1.55, `--soft`, max 52ch, 10px between paragraphs |
 | `.btn` | 38px tall, padding 0 18px, white with night text, Inter 600 12.5px, 2px radius, 22px above |
 
-- **Copy blocks:** `max-width: 520px`, `z-index 6`. There are no eyebrow lines above the headings.
+- **Copy blocks:** `max-width: 520px` (the finale copy: `max-width: none`), `z-index 6`. There are no eyebrow lines above the headings.
 - **Button hover:** turns ember `#FF9A3C` with `#1A0B05` text and lifts 2px. Colour transitions take .3s; the lift uses `--ease`.
 
 ## The falls renderer (`canvas.fall`)
@@ -336,7 +336,7 @@ Each streak gets a random phase and one of the two sprites (45 % / 55 %).
 **Each frame:**
 - Clear the canvas and switch to `globalCompositeOperation = 'lighter'`.
 - For every streak, `y = ((t × v × speed + phase) mod (h + len)) − len`.
-- Draw the sprite at (x, y) and again one span higher, so streaks wrap seamlessly.
+- Draw the sprite once at (x, y): the modulo already wraps the streaks seamlessly, so one draw per streak is enough.
 - Ghost streaks dim towards the edges by `1 − (|x/w − .5| × 2)² × .6`.
 - Only canvases whose rect is within 50px of the viewport are drawn.
 
@@ -350,9 +350,9 @@ Each streak gets a random phase and one of the two sprites (45 % / 55 %).
 
 | Kind | Behaviour |
 |---|---|
-| `wisp` (hero) | Rises at `.02 × speed` of the height per second from the canyon floor. It respawns at v .98 across x .2–.8 once v passes .35. It sways ±1.2 % and has radius .8–2.6px. Opacity fades in over the first .25 of its rise and pulses with `|sin(2t + phase)|`. Colour `rgb(190,240,255)` |
-| `mote` (crypt) | Drifts up very slowly (.008 × speed), wraps top to bottom, sways ±2 %, radius .6–2px, opacity .25–.75, colour `rgb(170,225,255)` |
-| `spray` (mill) | Lives a 1-second loop, `life = (t × speed × .8 + phase) mod 1`. It is thrown sideways by `(r − .5) × .6` of the box and falls in a parabola (`life² × .9` of the box height). Radius .7–2.3px, opacity 1 − life, colour `rgb(200,245,255)` |
+| `wisp` (hero) | Rises at `.02 × speed` of the height per second from the canyon floor. It respawns at v .98 across x .2–.8 once v passes .35. It sways ±1.2 % with `sin(.8 × t × speed + phase)` and has radius .8–2.6px. Opacity fades in over the first .25 of its rise and pulses with `|sin(2t + phase)|`. Colour `rgb(190,240,255)` |
+| `mote` (crypt) | Drifts up very slowly (.008 × speed), wraps top to bottom, sways ±2 % with `sin(.4 × t × speed + phase)`, radius .6–2px, opacity .25–.75, colour `rgb(170,225,255)` |
+| `spray` (mill) | Lives a 1-second loop, `life = (t × speed × .8 + phase) mod 1`. It is thrown sideways by `(k − .5) × .6 × life` of the box (k is a separate random value in 0–1) and falls in a parabola (`life² × .9` of the box height). Radius .7–2.3px, opacity 1 − life, colour `rgb(200,245,255)` |
 | `bubble` (cauldron) | `life = (t × speed × .16 + phase) mod 1`. Rises from the bottom of the box to the top, wobbling `sin(1.4t)` × 3 % of the box, with radius (2–9px) × width/1440. Drawn as a radial gradient: `rgba(255,240,180,a)` → `rgba(255,170,70,.55a)` → transparent, with a highlight offset up and left. `a = sin(life × π) × .9` |
 | `shimmer` (lake) | Horizontal glints 12–32px long and 1.2px tall in `rgba(255,240,205,a)`, with `a = max(0, sin(t × (1.2 + 2r) + phase)) × .8`. They spread wider further down the light pillar (spread .3 → 1) |
 
@@ -376,7 +376,7 @@ Each streak gets a random phase and one of the two sprites (45 % / 55 %).
 - **Cursor repulsion:** within 260px of the cursor, a ghost is pushed directly away by up to `(1 − d/260)^1.5 × 90` px. The push eases at `1 − e^(−3dt)`, so ghosts glide aside and drift back.
 
 **Bats:**
-- **Path:** each bat flies `x: −8 % → 108 %` of the art width over 9–16s, looping, with a random offset.
+- **Path:** each bat flies `x: −8 % → 108 %` of the art width over 9–16s, looping, with a random offset: `p = (t / duration + offset) mod 1`.
 - **Height:** `y = y0 + sin(p × 9 + offset × 6) × (1–4) %`.
 - **Size:** 1.6–3.2 % of the art width, aspect 203 / 221.
 - **Flap:** wings-up and wings-down frames swap 8–12 times a second, toggled by a `.down` class.
@@ -407,6 +407,7 @@ All Web Animations:
 ### Section reveals
 
 - **Trigger:** the first time a copy block's top passes 80 % of the viewport height.
+- **Splitting:** split each `h2`/`h3`/`p` into lines by wrapping every word in a span (`white-space: nowrap`) and grouping words by their measured `offsetTop`; each line becomes `.ln > span`. Re-split on resize.
 - **Lines:** each `.ln > span` rises `translateY(105%) → 0` over 1000ms, 80ms apart.
 - **Rule:** scales X 0 → 1 over 1100ms after 160ms.
 - **No opacity fades anywhere.**
@@ -432,7 +433,7 @@ All Web Animations:
 
 - **Nav:** 56px tall. Only the logo (left) and Tickets (right) remain.
 - **Hero copy:** at `artH × .11`, title 9.6vw with `--ls: .14em`, subtitle 11px with .42em tracking at `top: artH × .305`.
-- **Section copy:** full width (left and right 20px, top 24 % of the scene, below the band) on a panel `linear-gradient(rgba(17,10,42,.78), rgba(17,10,42,.5))` with a 2px backdrop blur and 18px padding. `h2` is 30px, paragraphs 13.5px.
+- **Section copy:** full width (left and right 20px, top 24 % of the scene, below the band) on a panel `linear-gradient(rgba(17,10,42,.78), rgba(17,10,42,.5))` with a 2px backdrop blur and 18px padding, at `z-index 11` so it sits above the seam bands. `h2` is 30px, paragraphs 13.5px.
 - **Finale copy:** at top 26 %, with no panel.
 - **Seam bands:** follow the lower scene's focus, like `.art`.
 

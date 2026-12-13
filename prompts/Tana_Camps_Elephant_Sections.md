@@ -13,7 +13,7 @@ Build three stacked sections of a fictional safari brand's species page, **Tana 
 
 ## Type and colour
 
-- **Display:** Bodoni Moda (variable), weight 500, optical size pinned to 11 so the hairlines stay sturdy. All display text is uppercase.
+- **Display:** Bodoni Moda (variable), weight 500, optical size pinned to 11 so the hairlines stay sturdy. All display text is uppercase, except the nav brand "Tana Camps", which stays mixed case.
 - **Labels and body:** Inter. Labels are 600, 10.5px, tracking .2em, uppercase.
 - **Colours:** paper `#ECE3D1`, darker paper `#E6DCC8`, ink `#43282A`, body text ink at 72%, rust `#A86438`, hairlines ink at 16%.
 - **Grain:** a fixed SVG fractal-noise layer over everything, multiply blend, 38% opacity.
@@ -33,9 +33,9 @@ Build three stacked sections of a fictional safari brand's species page, **Tana 
   - Right: a search icon + "SEARCH".
 - **Map pill:** bottom centre, a cream pill "SEE ON MAP" with a round pin icon and an arrow.
 - **Load sequence:**
-  - The photo settles from scale 1.06 to 1 over 2.2s.
+  - The photo and cut-out settle together from scale 1.06 to 1 over 2.2s, around the stage centre (cut-out transform-origin 51.2% 37%).
   - The eyebrow and nav fade down into place.
-  - The letters of ELEPHANT rise .18em out of a 10px blur, 95ms apart, left to right.
+  - The letters of ELEPHANT rise .18em out of a 10px blur, 95ms apart, left to right (1.1s each).
   - The pill rises in last, at about 1.05s.
 - **Scroll (hero melts into the paper):**
   - The stage drifts down at .32× the scroll.
@@ -49,21 +49,21 @@ Build three stacked sections of a fictional safari brand's species page, **Tana 
   - Each ● is a 0.86em round photo pill sitting inline.
 - **Emblem:** below, a 66px rust line emblem: a double ring with an elephant head.
 - **Reveal (when 35% visible):**
-  - Every letter rises from .55em below with a 4° tilt, 26ms apart in reading order.
-  - The pills spring in from scale 0, with an overshoot, while their photo zooms from 1.5 to 1.
-  - The emblem turns in from −90° and scale .6.
+  - Every letter rises from .55em below with a 4° tilt, 26ms apart in reading order (.95s each).
+  - The pills spring in from scale 0, with an overshoot (1s), while their photo zooms from 1.5 to 1.
+  - The emblem turns in from −90° and scale .6 (1.3s).
 
 ## 3 · Quick facts (full viewport)
 
-- **Layout:** a 1180px column with a hairline on top and three columns (1.12fr / 1.12fr / .96fr).
+- **Layout:** a 1180px column with a hairline on top and three columns (1.12fr / 1.12fr / .96fr), column gap 64px, 58px between the hairline and the content.
 - **Left column:**
-  - Rust label "ELEPHANT".
+  - Rust label "ELEPHANT" (13px, 500, tracking .2em).
   - "QUICK / FACTS / ABOUT / ELEPHANT" in Bodoni at clamp(34px, 4.25vw, 66px), one word per line.
   - An 84px play badge: a ring of 48 radial ticks turning once every 16s, with a play triangle in the middle.
-  - The caption "7 MINUTES".
+  - The caption "7 MINUTES" (14px, 500, tracking .2em).
 - **Middle column:**
-  - A 13.4px paragraph about the bush elephant as a keystone species.
-  - A facts table with hairlines. The label is ink and the value is rust, right-aligned:
+  - A 13.4px paragraph about the bush elephant as a keystone species: "The elephant familiar to most safari-goers is, technically speaking, the African bush elephant, a distinct species from the smaller African forest elephant. It is a complex, social, intelligent and resilient animal, a keystone species in its ecosystem. Elephants help shape the land, create habitats for other species, and are vital to the health of the savanna and forests. Their presence keeps the balance of nature, and their story is one of survival, connection and hope."
+  - A facts table with hairlines, 30px below the paragraph. Rows are 9.5px Inter 600 uppercase, tracking .16em, about 37px tall, with a colon after each label. The label is ink and the value is rust, right-aligned:
     - Habitat: Woodland and savanna
     - Scientific name: Loxodonta africana
     - Adult weight: 2,000 – 6,300 kg
@@ -92,6 +92,10 @@ Build three stacked sections of a fictional safari brand's species page, **Tana 
 - **Statement:** 8.6vw.
 - **Facts:** stack in one column with the title at 12vw and the photo full width.
 - **Overflow:** no sideways scroll.
+
+## Reduced motion
+
+- A static page: no load sequence, no reveals, no scroll-linked motion (no drift, melt, blur or parallax), and the badge ring does not turn.
 
 ## Acceptance check (1440×960)
 

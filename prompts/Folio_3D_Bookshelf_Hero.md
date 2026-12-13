@@ -4,6 +4,8 @@ Give me the superdetailed exact prompt to recreate this page exactly as it is, i
 
 ## What it is
 
+- **Head:** title "Folio — Independent Press & Bookshop", meta description "Folio, an independent press and bookshop. New releases, bestsellers, fiction, nonfiction, poetry, classics and independent voices."
+
 Build a single-screen hero for a fictional independent press and bookshop, **Folio**. Use one HTML file with plain HTML and CSS plus a Three.js module (r160 from jsDelivr through an import map: `three` and `three/addons/`).
 
 - **Page:** pure black, with a giant thin high-contrast serif wordmark "Folio" across the upper middle.
@@ -86,7 +88,7 @@ All titles and authors are fictional. Each cover is a texture clone of its sheet
 
 - **Box:** left 23.3vw, right 23.4vw, top 4.6vh, height 4.4vh; font `max(11px, .78vw)` Inter 500.
 - **Logo:**
-  - A 2.1vw × 2.4vw tile with a dark vertical bar (left 32%, 24% wide, 64% tall).
+  - A 2.1vw × 2.4vw tile (border-radius .22vw) with a dark vertical bar (left 32%, 24% wide, 64% tall).
   - Next to it, "Folio" in Libre Caslon Display `max(17px, 1.55vw)`, with "independent press" in Inter `max(8px, .6vw)` at 70% under it.
 - **Centre links**, 2.3vw apart, starting 11.4vw after the logo: "Books ⌄", "Authors", "Journal", "More ⌄". The chevrons are small stroked svgs, and the links sit at 88% opacity, going to 100% on hover.
 - **Right side**, 2.4vw apart:
@@ -105,7 +107,7 @@ All titles and authors are fictional. Each cover is a texture clone of its sheet
 
 ### Canvas (z 2)
 
-A full-screen transparent WebGL canvas above the wordmark and links and below the nav.
+A full-screen transparent WebGL canvas above the wordmark and links and below the nav, with `pointer-events:none` (track the pointer on `window`).
 
 ## Three.js scene
 
@@ -116,7 +118,7 @@ A full-screen transparent WebGL canvas above the wordmark and links and below th
 
 ### Lighting
 
-- **Environment:** `PMREMGenerator.fromScene(new RoomEnvironment(), .04)` with `environmentIntensity .55`.
+- **Environment:** `PMREMGenerator.fromScene(new RoomEnvironment(), .04)`. `scene.environmentIntensity` does not exist in r160, so set `envMapIntensity: .55` on every book material instead.
 - **Key:** DirectionalLight `#fff3e4`, 2.4, at (−4, 6, 6).
 - **Rim:** `#bfd2ff`, 1.1, at (6, 3, −4).
 - **Ambient:** white, .12.
@@ -161,7 +163,7 @@ Every book has a vertical spring and a forward spring (target `lift·.35` in loc
 
 ### Touch and idle
 
-On `(pointer: coarse)`, or after 4s without pointer movement, a virtual cursor sweeps along the row with `u = (sin(t·.45) + 1)/2`, between book 29 and book 1 projected to the screen.
+On `(pointer: coarse)`, or after 4s without pointer movement, a virtual cursor sweeps along the row with `u = (sin(t·.45) + 1)/2`, between book 29 and book 1 projected to the screen. The 4s count starts at page load, and the idle sweep also takes over when the pointer has left the window.
 
 ## Phones (≤760px)
 
@@ -169,3 +171,7 @@ On `(pointer: coarse)`, or after 4s without pointer movement, a virtual cursor s
 - **Wordmark:** `--fs: 36vw` at top 14vh.
 - **Link row:** wraps at top 36vh with 8vw side padding.
 - **Camera:** fov 40.
+
+## Reduced motion
+
+With `prefers-reduced-motion: reduce`, the wordmark, nav and link row appear at once without their intro animations, and the touch/idle sweep is off. The books still rise on load and follow the real cursor.

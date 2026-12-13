@@ -35,27 +35,27 @@ Scrolling drives everything. The scene is one sticky viewport.
 - **Track:** `.track` (white), whose height is set by JS to (1 + A + B) × viewport.
   - A = 2.4 viewports for the clip.
   - B = (strip width + 0.45 × vw) / vw × 1.1 viewports for the services strip.
-- **Nav:** absolute at the top of the track, so it scrolls away.
+- **Nav:** absolute at the top of the track, so it scrolls away. Padding 22u top/bottom and 28u left/right.
   - Left: "KV" (Archivo 600, 30u, tracking −.06em).
-  - Right: "→ Menu", "Follow", and an outline pill "Work with us" (Archivo 500, 10u, uppercase, tracking .1em).
-- **Scene:** `.scene` is sticky at top:0, 100vh (100lvh), overflow hidden. Its background is white above and #111 below a line placed inside the clip, which only matters where the clip doesn't cover the screen.
+  - Right: "→ Menu", "Follow", and an outline pill "Work with us" (Archivo 500, 10u, uppercase, tracking .1em), 42u between items. The pill has 12u/16u padding.
+- **Scene:** `.scene` is sticky at top:0, 100vh (100lvh), overflow hidden. Its background is white above and #111 below a line placed inside the clip, which only matters where the clip doesn't cover the screen. JS places that line at clip top + 0.92 × clip height.
 - **Layers, bottom to top:**
   1. **The `<video>`**, absolutely sized by JS.
      - Wide screens: cover (scale = max(vw/1920, vh/1080), centred).
      - Portrait or narrow screens (below 768px, or vw ≤ vh): width 155vw, horizontally positioned so 40% of the frame sits at mid-screen, and vertically so the final band edge lands at 36% of the viewport.
   2. **Giant letters:** "OUR SERVICES" in Anton at 330u, line-height .8, #e9e9e9, nowrap. Its bottom sits on the final band edge (JS writes `--edge-px` = clip top + 0.448 × clip height). It has **`mix-blend-mode: darken`**, so it only shows where the clip is white. The truck and container, whose silver tops out around #e5, always win, so the letters read as behind the truck. Phones: 180u.
-  3. **Speed readout:** top-left (26u, 52u), "NN KM/H" in mono at 10.5u. It shows the smoothed scroll speed (|Δy|/Δt ÷ 32, capped at 99, two digits) and appears once the truck has settled.
-  4. **Band:** from `--edge-px` to the bottom, holding the horizontal strip and the "Our services" outline pill. The pill sits centred 36u from the bottom; once the truck settles it fades and rises 24px into place.
+  3. **Speed readout:** top-left (26u, 52u), "NN KM/H" in mono at 10.5u. It shows the smoothed scroll speed (|Δy| in px ÷ Δt in seconds ÷ 32, smoothed with v += (inst − v) × 0.08 per frame, capped at 99, two digits) and fades in over 0.5s once the truck has settled.
+  4. **Band:** from `--edge-px` to the bottom, holding the horizontal strip and the "Our services" outline pill. The pill (padding 13u/23u) sits centred 36u from the bottom; once the truck settles it fades and rises 24px into place over 0.6s.
 
 ## The strip (dark band, slides left)
 
 - **Placement:** a flex row, top 76u, gap 120u, white text.
 - **Lead block** (gap 64u):
   - Headline "EVERYTHING YOUR / FREIGHT NEEDS. / UNDER ONE GROUP." in Anton 64u, line-height .98. The third line is cobalt.
-  - Beside it, a 250u column of two small paragraphs (Archivo 12u, white at 62%):
+  - Beside it, a 250u column of two small paragraphs (Archivo 12u, line-height 1.55, white at 62%):
     - "From air to sea, from customs clearance to the last mile, we bring decades of practice to every freight discipline."
     - "One integrated network means one partner, one point of contact and full visibility from origin to destination."
-- **Five cards**, each 270u wide with 30u side padding and a 1px divider (white at 12%) on the left; the first has no divider. Each has a 38u white line icon, a two-line Anton title at 26u, and Archivo body at 12.4u:
+- **Five cards**, each 270u wide with 30u side padding and a 1px divider (white at 12%) on the left; the first has no divider. Each has a 38u white line icon, a two-line Anton title at 26u (line-height 1), and Archivo body at 12.4u (line-height 1.5). Icon to title 26u, title to body 14u:
   - **Air freight** (plane): "Express, priority and deferred options across global lanes, booked and tracked end to end."
   - **Ocean freight** (ship): "FCL and LCL sailings on every major trade lane, with carrier choice based on cost and transit time."
   - **Customs brokerage** (document with check): "Licensed in-house brokers for classification, duties and inspections, so goods clear first time."
@@ -79,6 +79,10 @@ Scrolling drives everything. The scene is one sticky viewport.
 - **Cards:** 250u wide, titles 26u, body 13u.
 - **Readout:** 11px at (20px, 22px). The nav hides "Follow".
 - **Overflow:** no sideways scroll.
+
+## Reduced motion
+
+- Under `prefers-reduced-motion: reduce`, the readout and the band pill appear without their fade and rise (no transition). The clip scrub and strip stay, since they only follow the user's scroll.
 
 ## Acceptance check (1440×960)
 

@@ -141,7 +141,7 @@ const ITEMS=[
 ## 6. Try-on scan (950 ms, `cubic-bezier(.65,0,.35,1)`)
 
 1. Update the buy card, cancel any running scan, and set `#mNext` to the new figure.
-2. Run these Web Animations together:
+2. Run these Web Animations together (`.scan` and `.grid` also use `cubic-bezier(.65,0,.35,1)`; `.scan` lasts 950ms):
    - **`#mNext` clip:** `inset(0 0 100% 0)` → `inset(0 0 0% 0)` over 950ms, fill forwards.
    - **`.grid` clip:** `inset(0 0 100% 0)` → `inset(0 0 0 0)` at 50% → `inset(100% 0 0 0)` over 1092ms.
    - **`.scan`:** top 0%, `scaleX(.2)`, opacity 0 → top 6%, `scaleX(1)`, opacity 1 at 8% → top 94% at 92% → top 100%, `scaleX(.2)`, opacity 0.
@@ -159,7 +159,7 @@ On load, `#mCur` stays hidden and the first scan reveals the model from nothing.
 
 ## 8. Input
 
-- **Drag:** pointerdown on the stage starts a drag. `pos = p0 − dx / XS[1]` (one card per arc step), and the velocity is tracked in px/ms. On release, `target = round(pos − flick × 3.2)`.
+- **Drag:** pointerdown on the stage starts a drag. `pos = p0 − dx / XS[1]` (one card per arc step), and the velocity is tracked in px/ms. On release, `target = round(pos − flick × 3.2)`, where flick = release velocity in px/ms (a 1 px/ms flick moves ~3 cards), smoothed per move as `vel = vel·.6 + v·.4` and reset to 0 if the pointer was still for more than 90ms.
 - **Click:** a click (moved under 6px) on a card sets `target` so that card comes to the centre.
 - **Wheel:** horizontal or vertical delta builds up past 60, then steps ±1 with at least 260ms between steps.
 - **Keys and buttons:** arrow keys and the arrow buttons step ±1.

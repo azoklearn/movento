@@ -18,7 +18,7 @@ const PLANTS = P + '20261031_024704_3ccf1ac2-bec7-4fdb-bfce-ac19eca8db28.png&w=2
 ```
 
 Full URLs, for reference:
-- Ship (single galleon, 2048×2048, displayed with `background-size:100% 100%`): `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261031_024714_39df675e-5060-4528-87dc-9d0c274815aa.png&w=1600&q=90`
+- Ship (single galleon, served square at 1600×1600 by `w=1600`, displayed with `background-size:100% 100%`): `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261031_024714_39df675e-5060-4528-87dc-9d0c274815aa.png&w=1600&q=90`
 - Captain + chest sheet (2048×1360): `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261031_024703_a0298b6a-0117-47f1-8462-4be671d0407e.png&w=2048&q=90`
 - Palm + plants sheet (2048×1360): `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261031_024704_3ccf1ac2-bec7-4fdb-bfce-ac19eca8db28.png&w=2048&q=90`
 
@@ -58,7 +58,7 @@ html,body{height:100%;background:var(--paper);overflow:hidden;color:var(--ink);-
 html.fine,html.fine *{cursor:none}
 a{color:inherit;text-decoration:none}
 
-.frame{position:fixed;inset:14px;border-radius:34px;overflow:hidden;background:var(--paper);isolation:isolate}
+.frame{position:fixed;inset:14px;border-radius:34px;overflow:hidden;overflow:clip;background:var(--paper);isolation:isolate}
 .frame::after{content:"";position:absolute;inset:0;border:6px solid var(--line);border-radius:34px;pointer-events:none;z-index:30}
 #shade{position:absolute;left:-12%;top:-12%;width:124%;height:124%;mix-blend-mode:multiply;opacity:.4;pointer-events:none;z-index:25;will-change:transform}
 
@@ -145,7 +145,7 @@ div#ping, div#cur (outside the frame)
 This DOM order is the z-order and it matters: the ship sits between the two wave SVGs, and `.t1` sits under `#wFront` so the rising water hides it.
 
 Logo anchor SVG (26×30 box, also used 17×21 in the nav with stroke 2.6):
-`<svg viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="13" cy="4.5" r="2.8"/><path d="M13 7.5V28M7 12h12M2.5 19c.6 5.500 5.500 9 10.500 9s9.900-3.500 10.500-9"/><path d="m1 21 1.500-2.500L5 20.500M25 21l-1.500-2.500-2.500 2"/></svg>`
+`<svg viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="13" cy="4.5" r="2.8"/><path d="M13 7.5V28M7 12h12M2.5 19c.6 5.5 5.5 9 10.5 9s9.9-3.5 10.5-9"/><path d="m1 21 1.5-2.5L5 20.5M25 21l-1.5-2.5-2.5 2"/></svg>`
 The nav version omits the second path.
 
 Cloud: `<svg viewBox="0 0 300 80" width="300" height="80"><path fill="#d3cebe" d="M0 79c14-3 26-3 38-10-4-16 10-30 30-26 6-22 42-34 62-16 16-12 42-6 50 14 10-2 18 2 22 8 24 22 66 26 98 30z"/></svg>`
@@ -219,18 +219,19 @@ k = seg(now, pT0, pT0+DUR); p = mix(pFrom, pTo, io(k));
 ```
 Helpers: `seg(p,a,b)=clamp((p-a)/(b-a))`; `io(k)=k<.5?4k³:1-(-2k+2)³/2`; `out(k)=1-(1-k)³`; `back(k)=1+2.4(k-1)³+1.4(k-1)²`.
 
-Triggers: any `[data-go]` click (Set sail → 1, Crew → 1, Voyages → 0); wheel `deltaY>8` → 1, `<-8` → 0, locked for 1200ms. All `href="#"` clicks `preventDefault`.
+Triggers: any `[data-go]` click (Set sail → 1, Crew → 1, Voyages → 0); wheel `deltaY>8` → 1, `<-8` → 0, locked for 1200ms; touch swipe of more than 40px up → go(1), down → go(0). All `href="#"` clicks `preventDefault`.
 
 Per frame, with `t = (now-t0)/1000` (0 when reduced motion):
-- **Ship:** `sw = mix(c.w0,c.w1,p)`, `sx = mix(c.x0,c.x1,p)`, `sh = sw*2002/1961`. Width and height set directly, left `sx - sw/2`, top `wy + sw*.05 - sh`, where `wy = yAt(FRONT[0], sx, t, p)`. So it always rides the main swell, sunk 5% into it. Rotation: `atan(slope)*57.3*.75` degrees, where `slope = (yAt(FRONT[0],sx+90)-yAt(FRONT[0],sx-90))/180`. `transform-origin:50% 100%`.
+- **Ship:** `sw = mix(c.w0,c.w1,p)`, `sx = mix(c.x0,c.x1,p)`, `sh = sw` (the ship image is square). Width and height set directly, left `sx - sw/2`, top `wy + sw*.05 - sh`, where `wy = yAt(FRONT[0], sx, t, p)`. So it always rides the main swell, sunk 5% into it. Rotation: `atan(slope)*57.3*.75` degrees, where `slope = (yAt(FRONT[0],sx+90)-yAt(FRONT[0],sx-90))/180`. `transform-origin:50% 100%`.
 - **Cloud:** left `((L.w*.72 - t*16) mod (L.w+700)) - 400`, top 150 (portrait 110), opacity `1-seg(p,.3,.7)`.
-- **Intro:** `intro = out(seg(now,t0+200,t0+1100))`.
+- **Intro:** `intro = reduced ? 1 : out(seg(now,t0+200,t0+1100))`.
 - **`.t1`:** opacity `intro*(1-seg(p,.62,.7))`, translateY `(1-intro)*26 - p*40`, pointer-events none when `p>.1`.
 - **Logo:** opacity `1-seg(p,.12,.3)`.
 - **Island:** `e = io(seg(p,.04,.92))`.
   - Palm: translate `(mix(-L.palm.w-80,0,e), mix(-170,0,e))`, rotate `sin(t*.8)*.7deg`.
   - Captain: translateX `mix(-L.capt.w-160,0,e)`, rotate `sin(t*1.1)*.5*p deg`.
   - Chest: translate `(mix(-L.chest.w-720,0,e), mix(120,0,e))`.
+  - Palm, captain and chest get `visibility:hidden` while `e = 0`, so a wide or tall viewport never shows a sliver of them at the left edge.
 - **Foreground:** `b = out(seg(p,.5,1))`. BushL translateY `mix(340,0,b)`, bushR `mix(300,0,b)`.
 - **h2:** `hk = seg(p,.42,.82)`, opacity `hk²`, translateY `mix(70,0,out(hk))`. It reads as a pale ghost rising through the water.
 - **p2:** `pk = seg(p,.76,.92)`, opacity pk, translateY `mix(16,0,pk)`.
@@ -251,7 +252,7 @@ Only when `(hover:hover) and (pointer:fine)`; add class `fine` to `<html>`, whic
 
 ## 9. Boot
 
-`resize()` on load and on `resize`. Then `(function loop(n){render(n);requestAnimationFrame(loop)})(t0)`. Respect `prefers-reduced-motion` (waves frozen, instant transition).
+`resize()` on load and on `resize`. Then `t0 = performance.now()` at boot and `(function loop(n){render(n);requestAnimationFrame(loop)})(t0)`. Respect `prefers-reduced-motion` (waves frozen, instant transition).
 
 ## 10. Feel
 

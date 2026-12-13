@@ -59,7 +59,7 @@ The stencil look (hero WORKOUT!, card WORKOUT, both marquee rows) is ordinary Ar
 
 ## 4. Scaling system
 
-Desktop design frame: 1440 × 956. Define u = min(100vw / 1440, 100svh / 956) and uw = 100vw / 1440. Every size and position is written as a number × u; offsets from the left and right page edges for the nav and hero side blocks use uw so they hug the edges on wide screens. Below 821 px width switch to the phone frame: u = uw = 100vw / 390. Body: margin 0, background bezel, overflow-x hidden, antialiased.
+Desktop design frame: 1440 × 956. Define u = min(100vw / 1440, 100svh / 956) and uw = 100vw / 1440. Every size and position is written as a number × u; offsets from the left and right edges for the nav and hero side blocks (measured from the panel edges) use uw so they hug the edges on wide screens. Below 821 px width switch to the phone frame: u = uw = 100vw / 390. Body: margin 0, background bezel, overflow-x hidden, antialiased.
 
 Each section is a block (height 956u) containing one rounded panel: margin 0 16u, height 924u, border-radius 36u, overflow hidden. The hero and collage sections have 16u top padding; the marquee has 16u top and bottom padding. Page order: hero, collage, marquee. No footer.
 
@@ -116,7 +116,7 @@ Card: centred, top 73u, 503u × 699u, radius 24u, overflow hidden, z-index 2, ba
 
 ## 8. Motion (measured frame by frame from the reference; reproduce exactly)
 
-Add a js class to html immediately. Elements marked hidden-until-animated (both navs, rays, CTAs, avatars, hero copy, video card, side cards, collage word, both paragraphs, LEVEL UP tag) start at opacity 0 only when that class is present. A 6 s failsafe timer shows them all if the intro never starts. With prefers-reduced-motion: reduce, show everything at once in its final state and skip all motion.
+Add a js class to html immediately. Elements marked hidden-until-animated (both navs, rays, CTAs, the athlete img, avatars, hero copy, video card, side cards, collage word, both paragraphs, LEVEL UP tag) start at opacity 0 only when that class is present. A 6 s failsafe timer shows them all if the intro never starts. With prefers-reduced-motion: reduce, show everything at once in its final state and skip all motion; the marquee rows stay at rest (no scroll-linked movement or drift).
 
 Helpers. Fade = Web Animations opacity 0 → 1, fill both, default easing cubic-bezier(.25,.6,.3,1). Strip reveal = a CSS mask on the element: repeating-linear-gradient(180deg, black 0 to a px, transparent a px to P px) where P is the band pitch and a = max(0.6, f × P) grows from 0 to P, so every band grows downward from its own top edge; mask-position-y = phase mod P; f follows the given curve via requestAnimationFrame; remove the mask at the end. Letter wipe = each letter animates clip-path inset(0 0 100% 0) → inset(0 0 0 0) and opacity 0.35 → 1 over 110 ms, easing cubic-bezier(.3,.6,.4,1), letters started one after another at a fixed step; letters start clipped and invisible.
 
@@ -149,7 +149,7 @@ Panels: margin 0 8u, radius 24u. Hero: height max(820u, 100svh), top padding 8u,
 
 Collage: section 760u, panel 744u, frame full width. Top paragraph at 16u, 28u, width 300u, 13u type. Left card 14u, 150u, 108 × 164u, radius 12u. Centre card 130u, 190u, 230 × 324u, radius 18u. Right card 24u, 500u, 126 × 168u, radius 12u. Word at 8u, 318u, 80u type, 1px stroke, fitted to 370u. Bottom paragraph at 172u, 560u, width 180u, 13u type.
 
-Marquee: section 676u with 8u padding, panel 660u. Rows 76u type at top 22u and 552u. Card top 118u, 300u × 417u, radius 18u, head at top 34u, tag 20u tall with 10u type, title 27u with 9u top margin, arch corners 140u.
+Marquee: section 676u with 8u padding, panel 660u. Rows 76u type at top 22u and 552u. Card top 118u, 300u × 417u, radius 18u, head at top 34u, tag 20u tall with 10u type and padding 0 10u, title 27u with 9u top margin, arch left/right/top 10u, height 215u, corners 140u.
 
 ## 10. Acceptance checklist
 
@@ -157,6 +157,6 @@ Marquee: section 676u with 8u padding, panel 660u. Rows 76u type at top 22u and 
 - Load plays in order: navs and strips (0–0.65 s), hold, slide down (1.02–1.64 s), rays/video card/avatars/copy/pills, headline wipe, then one WOR backspace and retype.
 - The athlete never scales; he only slides down 236u.
 - Wheel scrolling glides; the collage photo strips in only after the section settles; side cards and word fade together.
-- The outlined WORKOUT spans exactly 28u to 1412u of the page and is hidden under the centre card in the middle.
+- The outlined WORKOUT spans exactly 28u to 1412u of the page (at 1440×956) and is hidden under the centre card in the middle.
 - Marquee rows move in opposite directions with scroll, the title wipes in, then looks swap every 1.27 s with a 0.2 s strip reveal while the rows drift.
 - No horizontal scroll at 390 px; reduced motion shows everything at rest.

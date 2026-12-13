@@ -21,7 +21,7 @@ Build a single-file, three-section landing page for a fictional branding agency,
 
 ## Scale
 
-- **Units:** everything is drawn on a 1440-px artboard. `u = min(100vw / 1440, 1.333px)`, and every size below is in u.
+- **Units:** everything is drawn on a 1440-px artboard. `u = min(100vw / 1440, 1.333px)`, and every size below is in u. Above 1920 px wide (where u stops growing) the 1440u artboard is centred and the hero paper still runs edge to edge.
 - **Hero:** 938u tall. The black bar is 111u. The statement section uses 170u top and 230u bottom padding. The trust section ends with 150u padding. The full page is about 2598u.
 
 ## Colours and type
@@ -50,9 +50,9 @@ Build a single-file, three-section landing page for a fictional branding agency,
 - **Right column:**
   - a frosted "True Growth" pill with a black check disc at (1216, 258)
   - "We’re available / ● for you", right-aligned, at y 442
-  - "Out Now / Q Industrial / [2025]" with a 196u-tall image card (Q Industrial image, scaled 1.55 from 62 % 45 %), a frosted round arrow button and a progress line (white at 35 % with a white fill)
+  - "Out Now / Q Industrial" with a black "2025" pill on the right of the title, then a 196u-tall image card (Q Industrial image, scaled 1.55 from 62 % 45 %), a frosted round arrow button and a progress line (white at 35 % with a white fill)
 - **Brand plate:** a dark glass plate over the man's back at (532, 444), 364 × 73u, with a two-part triangular mark, "ORVANTE" in wide Archivo 25u, and a two-line menu icon.
-- **Logos:** a row of fictional white wordmarks, "Lumon · Paperfold · Northwind", at y 864 across the jacket.
+- **Logos:** a row of fictional white wordmarks, "Lumon", "Paperfold", "Northwind" (no dots between them), spaced 63u apart, at y 864 across the jacket.
 
 ## Bar and statement
 
@@ -64,10 +64,10 @@ Build a single-file, three-section landing page for a fictional branding agency,
 ## Trust panel
 
 - **Panel:** 1302 × 429u, centred, with a 1px border (white at 28 %) and a 14u radius.
-- **Left:** "Trusted by / Hundreds of / Growing / Businesses", 55u, weight 500, plus a three-line 14.5u paragraph. Two frosted glass icon tiles (88u, 12u radius, backdrop blur) overlap the heading: an asterisk tile top right of line 1, and a four-dot tile over "Businesses".
+- **Left:** "Trusted by / Hundreds of / Growing / Businesses", 55u, weight 500, plus a three-line 14.5u paragraph: "Every campaign is powered by creativity, data, / and execution helping brands achieve / measurable success across every channel." Two frosted glass icon tiles (88u, 12u radius, backdrop blur) overlap the heading: an asterisk tile top right of line 1, and a four-dot tile over "Businesses".
 - **Cards:** 326u tall, 8u radius.
   - Avatar card, light grey #d6d6d6, 293u: eight round 48u avatars in a 4 × 2 grid, "56M+" at 43u and "Global Collaborations".
-  - Awards card, #262626, 298u: "10+ / Industry Awards", an SVG laurel badge "BEST GROWTH PARTNER 2026" and a two-line note.
+  - Awards card, #262626, 298u: "10+ / Industry Awards", an SVG laurel badge "BEST GROWTH PARTNER 2026" and a three-line note: "Helping businesses grow through / creative strategy and proven / performance."
   - Portrait card, 200u, cut off by the panel's right edge.
 
 ## Motion
@@ -80,7 +80,7 @@ Build a single-file, three-section landing page for a fictional branding agency,
   - The Q Industrial progress line draws in.
   - "400+" and "230+" count up over 1.4 s.
 - **Scroll:**
-  - The hero photo drifts at 0.12× scroll.
+  - The hero photo moves down at 0.12× scroll (translateY = scrollY · 0.12).
   - The statement fills grey → white.
   - When the trust panel enters, "56M+" and "10+" count up and the avatars pop in (scale 0.4 → 1, staggered).
 - **Hover:**
@@ -92,16 +92,16 @@ Build a single-file, three-section landing page for a fictional branding agency,
   - Statement fill: 1.3–4.2 s.
   - Trust counters and avatars: 3.5–5.2 s.
   - Awards card lift: 5.3 s.
-  - The photo drifts slowly throughout.
+  - The photo drifts upward, about 6.6 px/s.
 - **Reduced motion:** no transitions; everything is shown filled and counted.
 
 ## Phone (≤ 760px)
 
 - **Unit:** `u = 100vw / 390`.
 - **Layout:** one column.
-  - The nav pill is on the left and "Contact Us" becomes a 40u square arrow button.
+  - The nav pill is on the left and "Contact Us" becomes a 40u square arrow button. The date is hidden.
   - The title, (ABOUT) copy and Book A Call come next, then the full-width photo (470u) with the brand plate and logos over it.
-  - Then True Growth, the stats frame (two columns) and Out Now.
+  - Then True Growth, with "We’re available" right-aligned on the same row, the stats frame (two columns) and Out Now.
 - **Statement:** 28u.
 - **Trust panel:** stacks its heading, paragraph and cards, and the second glass tile is hidden.
 - **Overflow:** no sideways scroll.

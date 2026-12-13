@@ -22,18 +22,18 @@ Type and colour
 
 Layout (1440×1280 frame)
 • Nav:
-  • Logo: "Meadowbell" 29.5px with a small white two-leaf sprout icon, at (31, 23).
+  • Logo: "Meadowbell" 29.5px with a small white two-leaf sprout icon, at x = 31, ascender top y = 23 (cap top ≈ 25.5).
   • Nav pill: a translucent sage pill rgba(173,196,174,.45) with backdrop blur, 546×50 at (443, 13), radius 25. Inside: Farm · Gear · Chapters · Our Crew, Inter 500 19.5px, 54px apart, starting 49px in.
   • Join us: a white pill, 105×45 at (1311, 14), green Inter 500 18.5px.
 • Copy, centred:
-  • Kicker: "HOLLYOAK'S" 40.5px, cap top at y = 203.
+  • Kicker: "HOLLYOAK’S" (curly apostrophe) 40.5px, cap top at y = 203.
   • Headline: "PLUCKY / SPROUT SQUAD", 143.5px on a 118px line pitch, cap top at y = 261.
-  • Subline: Inter 21.2px / 27px, three lines: "Learn the Ways of the Meadow with / Hollyoak's Plucky Sprout Squad! Each chapter is / packed with play, chores, and wonder."
+  • Subline: Inter 21.2px / 27px, three lines: "Learn the Ways of the Meadow with / Hollyoak's Plucky Sprout Squad! Each chapter is / packed with play, chores, and wonder." First line cap top at y = 516.
   • Join us button: white pill, 144×59 at (550, 617), green 22px.
-  • Watch preview button: translucent mint pill rgba(204,218,173,.6) with blur, 184×58 at (707, 619). It has a white rounded play triangle and white 19.5px text.
+  • Watch preview button: translucent mint pill rgba(204,218,173,.6) with blur, 184×58 at (707, 619). It has a white rounded play triangle and white Inter 400 19.5px text.
 • Chapters row:
   • Title: "CHAPTERS" 36px at (137, 866).
-  • Link: "browse all chapters ›" 22px, right-aligned to x = 1308.
+  • Link: "browse all chapters ›" 22px, right-aligned to x = 1308, baseline aligned with the CHAPTERS title (y ≈ 889.5).
   • Cards: three 378×273 cards at x = 133, 531, 929 (y = 913), radius 15, soft shadow, each with a white rounded play triangle 20px in from the bottom-left. Card art:
     • a vegetable garden with tomato stakes and a cottage: https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/cd2d844f-ae3f-4fa9-8067-b077530b6e71.webp
     • a boy and dog on a hill path among sheep above the sea: https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/48f5b97e-c27c-4afd-9427-eb35aebd1751.webp
@@ -41,11 +41,11 @@ Layout (1440×1280 frame)
 
 Motion (UI only)
 • Entrance, one Web Animations timeline, run once:
-  • the logo, nav and Join us drop in
-  • the kicker un-blurs
-  • each headline line springs up out of a blur, 0.16s apart
-  • then the subline, both buttons, the chapters title and link, and the three cards rise in turn
-• Hover: the cards lift 8u and their art zooms to 1.05. The pills rise 2u, and the chevron nudges right.
+  • the logo, nav and Join us drop in at .05/.14/.22 s (0.7 s each)
+  • the kicker un-blurs at .34 s (0.6 s, blur 12→0)
+  • each headline line springs up out of a blur, 0.16s apart, at .48/.64 s (0.95 s each)
+  • then the subline, both buttons, the chapters title and link, and the three cards rise in turn: subline, Join us, Watch preview, title, link at .92/1.04/1.12/1.24/1.30 s (0.75 s); cards at 1.36/1.48/1.60 s (0.8 s, rise 26u); ease cubic-bezier(.22,1,.36,1) for every step
+• Hover: the cards lift 8u (0.45 s) and their art zooms to 1.05 (0.6 s). The pills rise 2u (0.35 s), and the chevron nudges right 4u (0.35 s). Same ease cubic-bezier(.22,1,.36,1).
 • Reduced motion: no video and no transitions.
 
 Phones (≤ 820px)

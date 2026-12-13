@@ -18,7 +18,7 @@ Six rules define it:
 
 - Title: `Maison Vell`
 - Meta description: `A runway lookbook where six looks stand in a line into the distance and every drag brings the next one to the front.`
-- Fonts: `https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Michroma&display=swap`, with preconnects to fonts.googleapis.com and fonts.gstatic.com (crossorigin). The supplied standalone file embeds the latin woff2 files as base64 instead.
+- Fonts: `https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Michroma&display=swap`, with preconnects to fonts.googleapis.com and fonts.gstatic.com (crossorigin). The supplied standalone file embeds the latin woff2 files as base64 instead.
 - Michroma, uppercase, wide-tracked, for the logo, tabs, nav, headings, labels and look number. Inter for the paragraph and prices.
 - Colours: ink `#16191f`, mid `#737b86`, dim `#a4adb8`, white page, rail `#f3f6fa`.
 - Unit: `--u:min(calc(100vw/1600),calc(100vh/900))`, which becomes `1px` at 820px wide and below.
@@ -117,7 +117,7 @@ This is the finished page. Build exactly this.
 <meta name="description" content="A runway lookbook where six looks stand in a line into the distance and every drag brings the next one to the front.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Michroma&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Michroma&display=swap" rel="stylesheet">
 <style>
 :root{--u:min(calc(100vw/1600),calc(100vh/900));--ink:#16191f;--mid:#737b86;--dim:#a4adb8;--line:#e6ebf0;--ice:#e9f0f7}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -172,7 +172,7 @@ main{position:relative;display:grid;grid-template-columns:1fr calc(372*var(--u))
 .add:before,.add:after{content:"";position:absolute;left:50%;top:50%;width:calc(15*var(--u));height:1.5px;margin:-.75px 0 0 calc(-7.5*var(--u));background:var(--ink)}
 .add:after{transform:rotate(90deg)}
 .add:hover{transform:rotate(90deg)}
-.wait{position:fixed;inset:0;z-index:9;background:#f1f5fa;transition:opacity .5s;pointer-events:none}
+.wait{position:fixed;inset:0;z-index:200;background:#f1f5fa;transition:opacity .5s;pointer-events:none}
 .wait.gone{opacity:0}
 button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media (max-width:820px){
@@ -261,6 +261,7 @@ const cards=ITEMS.map(([a,b,c,d,name,price],i)=>{
 });
 for(let i=0;i<=N;i++){const b=document.createElement('b');b.textContent=FIRST+i%N;roll.append(b)}
 let cart=0;
+[rail,stage].forEach(el=>el.addEventListener('scroll',()=>{el.scrollTop=0;el.scrollLeft=0}));
 rail.addEventListener('click',e=>{
   const f=e.target.closest('.fav');if(f)f.setAttribute('aria-pressed',f.getAttribute('aria-pressed')!=='true');
   if(e.target.closest('.add'))$('cart').textContent=++cart;
@@ -272,7 +273,6 @@ function size(){
   people.forEach(m=>{m.e.style.width=base*m.r+'px';m.e.style.height=base+'px'});
   cardS=side?160:rail.clientHeight/3;
   cards.forEach(c=>c.style.height=side?'100%':cardS+'px');
-  roll.style.setProperty('--h',roll.firstChild.getBoundingClientRect().height);
   dirty=true;
 }
 addEventListener('resize',size);

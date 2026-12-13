@@ -98,7 +98,7 @@ Self-host all five. The single-file version embeds them as base64 WOFF2 data URL
 ### Paper grain
 
 A fixed, full-screen layer (`z-index 40`, `pointer-events none`) sits above the shelf and caption, under the detail sheet.
-- **Pattern:** a 220 × 220 inline SVG tile, made from `feTurbulence` fractalNoise (baseFrequency `.85`, 3 octaves, stitchTiles) through an `feColorMatrix` that maps it to warm grey `rgb(.45,.42,.38)` at alpha `.22`.
+- **Pattern:** a 220 × 220 inline SVG tile, made from `feTurbulence` fractalNoise (baseFrequency `.85`, 3 octaves, stitchTiles) through an `feColorMatrix` that maps it to warm grey `rgb(.45,.42,.38)` at alpha `.22`: `values="0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .38 0 0 0 .22 0"`.
 - **Blend:** `mix-blend-mode: multiply` at `opacity .55`. The whole page reads as printed paper and the tapes pick up the grain too.
 
 ### Global behaviour
@@ -126,7 +126,7 @@ Everything is `position: fixed` and positioned from the centre of the viewport u
 ### 2. Decade tabs
 
 - **Position:** centred horizontally, top at `50% − H/2 − 86px`, so they float just above the shelf.
-- **Buttons:** five boxed `.lbl` buttons in a row, each 23px tall with 0 11px padding and a 1px border. `margin-left: −1px` makes neighbours share one border. Labels: "ALL / すべて" (written "All / すべて" and uppercased by the label style), "1950s", "1960s", "1970s", "1980s". Labels never wrap.
+- **Buttons:** five boxed `.lbl` buttons in a row, each 23px tall with 0 11px padding and a 1px border. `margin-left: −1px` makes neighbours share one border. The tabs use `text-transform: none`, so the labels read "All / すべて", "1950s", "1960s", "1970s", "1980s". Labels never wrap.
 - **Indicator:** a cobalt block, absolutely positioned behind the buttons. It is the full 23px tall, and its `width` and `transform: translateX()` are set to the active tab's `offsetWidth` and `offsetLeft`. Both transition over `.6s var(--ease)`, so the cobalt block slides and stretches from decade to decade.
 - **Active tab:** its text turns white via a `.45s` colour transition.
 - **Which tab is active:** always the decade of the active film. For example, Noon in Ashes (1971) highlights "1970s". "ALL" is never highlighted.
@@ -253,9 +253,9 @@ Everything is `position: fixed` and positioned from the centre of the viewport u
 | 4 | green | The Green Road | MIDORI NO MICHI | 緑の道 | 1969 | Mystery | 101 | A surveyor mapping a forest road keeps finding the same footprints, always one day ahead of him. |
 | 5 | noon | Noon in Ashes | HAI NO SHOGO | 灰の正午 | 1971 | Western | 112 | A rider crosses a white desert to settle an old debt, and learns too late who sent him. |
 | 6 | observer | The Observer | KANSATSUSHA | 観察者 | 1973 | Thriller | 96 | A night watchman begins to suspect that the building he guards has started watching him back. |
-| 7 | birds | The Fallen Birds | OCHITA TORI | 落ちた鳥 | 1975 | Drama | 118 | When the birds stop singing over a frontier town, the mayor's daughter is the only one who goes looking for the reason. |
+| 7 | birds | The Fallen Birds | OCHITA TORI | 落ちた鳥 | 1975 | Drama | 118 | When the birds stop singing over a frontier town, the mayor’s daughter is the only one who goes looking for the reason. |
 | 8 | storm | Light in the Storm | ARASHI NO HI | 嵐の灯 | 1978 | Drama | 127 | A lighthouse keeper and his son wait out a three-day storm with a shipwrecked sailor who will not give his name. |
-| 9 | tide | The Long Tide | NAGAI SHIO | 長い潮 | 1981 | Drama | 99 | A fisherman's wife counts the tides on the harbour wall while her husband's boat fails to come home. |
+| 9 | tide | The Long Tide | NAGAI SHIO | 長い潮 | 1981 | Drama | 99 | A fisherman’s wife counts the tides on the harbour wall while her husband’s boat fails to come home. |
 | 10 | war | A Quiet War | SHIZUKANA SENSO | 静かな戦争 | 1985 | Comedy | 103 | Two neighbours fight a silent war over a garden wall for thirty years, and neither will say how it began. |
 | 11 | door | Red Door | AKAI TOBIRA | 赤い扉 | 1989 | Thriller | 114 | A projectionist follows a reel of unknown film through the corridors of a cinema on its final night. |
 
@@ -274,7 +274,7 @@ The page opens on **Noon in Ashes** (index 5, in the middle copy, so `s = 5 + 12
 ### Each frame
 - **Time step:** `dt` is clamped to 50ms.
 - **Spring:** `s += (T − s) × (1 − e^(−k·dt))`, with `k = 5.2` normally and `18` while dragging. It snaps when within 1e−4. A one-step move settles in about 0.9s, and multi-step jumps glide through every tape in between.
-- **Normalising:** if `s` drifts beyond ±4 full loops, both `s` and `T` shift by whole loops.
+- **Normalising:** if `s` drifts beyond ±4 full loops (one full loop = 36 tapes), both `s` and `T` shift by whole loops.
 - **Caption:** the active film is `round(s) mod 12`. When it changes, run the caption swap with `dir = sign(T − s)`.
 
 ### Inputs
@@ -292,12 +292,12 @@ The page opens on **Noon in Ashes** (index 5, in the middle copy, so `s = 5 + 12
 ## Opening a film: paper sheet and ink reveal
 
 The detail is a fixed full-screen `.detail` dialog (`z-index 60`, `--sheet` background, `visibility hidden` until opened).
-- **Grid:** two equal columns with a `4vw` gap and padding `110px 6vw 56px 7vw`.
+- **Grid:** two equal columns, `grid-template-rows: minmax(0,1fr)`, with a `4vw` gap and padding `110px 6vw 56px 7vw`.
 
 ### Contents
 
 - **Close button:** a boxed `.lbl` "CLOSE / 閉じる" at the top left (32px, 31px).
-- **Logo:** a copy of the cobalt logo, centred in an 84px top band.
+- **Logo:** a copy of the cobalt logo, centred in an 84px top band. In this band the two logo lines are 19px apart.
 - **Left column**, centred vertically, `max-width 520px`, 18px gap, top to bottom. Every line is wrapped in its own overflow mask:
   1. The cobalt subtitle `.lbl`, "ROMAJI / kanji".
   2. The title, Newsreader 400, `clamp(44px, 5.4vw, 84px)`, line height 1, letter-spacing −.025em.
@@ -305,7 +305,7 @@ The detail is a fixed full-screen `.detail` dialog (`z-index 60`, `--sheet` back
   4. The synopsis, Newsreader 400, 17px, line height 1.5, `max-width 42ch`.
   5. An italic credit, Newsreader italic, 15px, muted: "Written and directed by Leon Vasari. 監督作品".
   6. A 44px boxed button, cobalt border and text, 0 20px padding, 10px top margin: "WATCH THE FILM / 映画を見る".
-- **Right column: the poster.** Height `min(100%, 78vh)` with aspect ratio 474/900, centred.
+- **Right column: the poster.** The column is `height:100%`; the poster is `min(100%, 78vh)` tall with aspect ratio 474/900, centred.
   - It is an inline SVG with viewBox `0 0 474 900` holding one clipped `<image>` of the film's cover crop (see Media), masked by an ink mask.
   - **The ink mask:** a `<mask>` in user space (−200, −200, 874 × 1300) containing a group of seven white circles.
   - **Ink filter on that group:** `feTurbulence` fractalNoise, baseFrequency .011, 3 octaves, seed 7, feeding an `feDisplacementMap` with scale 120 on the R and G channels. The circles' edges become ragged, bleeding blots.
@@ -362,7 +362,7 @@ The detail is a fixed full-screen `.detail` dialog (`z-index 60`, `--sheet` back
 ## Reduced motion
 
 With `prefers-reduced-motion: reduce`:
-- The scroll spring and hover lift become instant (k = 1), so tapes snap between states.
+- The scroll spring and hover lift become instant: the per-frame easing factor becomes 1 (s = T and lift = target every frame), so tapes snap between states.
 - Caption swaps replace the text without sliding.
 - The sheet open, close and text rises run with 1ms duration and no delay.
 - The ink starts 5s in the past, so the poster is fully visible at once.

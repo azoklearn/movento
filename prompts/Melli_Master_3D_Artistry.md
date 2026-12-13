@@ -25,7 +25,7 @@ IRIS PETAL (transparent PNG, section 02 bottom-right):
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261017_132926_a7892ae5-8052-4e4b-96a8-ccbdcaaaa5ad.png
 PASSION FLOWER (transparent PNG, section 03 left):
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261017_132921_d71538ea-5066-4372-963a-2f2d6468374f.png
-BEE_GLB (3D bumblebee body, NO wings, head points along the model's +Z axis):
+BEE_GLB (3D bumblebee body, NO wings, head points along the model's +Z axis; this GLB is 19.4 MB: compress it with `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 2048` and load it with MeshoptDecoder):
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261017_132918_e8364d8f-7df2-4788-a725-dec28ec19af8.glb
 WING_TEX (single veined iridescent bee wing photographed on pure BLACK, 16:9, wing root at left edge, pointing right):
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261017_132814_3a56ac14-47d8-4e49-a163-94234dea5639.png
@@ -40,12 +40,12 @@ All flower <img> tags use alt="".
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: auto; }
-body { font-family: Poppins; color: var(--ink); background: var(--lilac); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+body { font-family: "Poppins", system-ui, sans-serif; color: var(--ink); background: var(--lilac); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 
 NAV (fixed):
 .nav { position: fixed; z-index: 30; top:0; left:0; right:0; display:flex; align-items:center; padding: 18px var(--pad) 0; pointer-events:none; }  .nav > * { pointer-events:auto; }
-.logo { 40x40, display:grid; place-items:center; margin-right: clamp(28px,5vw,66px); }  .logo svg { 38x38; transition: transform .6s cubic-bezier(.2,.8,.2,1); }  .logo:hover svg { rotate(90deg) }
+.logo { 40x40, display:grid; place-items:center; margin-right: clamp(28px,5vw,66px); }  .logo svg { 38x38; transition: transform .6s cubic-bezier(.2,.8,.2,1); }  .logo:hover svg { transform: rotate(90deg) }
 .nav__links { display:flex; gap: clamp(22px,4.5vw,58px); font-size:15.5px; font-weight:400; }
 .nav__links a { position:relative } with ::after underline: left:0; right:0; bottom:-3px; height:1.5px; background currentColor; transform scaleX(0) origin left; transition transform .35s ease; on hover scaleX(1).
 .nav__cta { margin-left:auto; font-weight:600; font-size:16px; padding-right: clamp(0px,4vw,70px); }
@@ -104,7 +104,7 @@ FOOTER:
 .foot { background:#e7e3fb; height:100vh; z-index:1; }
 .foot .brand { position:absolute; left:var(--pad); bottom:80px; }  .foot .brand strong { display:block; font-size: clamp(30px,3vw,46px); font-weight:700; letter-spacing:-.02em; }  .foot .brand span { font-size:14px; color:var(--muted); }
 .foot .cols { position:absolute; right: calc(var(--pad) + 120px); bottom:80px; display:flex; gap:64px; font-size:14.5px; font-weight:500; }  .foot .cols a { display:block; line-height:1.9; }  .foot .cols a:hover { color: var(--violet); }
-.foot .cta { position:absolute; left:50%; top:18vh; transform:translateX(-50%); text-align:center; }  .foot .cta .title { font-size: clamp(30px,3.6vw,60px); }
+.foot .cta { position:absolute; left:50%; top:18vh; transform:translateX(-50%); text-align:center; white-space:nowrap; }  .foot .cta .title { font-size: clamp(30px,3.6vw,60px); }
 
 LOADER:
 .loader { position:fixed; inset:0; z-index:50; background:var(--lilac); display:grid; place-items:center; transition: opacity .8s ease, visibility .8s; }  .loader.done { opacity:0; visibility:hidden; }
@@ -120,7 +120,13 @@ MOBILE (@media (max-width: 760px)):
 .s2 .text { left:18px; right:18px; width:auto; top:14vh }
 .s3 .flower--passion { width:90vw }
 .foot .cols { right:18px; bottom:150px; gap:30px }
-.foot .brand { bottom:150px }
+.foot .brand { bottom:250px }
+
+REDUCED MOTION (@media (prefers-reduced-motion: reduce)):
+.hero h1 .line span { transform:none }
+.loaded .hero h1 .line span, .loaded .hero__side, .loader svg { animation:none }
+.hero__side { opacity:1 }
+.reveal { transition: opacity .3s ease; transform:none }
 
 =====================================================================
 4. HTML BODY (exact order and copy)
@@ -197,7 +203,7 @@ Chevron SVG for .join buttons: viewBox "0 0 10 10", fill none, stroke currentCol
 Import map:
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
-<script type="module"> imports THREE, GLTFLoader (three/addons/loaders/GLTFLoader.js), RoomEnvironment (three/addons/environments/RoomEnvironment.js).
+<script type="module"> imports THREE, GLTFLoader (three/addons/loaders/GLTFLoader.js), RoomEnvironment (three/addons/environments/RoomEnvironment.js), MeshoptDecoder (three/addons/libs/meshopt_decoder.module.js); call loader.setMeshoptDecoder(MeshoptDecoder) before loading the compressed BEE_GLB.
 
 5a. DOM scroll effects
 - IntersectionObserver (threshold .3) on every main > section: add class "in" when it intersects (never removed). This triggers the .reveal fade-ups.

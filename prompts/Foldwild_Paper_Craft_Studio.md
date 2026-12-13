@@ -55,7 +55,7 @@ Load each through the image proxy at width 1600. Each sheet is the background im
 
 ## 2. Fonts, head, colour tokens
 
-- **Font: Figtree**, the variable font covering weights 300–900 (Google Fonts: https://fonts.googleapis.com/css2?family=Figtree:wght@400;500&display=swap; latin woff2 file https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DQ.woff2). Self-host or embed it as `@font-face{font-family:Figtree; font-weight:300 900; font-display:swap}`. Use weight 500 for all headings, labels and buttons, and 400 for body text. The fallback is `system-ui, sans-serif`, with antialiased smoothing.
+- **Font: Figtree**, the variable font covering weights 300–900 (Google Fonts: https://fonts.googleapis.com/css2?family=Figtree:wght@300..900&display=swap; latin woff2 file https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DQ.woff2). Self-host or embed it as `@font-face{font-family:Figtree; font-weight:300 900; font-display:swap}`. Use weight 500 for all headings, labels and buttons, and 400 for body text. The fallback is `system-ui, sans-serif`, with antialiased smoothing.
 - **Head:** `<title>Foldwild Studio</title>`, meta description "Foldwild Studio folds butterflies, fish and garden produce from paper.", viewport `width=device-width,initial-scale=1`.
 - **Tokens:**
   - `--ink: #1D1B2E` for all text and buttons.
@@ -142,7 +142,7 @@ Each page has a title, a cover scene, a cover description and three blocks. Each
 
 - **Logo.** Top-left at 42u / 36u, z-index 75, linking to `#/`. A 22u triangle mark (one solid ink triangle with a second, 45%-opacity triangle overlapping its right side) followed by the stacked lowercase wordmark "foldwild" / "studio". Weight 500, 25u, line-height 0.86.
 - **Burger.** Top-right at 42u from the right and 36u from the top. A 58u round button, z-index 80, with three 2px ink bars, each 44% of the button's width, spaced 7px apart. When the menu is open, an ink circle scales from 0 to 1 behind the bars, the bars turn ivory, the outer bars rotate ±45° and scale to 0.6 width to form an X, and the middle bar fades out. Easing is `cubic-bezier(.77,0,.18,1)` over 0.5s.
-- **Footer links.** Bottom-left at 46u / 36u, 13u, weight 500, 52u gaps: "EN" (1.5px underline), "FR" (55% opacity), "Legals" (to #/about), "Replay film".
+- **Footer links.** Bottom-left at 46u / 36u, 13u, weight 500: "EN" (1.5px underline) and "FR" (55% opacity) 12u apart, then 52u gaps before "Legals" (to #/about) and "Replay film".
 - **Header backdrop (phones only).** A fixed 74px bar (96px on tablets) behind the logo and burger, filled with `--pbg`. It fades in over 0.4s once a page has scrolled more than 40px.
 
 ---
@@ -154,7 +154,7 @@ The stage is a fixed full-screen layer holding:
 - a "card" div, a W×H rectangle with `transform-origin: 0 0`, hidden until Discover;
 - for each slide, in this stacking order: the back object and its shadow, then a `<canvas>` with the two-line title, then the front objects and their shadows.
 
-The stage uses `cursor: grab`, `touch-action: pan-y` and `user-select: none`.
+The stage uses `cursor: grab`, `touch-action: none` and `user-select: none`.
 
 ### 5.1 Viewport configuration (recomputed on resize)
 
@@ -179,7 +179,7 @@ This is a looping, smoothed index, ported from the original site's slider.
 - **Every frame:**
   - if a tween is running (`trans`), `smooth = goto`;
   - otherwise `smooth += (goto − smooth) × k`, with k = 0.1 while dragging and 0.05 otherwise, and snap when the difference is under 1e-5;
-  - `int = real(round(smooth))`. When it changes, fire "change".
+  - `int = real(round(smooth))`. When it changes, fire "change". While `trans` is set, do not recompute `int` (gotoIdx has already set it).
 - **`gotoIdx(t)`:**
   1. Wrap `smooth` and `goto` with `real`.
   2. Take the shortest path round the loop: if |target − goto| > 2.5, add or subtract 5.
@@ -222,7 +222,7 @@ This is a looping, smoothed index, ported from the original site's slider.
   - Moving right: phase 1 keeps x and stretches the width to reach the middle of the new tab (scx = (a − x + 0.5 × n_w) / barWidth), and the progress line goes to 1.
   - Moving left: phase 1 sets x to x + 0.5(a − x) and widens so the right edge stays put, and the progress line goes to 0.
   - Phase 1 is 0.5s `quint.in`. Phase 2 moves to (a, l) over 0.5s `quint.out` with the progress line fading out, then the autoplay timer starts.
-- **Autoplay.** The progress line runs from scaleX 0 to 1 over **5s linear**, then the slider moves to the next slide. It pauses while dragging, while the menu is open and away from home.
+- **Autoplay.** The progress line runs from scaleY 0 to 1 over **5s linear**, then the slider moves to the next slide. It pauses while dragging, while the menu is open and away from home.
 - **Discover.** A 66u-tall ink pill with 38u horizontal padding, ivory 17u text "Discover", and a 26×12u arrow. The shadow is `0 18u 40u rgba(29,27,46,.18)`. On hover the pill rises 3px and the arrow moves 6px right over 0.5s.
 
 ### 5.5 Input
@@ -231,7 +231,7 @@ This is a looping, smoothed index, ported from the original site's slider.
   - On pointerdown, ignored during a tween: record the start x and the start smooth value; `drag = true`; add an `is-grabbing` class to the html element; pause the timer.
   - On move, project the pointer movement onto the slide direction V = (0, H × coeffWidth): `panIndex = −(Δx·Vx + Δy·Vy) / |V|²`, so dragging up by one screen height moves one slide forward, and `goto = startSmooth + panIndex`. Velocity is the projected px/ms, smoothed (new = 0.6 × old + 0.4 × instantaneous).
   - On release: `r = goto − velocity × 0.2`, rounded to n. If real(n) is still the start slide and |panIndex| > 0.3, step one slide in the drag direction. Set `goto = n`; the smoothing then settles it.
-- **Wheel:** `delta = wheelDeltaX || −deltaX`, else the Y equivalent, times 0.5; then `goto −= delta / (3W)`. 50ms after the last wheel event, round `goto`.
+- **Wheel:** `delta = wheelDeltaX || −deltaX`, else the Y equivalent, times 0.5; then `goto −= delta / (3W)`. Record `start = goto` at the first wheel event of a gesture. 50 ms after the last wheel event, round `goto`; if that lands on the start slide and |goto − start| > 0.005, step one slide in that direction instead, then ignore the wheel for 700 ms. (Plain rounding alone never changes the slide.)
 - **Keyboard:** ArrowLeft and ArrowRight step through the slides.
 - **Phones held upright** keep the stacked horizontal tab row and Discover under the title (see §11), but the slides still move vertically and dragging is up and down.
 
@@ -257,11 +257,11 @@ The full-screen colour shrinks into the product card while the objects fly into 
   - build the product page DOM with the card and objects at exactly the same pixel positions;
   - hide the stage;
   - fade the text in with a 30px rise, 1s `expo.out`, staggered 0.08s.
-- **Back to home** via the logo or Collection, while within the top 30% of the page:
+- **Back to home** via the logo or Collection, while within the top 30% of the page (scroll ≤ 0.3 × viewport height):
   - set the stage to that item with rc = 1 and show it;
   - fade the page out over 0.35s;
   - tween rc back to 0 over 1.5s with `power4.inOut`.
-- **From any other page to home:** fade the stage `alpha` from 0 to 1 over 1.5s.
+- **From any other page to home:** fade the stage `alpha` from 0 to 1 over 1.5s. Each object's opacity is `alpha` (its shadow as in §1.1), so the objects fade in with it.
 - **Between other pages:** fade the current page out over 0.6s, then fade the new one in over 0.8s. The editorial cover image and card enter from −40px and +40px with 1.3s `expo.out`.
 
 ---
@@ -274,13 +274,14 @@ The full-screen colour shrinks into the product card while the objects fly into 
 
 **Parallax types:**
 - `speed`: translateY(−(centre − viewport centre) × (sp − 1));
+- hero objects: translateY(scroll × (sp − 1));
 - `img`: translateY(−(centre − viewport centre) × 0.08);
 - `float`: translateY from a to b (in vh) as the section crosses the viewport, with a rotation from −7° to +7°.
 
 **Sections:**
 
 1. **Hero** (Centre stage layout: auto height, 110u bottom padding, item background colour).
-   - The card is centred at the top: left = (W − 0.36W)/2, top 0, 0.36W × 0.64H, in the item's card colour, holding the three objects at their card positions with their shadows. Each object has speed parallax at its own `sp`. This is exactly where the Discover morph ends.
+   - The card is centred at the top: left = (W − 0.36W)/2, top 0, 0.36W × 0.64H, in the item's card colour, holding the three objects at their card positions with their shadows. Each object moves with the hero-object parallax, translateY(scroll × (sp − 1)), at its own `sp`. This is exactly where the Discover morph ends.
    - Text is centred under the card: a 600u-wide centred block with top padding `64vh + 44u`, text-align centre:
      - "Collection", 13u, weight 500, 70% opacity;
      - the h1 title, 34u, weight 500, −0.01em tracking, 10u above and 24u below;
@@ -296,6 +297,7 @@ The full-screen colour shrinks into the product card while the objects fly into 
    - Title 34u, then "Write to us about commissions, editions or workshops." and, on a new line, "We will be happy to answer." at 17u.
    - Then a "Contact us →" pill, 60u tall, ink, linking to `mailto:hello@foldwild.studio`.
 5. **Cards.**
+   - No top padding: the row starts right after the ask section's 90u.
    - A darker band (`rgba(29,27,46,.07)`) covers the bottom 62% of the section.
    - Four 296×420u cards with 38u gaps: one for each other item, in its card colour, showing its three objects arranged inside without shadows.
    - Each card has a 46u ink circle with an arrow, 20u from its bottom-right corner.
@@ -313,7 +315,7 @@ The full-screen colour shrinks into the product card while the objects fly into 
    - Each block is a flex row with 162u side padding and 150u below it.
    - The text column (420u) holds a 34u heading and a 16u paragraph at line-height 1.8 in #55535f.
    - The image is 620×470u, cover-cropped from its scene with img parallax.
-   - The second block is mirrored.
+   - The first block has its text on the left and the image on the right; the second block is mirrored; the third is like the first.
 3. **Ask band and cards** on the page colour: the same "Any questions?" section as the product page, then cards.
    - The cards are the two other editorial pages (cover scene, card colour = that page's colour, with a white pill label naming the page) and a "Collection" card showing the Morpho objects.
    - Pill label: `rgba(255,255,255,.92)` background, 7u/15u padding, 16u text.
@@ -327,13 +329,13 @@ The full-screen colour shrinks into the product card while the objects fly into 
 - **Closes** with the reverse circle over 0.8s.
 - **Contents:**
   - Preview card at left 208u, 26vh down, 338u wide, 48vh tall. It holds five layered previews, one per item in its card colour with its objects; the hovered or current one is shown with a 0.6s opacity crossfade.
-  - Links at left 690u, 30vh down, 4.6vh apart: "01. Collection" (#/), "02. About", "03. Studio", "04. Journal". The text is 38u, the numbers 12u; on hover the text slides 10u right.
+  - Links at left 690u, 30vh down, in a column with a 4.6vh gap: "01. Collection" (#/), "02. About", "03. Studio", "04. Journal". The text is 38u, the numbers 12u; on hover the text slides 10u right.
   - Product list at left 1010u, 23vh down: five rows, each a 62u square thumbnail in the item's card colour holding its first front object at 80% width, then its name at 17u. Rows are at 70% opacity; the hovered or active row is at 100% and weight 500.
 - Escape closes the menu, and choosing a link closes it.
 
 ---
 
-## 10. Intro film (shown on every visit to home)
+## 10. Intro film (shown on each page load that lands on home, and on Replay)
 
 - A fixed full-screen layer at z-index 95 with a mint (#BEE5D3) background and the intro video, `object-fit: cover` at `object-position: 35% 50%`.
 - A 3px ink progress bar along the top scales with currentTime ÷ duration.
@@ -373,7 +375,7 @@ The full-screen colour shrinks into the product card while the objects fly into 
 
 **Short landscape screens** (landscape and H ≤ 540): the desktop layout with `--u: 100vw/1000`.
 - Home UI at 72vh.
-- Product text at left 110u, 300u wide, 24vh down.
+- Product text at left 110u, 300u wide, 24vh down. The card moves right to keep clear of it: card x = W − 0.36W − 0.11W (also used by the morph).
 - Editorial: image 58vw wide, card at left 50vw and 44vw wide, block image 44×30vw.
 - Menu: preview at left 9vw and 25vw wide, links at 42vw, items at 70vw, thumbnails 44u.
 - The in-page footer replaces the fixed footer away from home.
@@ -387,9 +389,9 @@ The full-screen colour shrinks into the product card while the objects fly into 
 - The intro film plays with the three timed phrases, the countdown and Skip, then hands over to the home entrance.
 - The home slider shows a numbered tab list on the left with an upright progress line, autoplays every 5s, loops endlessly with slides rising vertically, and can be dragged up and down with the mouse or a finger, scrolled with the wheel, stepped with the arrow keys and chosen from the tabs.
 - Objects move at depths 0.9–1.3 during slides, and the background colour crossfades.
-- Titles stretch at one inner column while sliding.
+- Titles do not stretch in this vertical layout.
 - Objects drift slightly with the mouse.
-- Discover shrinks the full screen into the right-hand card in 1.5s, with the objects landing exactly where the product page draws them.
+- Discover shrinks the full screen into the centred card in 1.5s, with the objects landing exactly where the product page draws them.
 - Returning from the top of a product page reverses the morph.
 - Each product page scrolls smoothly through its sections, and its loop video fades in over the fallback.
 - The menu opens as a circle from the burger, and hovering the thumbnails changes the preview.

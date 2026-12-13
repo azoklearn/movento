@@ -204,7 +204,7 @@ h1 .y{display:inline}
         <button id="bm" aria-pressed="false"><b>Morning</b><small>$0 for Electricity</small></button>
         <button id="bn" aria-pressed="true"><b>Night</b><small>$0 for Electricity</small></button>
       </div>
-      <p class="cap">Forget the energy market, weather conditions and seasons. Our Smart<br>Controller guarantees you get no electricity bill for seven years.</p>
+      <p class="cap">Forget the energy market, weather conditions and seasons. Our Smart <br>Controller guarantees you get no electricity bill for seven years.</p>
     </div>
   </div>
 </main>

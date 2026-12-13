@@ -30,7 +30,7 @@ Self-host them; the single file embeds them as base64 woff2.
 |---|---|---|
 | Anton | Title | https://fonts.googleapis.com/css2?family=Anton |
 | Mochiy Pop One | Kanji | https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&text=織田信長 (subset to those 4 characters) |
-| Archivo variable (width 62–125, weight 100–900) | Everything else | https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900 |
+| Archivo variable (width 62–125, weight 100–900) | Everything else | https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900 (keep both the latin and latin-ext subsets: "DAIMYŌ" needs Ō, U+014C) |
 
 ## Palette and scale
 
@@ -45,22 +45,22 @@ Self-host them; the single file embeds them as base64 woff2.
 
 ## Section 1: hero (height 1440u, red, `overflow:hidden`)
 
-- **Nav:** 84u tall with a 1px cream (50 %) bottom rule. Three centred items, MENU, ABOUT and STUDIO: Archivo 30u, weight 900, width 84 %, uppercase.
+- **Nav:** 84u tall with a 1px cream (50 %) bottom rule. Three centred items, MENU, ABOUT and STUDIO, each centred in a 368u-wide cell: Archivo 30u, weight 900, width 84 %, uppercase.
 - **Frame:** two vertical 1px cream (50 %) rules at `--side` from each edge, starting under the nav.
 - **Side labels:** small rotated labels (11u, 800, uppercase, +.08em tracking) centred in each side gutter.
   - **Left**, rotated -90°: "01 / 05" at 225u, "ODA NOBUNAGA" at 560u, "UNIFICATION OF JAPAN" at 1010u, "01 / 05" at 1330u.
   - **Right**, rotated 90°: the same labels, with the two middle ones swapped.
-- **Kanji:** "織田信長" in Mochiy Pop One 56u, centred, at top 158u.
+- **Kanji:** "織田信長" in Mochiy Pop One 56u, cream, centred, at top 158u.
 - **Title:** two Anton lines in cream, each stretched to fill its box exactly. Measure Anton's cap height on a canvas, set the font size so the caps fill the box height, and use SVG `textLength` + `lengthAdjust="spacingAndGlyphs"` for the width.
   - "ODA": 392u × 258u, top 252u.
   - "NOBUNAGA": 1120u × 266u, top 526u.
 - **Stage:** 1386u square, centred, top 54u, above the title. It holds the base webp and the five armour pieces, each absolutely placed by the percentages above.
-- **Petals:** a 1507u square WebGL canvas over everything. Each frame it draws the petals video, with alpha keyed from redness: `a = smoothstep(.12,.75, r - g*.5)`, green clamped to blue, premultiplied. That leaves clean red petals with no green fringe.
+- **Petals:** a 1507u square WebGL canvas over everything. Each frame it draws the petals video, with alpha keyed from redness: `a = smoothstep(.12,.75, r - g*.5)` (alpha uses the raw g), then the output green is `min(g, b)`, premultiplied. That leaves clean red petals with no green fringe.
 
 ## The suit-up (scroll-driven)
 
 - **Progress:** `p = clamp((scrollY - 0.06·vh) / (0.62·vh))`, smoothed by 20 % per frame.
-- **Camera:** the inner layer scales `1 + 0.3·easeInOutCubic(p)` and moves up `-4 %·easeInOutCubic(p)`, so it pushes in on his face.
+- **Camera:** the inner layer (transform-origin at the centre of the stage) scales `1 + 0.3·easeInOutCubic(p)` and moves up `-4 %·easeInOutCubic(p)`, so it pushes in on his face.
 - **Pieces:** each one grows from an anchor inside the 2048px drawing. Before its window it is invisible; inside the window it snaps to full opacity in the first ~7 %, then scales from (sx, sy) up to (1, 1).
 
 | Piece | Anchor (x, y) | Window of p | Start scale (sx, sy) | Ease |
@@ -78,7 +78,7 @@ The mask closes over his face, the helmet grows out of his forehead, the flaps o
 | Element | Animation | Duration | Delay |
 |---|---|---|---|
 | Title lines | Rise out of their masks (translateY 102 % → 0) | 1.1s | 150 / 290ms |
-| Kanji | Rises 16u while fading in | — | 60ms |
+| Kanji | Rises 16u while fading in | 1.1s | 60ms |
 | Nav and side labels | Fade in | 0.7s | 120ms + 25ms each |
 | Stage | Rises 6 % | 1.3s | — |
 
@@ -86,10 +86,12 @@ All of them use `cubic-bezier(.2,.8,.2,1)`.
 
 ## Section 2: biodata and introduction (cream)
 
+All section-2 text is red `#E40038`. The section has 150u of bottom padding.
+
 - **Rules:** the same two vertical side rules, in red at 55 %.
 - **Biodata row:** 324u tall, with a red rule underneath. Side labels: "BIODATA" on the left, "02 / 05" on the right.
   - **Left block** (at 200u, 290u wide): the label "[ CREST OF THE ODA CLAN ]" (10.5u, 700, uppercase), with the crest under it at 232u wide.
-  - **Right side:** a 2 × 3 stat grid from 560u to 150u from the right. Each stat is a tiny label above a value in Archivo 31u, weight 900, width 90 %, uppercase:
+  - **Right side:** a 2 × 3 stat grid from 560u to 150u from the right. Each stat is a tiny label (10u, 700, uppercase) with a 9u gap above a value in Archivo 31u, weight 900, width 90 %, uppercase. Rows are 24u apart:
 
 | Label | Value |
 |---|---|
@@ -100,19 +102,20 @@ All of them use `cubic-bezier(.2,.8,.2,1)`.
 | CAPITAL | AZUCHI CASTLE |
 | LEGACY | MILITARY INNOVATION |
 
-- **Introduction card:** 134u side margins, a 1px red (70 %) border, and a 30u circle on each corner with its centre on the corner point.
+- **Introduction card:** 19u below the biodata rule, 134u side margins, min-height 712u with its content centred, a 1px red (70 %) border, and a 30u circle on each corner with its centre on the corner point.
   - The fan icon (118u) sits centred at the top.
   - The statement is in Archivo 50u, weight 900, width 96 %, line height 1, uppercase, one line per row:
     > ODA NOBUNAGA IS KNOWN AS THE / FIRST GREAT UNIFIER OF JAPAN - / A DAIMYŌ WHO OVERTHREW THE / ASHIKAGA SHOGUNATE AND ENDED / YEARS OF FEUDAL WARS IN JAPAN
   - Under it, a 19u paragraph, 500 wide max: "Accounts describe him as tall, lean and lightly bearded. His ambition made him ruthless, yet he was a clear-eyed realist, respected for making the hard calls."
-  - Side labels: "03 / 05", "ODA NOBUNAGA", "INTRODUCTION".
+  - Side labels, placed by card height: left "03 / 05" at 25 % and "ODA NOBUNAGA" at 80 %; right "INTRODUCTION" at 25 % and "03 / 05" at 80 %.
 
 ## Mobile (≤ 767px)
 
 - `--u = 100vw / 1300` and `--side = 22px`.
-- **Hero:** height `max(100svh, 178vw)`. The nav is 56px tall; the kanji sits at 86px and the title starts at 130px. The stage becomes 150vw square, anchored to the bottom centre.
+- **Hero:** height `max(100svh, 178vw)`. The nav is 56px tall; the kanji sits at 86px and the title starts at 130px. The stage becomes 150vw square, anchored to the bottom centre. The petal canvas becomes a centred square of `max(178vw, 100svh)`.
+- **Pixel sizes:** nav items 14px, side labels 7px, stat values 16px, kanji 26px.
 - **Bio:** the crest and stats stack, with the stats in two columns.
-- **Card:** the statement drops to `min(4vw, 22px)`.
+- **Card:** about 28px side margins and 6px side padding; the statement drops to `min(4vw, 22px)` and each line stays on one row (nowrap).
 
 ## Reduced motion
 

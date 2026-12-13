@@ -103,10 +103,10 @@ The section has `aria-labelledby="deck-title"`.
   2. **Signal** (`.stat--signal`, `margin-right:auto` so it pushes the rest right): four bars in a `inline-flex; align-items:flex-end; gap:2px; height:12px` box; each bar `3px` wide, heights **4px, 6px, 9px, 12px**, all filled `rgba(0,0,0,.2)` (i.e. every bar is grey = no signal). Followed by text **`Low signal`** (`.stat__txt`).
   3. **Brand** `a.brand` (`href="#"`, `aria-label="NOWHERE home"`): absolutely centred (`left:50%; transform:translateX(-50%)`), text **`Nowhere`** + `<i>®</i>`. `24px/24px`, weight **300**, `letter-spacing:-.05em`, uppercase → renders `NOWHERE®`. The `®` is `12px`, `letter-spacing:0`, `vertical-align:top`, `font-style:normal`, `margin-left:2px`.
   4. **Battery** (`.stat--battery`): a cell `24×12px`, `padding:1px`, `1px solid #000` border, `border-radius:3px`, with a nub (`::after`) `2×4px` black at `top:3px; right:-4px`, radius `0 1px 1px 0`; inner fill is a black block at **12% width**, full height, radius 1px. Then text **`12%`**.
-  5. **Bag button** `button.bagbtn.pill` (`aria-label="Bag"`): text **`Bag (`** `<span class="tally" data-tally>0</span>` **`)`**. `min-width:96px; min-height:32px`. The tally is `inline-block`, tabular numerals, `transition: transform .5s var(--spring)`; class `.bump` sets `translateY(-4px)` (the code removes `.bump`, forces reflow, re-adds it on every add — so it springs up 4px the first time and stays raised).
+  5. **Bag button** `button.bagbtn.pill` (`aria-label="Bag"`): text **`Bag (`** `<span class="tally" data-tally>0</span>` **`)`**. `min-width:96px; min-height:32px`. The tally is `inline-block`, tabular numerals, `transition: transform .5s var(--spring)`; class `.bump` plays a keyframe that springs up 4px and back (the code removes `.bump`, forces reflow, re-adds it on every add, so the count springs up 4px and settles back on each add).
 - Mobile (≤809px): `gap:8px; padding:0 16px`; battery and the "Low signal" text are hidden; bag button `min-width:0; padding:0 12px`.
 
-Note: the bar is not a stacking context; the slip (z 70) and drawer (z 80) both start at `top:0` and therefore cover the bar where they overlap.
+Note: the bar (`position:absolute; z-index:60`) is its own stacking context; the slip (z 70) and drawer (z 80) both start at `top:0` and therefore cover the bar where they overlap, and the glint overlay (z 1550) sweeps over the bar, slip and drawer.
 
 ---
 
@@ -319,7 +319,7 @@ Worked example at 1440×900 desktop: modelH 559, cx 720, cy 464, ry ≈238.3, rx
 
 - Only on fine pointers (`(hover: hover) and (pointer: fine)`): add `.deck.has-follow` (which sets `cursor:none` on the stage and all its descendants; focus tags and the focus close button keep `cursor:pointer`). On touch devices the follow element is removed from the DOM.
 - Markup: `span.follow#follow` (`absolute; top:0; left:0; z-index:1700; pointer-events:none`) › `span.follow__in` › `<b class="f-drag">Drag</b><b class="f-view">View</b>`.
-- `.follow__in`: `absolute; top:-40px; left:-40px; 80×80px; display:grid; place-items:center; border:1px dashed #000; border-radius:50%; background:rgba(255,255,255,.6); backdrop-filter:blur(6px)` (+ `-webkit-`); resting `opacity:0; transform:scale(.3)`; `transition: transform .6s var(--ease), opacity .35s, background-color .35s, color .35s`. Both labels share `grid-area:1/1`, `12px/16px` uppercase, `transition: opacity .25s`; "View" starts at opacity 0.
+- `.follow__in`: `absolute; top:-40px; left:-40px; 80×80px; display:grid; place-items:center; border:1px dashed #000; border-radius:50%; background:rgba(255,255,255,.6); backdrop-filter:blur(6px)` (+ `-webkit-`); resting `opacity:0; transform:scale(.3)`; `transition: transform .6s var(--ease), opacity .35s, background-color .35s, color .35s`. Both labels (`.follow b`) share `grid-area:1/1`, `font-weight:400`, `12px/16px` uppercase, `transition: opacity .25s`; "View" starts at opacity 0.
 - Tracking: on mouse `pointermove` (stage and focus stage) target = pointer relative to the stage rect. On first appearance snap to target and add `.is-on` (opacity 1, scale 1). Position follows with a lerp factor **0.18** per frame (1 with reduced motion) via `translate3d`, rAF loop stops when the remaining distance < 0.4px.
 - States (recomputed on each move):
   - `.is-view` — hovering a model hit that is the front model (or any model in grid), not dragging, focus closed → solid black disc, white text, label swaps **Drag → View**.
@@ -334,10 +334,10 @@ Worked example at 1440×900 desktop: modelH 559, cx 720, cy 464, ry ≈238.3, rx
 
 ## 14. Dock (bottom controls)
 
-- `.dock`: `absolute; left:0; right:0; bottom:0; z-index:5; display:flex; align-items:flex-end; justify-content:space-between; padding:0 32px 32px; pointer-events:none` (children auto); `transition: opacity .7s var(--ease) .2s`.
+- `.dock`: `absolute; left:0; right:0; bottom:0; z-index:5; display:flex; align-items:flex-end; justify-content:space-between; padding:0 32px 32px; pointer-events:none` (children auto, except faded ones, see below); `transition: opacity .7s var(--ease) .2s`.
 - **Left — `.dock__now#now`** (`flex column; gap:8px; min-width:0; transition: opacity .4s`):
   - Row `.dock__count` (`flex; align-items:center; gap:12px`): `.cap` counter **`01 / 09`** (`#nowIdx` / `#nowTotal`, total = padded 9) + **autoplay button** `#auto` (`aria-label="Autoplay"`, `aria-pressed="true"`): `24×24px` circle, `1px dashed #000`, centred icon 12×12 `fill=currentColor` on a 24-unit viewBox — pause = two bars `M6.5 4.5h3.5v15H6.5z` and `M14 4.5h3.5v15H14z`; play = triangle `M7 4.5v15l12.5-7.5z`. Pause shows when pressed=true, play when false. Click toggles autoplay.
-  - `.dock__name#nowName`: initial **`Somewhere Else`** — `32px/32px`, weight 300, `letter-spacing:-.05em`, uppercase, nowrap. Swap animation (`.is-swap` on `#now`) **.8s var(--ease)**, `from {opacity:0; filter:blur(4px); transform:translateY(16px)}`.
+  - `.dock__name#nowName`: initial **`Somewhere Else`** — `32px/32px`, weight 300, `letter-spacing:-.05em`, uppercase, nowrap. Swap animation (`.is-swap` on `#now`; `.dock__now.is-swap .dock__name` animates) **.8s var(--ease)**, `from {opacity:0; filter:blur(4px); transform:translateY(16px)}`.
 - **Centre — `ul.dock__pieces#pieces`** (`aria-label="Items in this fit"`): `absolute; left:50%; bottom:32px; translateX(-50%); flex; gap:8px; no list style; transition: opacity .4s`. Three `li` (`--i` = 1..3), each a `button.piece` (`data-p`, `aria-label="{name}, {price}"`):
   - `flex; align-items:center; gap:12px; padding:4px 16px 4px 4px; 1px dashed #000; radius 999px; white; text-align:left; transition: background-color .3s, color .3s`.
   - Round thumb `.piece__img` `48×48`, `border-radius:50%`, `overflow:hidden`, background `--studio`, containing the sheet-cell span (§8.2).
@@ -346,7 +346,7 @@ Worked example at 1440×900 desktop: modelH 559, cx 720, cy 464, ry ≈238.3, rx
   - Entry animation (`.is-in` on the ul, restarted on each non-quiet look change, not on boot or with reduced motion): each li `rise .9s var(--ease) backwards`, delay `--i × 70ms`; `rise` = `from {opacity:0; filter:blur(8px); transform:translateY(24px)}`.
   - Click → `openFocus()` then highlight that item (`setHot(p, scroll=true)`).
 - **Right — `button.dock__shop#shop`** (`aria-label="Shop this fit"`): `inline-flex; align-items:center; gap:16px; margin-left:auto; transition: opacity .4s`: `.cap` text **`Shop this fit`** + `.dock__dot` `64×64` black circle with white plus icon (24px, `stroke-width 1.5`, round caps, path `M12 4v16M4 12h16`). Dot `transition: transform .6s var(--spring)`; icon `transition: transform .6s var(--ease)`. Hover → dot `scale(1.08)`, plus rotates **90°**. Click → `openFocus()`.
-- In grid view the pieces, shop button and now block fade to 0 (non-interactive). In focus the whole dock fades out (.35s).
+- In grid view the pieces, shop button and now block fade to 0 (non-interactive). In focus the whole dock fades out (.35s). Faded dock children (and all their descendants) get `pointer-events:none`, also for the now block while the drawer is open.
 
 ## 15. Side controls
 
@@ -456,7 +456,7 @@ Worked example at 1440×900 desktop: modelH 559, cx 720, cy 464, ry ≈238.3, rx
 
 ### 18.7 Toast
 
-`div.toast#toast` (`role="status"`, polite, outside main): `position:fixed; left:50%; bottom:24px; z-index:2000; padding:12px 20px; radius 999px; black; white; 12px/16px uppercase; opacity:0; pointer-events:none; transform:translate(-50%,16px); transition: opacity .25s, transform .5s var(--spring)`; `.is-on` → opacity 1, `translate(-50%,0)`. Shown for **2500 ms** (timer restarts on each toast).
+`div.toast#toast` (`role="status"`, polite, outside main): `position:fixed; left:50%; bottom:24px; z-index:2000; padding:12px 20px; radius 999px; black; white; 12px/16px uppercase; white-space:nowrap; opacity:0; pointer-events:none; transform:translate(-50%,16px); transition: opacity .25s, transform .5s var(--spring)`; `.is-on` → opacity 1, `translate(-50%,0)`. Shown for **2500 ms** (timer restarts on each toast).
 
 ---
 
@@ -489,7 +489,7 @@ Worked example at 1440×900 desktop: modelH 559, cx 720, cy 464, ry ≈238.3, rx
 | status bar | 60 |
 | slip (receipt) | 70 |
 | drawer | 80 |
-| glint overlay (stage is not a stacking context, so it competes at deck level) | 1550 |
+| glint overlay (stage is not a stacking context, so it competes at deck level; it sweeps over the bar, slip and drawer) | 1550 |
 | follow cursor | 1700 |
 | toast (fixed) | 2000 |
 

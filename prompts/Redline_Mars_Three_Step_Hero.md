@@ -26,13 +26,15 @@ Full URLs:
 - Site photo sheet (2336×1744, four photos): `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261031_030420_e222aa05-c121-4f31-a466-0321badc0e28.png&w=1400&q=85`
 
 The map must load with `crossOrigin='anonymous'`. The generated map is not seamless, so fix it on load in a 2688×1344 canvas:
-- Copy the left 7% of the width onto a temp canvas, mask it with `destination-in` and a horizontal gradient from transparent (left) to opaque (right), then draw it at `x = W - fw`.
+- Copy the left 7% of the width (`fw = round(W*.07)`) onto a temp canvas mirrored horizontally (`setTransform(-1,0,0,1,fw,0)`, then reset the transform) so its right edge is column 0, then mask it with `destination-in` and a horizontal gradient from transparent (left) to opaque (right), then draw it at `x = W - fw`.
 - Draw vertical gradients over the top and bottom 3.5% of the height from `#e9dfd2` to transparent, so the poles pinch cleanly.
 - Use as `CanvasTexture`, `colorSpace = NoColorSpace`, `wrapS = RepeatWrapping`, max anisotropy.
 
 Site card crops use `background-size:(2336/w·100)% (1744/h·100)%` and `background-position:(x/(2336−w)·100)% (y/(1744−h)·100)%`.
 
-Font, exactly: `https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;800;900&display=swap`
+Font, exactly: `https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;800;900&display=swap` (its latin subset has no "→" (U+2192), so the booking button's arrow renders in the system-ui fallback; that is expected).
+
+Head: title `Redline — Book your seat to Mars`; meta description `Redline sells seats to Mars. Spin the planet, pick a landing site in Tharsis and book your trip from Earth.`; viewport `width=device-width,initial-scale=1`.
 
 ## 2. CSS (use verbatim)
 
@@ -49,7 +51,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;backgroun
 #gl{inset:0;width:100%;height:100%;z-index:4;cursor:grab;touch-action:none}
 #gl.drag{cursor:grabbing}
 #dust{inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
-#flare{z-index:1;width:44vmin;height:44vmin;margin:-22vmin;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,205,.95),rgba(255,176,96,.42) 26%,rgba(255,140,60,.1) 58%,transparent)}
+#flare{left:0;top:0;z-index:1;width:44vmin;height:44vmin;margin:-22vmin;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,205,.95),rgba(255,176,96,.42) 26%,rgba(255,140,60,.1) 58%,transparent)}
 
 #pin{z-index:6;left:0;top:0;display:flex;align-items:center;gap:9px;font-weight:600;font-size:11px;letter-spacing:.16em;text-transform:uppercase;pointer-events:none;white-space:nowrap}
 #pin i{width:12px;height:12px;border-radius:50%;background:#fff;position:relative;box-shadow:0 0 0 4px rgba(232,40,60,.75)}
@@ -226,9 +228,9 @@ uniform vec3 sun; uniform float ready; varying vec3 vN;
 
 ## 7. State flow
 
-`st` runs 0..2. `go(n)`: ignore if `n === to`; `from = st; to = n; t0 = now`. Duration is the sum of the spans crossed: 1300ms for 0↔1, 2500ms for 1↔2 (1ms when reduced motion). `st = mix(from,to,io(seg(now,t0,t0+dur)))`, with `a = clamp(st)` and `b = clamp(st-1)`.
+`st` runs 0..2. `go(n)`: `n` is clamped to 0..2; ignore if `n === to`; `from = st; to = n; t0 = now`. Duration is the sum of the spans crossed: 1300ms for 0↔1, 2500ms for 1↔2, each weighted by the share of that span between `from` and `n` (so an interrupted transition only takes the time for what is left; minimum 1ms, and 1ms when reduced motion). `st = mix(from,to,io(seg(now,t0,t0+dur)))`, with `a = clamp(st)` and `b = clamp(st-1)`.
 
-Triggers: wheel `deltaY` beyond ±8 steps `to` ±1 (locked 1400ms); Escape steps back; clicking the planet (pointer moved <6px, inside the radius, `to<2`) advances.
+Triggers: wheel `deltaY` beyond ±8 steps `to` ±1 (locked 1400ms); on mobile, a vertical swipe beyond 40 px counts as one wheel step (same direction as the wheel, same lock); Escape steps back; clicking the planet (pointer moved <6px, inside the radius, `to<2`) advances.
 
 Helpers: `seg(p,a,b)=clamp((p-a)/(b-a))`; `io(k)=k<.5?4k³:1-(-2k+2)³/2`; `out(k)=1-(1-k)³`.
 
@@ -242,13 +244,13 @@ Per frame:
 - `R = R0 * mix(.03,1,grow) * (1+a*.04) * exp(bz*2.5)`
 - `cx = mix(px,.5W,bz)`, `cy = mix(py,.5H,bz)`
 
-**Rotation:** start `yaw = faceYaw(dir(u .4, v .5))`, `pitch = .16`. Auto-spin at `st<.02`, no drag, 1.5s after the last drag: `yaw += dt*(.08+(1-grow)*2.4)`. Drag: `k = 1.1/R0`, `yaw += dx*k`, `pitch = clamp(pitch+dy*k,-1,1)`; inertia `yaw += vy; vy *= exp(-dt*4)`. When `st>.02`, steer to the target (Tharsis, or the site once `b>0`): shortest-arc yaw ease at rate 3.6, `pitch` to `faceLat` at rate 3.6. Back at rest, `pitch` returns to .16 at rate 1.2. Ease factor `f(r)=1-exp(-dt*r)`, `dt` capped at .05.
+**Rotation:** start `yaw = faceYaw(dir(u .4, v .5))`, `pitch = .16`. Auto-spin at `st<.02`, no drag, 1.5s after the last drag: `yaw += dt*(.08+(1-grow)*2.4)`. Drag: `k = 1.1/R0`, `yaw += dx*k`, `pitch = clamp(pitch+dy*k,-1,1)`; inertia `yaw += vy; vy *= exp(-dt*4)`, where `vy = dx·k` from the last pointermove, set to 0 if the pointer rested more than 90 ms before release. When `st>.02`, steer to the target (Tharsis, or the site once `b>0`): shortest-arc yaw ease at rate 3.6, `pitch` to `faceLat` at rate 3.6. Back at rest, `pitch` returns to .16 at rate 1.2, under the same condition as the auto-spin (`st<.02`, no drag, 1.5s after the last drag). Ease factor `f(r)=1-exp(-dt*r)`, `dt` capped at .05.
 
 **Highlight:** `hiDir` = site when `b>.02`, else Tharsis. `hiR = b>.02 ? mix(.62,.3,seg(b,0,.1)) : .62`. `hi = clamp(seg(a,.15,.6)+(b>0?1:0))`.
 
 **word0:** translate `-50%` plus `-a·.08W` in x (0 in portrait); y `-50%` plus `mouseY*-6`, where `mouseY` is pointer y/H − .5. In portrait y offset is `H*-.1 + R*1.08 + wordHeight*.5`, so the word sits under the planet. `clip-path: inset(-10% I% -10% I%)` with `I=(1-iw)*50`, so it opens from the centre. Opacity `1-seg(a,.1,.5)`.
 
-**eyebrow:** left-aligned to the word's left edge + 2% of word width, `wordHeight/2 + 34` above centre, moves with the word. In portrait centred below the word. Opacity `iw*(1-seg(a,.05,.35))`.
+**eyebrow:** left-aligned to the word's left edge + 2% of word width, `wordHeight/2 + 34` above centre, moves with the word. In portrait centred below the word, 16 px under its bottom edge. Opacity `iw*(1-seg(a,.05,.35))`.
 
 **flare:** at `(cx+R*.74, cy-R*.62)`, opacity `grow*(.88+.12 sin(t*1.3))*(1-seg(bz,0,.35))`.
 
