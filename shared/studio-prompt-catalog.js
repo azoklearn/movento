@@ -122,6 +122,17 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
+    "file": "Savarra_Safari_Lodge_Slat_Renderer.md",
+    "title": "Savarra — Safari Lodge Slat Renderer",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/line-scan-retreat.mp4",
+    "tags": [
+      "WebGL Slats",
+      "Scroll Dolly",
+      "GSAP + Lenis"
+    ]
+  },
+  {
     "file": "Record_Wall_Vinyl_Shelf.md",
     "title": "Record Wall — Pull-Out Vinyl Shelf",
     "category": "Landing Page",
@@ -218,17 +229,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Particle Video",
       "Rising Panel",
       "Lenis Scroll"
-    ]
-  },
-  {
-    "file": "Savarra_Safari_Lodge_Slat_Renderer.md",
-    "title": "Savarra — Safari Lodge Slat Renderer",
-    "category": "Landing Page",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/line-scan-retreat.mp4",
-    "tags": [
-      "WebGL Slats",
-      "Scroll Dolly",
-      "GSAP + Lenis"
     ]
   },
   {
