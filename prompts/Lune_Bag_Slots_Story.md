@@ -28,7 +28,7 @@ Use plain HTML, CSS and vanilla JS in one file, with no libraries. Every value b
 
 ## 2. Assets (all URLs exact)
 
-1. **Her clip (Kling 4.0 reference-to-video, 5.04 s, 24 fps, 1080×1920, no audio).** It was generated with our model image as the start and the original campaign's reach-and-pull segment as the motion reference.
+1. **Her clip (Kling 4.0 reference-to-video, 5.04 s, 24 fps, 1080×1920, used without sound).** The file carries an AAC audio track: strip it (`ffmpeg -i in.mp4 -an -c:v copy out.mp4`) before use. It was generated with our model image as the start and the original campaign's reach-and-pull segment as the motion reference.
    - She stands with her arms down.
    - She reaches up toward the camera with her right hand (screen left) at chest height and leans in.
    - About 1.72 s: she grabs an invisible panel.
@@ -84,10 +84,10 @@ This turns the one white bag into any colour while keeping its leather shading.
   - Transition: transform .6s `cubic-bezier(.3,1.4,.5,1)`, opacity .5s, filter .5s.
 - **Faint grid (`:before`):** opacity .35. Two 0.4%-wide white lines at 33.3% and 66.7% (60% alpha) and a horizontal centre line (35% alpha).
 - **Wordmark `.word`:** "LUNE", centred, white, Inter 500 at 4.2em, letter-spacing .62em (with matching text-indent), soft shadow.
-  - When the panel gets `.used`, it fades out and its tracking widens to 1em.
+  - When the panel gets `.used`, it fades out and its tracking widens to 1em (opacity .5s, letter-spacing and text-indent .7s `cubic-bezier(.2,.8,.2,1)`).
 - **Reels:** at inset `6% 4%`, a three-column grid with a 4% gap, hidden until `.used`.
   - Each reel: radius 1.6em, overflow hidden, masked with `linear-gradient(transparent, #000 18%, #000 82%, transparent)` so bags fade in and out at the top and bottom.
-  - Each reel holds a `.strip` of cells, each one reel tall (`--ch`, measured), with a tinted bag scaled to 128%.
+  - Each reel holds a `.strip` of cells, each one reel tall (`--ch`, measured), with a tinted bag: the bag box is a square as wide as the reel, centred in the cell, then scaled 128%.
 - **States:**
   - `.pull`: `translateY(2.2em) rotate(-.6deg) scale(.985)`, .35s `cubic-bezier(.4,0,.2,1)`.
   - `.clear`: no background, backdrop-filter or shadow, and the grid fades out.
@@ -120,14 +120,14 @@ All times are relative to the third reel stopping.
   - The panel gets `.clear`, so the glass melts away and the centre bag stays.
 - **+1150ms:**
   - Create `#big`, a tinted bag box sized S = 80% of the story width, centred horizontally, with its centre at 47% of the story height.
-  - Measure the centre reel's bag rectangle and animate `#big` from that position and scale (`translate(dx, dy) scale(cellW/S)`) to none over 760ms with `cubic-bezier(.55,0,.2,1)`, fill backwards.
+  - Measure the centre reel's bag rectangle and animate `#big` from that position and scale (`translate(dx, dy) scale(cellW/S)`, where cellW = the measured width of the centre reel's scaled bag box) to none over 760ms with `cubic-bezier(.55,0,.2,1)`, fill backwards.
   - The panel gets `.gone`.
 - **+1700ms:** the white overlay `#white` (full story, `#fff`) animates opacity 0 → 1 over 650ms ease-in-out, fill forwards. It sits above her and below the bag, so the frame washes to white around the bag.
 - **+2350ms:** the packshot state.
   - `#pack` fades in at bottom 14% (column, 3.2em gap).
-  - A row of seven 5em colour swatches (gap 2.4em, white ring; the active one gets an extra ink ring; hover scale 1.14).
+  - A row of seven 5em colour swatches (gap 2.4em, white ring `box-shadow:0 0 0 .35em #fff`; the active one adds an ink ring `0 0 0 .6em var(--ink)`; hover scale 1.14).
   - Under them, "The Lune Bag · Sage" (the active colour name) at 2.5em, letter-spacing .42em, uppercase, `#8a8a8f`.
-  - Tapping a swatch recolours the big bag (.5s colour transition) and gives a little swing: rotate 4° → -2.5° → 0 around 50% 8%, 600ms.
+  - Tapping a swatch recolours the big bag (.5s colour transition) and gives a little swing: rotate 0 → 4° (at 30%) → -2.5° (at 65%) → 0 around 50% 8%, 600ms ease-in-out.
 - **End card:** reached by tapping the packshot outside the swatches, by Space, or automatically after 2.8 s idle.
   - A hard cut to `#end`: full black, with "LUNE" centred in white Inter 500 at 3.2em, letter-spacing .7em.
   - "Tap to spin again" at bottom 10%, 2.3em, letter-spacing .3em, uppercase, `#6d6d72`.
@@ -141,7 +141,7 @@ All times are relative to the third reel stopping.
 - **Tap the glass:** spin.
 - **Space:** spin, or advance from the packshot to the end card, or from the end card to a restart.
 - **Autoplay:** waits until the clip is fully cached, then repeats the loop on its own, in this order:
-  - Idle for 4.2 s: spin.
+  - Idle for 4.2 s (counted from when the clip is fully cached, or the last pointer movement): spin.
   - Packshot after 2.8 s: end card.
   - End card after 2.6 s: restart.
 - Any pointer movement resets the idle timer.

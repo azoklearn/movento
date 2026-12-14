@@ -93,12 +93,12 @@ Colours used by the JavaScript:
 
 - **Container:** `position:fixed; z-index:50; top:20px; left/right:var(--gut); height:60px; border-radius:999px; background:#fff; display:flex; align-items:center; padding:0 10px 0 22px`. Shadow: `0 1px 0 rgba(11,29,58,.04), 0 10px 30px -18px rgba(11,29,58,.25)`.
 - **Entrance:** it starts at `opacity:0; translateY(-8px)` and animates in with `navin .9s var(--ease) .15s forwards`.
-- **Brand (left):** a 22px SVG mark, a periwinkle `#5b7cf0` circle (r 11) with two white wavy strokes (stroke 1.8, round caps): `M5 10.2c2.3-1.6 4.7-1.6 7 0s4.7 1.6 7 0` and the same 4px lower. Next to it, "Halden" in 17px weight 500, letter-spacing −.02em, with a 9px gap.
+- **Brand (left):** a 22px SVG mark (`viewBox="1 1 22 22"`), a periwinkle `#5b7cf0` circle (cx 12, cy 12, r 11) with two white wavy strokes (stroke 1.8, round caps): `M5 10.2c2.3-1.6 4.7-1.6 7 0s4.7 1.6 7 0` and the same 4px lower. Next to it, "Halden" in 17px weight 500, letter-spacing −.02em, with a 9px gap.
 - **Links (centre):** absolutely centred (`left:50%; translateX(-50%)`), gap 31px, 14px weight 500, letter-spacing −.005em, opacity .92. Hover takes them to opacity .55 over .2s. They read: Platform, Solutions, Security, Company, Resources.
 - **Right:** "Login" (14px, weight 500, padding 0 14px), then the **nav CTA wrapper** `.navcta`:
   - Hidden state: `width:42px; height:42px; overflow:hidden; border-radius:999px; margin-left:-42px; transform:scale(0); transform-origin:100% 50%`.
   - Transitions: `transform .35s var(--ease), width .65s var(--ease) .22s, margin .35s var(--ease)`.
-  - Inside is a `.btn` fixed at 142px wide. Its label `<span class="lbl">Get a demo</span>` has `opacity:0` and fades in `.4s` after a `.45s` delay.
+  - Inside is a `.btn` fixed at 142px wide. While hidden it is out of the tab order (`tabindex="-1"`), and gets `tabindex="0"` once `#nav.on` is set. Its label `<span class="lbl">Get a demo</span>` has `opacity:0` and fades in `.4s` after a `.45s` delay.
   - When `#nav` gets class `on`, the wrapper becomes `width:142px; margin-left:16px; transform:scale(1)`, the label goes to opacity 1, and Login loses its right padding. The result: a dark circle pops in at the right end, then stretches leftwards into the full pill, then the text appears.
 
 ## Button (`.btn`): dot to arrow hover
@@ -125,14 +125,14 @@ All children are absolutely positioned against the hero, using `--gut` as the le
   - Hairlines: every cell has a 1px left line (vertical gradient `rgba(11,29,58,.08)` to `.05`), and cells 5–8 also have a 1px top line `rgba(11,29,58,.06)`.
   - Cells fade up with staggered delays: 1.25, 1.32, 1.39, 1.46, 1.42, 1.49, 1.56, 1.63s.
   - Marks are 13px, weight 600, letter-spacing .06em, with SVGs 20px tall and a 7px gap:
-    1. **OCEANEX:** two wavy strokes (stroke 2.4).
+    1. **OCEANEX:** two wavy strokes (stroke 2.4, round caps) in a 28×20 viewBox: `M2 7.5c2.7-2 5.3-2 8 0s5.3 2 8 0 5.3-2 8 0` and the same 6px lower.
     2. **Nordhavn:** Georgia bold italic 15px, letter-spacing .02em, no icon.
     3. **BLUEGATE:** three solid bars of heights 10/15/12.
     4. **KELPWAY:** outlined triangle, text 11px weight 500 letter-spacing .32em.
-    5. **TIDELINE:** text only, 16px weight 800, letter-spacing −.02em, inside a 2px border with radius 4px and padding 2px 7px.
+    5. **TIDELINE:** text only, 16px weight 600, letter-spacing −.02em, inside a 2px border with radius 4px and padding 2px 7px.
     6. **HARBORIX:** "H" made of 3px strokes.
     7. **seaflux:** lowercase 15px weight 500, ring plus centre dot.
-    8. **PORTERRA:** filled mountain silhouette, 11px letter-spacing .24em.
+    8. **PORTERRA:** filled mountain silhouette in a 24×20 viewBox, `M1 16.5 7.6 7.2l3.9 5.1 3.6-4.6 7.9 8.8Z`; text 11px letter-spacing .24em.
 - **Fade-up:** `.fade-up{opacity:0;translateY(14px)}`. Once `body.ready` is set, each runs `fu .9s var(--ease) forwards` with `animation-delay:var(--d)`, ending at opacity 1, no transform.
 
 ## Bowl glow (the main effect)
@@ -173,7 +173,7 @@ The current values chase their targets with `cur += (tgt − cur)·0.12` each fr
 
 ### Intro
 
-1. The bowl starts at `tip −.3, half .3, soft .1`: nothing visible, a pure white page.
+1. The bowl starts at `tip −.3, half .3, soft .1`: nothing visible, a pure white page. While tip ≤ 0 the edge curve is undefined: draw plain white.
 2. After 0.25s it eases over 1.05s (smoothstep) to the q=0 values, so the glow drops in from the top edge as a band and blooms into the bowl.
 3. During the intro, `cur` is set directly instead of easing.
 
@@ -245,8 +245,13 @@ Where each reveal is used:
 
 - Hide the nav links. The nav becomes 54px tall at `top:12px`, with an 8px CTA margin and Login padding of 0 6px.
 - Hero headline: `top:17vh; font-size:7.4vw`, wrapping allowed.
-- Trust line at `top:44vh`. The logo grid spans full width from `top:50vh` to `bottom:18vh` with icons only (text spans hidden, marks 11px).
+- Trust line at `top:44vh`. The logo grid spans full width from `top:50vh` to `bottom:18vh` with icons only (text spans hidden, marks 11px). Nordhavn and TIDELINE keep their wordmark (13px / 12px; TIDELINE padding 1px 5px).
 - CTA at `bottom:6vh`.
 - Statement: wraps normally at 23px, max-width 15em, `<br>` hidden.
 - Split: one column, rows `auto 70vh`. h2 padding `16vh 0 0 6vw`, row single-column with padding `3vh 6vw 6vh`.
 - There must be no horizontal scrolling at 390px wide.
+
+## Reduced motion
+
+- With `prefers-reduced-motion: reduce`: the nav entrance and the fade-ups run in 1ms with no delay; the row, nav CTA and button dot transitions are instant (1ms, no delay).
+- The hero headline is painted fully revealed at once, and the bowl intro is skipped (it starts directly at the q=0 values). The scroll-driven bowl, statement and split reveals still follow the scroll.

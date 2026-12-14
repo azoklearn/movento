@@ -4,23 +4,23 @@ Build a single, standalone index.html file: a full-screen hero section for a fic
 
 ## 1. EXTERNAL ASSETS (use these exact URLs)
 
-- Background video (MP4, 1920x1080, 8s, loops):
+- Background video (MP4, 1920x1080, 8s, loops; this file is HEVC Main10: re-encode it to H.264 yuv420p (+faststart, same fps and frame count) before use):
   https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261016_125941_6c5f1180-2f4e-44ec-b90c-aa0b05e5109b.mp4
 - Still image (used as the video poster AND as the hero's CSS background fallback):
   https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261016_125845_ec7f8569-08dd-4a78-8310-9e094f5dd0a3.png
-- 3D fox model (GLB, ~16 MB, CORS-enabled):
+- 3D fox model (GLB, ~16.6 MB with a 6.3 MB PNG normal map, CORS-enabled; compress it with `npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 2048` and load it with MeshoptDecoder):
   https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261016_125948_52f145de-4509-41e1-9289-523cf0ac9c86.glb
 - Fonts (Google Fonts, with preconnect to fonts.googleapis.com and fonts.gstatic.com crossorigin):
   https://fonts.googleapis.com/css2?family=Questrial&family=Urbanist:wght@300;400;500&display=swap
 - Three.js r160 via an import map:
   `"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"`
   `"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"`
-  Import GLTFLoader from "three/addons/loaders/GLTFLoader.js" and RoomEnvironment from "three/addons/environments/RoomEnvironment.js".
+  Import GLTFLoader from "three/addons/loaders/GLTFLoader.js", RoomEnvironment from "three/addons/environments/RoomEnvironment.js" and MeshoptDecoder from "three/addons/libs/meshopt_decoder.module.js"; call `loader.setMeshoptDecoder(MeshoptDecoder)` before loading the compressed GLB.
 
 ## 2. DOCUMENT + GLOBALS
 
 - `<html lang="en">`, meta charset utf-8, meta viewport "width=device-width, initial-scale=1".
-- `<title>Fennec — Self-Driving Workflows</title>`
+- `<title>Fennec — Self-Driving Workflows</title>`; `<meta name="description" content="Fennec builds self-driving workflows: AI automation that keeps your operations streamlined and breezy.">`
 - CSS variables on `:root`: `--white #ffffff; --ink #1a1410; --orange #e8742a`.
 - Reset: `* { box-sizing: border-box; margin: 0; padding: 0 }`.
 - html, body: height 100%, background #f4ece4.
@@ -47,7 +47,7 @@ z-index 8. Top nav `<header class="nav">` (sits above the open menu so the brand
 
 `<header class="nav">`: absolute; top 0, left 0, right 0; flex, align-items center, justify-content space-between; padding 17px 20px 0 20px.
 
-LEFT, `<nav class="nav__links">`: flex, align-items center, gap 32px, font-family Questrial, font-size 13.5px, letter-spacing .01em. Links are white, no underline, opacity .95, and go to opacity .7 on hover (transition .2s). Items in order:
+LEFT, `<nav class="nav__links">`: flex, align-items center, gap 32px, font-family Questrial, font-size 13.5px, letter-spacing .01em. Links (href "#") are white, no underline, opacity .95, and go to opacity .7 on hover (transition .2s). Items in order:
   1. `<a>platform</a>`
   2. `<button class="toggle" aria-label="Toggle theme">`: a decorative pill switch, 35x17px, radius 999px, background rgba(255,255,255,.28), no border, margin 0 -2px, position relative, pointer cursor. Two 13x13 white circles via `::before` (left 2px) and `::after` (left 11px, opacity .55), both top 2px, so they overlap.
   3. `<a>story</a>`
@@ -94,7 +94,7 @@ PANEL (`.menu`): the panel grows OUT OF the brand pill using clip-path.
 
 PANEL CONTENT:
   `<ul class="menu__list">` (no bullets) with 5 `<li class="menu__item">`. Each li: overflow hidden, border-bottom 1px solid rgba(26,20,16,.08). Each holds:
-    `<a class="menu__link"><small>NN</small>label<span class="arrow">&rarr;</span></a>`
+    `<a class="menu__link" href="#"><small>NN</small>label<span class="arrow">&rarr;</span></a>`
   Items: 01 platform, 02 story, 03 community, 04 billing, 05 connect.
   `.menu__link`: flex, align-items baseline, gap 14px, padding 12px 0 10px, ink color, no underline, Questrial 34px, line-height 1.05, letter-spacing -.01em.
     Closed: transform translateY(110%) (hidden below the li mask); transition transform .5s cubic-bezier(.76,0,.24,1), color .3s.
@@ -106,8 +106,8 @@ PANEL CONTENT:
   Footer `<div class="menu__foot">`: flex, space-between, align center, gap 12px, margin-top 26px.
     Closed: opacity 0, translateY(12px), transition opacity .3s, transform .4s.
     Open: opacity 1, transform none, transition opacity .6s .62s, transform .8s .62s cubic-bezier(.2,.8,.2,1).
-    Left, CTA `<a class="menu__cta">begin today <i>&rarr;</i></a>`: inline-flex, gap 10px, height 44px, padding 0 8px 0 20px, radius 999px, ink background, white text, Questrial 14px. The `<i>` is a 30x30 orange circle (grid center, font-style normal, transition transform .45s cubic-bezier(.2,.7,.2,1)) that rotates -45deg on CTA hover.
-    Right, `.menu__social`: flex, gap 14px, 12.5px; links "x", "discord", "github" in rgba(26,20,16,.6), turning ink on hover (transition .3s).
+    Left, CTA `<a class="menu__cta" href="#">begin today <i>&rarr;</i></a>`: inline-flex, gap 10px, height 44px, padding 0 8px 0 20px, radius 999px, ink background, white text, Questrial 14px. The `<i>` is a 30x30 orange circle (grid center, font-style normal, transition transform .45s cubic-bezier(.2,.7,.2,1)) that rotates -45deg on CTA hover.
+    Right, `.menu__social`: flex, gap 14px, 12.5px; links "x", "discord", "github" (all href "#", like the nav links) in rgba(26,20,16,.6), turning ink on hover (transition .3s).
 
 MENU JS (plain `<script>`, an IIFE):
   - Set `--pill-w` on `.menu` to `brand.offsetWidth + "px"`. Run it on load, on resize, and after `document.fonts.ready`.
@@ -122,12 +122,12 @@ MENU JS (plain `<script>`, an IIFE):
 - `PerspectiveCamera(30, aspect, 0.1, 100)` at (0, 0, 6).
 - Warm lights: HemisphereLight(0xffe2c0, 0x6b3a12, 1.1); DirectionalLight 0xffc98a, intensity 2.2, at (-3, 4, 3); rim DirectionalLight 0xffa24d, intensity 1.6, at (3, 2, -3).
 - A "pivot" Group added to the scene. Load the GLB. Center the model by subtracting its Box3 center. Wrap it in a holder Group scaled to `3.15 / max(size.x, size.y, size.z)`, and add the holder to the pivot. For every mesh: `material.envMapIntensity = 0.7`, and if it has a map, set `map.anisotropy` to the renderer's max. Then call `layout()` and add `.is-ready` to the canvas.
-- Pointer parallax: on pointermove, set target.x/target.y to normalized -1..1 coordinates. Each frame, ease look toward target by 0.04.
+- Pointer parallax: on pointermove, set target.x = clientX / innerWidth * 2 - 1 and target.y = clientY / innerHeight * 2 - 1 (y down, not inverted). Each frame, ease look toward target by 0.04.
 - `layout()` (also runs on resize): `renderer.setSize(innerWidth, innerHeight, false)`; update camera aspect.
     mobile = width < 720
     baseX = mobile ? 0 : 0.05
     baseY = mobile ? 0.45 : 0.05
-    pivot scale = mobile ? 0.62 : min(1, max(0.75, aspect / 1.78))
+    pivot scale = mobile ? 0.62 * min(1, aspect / 0.6) : min(1, max(0.75, aspect / 1.78))  (the mobile factor keeps the fox inside narrow portrait screens)
 - Animation loop (cute floating bob, like a character hovering in place):
     bob = sin(t * 2.2) * 0.09
     pivot.position = (baseX + look.x * 0.06, baseY + bob, 0)

@@ -1,6 +1,6 @@
 # Prompt: Wild pill hero
 
-Build a single-file, one-screen **travel hero for a fictional rental brand, Wild**. Use plain HTML, CSS and vanilla JS with no framework and no build step.
+Build a single-file, one-screen **travel hero for a fictional rental brand, Wild**. Use plain HTML, CSS and vanilla JS with no framework and no build step. Title: "Wild — Travel Rental"; meta description: "Embark on a wild ride around the world with our travel rental service. Discover breathtaking landscapes and hidden gems on your unforgettable journey."
 
 The page opens on white with the word **WILD** and a hairline between the I and the L. That line opens into a slit, then a circle, then a wide stadium-shaped pill that pushes "WI" and "LD" apart. The pill shows a looping video of a floating island with a waterfall over sunset clouds. As the pill opens, a soft paper background with flowing white lines fades in, the nav drops in from the top and the footer bar rises from the bottom.
 
@@ -34,16 +34,16 @@ The page opens on white with the word **WILD** and a hairline between the I and 
 - **Pill:**
   - height 1.81 em, fully rounded, overflow hidden, placeholder fill `#d8d3cf`
   - final width 3.62 em on desktop, about a 2:1 stadium
-  - a tiny white line icon near each end, at about 85 % opacity: a breeze icon on the left, a speaker icon on the right that toggles its sound waves
+  - a tiny white line icon near each end, at about 85 % opacity: a breeze icon on the left, a speaker icon on the right that toggles its sound waves. Icons are 0.112 em square, 2 px stroke on a 24-unit viewBox, 0.2 em in from each end, vertically centred
 - **Background:** a paper layer with about 15 long white strokes sweeping up and to the right as soft S-curves (stroke 1.2–3.9 px, opacity 0.55–0.85), drawn in an SVG stretched to the viewport.
 - **Nav (top):**
-  - left links "Home · Features · Templates · Contact Us", right links "Instagram · Facebook" as plain text (no logos)
+  - left links "Home · Features · Templates · Contact Us", right links "Instagram · Facebook" as plain text (no logos), links 0.218 em apart in each group
   - size max(12 px, 0.072 em), weight 450
   - padding 0.14 em top, 0.27 em sides
-- **Footer (bottom):** a row aligned to the bottom.
+- **Footer (bottom):** a row aligned to the bottom, padding 0 0.27 em 0.2 em, gaps of 0.2 em between the paragraph, the rule and the button.
   - Left: a paragraph 1.42 em wide, size 0.066 em, line-height 1.45, with a drop-cap "E" (2.35× size, weight 650): "Embark on a wild ride around the world with our travel rental service. Discover breathtaking landscapes and hidden gems on your unforgettable journey."
   - Middle: a 1 px rule filling the space.
-  - Right: a black pill button "Let's Get Wild".
+  - Right: a black pill button "Let's Get Wild", 0.183 em tall, text 0.062 em weight 500, side padding 0.133 em.
 
 ## Motion: the reveal
 
@@ -54,13 +54,13 @@ One Web Animations timeline, 2.1 s, starting once fonts are ready.
   - 0.16 fs (a slit) at 30 %
   - 1.81 fs (a circle) at 58 %
   - the final width at 100 %
-  - easings: `(.5,0,.3,1)`, `(.45,0,.3,1)`, `(.4,0,.2,1)`
+  - easings: `(.5,0,.3,1)` for 14→30 %, `(.45,0,.3,1)` for 30→58 %, `(.4,0,.2,1)` for 58→100 %
 - **Pill clip:** grows vertically from `inset(50% 0)` to `inset(0)` over 0–14 %, so the hairline draws from the middle out.
 - **Hairline:** a grey overlay (`#b9b9b9`) on the pill shows the line as grey, then fades out between 14 % and 30 % as the image appears. This fade is on the overlay, never on the video.
-- **Word gap:** 0.026 em until 14 %, 0.05 em at 58 %, then 0.085 em. "WI" and "LD" are pushed outward by the opening pill.
+- **Word gap:** 0.026 em until 14 %, 0.05 em at 58 % (easing `(.45,0,.3,1)`), then 0.085 em at 100 % (easing `(.4,0,.2,1)`). "WI" and "LD" are pushed outward by the opening pill.
 - **Background:** the paper and lines fade in between 45 % and 78 %.
 - **Nav:** slides down from −140 % between 50 % and 86 %, with easing `(.2,.8,.2,1)`.
-- **Footer:** rises from +160 % between 52 % and 90 %.
+- **Footer:** rises from +160 % between 52 % and 90 %, with easing `(.2,.8,.2,1)`.
 - **Rule:** draws from the centre (scaleX 0 → 1) between 40 % and 95 %.
 - **Icons:** fade in after 80 %.
 
@@ -73,13 +73,13 @@ One Web Animations timeline, 2.1 s, starting once fonts are ready.
 
 ## Recording mode (`?rec=1`)
 
-- The reveal plays at 0 s and the reverse collapse starts at 4.9 s, matching the reference loop.
+- The reveal plays at 0 s and the reverse collapse starts at 4.9 s, then reopens, as with the button, matching the reference loop.
 - `window.__recVideo(t)` returns `(t mod duration) + 1/120`, so a frame-by-frame recorder seeks the clip to a fresh frame every step.
 
 ## Phone (≤ 720 px)
 
 - **Type:** `--fs = min(34vw, 16.5vh)`, side margin 20 px.
-- **Hero:** the hero column is centred 47 % from the top: "WI", then the pill, then "LD", with gaps of 0.03 → 0.1 em.
+- **Hero:** the hero column is centred 47 % from the top: "WI", then the pill, then "LD", with gaps of 0.03 → 0.06 em (at 58 %) → 0.1 em.
 - **Pill:** full width (`100vw − 40px`), with a final height of width ÷ 1.85.
   - It opens **vertically**: a horizontal grey hairline draws from the centre outwards (clip `inset(0 50%)` → 0), then grows 1.5 px → 10 % → 55 % → 100 % of its height on the same 2.1 s curve.
   - The halves are pushed apart vertically.

@@ -43,7 +43,7 @@ All of it runs in one HTML file with a single 2D canvas and no libraries. The li
 - **Mug** (241 × 220 PNG, "Main Character" in handwriting): left `205/20 vw`, top `359/11.25 dvh − 48u`, width 241u.
 - **iBook in a glass sleeve** (312 × 377 PNG): right `162/20 vw`, top `323/11.25 dvh`, width 312u.
 - **Book and iPod in a glass sleeve** (293 × 322 PNG): right `376/20 vw`, top `689.5/11.25 dvh`, width 293u.
-- **T-shirt** (250 × 226 PNG, "CALL MY LAWYER (888) 799-2021" in handwriting): centred, `bottom: 0`, width 250u.
+- **T-shirt** (250 × 226 PNG, "CALL MY LAWYER (888) 799-2021" in handwriting; the image also includes a thin white down-arrow above the shirt, pointing at it): centred, `bottom: 0`, width 250u.
 - **Radio player** `.player`:
   - Box: left `max(16px, 7vw)`, top `509/11.25 dvh − 48u`, 291 × 172u. Padding 16u, radius 24u, column gap 12u.
   - Glass: `rgba(255,255,255,.1)`, `backdrop-filter: blur(12u)` and `inset 0 0 0 1px rgba(255,255,255,.25)`.
@@ -128,6 +128,7 @@ All of it runs in one HTML file with a single 2D canvas and no libraries. The li
   - After 3s it drops to H/2 over 2.3s with `1 − (1 − v)^2.4`.
   - Then a damped bounce `14·e^(−3.2v)·sin(6.5v)`, x sway `sin(1.8u)·8·e^(−0.5u)` and a tiny heading wobble.
   - 1.3s after arriving it lands: squash, and the web vibrates in a 140px radius at strength 2.
+  - While hanging and dropping, h = 30 and legs are tucked to 85% of reach.
 - **Feet:**
   - Target = the rest point placed in world space, plus velocity × 0.09.
   - **Step trigger:** foot more than `130K` from its target (front pair `0.7×`), or more than 30% of that when nearly stopped. Also when overextended (more than 98% of reach) or when a front foot falls behind the hip.
@@ -145,7 +146,7 @@ All of it runs in one HTML file with a single 2D canvas and no libraries. The li
     - `h` is the current jump height. The spider also scales by `1 + h/260`, so it reads as lifting off the page.
 - **Rest face:**
   - When the pointer has been still for more than 0.25s, with no jump, speed under 25 and all feet planted, `qt` ramps up 3.2/s (down 6/s).
-  - The photo head fades to 15% and the idle head image fades in on top: scale `3.3·(0.9 + 0.1x)`, mapping `(154,150)` → `(630,690)`.
+  - The photo head fades to 15% and the idle head image fades in on top: scale `3.3·(0.9 + 0.1x)` with `x = smoothstep(qt)`, mapping `(154,150)` → `(630,690)`.
   - **Blinks:** after 1.5s, a 0.2s blink, then a second blink 0.33s later, then every 3–5s.
     - Each of the 6 eyes (`[139,158,12.5]`, `[170,158,12.5]`, `[117,150,7.5]`, `[192,150,7.5]`, `[112,136,4]`, `[197,136,4]`) gets an eyelid.
     - The eyelid is a curved shape filled with the head's own sampled skin colour (darkened ×0.82 / 0.78 / 0.75), sweeping down inside a clip circle, with a `rgba(40,22,12,.7)` lid line.
@@ -186,7 +187,7 @@ All of it runs in one HTML file with a single 2D canvas and no libraries. The li
   - **Boxes:** rounded-rect perimeters.
   - These silhouettes are also kept as a mask canvas.
 - **Attaching:**
-  1. When the spinneret comes within 70px of an outline point, at least 30px from the live thread's start and more than 54px from it, the live thread is pinned there.
+  1. When the spinneret comes within 70px of an outline point, the outline point is at least 30px from the live thread's start, and the spinneret is more than 54px from that start, the live thread is pinned there.
   2. That thread gets dew drops.
   3. A radial thread (thickness 0.7) joins this point to the nearest earlier anchor within 288px.
   4. With 75% probability, another thread (0.85) joins it to the nearest outline point within 204px (not within 45px).
@@ -203,6 +204,7 @@ All of it runs in one HTML file with a single 2D canvas and no libraries. The li
   7. Dew drops: count `floor(length/55·(0.4 + rand))`, radius 1.6–6.2, drawn with a 64px glass-bead sprite (radial gradient rims, warm caustic `rgba(255,210,150,.45)`, white specular).
   8. A white glint segment travels along each thread at 0.6 per second.
   - Threads fade to 50% over 90s.
+  - At most 170 threads: past that, the oldest thread is removed (with its non-falling drops).
   - Each anchor point gets 30 tiny hair tufts and a 3px bead.
 - **Shadows:** all threads and drops are drawn in black on an offscreen canvas with shadow `rgba(8,14,70,.42)`, blur 3.5, offset (7, 11). That canvas is masked (`destination-in`) by the anchor silhouettes, so web shadows fall only on letters and objects, never on the blue.
 - **Drops:**
@@ -226,7 +228,7 @@ The images that are anchors (mug, iBook, book, t-shirt and the nav icons) wobble
 
 ## 10. Input
 
-- **Mouse click** (or double-tap on touch), anywhere except controls: the spider pounces at the fly.
+- **Mouse double-click** (or double-tap on touch), anywhere except controls: the spider pounces at the fly.
   - It lands where its mouth (heading × 360K) meets the fly, travelling at most 360K.
   - Duration `clamp(distance/1100, 0.28, 0.6)` s, ease-in-out quad.
   - Jump height `max(22, min(0.3·distance, 130))`, shown as scale and shadow.
@@ -240,6 +242,7 @@ The images that are anchors (mug, iBook, book, t-shirt and the nav icons) wobble
   - Splats drop off-screen, and a fresh live thread starts from the spinneret.
 - **Touch:** hold 650ms to clear the web (with a 30ms vibration), double-tap to move the fly and jump.
 - **Pointer leaving the window:** the fly disappears and the spider stays put.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): skip the hang-and-drop intro (the spider starts landed at the centre) and stop the player's flowing bar and pulsing dot. The spider, fly and silk stay interactive.
 
 ## 11. Loop and setup
 

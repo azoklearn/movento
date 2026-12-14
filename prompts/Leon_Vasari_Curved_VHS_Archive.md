@@ -61,7 +61,6 @@ Crop boxes are in sheet pixels, `x, y, w, h`:
 | Inter Tight (variable 100–900) | 500, 600 | Every label, the caption title, the detail title, years |
 | Newsreader (variable 200–800, roman and italic) | 400 | Detail synopsis and italic credit |
 | Noto Sans JP | 500 | All small Japanese text (labels, kanji titles); second in the sans stack |
-| Noto Serif SC | 700 | (embedded, not visible in this layout) |
 | "Noto Sans JP Big" | 800 | The giant 映画 / の記憶 only: a Google Fonts subset of Noto Sans JP 800 with `text=映画の記憶`, `font-display:block` |
 
 - **Sans stack:** `"Inter Tight","Noto Sans JP",system-ui,sans-serif`.
@@ -105,12 +104,12 @@ Crop boxes are in sheet pixels, `x, y, w, h`:
    - **Title:** Inter Tight 600, `clamp(28px,3.4vw,46px)`, letter-spacing −.015em, cobalt (e.g. **Noon in Ashes**).
    - **Subtitle:** a cobalt `.lbl` at 9.5px, letter-spacing .24em, "ROMAJI / kanji" (e.g. `HAI NO SHOGO / 灰の正午`).
    - **Rule:** 18 × 1px, cobalt.
-   - **Year line:** Inter Tight 500, 10.5px, letter-spacing .08em, ink, `YEAR — GENRE` (e.g. `1971 — WESTERN`).
-7. **Arrows:** two 44px cobalt buttons on the title's line, at `50% ± min(19vw,250px)`. They hold 24 × 12 arrow SVGs (1.2px stroke): `M6 1L1 6l5 5M1 6h23` and its mirror.
+   - **Year line:** Inter Tight 500, 10.5px, letter-spacing .08em, uppercase, ink, `YEAR — GENRE` (e.g. `1971 — WESTERN`).
+7. **Arrows:** two 44px cobalt buttons on the title's line: the left button's right edge at `50% − min(19vw,250px)` and the right button's left edge at `50% + min(19vw,250px)`. They hold 24 × 12 arrow SVGs (1.2px stroke): `M6 1L1 6l5 5M1 6h23` and its mirror.
 8. **Timeline:** left and right 36px, bottom 64px, 40px tall.
    - A cobalt 1px line at 12px (opacity .75).
    - A tick for every year 1955–1990. Majors every 5 years are 13px tall at .75 opacity; minors are 7px at .4.
-   - Year labels in Inter Tight 500 9.5px, cobalt, under the majors (the first is left-aligned, 1990 right-aligned).
+   - Year labels in Inter Tight 500 9.5px, cobalt, under the majors (centred under their ticks; 1990 right-aligned).
    - A 9px cobalt dot rides the line.
    - A click area covers it.
 9. **Footer:** left/right 36px, bottom 24px, cobalt `.lbl`s: "© LEON VASARI. ALL RIGHTS RESERVED." on the left and "FB / TW" (links) on the right.
@@ -181,7 +180,7 @@ Measure H with a probe element of `height:var(--H)`. Then:
 
 ### Inputs
 - **Click a tape:** the active one opens the detail; any other glides to `round(T + r)`. Clicks are ignored after a drag.
-- **Arrows and keys:** arrows and ←/→ step ±1. Enter opens, Escape closes.
+- **Arrows and keys:** arrows and ←/→ step ±1. Enter opens only when no other button has focus, Escape closes.
 - **Drag:** `T = T0 − dx/(ws+gap)` once moved more than 5px. Release snaps to the nearest integer.
 - **Wheel:** `T += delta/(ws+gap)·.5`, using the larger axis, then snaps after 160ms idle. It is ignored while the detail is open.
 - **Timeline click:** convert x to a year and jump to the film with the nearest year by the shortest way round.
@@ -224,11 +223,11 @@ Measure H with a probe element of `height:var(--H)`. Then:
 
 ## Phones (≤ 767px)
 - `--H:min(68vw,40svh)` and `--cy:43%`.
-- **Top bar:** 60px, 16px padding. The nav text is hidden (the burger stays) and the brand line is 22px.
+- **Top bar:** 60px, 16px padding. The nav text is hidden (the burger stays) and the rule between LEON VASARI and FILM ARCHIVE shrinks to 22px.
 - **Kanji:** 22vw at .8 opacity.
-- **Caption:** the title is 27px. The arrows drop to bottom 118px at the screen edges.
+- **Caption:** the title is 27px. The arrows drop to bottom 118px, 4px from the screen edges.
 - **Timeline:** 16px sides, bottom 54px, and every other year label is hidden.
-- **Detail:** one scrolling column with the poster first at 46svh and a 42px title.
+- **Detail:** one scrolling column (padding 84px 22px 40px) with the poster first at 46svh and a 42px title.
 - No custom cursor; finger drag scrubs the shelf.
 
 ## Reduced motion

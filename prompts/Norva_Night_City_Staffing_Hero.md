@@ -4,7 +4,7 @@ Build a single-file, scroll-driven hero for a fictional crew-staffing company, *
 
 ## Media
 
-- **Glide clip (desktop):** `https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/65fdef53-5686-4659-8761-52d61bf1a4f7.mp4`. 1920×1080, 60 fps, 5.04 s, no audio, a keyframe every 8 frames so it seeks instantly.
+- **Glide clip (desktop):** `https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/65fdef53-5686-4659-8761-52d61bf1a4f7.mp4`. 1920×1080, 60 fps, 4.97 s (298 frames), no audio, a keyframe every 8 frames so it seeks instantly.
   - **Content:** one continuous camera glide at a fixed isometric angle.
   - **Start:** the night city sits in the lower 60% of the frame, with empty dark ground above it for the headline.
   - **During the glide:** the buildings slide up and out of view, cyan routes stream toward a hub building, workers walk, turbines turn and steam drifts.
@@ -31,17 +31,17 @@ Build a single-file, scroll-driven hero for a fictional crew-staffing company, *
 
 ## Layout (1440×960)
 
-- **Nav** (fixed, 58u tall, three columns):
-  - left: "OUR INDUSTRIES", "OUR MISSION"
+- **Nav** (fixed, 58u tall, three columns, side padding 16u):
+  - left: "OUR INDUSTRIES", "OUR MISSION", 24u apart
   - centre: the wordmark "NORVA" (700, 19u, .06em tracking)
-  - right: a grey pill "APPLY" and a lime pill "REQUEST CREWS" (40u tall, fully rounded; they lift 1px on hover)
+  - right: a grey pill "APPLY" and a lime pill "REQUEST CREWS" (40u tall, padding 0 18u, labels 11.5u/600, fully rounded; they lift 1px on hover)
 - **Hero copy** (fixed, centred, 92u from the top, inside a `perspective: 900u` stage):
   - "The New Standard / in Staffing"
-  - three lines in 72% white: "AI driven speed. Expert curation. / We mobilize verified crews to protect your schedule and / your bottom line in high-consequence environments."
+  - 28u under the headline, three lines at line-height 1.3 in 72% white: "AI driven speed. Expert curation. / We mobilize verified crews to protect your schedule and / your bottom line in high-consequence environments."
 - **Scroll cue:** "SCROLL TO DISCOVER OUR PROCESS", centred 36u from the bottom, with a 1px underline.
-- **Process list** (fixed, bottom left at 36u / 28u, 430u wide): four rows.
+- **Process list** (fixed, left 36u, bottom 28u, 430u wide): four rows.
   - **Inactive row:** a 36u number cell and a 12.5u title, both at 72% white.
-  - **Active row:** the number sits in a white rounded square with dark text, the title grows to 18u white, and a paragraph opens below it (`grid-template-rows: 0fr → 1fr`, .45s) with a hairline at its left.
+  - **Active row:** the number sits in a white rounded square with dark text, the title grows to 18u white, and a paragraph opens below it (`grid-template-rows: 0fr → 1fr`, .45s). The paragraph is 13.5u, line-height 1.45, 72% white; its hairline sits under the title start (50u from the left) and the text begins 18u after it.
   - **Rows:**
     - 01 "Activation, simplified": "One call starts mobilization. Craft, headcount and start date go straight to our vetted crews. No hand-offs. No escalations. Just boots on site within minutes."
     - 02 "Cleared to count": "Every worker is screened before dispatch: compliance, background, certifications and fitness for duty, so the whole crew clears the gate on day one."
@@ -60,7 +60,7 @@ Build a single-file, scroll-driven hero for a fictional crew-staffing company, *
   - **Scroll cue:** its underline drains over the first 10%, and the cue fades out between p .04 and .12.
 - **Loader:** a full-screen night panel with two dotted ellipses (one wide, one circular) around the mark. The mark is six cyan squares in a ring and a lime chevron, spinning every 1.6 s on an ease. The loader fades out (.6s) 350ms after the clip's first frame loads, or after 3.5 s at most.
 - **Reduced motion:** no loader spin and no transitions. The UI still follows scroll, without smoothing.
-- **Recorder mode (`?rec=1`):** the loader is removed and a 6.5 s Web Animation drives p: hold 0.55 s, then a linear glide of exactly 5.04 s (one clip frame per frame at 60 fps), then hold. `window.__recTime(video, t)` scrolls to that p, updates the UI and returns the clip time.
+- **Recorder mode (`?rec=1`):** the loader is removed and a 6.5 s Web Animation drives p: hold 0.55 s, then a linear glide of exactly 4.97 s (one clip frame per frame at 60 fps), then hold. `window.__recTime(video, t)` scrolls to that p, updates the UI and returns the clip time.
 
 ## Phone (≤ 760px)
 

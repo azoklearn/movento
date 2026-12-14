@@ -17,7 +17,7 @@ Use plain HTML, CSS and vanilla JS in one file, with no libraries. Every value b
 ## 1. Page basics
 
 - `<html lang="en">`, title `Mossline — Measure the Living Planet`, viewport `width=device-width,initial-scale=1`, charset utf-8.
-- **Fonts (Google Fonts):** `https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap`, with preconnects to `https://fonts.googleapis.com` and `https://fonts.gstatic.com` (crossorigin). The standalone version embeds the five latin woff2 faces (Inter Tight 400/500/600, JetBrains Mono 400/500) as base64 `@font-face` rules instead of the link.
+- **Fonts (Google Fonts):** `https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap`, with preconnects to `https://fonts.googleapis.com` and `https://fonts.gstatic.com` (crossorigin). The standalone version embeds the five latin woff2 faces (Inter Tight 400/500/600, JetBrains Mono 400/500) as base64 `@font-face` rules instead of the link. The latin subset lacks ₂ → ✕ · —: also load the same families with `&text=₂→✕·—` (or embed those glyphs) so they render in the page fonts.
 - **CSS variables on `:root`:**
   - `--ink:#10291a`, `--ink2:#2c4434`
   - `--mist:#e7ebe8`, `--paper:#f6f7f4`
@@ -36,7 +36,7 @@ Use plain HTML, CSS and vanilla JS in one file, with no libraries. Every value b
 
 All images are Higgsfield results served through the images.higgs.ai proxy. The video is a direct CloudFront mp4.
 
-1. **Fly-in video (Kling 4.0, 5.04 s, 24 fps, 121 frames, 1912×1080, no audio):**
+1. **Fly-in video (Kling 4.0, 5.04 s, 24 fps, 121 frames, 1912×1080, used without sound; the file carries an AAC audio track: strip it with `ffmpeg -i in.mp4 -an -c:v copy out.mp4` before use):**
    `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261106_025717_906b686d-9a9a-4dea-bab4-ae2454f8390e.mp4`
    Content: the camera starts on the floating moss island in the misty sky, pushes forward and descends over its mossy top through fog, and lands at eye level in a moss-and-fern landscape facing a slim grey sensor mast (white louvered sensor housings, small solar panel). Distant floating rocks hang in the haze behind.
 2. **High-res hero still (GPT Image 2.5 recreation of video frame 0, 2688×1520):**
@@ -70,7 +70,7 @@ All images are Higgsfield results served through the images.higgs.ai proxy. The 
 ## 4. Scroll story structure
 
 - **`#story`:** position relative, height **640vh**.
-- **Stage:** sticky at top 0, height 100vh, overflow hidden, background `#dfe3e0`. Inside it, in stacking order:
+- **Stage:** sticky at top 0, height 100vh, overflow hidden (`overflow:clip` where supported), background `#dfe3e0`. Inside it, in stacking order:
   1. **Camera box `.cam`:** absolute with inset `-9% -3% -3%` (it overhangs the top by 9% and the other sides by 3%), `will-change:transform`. It contains:
      - A `<canvas id="cv">`.
      - The high-res still (asset 2) as `<img class="plate">`, absolutely filling the box with `object-fit:cover`, stacked above the canvas.
@@ -137,7 +137,7 @@ Each rock is cropped from the sprite sheet (asset 4) using a crop rectangle in t
   - A white 22px crosshair (two 1px lines) 44px to its left, at top 4px.
   - A chip "Biodiversity".
   - A `pre` in mono 11px, letter-spacing .12em, line-height 1.65, white with `text-shadow 0 1px 6px rgba(0,0,0,.35)`, margin-top 12px, reading `LAT  34.0922° N` / `LON 116.2432° W` / `ELEV 842 M`.
-  - A thin corner-bracket frame around it: a 1px `rgba(255,255,255,.55)` border, offset -8px left and top, -14px right and -10px bottom, clip-pathed so only 14px corner ticks show.
+  - A thin corner-bracket frame around it: a 1px `rgba(255,255,255,.55)` border, offset -8px left and top, -14px right and -10px bottom, masked to four 14×14px corner squares so only the corner ticks show (`mask: linear-gradient(#000 0 0) top left/14px 14px no-repeat, linear-gradient(#000 0 0) top right/14px 14px no-repeat, linear-gradient(#000 0 0) bottom left/14px 14px no-repeat, linear-gradient(#000 0 0) bottom right/14px 14px no-repeat`, plus the `-webkit-mask` copy).
 - **Caption** (bottom-left, left and bottom 34px): 16px left padding with a 2px lime left border; mono 11.5px, line-height 1.75, letter-spacing .13em, uppercase, colour ink2. Text: "Real-time ecosystem insights. / Powered by science, blockchain, / and transparent data."
 - **Scroll hint** (right 34px, bottom 36px): mono 11px, letter-spacing .16em, ink2, "SCROLL TO EXPLORE". It follows a 20px circle (1.3px border) holding a small chevron that nudges 2px down and back every 1.6 s.
 
@@ -196,7 +196,7 @@ This keeps the sky behind the left-hand copy clean by covering the distant left 
 ## 11. Station (L4)
 
 - **Heading `.cred`:**
-  - Position: left 34px, top 13vh, max-width 380px.
+  - Position: left 34px, top 13vh, max-width 380px; the h2 itself has max-width 300px.
   - Type: ink, `clamp(22px,2vw,30px)`, line-height 1.08, letter-spacing -.025em, white halo shadow.
   - Above it, a lime mono label on its own line (`display:flex; width:max-content`, 10.5px, padding 4px 8px, radius 3px): "✕ Field station 07".
   - Heading text: "Scientific credibility for corporate climate action".
@@ -275,12 +275,12 @@ One rAF loop drives everything.
 
 ## 14. Responsive (≤820px)
 
-- Nav padding becomes 16px 18px; the menu is hidden.
-- Rock widths: rk1 16vw; rk3 30vw at top 70%.
+- Nav padding becomes 16px 18px; the menu is hidden. LET'S TALK keeps `grid-column:3`.
+- Rock widths: rk1 16vw at top 30%; rk3 30vw at top 70%.
 - The headline wraps.
 - HUD moves to 50%/66%. Caption sits at left and right 18px, bottom 70px. Hint at right 18px, bottom 24px.
 - Station:
   - Heading at left 18px, top 11vh, max-width 80vw.
   - Card at left 18px, bottom 6vh, 210px wide.
-  - Feature list at right 18px, bottom 6vh, 45vw wide, 9.5px text, arrows hidden.
+  - Feature list at right 18px, top 26vh, 45vw wide, 9.5px text, arrows hidden.
 - Solutions: padding 50px 18px 70px, one-column cards 340px tall, two-column stats.

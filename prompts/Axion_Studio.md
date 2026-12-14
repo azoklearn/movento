@@ -1,6 +1,6 @@
 ## Axion Studio Prompt
 
-Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design agency site. Use the `shaders` package (npm: `shaders`) for the hero background, `lucide-react` for icons. The page has 3 sections. Match every detail exactly:
+Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design agency site. Use the `shaders` package (npm: `shaders`, pinned to `shaders@2.5.124`; pass `disableTelemetry` on `<Shader>`) for the hero background, `lucide-react` for icons. The page has 3 sections. Match every detail exactly:
 
 ---
 
@@ -8,7 +8,7 @@ Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design a
 
 **Background:** Light gray `#EFEFEF` with a full-screen animated shader overlay (positioned absolute, inset-0, z-10, pointer-events-none). The shader stack uses components from `shaders/react`:
 - `Swirl` - colorA: `#ffffff`, colorB: `#f0f0f0`, detail: 1.7
-- `ChromaFlow` - baseColor: `#ffffff`, downColor/leftColor/rightColor/upColor: `#ff5f03`, momentum: 13, radius: 3.5
+- `ChromaFlow` - baseColor: `#ffffff`, downColor/leftColor/rightColor/upColor: `#ff5f03`, momentum: 13, radius: 3.5. ChromaFlow reacts only to cursor movement; with no movement the hero is white and grey.
 - `FlutedGlass` - aberration: 0.61, angle: 31, frequency: 8, highlight: 0.12, highlightSoftness: 0, lightAngle: -90, refraction: 4, shape: "rounded", softness: 1, speed: 0.15
 - `FilmGrain` - strength: 0.05
 
@@ -23,7 +23,7 @@ Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design a
 
 - MOBILE: A "Menu"/"Close" toggle button (md:hidden), bg-gray-900, rounded-full, with Menu/X icons from lucide-react.
 
-**Mobile Menu Overlay:** Fixed inset-0, z-50. Black/60 backdrop. A white bottom sheet (rounded-2xl, mx-3 mb-3) that slides up (translate-y-full to translate-y-0, duration-500, ease cubic-bezier(0.32,0.72,0,1)). Contains: time badge, nav links (28px/32px font-medium), and a "Start a project" button with arrow.
+**Mobile Menu Overlay:** Fixed inset-0, z-50. Black/60 backdrop. A white bottom sheet (rounded-2xl, mx-3 mb-3) that slides up (translate-y-full to translate-y-0, duration-500, ease cubic-bezier(0.32,0.72,0,1)). Contains: time badge, nav links (28px/32px font-medium), and a "Start a project" button with arrow. While the menu is open the header goes to z-[60] (so the Close toggle stays on top); a backdrop click and Esc also close it.
 
 **Hero Content (z-20):** Positioned at the bottom of the viewport using flexbox (flex-1 spacer above). Max-w-[1440px], px-5 sm:px-8 lg:px-12, pb-14 sm:pb-16 lg:pb-20.
 
@@ -31,7 +31,7 @@ Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design a
 - Headline h1: "We craft digital experiences / for brands ready to dominate / their category online." - clamp(1.75rem,7vw,4.2rem) on mobile, clamp(2.5rem,5vw,4.2rem) on sm+. font-medium, leading-[1.08], tracking-[-0.03em], text-gray-900. Line breaks hidden on mobile (uses `<br className="hidden sm:block" />` with `<span className="sm:hidden"> </span>` fallback spaces).
 - CTA row (mt-8 sm:mt-12, flex-col sm:flex-row, gap-4 sm:gap-5):
   - Orange button: bg-[#F26522], hover:bg-[#e05a1a], text-white, 13px/14px, rounded-full, pl-5 sm:pl-6 pr-2 py-2. Same text-roll hover animation for "Start a project". White circle (w-7 h-7 sm:w-8 sm:h-8) with orange ArrowRight that rotates -45deg on hover.
-  - Partner badge: White pill with subtle shadow (0_2px_8px_rgba(0,0,0,0.08)), hover shadow (0_4px_16px_rgba(0,0,0,0.12)), rounded-[4px]. Contains an inline SVG icon (the starburst/compass shape below, w-5 h-5 sm:w-6 sm:h-6, fill-current text-[#E8704E]), text "Certified Partner" (13px/14px font-medium), and a dark badge "Featured" (10px/11px, bg-gray-900, text-white, px-1.5 sm:px-2 py-0.5, rounded).
+  - Partner badge: White box (rounded-[4px], px-3 py-2, gap-2) with subtle shadow (0_2px_8px_rgba(0,0,0,0.08)), hover shadow (0_4px_16px_rgba(0,0,0,0.12)), rounded-[4px]. Contains an inline SVG icon (the starburst/compass shape below, w-5 h-5 sm:w-6 sm:h-6, fill-current text-[#E8704E]), text "Certified Partner" (13px/14px font-medium), and a dark badge "Featured" (10px/11px, bg-gray-900, text-white, px-1.5 sm:px-2 py-0.5, rounded).
 
 **SVG Icon for partner badge:**
 
@@ -55,12 +55,12 @@ Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design a
 
 - MOBILE/TABLET (lg:hidden): Stacked - paragraph + button, then images.
   - Paragraph: "Through research, creative thinking and iteration we help growing brands realize their digital full potential." - 15px/17px, leading-[1.6], font-medium, text-gray-900.
-  - Button: "About our studio" - orange (#F26522), same text-roll animation, white arrow circle rotates -45deg.
+  - Button: "About our studio" - orange (#F26522), pl-5 pr-1.5 py-1.5, same text-roll animation, white arrow circle (w-7 h-7) rotates -45deg.
   - Two images: flex-col sm:flex-row, gap-4 sm:gap-5. First: sm:w-[45%] aspect-[438/346]. Second: sm:w-[55%] aspect-[900/600]. Both rounded-xl sm:rounded-2xl, object-cover.
 
 - DESKTOP (hidden lg:grid): `grid-cols-[26%_1fr_48%] items-end gap-6 xl:gap-8`.
   - Left column (self-end): Small image, aspect-[438/346], rounded-2xl.
-  - Center column (self-start, flex justify-end): Paragraph (16px/18px, leading-[1.65], whitespace-nowrap, with `<br/>` between lines) + orange button.
+  - Center column (self-start, flex justify-end): Paragraph (text-[16px] xl:text-[18px], leading-[1.65], whitespace-nowrap, with `<br/>` between lines) + orange button.
   - Right column (self-end): Large image, aspect-[3/2], rounded-2xl.
 
 **Image URLs:**
@@ -82,14 +82,14 @@ Build a React + Vite + Tailwind CSS landing page for "Axion Studio" - a design a
 **Card 1 (Narrativ):**
 - Video container: aspect-[329/246], rounded-2xl, overflow-hidden, bg-[#1a1d2e], group, cursor-pointer.
 - Video: `src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260516_122702_390f5305-8719-41d5-ae80-d23ab3796c28.mp4"`, autoPlay, muted, loop, playsInline, w-full h-full object-cover.
-- Hover button (absolute bottom-4 left-4): A white circle (h-9 w-9) that expands to w-[148px] on group-hover (transition-all duration-300 ease-in-out). Contains "Learn more" text (13px, font-medium, opacity-0 to opacity-100 on hover with delay-100) and a link/chain SVG icon (14x14, -rotate-45 to rotate-0 on hover). The SVG is the lucide "link" icon drawn manually with two arc paths.
+- Hover button (absolute bottom-4 left-4): A white circle (h-9 w-9) that expands to w-[148px] on group-hover (transition-all duration-300 ease-in-out). Contains "Learn more" text (absolute left-4, 13px, font-medium, opacity-0 to opacity-100 on hover with delay-100) and a link/chain SVG icon (14x14, -rotate-45 to rotate-0 on hover), pinned at right-[11px] so it is centred in the collapsed circle. The SVG is the lucide "link" icon drawn manually with two arc paths.
 - Description: "Winner of Site of the Month 2025 - an interactive 3D showcase driving record engagement" - 13px/14px, text-gray-600, mt-4, leading-relaxed.
 - Title: "Narrativ" - 14px/15px, font-semibold, text-gray-900, mt-1.
 
 **Card 2 (Luminar):**
 - Video container: aspect-square, rounded-2xl, overflow-hidden, bg-[#6b6b6b], group, cursor-pointer.
 - Video: `src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260516_123323_f909c2b8-ff6c-4edf-882b-8ebcdbe389b5.mp4"`, autoPlay, muted, loop, playsInline, w-full h-full object-cover.
-- Hover button (absolute bottom-4 left-4): A DARK circle (bg-gray-900, h-9 w-9) that expands to w-[168px] on group-hover. Contains "View case study" text (13px, font-medium, text-white) and a white ArrowRight icon (size 14) that transitions from -rotate-45 to rotate-0 on hover.
+- Hover button (absolute bottom-4 left-4): A DARK circle (bg-gray-900, h-9 w-9) that expands to w-[168px] on group-hover. Contains "View case study" text (absolute left-4, 13px, font-medium, text-white) and a white ArrowRight icon (size 14, pinned at right-[11px]) that transitions from -rotate-45 to rotate-0 on hover.
 - Description: "Transforming a dated platform into a conversion-focused brand experience" - 13px/14px, text-gray-600, mt-4, leading-relaxed.
 - Title: "Luminar" - 14px/15px, font-semibold, text-gray-900, mt-1.
 
@@ -106,7 +106,7 @@ Standard Tailwind directives plus two utility classes (not actively used in curr
 ## TECHNICAL DETAILS:
 - **Framework:** React 18 + TypeScript + Vite
 - **Styling:** Tailwind CSS 3.4 (default config, no custom theme extensions)
-- **Packages:** `shaders` (for Shader, ChromaFlow, FilmGrain, FlutedGlass, Swirl from `shaders/react`), `lucide-react` (ArrowRight, Clock, Menu, X)
+- **Packages:** `shaders@2.5.124` (for Shader, ChromaFlow, FilmGrain, FlutedGlass, Swirl from `shaders/react`), `lucide-react` (ArrowRight, Clock, Menu, X)
 - **Font:** System default (no custom font loaded)
 - **All animations use:** `duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)]` unless noted otherwise
 - **Max content width:** 1440px, centered with mx-auto

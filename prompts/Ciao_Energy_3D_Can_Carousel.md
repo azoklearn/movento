@@ -65,8 +65,8 @@ Every path below is relative to `BASE`. jsDelivr serves them with CORS, which th
 | `assets/icons/arrow-prev.svg` / `arrow-next.svg` | 17×32 | dotted chevrons, carousel arrows |
 | `assets/icons/pagination.svg` | 1000×40 | gooey gradient bar and dot (see Pagination) |
 | `assets/icons/corner-tl.svg`, `corner-tr.svg`, `corner-bl.svg`, `corner-br.svg` | 9×9 | rounded corner brackets |
-| `assets/icons/benefit-1-sucre.svg` … `benefit-4-stevia.svg` | ~20×25 | the 4 benefit nav icons |
-| `assets/icons/zero-bullshit.svg` | 1314×405 | big "ZERO BULLSHIT" wordmark (paths) |
+| `assets/icons/benefit-1-sucre.svg`, `benefit-2-aromes.svg`, `benefit-3-cafeine.svg`, `benefit-4-stevia.svg` | ~20×25 | the 4 benefit nav icons |
+| `assets/icons/zero-bullshit.svg` | 1314×405 | big "ZERO BULLSHIT" wordmark (path and polygon shapes) |
 | `assets/icons/scroll-arrows.svg` | 35×146 | 3 stacked chevron groups (`svg > g` ×3), scroll hint |
 | `assets/icons/faq-chevron.svg` | 24×24 | dotted chevron, FAQ |
 
@@ -82,12 +82,12 @@ Every path below is relative to `BASE`. jsDelivr serves them with CORS, which th
 
 | Family (CSS name) | File | Use |
 |---|---|---|
-| `Franklin Gothic Atf` (weight 900, italic) | `assets/fonts/LibreFranklin-BlackItalic.woff2` | All headings, uppercase |
+| `Franklin Gothic Atf` (declared at weight 500, style normal) | `assets/fonts/LibreFranklin-BlackItalic.woff2` | All headings, uppercase |
 | `Geist` (weight 300) | `assets/fonts/Geist-Light.woff2` | Body |
 | `Geist` (weight 400) | `assets/fonts/Geist-Regular.woff2` | Body and buttons |
 | `Geistmono` (weight 400) | `assets/fonts/GeistMono-Regular.woff2` | HUD |
 
-- **Heading stack:** `"Franklin Gothic Atf", Arial, sans-serif`. Headings use `font-weight:500` in CSS, so the browser uses the face declared above.
+- **Heading stack:** `"Franklin Gothic Atf", Arial, sans-serif`. Declare the face at weight 500, style normal (the file is already black italic), and headings use `font-weight:500` in CSS, so the browser uses that face with no synthetic bold or slant.
 - **Body stack:** `Geist, Arial, sans-serif`, weight 300, line-height 1.5.
 - **Root size:** `html { font-size: clamp(0.875rem, 0.833vw, 1rem) }`. All sizes below are in rem.
 
@@ -130,14 +130,14 @@ Every path below is relative to `BASE`. jsDelivr serves them with CORS, which th
 - **`body::before`** (fixed, z −1, 100vh): `linear-gradient(9.02deg, #eee -30%, #959492 15%, #000 65%)`, with `transform:translateY(var(--loader-reveal))`. It slides up from below when the loader ends.
 - **`body::after`** (fixed, z −1): `radial-gradient(88.85% 121.19% at 43.49% 112.49%, var(--taste-secondary) 4.96%, var(--taste-primary) 54.38%, #000 93.49%)`. Opacity is 0, and 1 when `body.is-profile-active` (transition .4s).
 - **Canvas:** `position:fixed; inset:0`, appended to `<main>`, transparent clear colour.
-- **Sections:** every `<section>` is an empty scroll spacer, `min-height:125svh; pointer-events:none`. Its visual content lives in `position:fixed; inset:0` containers that are shown and hidden by ScrollTrigger.
-- **Section order** (11): gamme, profile, benefits-1, benefits-2, benefits-3, benefits-4, argument, full-gamme, faq (also holds the newsletter and footer), last-copy, last.
+- **Sections:** every `<section>` is an empty scroll spacer, `min-height:125svh; pointer-events:none`. Its visual content lives in `position:fixed; inset:0` containers that are shown and hidden by ScrollTrigger. The FAQ spacer's height equals its content height (at least 125svh), and that content moves with `translateY(faqTop − scroll)`.
+- **Section order** (11): gamme, profile, benefits-1, benefits-2, benefits-3, benefits-4, argument, full-gamme, faq (also holds the newsletter and footer), last-copy, last. last-copy and last are empty; the gamme UI comes back on `last`.
 
 ## 1. Loader
 
 - **Container:** full-screen black, z 10000, flex centred.
 - **Video:** `muted playsinline`, no loop, `width:24.1svh`, positioned at `top:49.2%; left:49.9%; transform:scaleX(.95) translate(-50%,-50%)`. It shows the vertical CIAO ENERGY logo turning from outline to chrome.
-- **Percent:** `0%`, at the bottom (`bottom:var(--xh)`), `letter-spacing:1rem`. It follows `currentTime/duration·99`. If the video fails or doesn't start within 3s, fake it to 90% over 8s (`power1.out`).
+- **Percent:** `0%`, at the bottom (`bottom:var(--xh)`), `letter-spacing:1rem`. It follows `currentTime/duration·99`. If the video fails or doesn't start within 3s, fake it to 90% over 8s (`power1.out`); if faked, count the video as ended when the fake tween completes.
 - **Hidden at start:** `.gamme_container`, `.navbar`, `.hud` and the canvas, all `autoAlpha:0`. Scroll is locked (`overflow:hidden`, `lenis.stop()`, wheel and touchmove blocked with `preventDefault` in capture).
 - **Enter.** Once the video has ended **and** the 3D scene has emitted `carousel:ready`:
   1. Tween the percent to 100 over .4s, then fade it out (.4s, delay .3).
@@ -146,6 +146,7 @@ Every path below is relative to `BASE`. jsDelivr serves them with CORS, which th
      - t0: canvas `autoAlpha 1` over .6s.
      - t0.2: `--loader-reveal` 100vh → 0vh over 1s (`power2.out`).
      - t0.3: navbar from `yPercent:-120, autoAlpha 0` to 0/1 over .9s.
+     - t0.4: `.hud` `autoAlpha 1`.
      - t0.4: `.hud_left` from `x:-10rem`, and `.hud_right` from `x:10rem`, both to 0 over .9s.
      - t0.5: gamme container `autoAlpha 1` over 1s.
   3. In parallel, run the **3D intro**:
@@ -208,7 +209,7 @@ Every path below is relative to `BASE`. jsDelivr serves them with CORS, which th
 
 The pass order is:
 1. `RenderPass`
-2. `UnrealBloomPass(new Vector2(w·.5, h·.5), .1, .1, 1)`, desktop only
+2. `UnrealBloomPass(new Vector2(w·.5, h·.5), .1, .1, 1)`, desktop only. Set the bloom blend material to `CustomBlending` with `blendSrcAlpha` 0 and `blendDstAlpha` 1, so the composite stays transparent and the canvas never goes opaque.
 3. `OutputPass`
 4. `SMAAPass`, desktop only
 
@@ -236,6 +237,8 @@ All materials are `MeshPhysicalMaterial` on desktop. With lowPower, use `MeshSta
 | can metal | 0x555555 | .9 | .2 | sheen .8, sheenRoughness .2, clearcoat 1, clearcoatRoughness .1, reflectivity 1, ior 2, metalnessMap `can-metallic-2`, envMapIntensity 3 |
 | label (one per flavour) | 0xababab | .9 | .2 | sheen .05, sheenRoughness .125, clearcoat .5, clearcoatRoughness .3, reflectivity 1, ior 2, `map` = flavour texture (sRGB), metalnessMap `can-metallic-2`, envMapIntensity 1 |
 
+Load the label textures and the metalness map with `TextureLoader` and keep its default `flipY = true`.
+
 ### Models
 - **Base:** load `base.glb`, set every mesh to the base material and add it to the scene.
 - **Cans:**
@@ -250,7 +253,7 @@ All materials are `MeshPhysicalMaterial` on desktop. With lowPower, use `MeshSta
 | spot2 | white | data.lightIntensity | 8 | π/4·lightWidth | 1 | .1 | (0, −3, 2) | (0, 0, 1.8) |
 | spot3 | white | data.spotIntensity | 15 | π/8 | 1 | .1 | (0, spotY, 2) | (0, spotY−2.5, 0) |
 
-spot3 has `map = spot-mask.avif`.
+spot3 has `map = spot-mask.avif`. The map only projects with shadows on: `renderer.shadowMap.enabled = true; spot3.castShadow = true`.
 
 ### Carousel state
 - **Start values:** `spacing = 3.5`, `offset = 0` (6 labels is even), `target = position = −1.5`, later reset to `offset`.
@@ -274,7 +277,7 @@ All 3D parameters live in one object. A paused GSAP timeline tweens it, and ever
 
 | Step (section) | camPos (x,y,z) | camRot (x,y,z) | fov | canPos (x,y,z) | canRot (x,y,z) | canSpin | spacing | wave | swirl | baseOffset | lightInt | lightW | tint | spotInt | spotY | ptr | swipeSpeed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 Taste (→ profile) | 0,0,6 | 0,0,0 | 40 | .5,−.5,0 | −37.5,15,22.5 | 0 | 3.5 | 0 | 0 | 3 | 30 | 1 | 1 | 0 | 3 | .2 | 1 |
+| 1 Taste (→ profile) | 0,0,6 | 0,0,0 | 40 | 0,−.5,0 | −37.5,15,22.5 | 0 | 3.5 | 0 | 0 | 3 | 30 | 1 | 1 | 0 | 3 | .2 | 1 |
 | *set `swipe.active = false`* | | | | | | | | | | | | | | | | | |
 | 2 Benefit 1 | 0,−2,12 | 10,0,−10 | 20 | 0,−.8,0 | 0,0,0 | 120 | 2.2 | 0 | 0 | 3 | 0 | 1 | .2 | 35 | 2.2 | 0 | 1 |
 | 3 Benefit 2 | 0,−2,12 | 10,0,5 | 20 | 0,−.48,0 | 0,0,0 | 130 | 2.2 | 0 | 0 | 3 | 0 | 1 | .2 | 35 | 2.2 | 0 | 1 |
@@ -294,7 +297,7 @@ Rebuild the timeline on width resize.
 
 ```js
 const minX = cans.length * -0.5 * carousel.spacing, maxX = -minX;
-const p0 = clamp(scroll.distanceTo(0) / sections[0].height, 0, 1);   // 0 on hero → 1 once past it
+const p0 = clamp(Math.min(scroll, limit - scroll) / sections[0].height, 0, 1);   // circular distance to the hero (limit = scrollHeight − vh): 0 on hero → 1 once past it
 const windowRatio = clamp(1440 / scrollWidth, 1, 2.4);
 const wave = windowRatio * 0.25 * (1 - p0) * data.wave;
 
@@ -323,7 +326,7 @@ spot3.intensity = data.spotIntensity; spot3.position.set(0, data.spotY, 2); spot
 tint.strength.value = data.tintStrength;
 ```
 
-`pointer.smooth` = `lerp(smooth, mouse, dt·10)`, starting at the screen centre.
+`pointer.smooth` = `lerp(smooth, mouse, dt·10)`, starting at the screen centre, with `mouse = (clientX − w/2, clientY − h/2)`.
 
 ### Input on the canvas
 - **Drag (mouse or touch), only while `swipe.active`:**
@@ -367,7 +370,7 @@ tint.strength.value = data.tintStrength;
   - They hold `arrow-prev.svg` and `arrow-next.svg` (~1rem × 2rem).
   - Clicking calls `previous()` or `next()`.
   - **Hover:** shapes loop `scale 1 → .5 → 1` (stagger .08).
-- **Pagination:** inline `pagination.svg` at full width, height 8px.
+- **Pagination:** inline `pagination.svg`, 35rem wide (max 80vw), height auto (aspect 1000/40).
   - It has a rounded 8px bar and an r 18 dot, both filled with the 6-stop gradient `#9089D3 → #00A6E2 → #71BD96 → #EEB169 → #E59DE6 → #FF659D`.
   - Both sit under a "liquid" filter: `feGaussianBlur 4` plus `feColorMatrix … 0 0 0 20 -10`, so the dot melts into the bar.
   - **Dot position:** `cx = 20 + 960/5·index`.
@@ -384,7 +387,7 @@ tint.strength.value = data.tintStrength;
 
 - **Entering:** add `body.is-profile-active`, so the flavour radial background fades in. Fade in `.profile_container` and `.carousel_title-bis-wrapper`.
 - **Left column** (padding-left `var(--xxh)`, max 28rem, centred vertically): the flavour title (h2 style), then a 1.25rem paragraph framed by `corner-tl` and `corner-br` at −1rem. Reveal the lines with a mask.
-- **Background titles:** `.carousel_title-bis-wrapper` fills the screen and holds each flavour name as 2 words. They are uppercase, `--white-30`, with the lines spread across the full width (`display:flex; justify-content:space-between` on `.line`). Chars mask in on change.
+- **Background titles:** `.carousel_title-bis-wrapper` fills the screen and holds each flavour name as 2 words. They are uppercase, `--white-30`, Franklin `clamp(5rem,12vw,18rem)`, line-height .9, first word at the top and second at the bottom, with the lines spread across the full width (`display:flex; justify-content:space-between` on `.line`). Chars mask in on change.
 - **Flavour copy:**
 
 | # | Text |
@@ -424,10 +427,10 @@ tint.strength.value = data.tintStrength;
   - Only the active flavour's video is visible (`autoAlpha`, .6s) and playing.
   - Pause everything when the section is out of view.
 - **Wordmark:** centred on top, `zero-bullshit.svg`, 80% wide (max 100rem).
-  - Its paths are filled with `--taste-secondary`, with `mix-blend-mode:screen` and `filter: drop-shadow(0 0 80px var(--taste-secondary)) drop-shadow(0 0 90px var(--taste-primary))`.
+  - Its shapes (path, polygon) are filled with `--taste-secondary` via CSS, with `mix-blend-mode:screen` and `filter: drop-shadow(0 0 80px var(--taste-secondary)) drop-shadow(0 0 90px var(--taste-primary))`.
   - A `backdrop-filter:blur(2rem)` layer, masked by `zero-bullshit-mask.svg`, sits under it.
 - **Entering:**
-  1. The paths pop in from `scale .6, autoAlpha 0` (.5s, `back.out(2)`, stagger .04, delay .4).
+  1. The shapes pop in from `scale .6, autoAlpha 0` (.5s, `back.out(2)`, stagger .04, delay .4).
   2. The blur layer fades in (delay 1s).
   3. `.gradient_overlay` fades out.
 - **Leaving:** reverse.
@@ -438,6 +441,8 @@ tint.strength.value = data.tintStrength;
 This section is empty. It's where the **packshot** swirl plays: all cans packed tightly and fanned in 3D. Entering it removes `is-profile-active`.
 
 ## 10. FAQ, newsletter, footer (`.section.is-faq`, id `FAQ`)
+
+**Scrolling:** this section's content scrolls like a normal page (see Sections in Global layers).
 
 **Title:** "FOIRE AUX / QUESTIONS", Franklin italic, `clamp(2.25rem,7.5vw,10rem)`, line-height .8, left-aligned (centred on mobile), z −1.
 
@@ -503,7 +508,7 @@ The form posts to `#` and is **left for the owner to wire up**.
 - **Menu:** full-screen black panel, 100vw × 100svh, `padding-top:8rem`, links `2.5rem`. `menu-emblem.svg` shows in the middle, with "CONTACT" plus social buttons and "© 2026 CIAO ENERGY" at the bottom.
   - Open: .8s, links stagger .1, delay .45. The extras come in after them.
   - Close: .7s.
-- **Hidden:** the background flavour titles, the gradient blur strip and the corner brackets.
+- **Hidden:** the background flavour titles, the gradient blur strip, the corner brackets and the profile h2 (the hero title, moved up 2.5rem, names the flavour).
 - **Text:** profile and benefits text are centred at the bottom (`align-items:flex-end`), with benefits max 22.5rem.
 - **3D:** lowPower mode (Standard materials, no bloom or SMAA, 12 cans, DPR ≤ 2).
 - **Pagination:** the vertical swipe pager is described in §4.

@@ -19,6 +19,8 @@ The page is warm paper-white with thin dark grid lines. A cute boxy white-cerami
   - IBM Plex Mono 500: https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJwlBFgsAXHNk.woff2
   - Schibsted Grotesk 400/500 (variable): https://fonts.gstatic.com/s/schibstedgrotesk/v7/Jqz55SSPQuCQF3t8uOwiUL-taUTtap9GayojdSFO.woff2
 
+**Head:** title "Nova Agent — Thinking Machines"; meta description "Nova Agent V1: your personal expert in all crypto & blockchain related topics. The home for on-chain AI agents."
+
 There are no images or videos. The robot, the gradient ring texture and the face screen are all generated in code. The only other image is the small testimonial avatar, an inline SVG (a figure in front of a brick wall).
 
 ## Palette and type
@@ -37,8 +39,8 @@ There are no images or videos. The robot, the gradient ring texture and the face
 ## Fixed chrome
 
 - **Grid:** three 1px vertical guides at 17 %, 50 % and 83 % of the width (`--col: 17%`).
-- **Top bar:** 30px tall, mono 11px.
-  - Text: "**New:** Nova Agent V1 Is Here - The Home for On-chain AI Agents ↗", with a × at the right.
+- **Top bar:** 30px tall, Schibsted Grotesk 12px.
+  - Text: "**New:** Nova Agent V1 Is Here - The Home for On-chain AI Agents ↗", with a × at the right. "New:" is in ink at weight 500; the rest is in dim text.
   - It slides up out of view (0.5s, `cubic-bezier(.6,0,.2,1)`) once the page scrolls past 40px, or when × is clicked.
 - **Nav:** 52px tall, below the top bar (moves to top 0 when scrolled). Paper at 86 % with an 8px backdrop blur and a bottom hairline. Its grid columns are `17% 1fr 12% 17%`:
   - **Logo:** a 27px rounded-square outline (a C-shape) stroked with the orange→pink gradient, with two dark dots for eyes, then "NOVA AGENT" at 18px.
@@ -55,7 +57,7 @@ There are no images or videos. The robot, the gradient ring texture and the face
 - **Prompt box:** left edge at 17 %, top 30 %, width 24.4 %.
   - A 42px square tab containing a bold serif “.
   - Below it a 1px outlined box (mono 11px uppercase, line height 1.45) with an auto-typing prompt and a blinking 6×11px block caret.
-  - Small 7px rounded corner brackets sit just outside the box.
+  - Small 7px rounded corner brackets sit 14px outside the box's top-left and bottom-left corners.
   - Under the box, the next prompt shows in faint ink.
   - **Typing:** 38ms per character. It holds 2.6s, deletes 2 characters per 14ms, waits 250ms, then types the next prompt. The prompts loop:
     1. "Create a smart contract for a token named NOVA on Ethereum."
@@ -78,7 +80,7 @@ There are no images or videos. The robot, the gradient ring texture and the face
 
 ## Section 2: Product (100vh)
 
-- **Tab carousel:** a 74px strip near the top, starting at the 17 % guide.
+- **Tab carousel:** a 74px strip at top 130px, starting at the 17 % guide.
   - It holds 10 tabs, each 33vw wide: a 68px number cell plus a label. The labels are:
     1. AI Chatbot
     2. NFT Generator
@@ -91,7 +93,7 @@ There are no images or videos. The robot, the gradient ring texture and the face
     9. Smart-contract auditor
     10. AI Chatbot
   - Every 2.4s the strip slides one tab left (0.9s, `cubic-bezier(.65,0,.2,1)`).
-  - The active tab gets a 1px frame and corner brackets with full-ink text. Later tabs stay at 14 % ink, and tabs that have passed fade out.
+  - The active tab gets a 1px frame and 7px corner brackets (14px outside its left and right edges, 11px above and below) with full-ink text. Later tabs stay at 14 % ink, and tabs that have passed fade out.
 - **Headline (bottom left, `clamp(30px, 3.05vw, 54px)`):**
   - A mono "··" above.
   - "Your Gateway", in a 1px rounded outline box.
@@ -99,17 +101,17 @@ There are no images or videos. The robot, the gradient ring texture and the face
 
 ## Section 3: Reviews (100vh)
 
-- **Header strip:** 60px tall, near the top, with a hairline under it.
+- **Header strip:** 60px tall, at top 86px, with a hairline under it.
   - "TSTMNL" and the number "01" inside a small bracket.
   - A 56px square avatar, a dot, then the name.
   - The role in dim mono.
-- **Quote:** left, top 26 %, 23vw wide, `clamp(20px, 2.3vw, 40px)`, line height 1.19.
-  - Under it, "Try for yourself (Click Here)", with a 1px rule on its left.
-- **Arrows:** ← → at the bottom left. Clicking one fades the name, role and quote out (0.45s, 10px drop), swaps them, then fades them back in.
-- **Ghost:** the next review shows as a 10 % ink ghost to the right of the 83 % guide.
+- **Quote:** left, top 26 %, 23vw wide, `clamp(20px, 2.3vw, 40px)`, line height 1.19. The quote column is 45 % of the section tall (a flex column).
+  - At the bottom of that column, "Try for yourself (Click Here)", with a 1px rule on its left.
+- **Arrows:** ← → at the bottom left (bottom 82px). Clicking one fades the name, role and quote out (0.45s, 10px drop), swaps them, then fades them back in.
+- **Ghost:** the next review shows as a 10 % ink ghost to the right of the 83 % guide, at top calc(26% - 16px).
 - **Reviews (all fictional):**
   1. “Smart contract auditing has always been a bottleneck for our startups, Nova Agent solves this problem in seconds. (Ilan Brooks, Founder of Halden Capital)
-  2. Nova Agent is a vital asset for Web3 investors, simplifying the research process effortlessly. (Rhea Okafor, Co-founder of Tessel Network)
+  2. (no opening “ on this one, as in the preview) Nova Agent is a vital asset for Web3 investors, simplifying the research process effortlessly. (Rhea Okafor, Co-founder of Tessel Network)
   3. “The fastest way we have found to go from an idea to a deployable token contract. (Mara Elling, CTO at Northline Labs)
 - **Footer:** 30vh, centred mono "NOVA AGENT · 2026".
 
@@ -122,7 +124,7 @@ Every block has class `.rv`: opacity 0 and translateY 26px. When its section fir
 ### Renderer, environment and lights
 
 - **Renderer:** antialias, alpha, pixel ratio capped at 2, ACES Filmic tone mapping with exposure 1.05, sRGB output, soft PCF shadows.
-- **Environment:** PMREM from `RoomEnvironment` (blur .04) at intensity .9.
+- **Environment:** `scene.environment = PMREM(RoomEnvironment, .04)`; every material gets envMapIntensity .9.
 - **Camera:** perspective, 30° FOV.
 - **Lights:**
   - **Hemisphere:** sky `#fff6ee`, ground `#d9d2c8`, intensity .7.
@@ -145,12 +147,12 @@ Every block has class `.rv`: opacity 0 and translateY 26px. When its section fir
 
 ### Build (units)
 
-- **Head:** a group pivoting at y .78 (head centre at +.78 above the pivot).
+- **Head:** a group pivoting at body y .78; the skull centre sits .78 above that pivot.
   - Skull: rounded box 1.5 × 1.42 × 1.3, radius .2.
   - Dark back block: 1.28 × 1.14 × .9, set back. Scatter ~26 tiny dark "circuit" bars over its back and top.
   - Face ring: an extruded rounded-rect frame (outer 1.5 × 1.44, r .3; inner 1.08 × 1.02, r .2; depth .1; bevel .03) with the ring material, at z .6. Remap the UVs to the frame's bounds so the gradient wraps around it.
   - Bezel: an inner shell-light frame at z .62.
-  - Screen: a rounded plate .9 × .84 at z .66. Glossy black with clearcoat 1, and the face canvas as its emissive map (intensity 1.6).
+  - Screen: a rounded plate .9 × .84 at z .66. Screen material: black, roughness .16, clearcoat 1 (roughness .04), envMapIntensity .25, and the face canvas as its emissive map (intensity 1.6).
   - Ears: cylinder r .22 on both sides, with caps. On the right, a half-torus dark cable loops down.
 - **Neck:** a dark cylinder.
 - **Torso:** rounded box 1.22 × 1.12 × .92, r .24.
@@ -160,7 +162,7 @@ Every block has class `.rv`: opacity 0 and translateY 26px. When its section fir
   - A dark pelvis.
 - **Arms:** at each shoulder a dark ball, a shell upper arm, a dark elbow ball, then a forearm group holding a shell-light hand block and a thumb. Shoulders splay out by ±.16 rad; forearms bend by -.35.
 - **Legs:** a dark hip ball, a shell leg block, a dark ankle, and a shell-light foot.
-- **Pedestal:** a 1.7 × 1.6 × 1.7 box under the feet (y -2.22) that receives shadows.
+- **Pedestal:** a 1.7 × 1.6 × 1.7 box under the feet (y -2.22) that receives shadows. The pedestal is inside the body-yaw group, so it turns with the robot.
 
 ### Face canvas (512px)
 
@@ -195,7 +197,9 @@ Every block has class `.rv`: opacity 0 and translateY 26px. When its section fir
 - **Hidden:** the outer guides, the menu, the pad cell, the rail, the feature list and the ghost.
 - **Layout:**
   - The nav becomes logo + button.
-  - The prompt box spans the width at top 18 %.
+  - The prompt box spans the width at top 18 %; the sub line sits at top calc(18% + 196px), 16px from the left.
+  - The tab strip starts 16px from the left (top 110px) and each tab is 78vw wide.
+  - In the reviews header, the name and the role sit on two lines (name at top 10px, role at top 34px, both left 200px).
   - The headline and scroll link sit 16px from the edges.
 - **Readability:** the robot fills the screen, so the headline boxes, the "UNLEASH" line, the sub line, the "Gateway" lines, the quote and "Try for yourself" get a paper backing at `rgba(239,236,230,.88)`.
 

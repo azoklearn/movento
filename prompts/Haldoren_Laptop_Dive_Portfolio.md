@@ -156,9 +156,9 @@ They are positioned like this:
 
 **Centre logo** "HALDOREN" (a `<button>`): `left:50%; top:14n; translateX(-50%)`, weight 600, `19n`, letter-spacing .14em. It is `opacity:0` and fades in (`.4s`) only in case mode.
 
-**Scroll hint** "scroll into the work", centred at `bottom:22n`:
+**Scroll hint** "scroll into the work", centred at `bottom:22n`, a column layout: the line sits above the text, gap 10n:
 - type: `12n`, letter-spacing .18em, uppercase, weight 600, opacity .85;
-- before the text: a 1.5n × 22n line in `rgba(255,255,255,.35)`. Inside it a white 40%-tall bead drips top → bottom forever (`@keyframes drip{to{top:100%}}`, 1.6s `cubic-bezier(.6,0,.4,1)`);
+- above the text: a 1.5n × 22n line in `rgba(255,255,255,.35)`. Inside it a white 40%-tall bead drips top → bottom forever (`@keyframes drip{to{top:100%}}`, 1.6s `cubic-bezier(.6,0,.4,1)`);
 - hidden with `visibility:hidden` in case mode and while busy.
 
 ### Case UI (desktop)
@@ -187,7 +187,7 @@ Each child starts at opacity 0.
 **Desktop (> 820px)**, with `cover = max(W/1440, H/810)` and `u = min(W/1440, H/900)`:
 - **hero**: `s = cover`, `x = (W−1440s)/2`, `y = 0`. It covers the viewport and is top-anchored, so the wordmark is never cut.
 - **case**: the whole laptop (frame y 79 → 762) must fit between the nav and the bottom.
-  - Set `top = 66u` and `fit = (H − top − 28u)/(762−79)`.
+  - Set `top = 66u` and `fit = min((H − top − 28u)/(762−79), (W − 48u)/(1285−155))` (the laptop body spans frame x 155 → 1285).
   - If `fit ≥ cover`: `s = cover`, `y = min(0, max(H−810s, top−79s))`.
   - Otherwise: `s = fit`, `y = top − 79·fit`.
   - In both cases `x = (W−1440s)/2`.
@@ -268,7 +268,9 @@ The entrance starts in a rAF when `document.fonts.ready` **and** the plate's loa
 | Badge | `0%: opacity 0, translateY(-120%) rotate(8deg)` → `60%: translateY(0) rotate(-3deg)` → `80%: rotate(1.6deg)` → `rotate(0)` (drops in on its strap and settles) | 1500 | 700 | default |
 | Hint | opacity 0 → .85 | 600 | 1800 | default |
 
-When the badge's drop finishes, an **idle sway** starts: `rotate(-1.1deg) ↔ rotate(1.1deg)`, 3200 ms, infinite, alternate, ease-in-out.
+When the badge's drop finishes, an **idle sway** starts: `rotate(-1.1deg) ↔ rotate(1.1deg)`, 3200 ms, infinite, alternate, ease-in-out, with `iterationStart: .5` so it begins at 0deg.
+
+Every hero animation (entrance, heroOut, heroIn, sway) applies to both the frame copy and the `.m-only` copy of the wordmark, script and badge.
 
 **Hover swing**: on `pointerenter` of `.hit` (hero mode only), run `rotate(0) → -6deg → 4deg → -2deg → 0` over 1400 ms, ease-out, with `composite:'add'`, so it layers on top of the sway.
 
@@ -282,7 +284,7 @@ Triggers:
 
 A `busy` flag blocks re-entry, and `body.busy` hides the hint.
 
-1. **heroOut** (380 ms, `cubic-bezier(.5,0,.75,0)`, fill forwards):
+1. **heroOut** (380 ms, `cubic-bezier(.5,0,.75,0)`, fill forwards, on both the frame and `.m-only` copies):
    - the wordmark lifts to `translateY(-40px)` and fades;
    - the script fades;
    - the badge cancels its sway and flies up to `translateY(-110%) rotate(-6deg)` while fading.
@@ -349,16 +351,16 @@ Triggers: "my studio", the centre logo, or prev on case 1.
 2. Remove `is-case`. Set `--glide:.9s` and `.glide`, then `place('hero')`.
 3. Unhide the plate. Fade the cutout 0 → 1 over 700 ms, delay 150.
 4. The caseplate goes `opacity 1, blur(0)` → `opacity 0, blur(12px)` over 800 ms with `cubic-bezier(.65,0,.35,1)`. At the same time the plate goes `scale(1.12) blur(8px)` → `scale(1) blur(0)` over 900 ms with `cubic-bezier(.2,.8,.2,1)`. Together they make a blurred zoom-out reveal.
-5. After 250 ms, run **heroIn** (700 ms, fill forwards):
+5. After 250 ms, run **heroIn** (700 ms, fill forwards, on both the frame and `.m-only` copies):
    - the wordmark rises from `translateY(40px)`;
    - the script writes on again (clip-path, delay 250);
-   - the badge drops back in (`translateY(-110%) rotate(6deg)` → (70%) `translateY(0) rotate(-2deg)` → `rotate(0)`, 1100 ms), then the sway restarts.
+   - the badge drops back in (`opacity 0, translateY(-110%) rotate(6deg)` → (70%) `opacity 1, translateY(0) rotate(-2deg)` → `rotate(0)`, 1100 ms; opacity reaches 1 by the 70% keyframe), then the sway restarts.
 6. Release `busy` after 1000 ms.
 
 ## 13. Small screens (≤ 820px)
 
 - **Hidden from the frame**: the frame's wordmark, script and badge. Copies live in the fixed UI layer (`.m-only`).
-- **Nav**: "my studio" top-left and "portfolio" top-right at 12px; "contacts" and "discuss a project" on a second row at `12px + 44n`. The tags are 13px, 30px tall, with 0 12px padding.
+- **Nav**: "my studio" top-left and "portfolio" top-right at 12px; "contacts" (at `left:12px`) and "discuss a project" (at `right:12px`) on a second row at `12px + 44n`. The tags are 13px, 30px tall, with 0 12px padding.
 - **Mobile wordmark**: an SVG `viewBox 0 0 1440 240`, `text x=10 y=210 textLength=1420`, with the same gradient (bottom opacity .3). It sits at `left:3vw; width:94vw; top: 12px + 96n`.
 - **Mobile script**: `right:6vw; top: 12px + 96n + 14vw`, 15vw, rotate −7deg, `text-shadow 0 2px 10px rgba(0,0,0,.2)`.
 - **Mobile badge**: a `cloneNode` of the frame badge inside `.m-badge`. The box is `right:2vw; top: 12px + 96n + 9vw; width:27vw; height: 27vw·1030/582`, z −1. The inner badge stays 582×1030 internally with `scale: var(--mbs)` and `translate: calc(-288px + 13.5vw) 0`.
@@ -391,3 +393,5 @@ Every string, exactly:
 - **Cases**: the ticket and description strings from the table in §1.
 
 Title: `Haldoren — Motion Design Portfolio`.
+
+Meta description: "Haldoren, motion designer. Scroll into the laptop to see the work: Vell Lookbook, Vasari Shelf and Mina Portrait."

@@ -52,7 +52,7 @@ A single main element (class page, data-phase "loading" at first, later "ready")
 4. An h1 "Noa Ellsworth".
 5. A p "Grows quiet things with AI" (the tagline).
 6. A p "Move the light" (the hint).
-7. A link "How this page was made →" (the pill).
+7. A link "How this page was made →" (the pill, href "#").
 
 There is no navigation bar and no other text.
 
@@ -74,7 +74,7 @@ The stage is absolute, inset 0; its canvas is width and height 100%, display blo
 - Logo: Instrument Serif 26 px, colour inherited (cream), no underline, top 20 px, left clamp(20px, 4vw, 64px). It fades to opacity 0.9 when ready; on hover or keyboard focus it goes to opacity 1 with an underline offset 4 px.
 - Hint: Geist Mono 11 px, uppercase, letter-spacing 0.12em, no wrapping, bottom 22 px, left 50%, starting at translate −50% 10 px with a 0.5 s transition delay, ending at translate −50% (0) and opacity 0.45.
 
-**Pill.** "How this page was made →": position fixed, bottom 20 px, left 20 px, z-index 7, background #fff, colour #111, Geist Mono 12 px, letter-spacing 0.04em, padding 8 px 12 px, border-radius 6 px, no underline, box-shadow of a 1 px #1111111a ring plus 0 10px 24px −12px #0006. It plays one animation from 4 s: 0.6 s, cubic-bezier(0.22, 1, 0.36, 1), fill both, keyframe 0% at opacity 0 and translateY 8 px (so it fades up into place).
+**Pill.** "How this page was made →" (href "#"): position fixed, bottom 20 px, left 20 px, z-index 7, background #fff, colour #111, Geist Mono 12 px, letter-spacing 0.04em, padding 8 px 12 px, border-radius 6 px, no underline, box-shadow of a 1 px #1111111a ring plus 0 10px 24px −12px #0006. It plays one animation from 4 s: 0.6 s, cubic-bezier(0.22, 1, 0.36, 1), fill both, keyframe 0% at opacity 0 and translateY 8 px (so it fades up into place).
 
 ## 5. Mobile layout
 
@@ -98,7 +98,7 @@ After the download and parse, take the first mesh in the scene, clone its geomet
 - Build a front height map of the face: for candidates whose normal z ≥ 0.2 and that lie within x −0.32…0.32 and y 0.2…0.45, keep the highest z per 0.01 × 0.01 cell. The face height at (x, y) is the maximum over the 3 × 3 neighbouring cells.
 - Half-width W = 0.215. Clearance 0.028. Top edge: y = 0.378 − 0.022 (x / W)². Lower edge: y = 0.282 + 0.032 exp(−(x / 0.034)²) + 0.026 (x / W)⁴. The Gaussian term is a notch over the nose; the fourth-power term tapers the ends.
 - The lens depth is one smooth curve, z = front − wrap × x². "front" is the highest face height over x −0.06…0.06 and y 0.30…0.36, plus the clearance. "wrap" is the smallest value of (front − need − 0.7 × clearance) / x² over x from −W to W in 0.01 steps (skipping |x| < 0.05), where "need" is the highest face height between the lower and top edges at that x. Fall back to 2.4 if the fit fails. Each dot's normal is (2·wrap·x, 0, 1) normalised.
-- Dots, each with a small random jitter: 950 along the top bar (x uniform across −W…W, y = top edge minus a random amount weighted toward the edge, up to 0.016; pushed 0.004 forward); 380 along the lower edge (pushed 0.002 forward); 70 at each end, filling between the two edges at x = ±W; 1,500 lens dots filling the area between the edges (part 4); and 70 per side for the arms, running from each end 0.03 outward and 0.15 back along z, 0.008 below the top edge. Frame dots are part 3; lens dots are part 4.
+- Dots, each with a small random jitter of ±0.0015 per axis: 950 along the top bar (x uniform across −W…W, y = top edge minus 0.016 × r² with r uniform 0–1; pushed 0.004 forward); 380 along the lower edge (pushed 0.002 forward); 70 at each end, filling between the two edges at x = ±W; 1,500 lens dots filling the area between the edges (part 4); and 70 per side for the arms, running from each end 0.03 outward and 0.15 back along z, 0.008 below the top edge. Frame dots are part 3; lens dots are part 4.
 
 **Placement.** Every dot is moved into world space by x × 2.8, y × 2.8 − 0.68, z × 2.8. That puts the top of the bun near the top edge of a 1440 × 900 view and lets the bottom edge crop the shoulders.
 
@@ -118,7 +118,7 @@ On every resize: the camera distance is max(2.35 / tan 15°, 1.7 / (tan 15° × 
 
 There are three Points objects, all with transparent true, depthWrite false and additive blending, and all with frustum culling off.
 
-**1. The bust (uniforms).**
+**1. The bust (uniforms).** The three colours are passed as raw sRGB vec3 (each channel = hex / 255, no colour-space conversion); the shaders write sRGB directly.
 
 | Uniform | Value |
 |---|---|
@@ -134,7 +134,7 @@ There are three Points objects, all with transparent true, depthWrite false and 
 | uBlue | #7fa8a3 |
 | uCream | #f0e5c8 |
 
-**2. The cursor light.** One point with a light shader: point size 240 × dpr × uOn / depth. Its fragment is a white core, smoothstep(0.14, 0.08, r), plus a glow, exp(−4r) × 0.45 + exp(−12r) × 0.7, where r is twice the distance from the sprite centre.
+**2. The cursor light.** One point with a light shader: point size 240 × dpr × uOn / depth. Its fragment is white and additive: a core, smoothstep(0.14, 0.08, r), plus a glow, exp(−4r) × 0.45 + exp(−12r) × 0.7, where r is twice the distance from the sprite centre.
 
 **3. The dust.** 900 points spread over x −9…9, y −6…6 and z −6…2. Each rises at 0.03 + aRand × 0.05 units per second, wrapping y through a 12-unit range. Each sways in x by sin(t × 0.2 + aRand × 40) × 0.15. Point size is 22 × dpr × (0.5 + aRand) / depth. Brightness is (0.1 + aRand × 0.18) × uOn in the bust's ink colour, with the same Gaussian falloff as the bust dots.
 
@@ -146,7 +146,7 @@ There are three Points objects, all with transparent true, depthWrite false and 
    - r2 = fract(sin(aRand × 91.7) × 43758.5453).
    - Per-dot progress: t = clamp((uAssemble − aRand × 0.45) / 0.55, 0, 1). Each dot starts after a delay of up to 0.45 and takes 0.55 of the assemble time.
    - Ease in-out cubic: e = 4t³ when t < 0.5, otherwise 1 − (−2t + 2)³ / 2.
-   - Start point: on the ring at angle aRand × 2π, radius uRingRadius × (1 + (r2 − 0.5) × 0.06), so the ring unwinds in the same order the SVG ring filled.
+   - Start point: start = uRingCenter + (sin(aRand × 2π), cos(aRand × 2π), 0) × uRingRadius × (1 + (r2 − 0.5) × 0.06), i.e. from 12 o'clock going clockwise on screen, so the ring unwinds in the same order the SVG ring filled.
    - Position: mix(start, home, e), plus an arc toward the camera: (sin(aRand × 40 + uTime × 0.3), cos(aRand × 31), 0.9 + r2 × 1.4) × sin(e × π) × 0.45.
 4. **Light terms.**
    - lit = max(n · toLight̂, 0) / (1 + |toLight|² × 0.32), where toLight is the cursor light's position minus the dot's world position.
@@ -168,7 +168,7 @@ There are three Points objects, all with transparent true, depthWrite false and 
 **Fragment.**
 - Discard outside radius 0.5.
 - Alpha is exp(−16 r²) × the vertex alpha, a soft Gaussian like a lens rather than a hard pixel.
-- The ink starts at #c9d4b8, mixed toward cream #f0e5c8 by shine × 0.6, then toward sage #7fa8a3 by 0.6 on lens dots, then toward sage by glint × 0.7.
+- The ink starts at #c9d4b8 (uInk, raw sRGB), mixed toward cream #f0e5c8 by shine × 0.6, then toward sage #7fa8a3 by 0.6 on lens dots, then toward sage by glint × 0.7.
 - The output colour is ink × brightness × alpha.
 
 ## 9. Timeline and interactions
@@ -184,14 +184,14 @@ There are three Points objects, all with transparent true, depthWrite false and 
 | 4 s | The "How this page was made →" pill fades up. |
 | t = 4.6 s, then every 4.2 s | The glint: over 0.9 s uGlint runs linearly from (smallest non-bust x − 0.15) to (largest non-bust x + 0.15), i.e. across the visor first and then across the leaves. Then it resets to −9. |
 | Pointer move / pointer down | Pointer position in normalised device coordinates. A ray from the camera through it hits the plane z = 2.6; the light eases toward that point (rate 5), and the head eases toward (0.5 × x, 0.18 × y) (rate 3). uHead = (head.x, −head.y). |
-| No pointer (or pointer left, or 1.5 s after the last touch) | The light orbits on its own at (1.9 sin(0.45 t), 0.5 + 0.8 cos(0.33 t), 2.6), and the head eases toward (0.35 sin(0.45 t), 0.12 cos(0.33 t)) at rate 1.5. |
+| No pointer (or pointer left, or 1.5 s after the last touch) | The light orbits on its own: it eases toward the orbit point (1.9 sin(0.45 t), 0.5 + 0.8 cos(0.33 t), 2.6) at rate 5, and the head eases toward (0.35 sin(0.45 t), 0.12 cos(0.33 t)) at rate 1.5. |
 | Frame step | dt is capped at 0.05 s. |
 
 Easing for all of these "eases toward" is exponential smoothing: value += (target − value) × (1 − e^(−dt × rate)), or a lerp with that factor.
 
 ## 10. Reduced motion and errors
 
-With prefers-reduced-motion: reduce, there is no 380 ms hold, uAssemble starts at 1 (no entrance), uTime stays 0 (no breathing, no drifting dust), there is no shine and no glint, the head stays still, the light snaps to its target, the dust and light start fully on, CSS transitions on the loader, logo, name, tagline and hint are off, and the pill does not animate.
+With prefers-reduced-motion: reduce, there is no 380 ms hold, uAssemble starts at 1 (no entrance), uTime stays 0 (no breathing, no drifting dust), there is no shine and no glint, the head stays still, the light snaps to its target (with no pointer, the orbit is frozen at t = 0), the dust and light start fully on, CSS transitions on the loader, logo, name, tagline and hint are off, and the pill does not animate.
 
 If the model fails to load, the counter shows "Could not load" and the label "Refresh to try again".
 

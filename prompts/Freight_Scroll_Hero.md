@@ -31,17 +31,17 @@ Build a single-file **scroll-driven logistics hero** in plain HTML, CSS and vani
 - **Unit:** the design is drawn on a 1280×800 frame. `u = min(100vh/800, 100vw/716)`. 800 design px equals one viewport height, so vertical positions are written as `N/8 vh`.
 - **Track:** `.track` (relative, height set by JS). Inside it:
   - `.scene`: `position:sticky; top:0; height:100vh` (100lvh). It holds the `<video>` (object-fit cover), and a very light top/bottom tint (black at 2–12%).
-  - `.content`: an absolute layer the full height of the track, holding the scrolling blocks.
+  - `.content`: an absolute layer the full height of the track, holding the scrolling blocks, with `overflow:hidden` (the 1280u intro is wider than the screen).
 
 ## Scrolling blocks (desktop, positions from the top of the track)
 
 - **Intro, top 940/8 vh** (enters after 140 design px of scroll). Centred, 1280u wide:
-  - eyebrow "WHY US": 7.4u, tracking .304em
+  - eyebrow "WHY US": 7.4u, tracking .304em, 19u above the headline
   - headline "LOGISTICS / THAT WORKS / AS HARD AS / YOU DO.": 56u on a 62u line, one span per line, nowrap
 - **Features:** each block is 300u wide. Each has:
-  - a 34u white icon, 30u above the title, sitting on the inner side near the axis
+  - a 34u white icon, 30u above the title, sitting on the inner side near the axis, inset from the inner edge by 12u (left blocks) or 6u (right blocks)
   - an uppercase title, 19.6u on a 20u line, two lines
-  - a body of 12.3u on a 15.4u line, three lines
+  - a body of 12.3u on a 15.4u line, three lines, 14u below the title
 - **Rows:**
 
   | Row | Top | Left column | Right column |
@@ -50,11 +50,11 @@ Build a single-file **scroll-driven logistics hero** in plain HTML, CSS and vani
   | 2 | 1759/8 vh | right-aligned, 88u left of the axis | left-aligned, 88u right of it |
   | 3 | 2063/8 vh | the fifth block, centred | |
 
-  1. **One point of contact** (dotted ring around a white globe): "No more chasing multiple vendors. One / team manages your entire end-to-end flow, / origin to destination."
-  2. **Full supply chain visibility** (three stepped container blocks): "Track your freight in real time and get / proactive updates before issues become / delays."
-  3. **Compliance you can trust** (dotted ring around a white disc with a dark check): "Licensed customs brokers keep your / shipments moving within every regulatory / requirement, border to border."
-  4. **Competitive, transparent pricing** (bold "$" stroke): "No hidden fees. Clear, competitive pricing / backed by responsive sales support / throughout the shipment."
-  5. **Fast issue resolution** (double chevron): "When something unexpected happens, we / do not point fingers, we solve it. Our team / acts at once to protect your timeline."
+  1. **One point of contact** (title lines "ONE POINT OF / CONTACT"; dotted ring around a white globe): "No more chasing multiple vendors. One / team manages your entire end-to-end flow, / origin to destination."
+  2. **Full supply chain visibility** (title lines "FULL SUPPLY CHAIN / VISIBILITY"; three stepped container blocks): "Track your freight in real time and get / proactive updates before issues become / delays."
+  3. **Compliance you can trust** (title lines "COMPLIANCE YOU CAN / TRUST"; dotted ring around a white disc with a dark check): "Licensed customs brokers keep your / shipments moving within every regulatory / requirement, border to border."
+  4. **Competitive, transparent pricing** (title lines "COMPETITIVE, / TRANSPARENT PRICING"; bold "$" stroke): "No hidden fees. Clear, competitive pricing / backed by responsive sales support / throughout the shipment."
+  5. **Fast issue resolution** (title lines "FAST ISSUE / RESOLUTION"; double chevron): "When something unexpected happens, we / do not point fingers, we solve it. Our team / acts at once to protect your timeline."
 
 ## Scroll → clip mapping (JS)
 
@@ -65,16 +65,16 @@ Build a single-file **scroll-driven logistics hero** in plain HTML, CSS and vani
   - After that, it runs from 0.46 to 1, so the clouds take over once the last block has left.
 - **Time:** target time = progress × (duration − 1/48).
 - **Smoothing:** each frame, `cur += (target − cur) × 0.22`. Set `currentTime` only when the video isn't already seeking and the difference is more than 1/60 s, and re-seek on `seeked`.
-- **Recorder mode (`?rec=1`):** a 6.5 s Web Animation drives the progress: hold to 3%, one even ease (cubic-bezier .45,.05,.55,.95) to 94%, then hold. It runs past the end of the track by 0.9 viewport so the testimonial section scrolls in. `window.__recTime(video, t)` scrolls the page to that progress and returns the matching clip time, so a frame-by-frame recorder is deterministic.
+- **Recorder mode (`?rec=1`):** a 6.5 s Web Animation drives the progress: hold to 3%, one even ease (cubic-bezier .45,.05,.55,.95) to 94%, then hold. It runs past the end of the track by 0.9 viewport so the testimonial section scrolls in: scrollY = track.top + eased progress × (end + 0.9 × viewport). `window.__recTime(video, t)` scrolls the page to that progress and returns the matching clip time, so a frame-by-frame recorder is deterministic.
 
 ## After the clouds: testimonial section (text only)
 
-- **Placement:** a `<section class="trust">` right after the track, pulled up 34vh over the end of the sticky scene. It starts with a 34vh gradient from transparent to `#e2dedd`, so the white clouds run straight into the page. Ink `#141516`.
+- **Placement:** a `<section class="trust">` right after the track, pulled up 34vh over the end of the sticky scene. It starts with a 34vh gradient from transparent to `#e2dedd`, so the white clouds run straight into the page; the content starts 40px below that gradient. Ink `#141516`.
 - **Container:** max 1120px wide, centred, 64px side gutters, 140px bottom padding.
 - **Header:** a two-column grid (1fr and 300px).
   - Left: "TRUSTED / BY BUSINESSES / ACROSS THE REGION" in Display 800 at clamp(34px, 4.4vw, 60px), line-height 1. The last line is grey `#8f8b8a`.
   - Right: a 13px note at 70% ink: "From first-time importers to high-volume shippers, our customers stay because every consignment is treated like it matters."
-  - A 1px rule (ink at 16%) under the header.
+  - A 1px rule (ink at 16%) under the header, 56px below it.
 - **Quotes:** three rows, each a grid of 260px and 1fr, 44px vertical padding, with a 1px rule under each. No photos.
   - Left: the name in 13px bold uppercase, the role in 12px at 60% ink.
   - Right: the quote in UI 400 at clamp(17px, 1.6vw, 21px), line-height 1.42, max 680px.
@@ -87,9 +87,9 @@ Build a single-file **scroll-driven logistics hero** in plain HTML, CSS and vani
 
 - **Unit:** `u = min(100vw/390, 1.6px)`.
 - **Content:** one centred column with 112vh top padding:
-  - headline at clamp(34px, 46u, 72px)
+  - eyebrow at 10u; headline at clamp(34px, 46u, 72px)
   - each feature centred with its icon above, the first 24vh below the headline, then 16vh apart
-  - title lines and body lines flow inline
+  - title lines and body lines flow inline: titles 17.5u (line-height 1.1), body 14u (line-height 1.4)
 - **Overflow:** no sideways scroll.
 
 ## Acceptance check (1440×960)

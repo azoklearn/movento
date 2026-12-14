@@ -24,13 +24,13 @@ Load exactly: https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;60
 
 ## 1. HERO SECTION
 
-Full viewport height (h-screen), flex column layout with overflowX: clip.
+Full viewport height (h-screen), flex column layout with overflowX: clip, horizontal padding px-6 md:px-10.
 
 **Navbar:** Horizontal nav bar with 4 links -- "About", "Price", "Projects", "Contact" -- evenly spaced with justify-between. Text color #D7E2EA, font-medium, uppercase, tracking-wider. Sizes: text-sm md:text-lg lg:text-[1.4rem]. Padding: px-6 md:px-10 pt-6 md:pt-8. Hover: opacity 70% with 200ms transition.
 
-**Hero Heading:** Massive h1 with text "Hi, i'm mina" (lowercase "i", curly apostrophe via `&apos;`). Uses the `.hero-heading` gradient text class. Font-black, uppercase, tracking-tight, leading-none, whitespace-nowrap, w-full. Font sizes: text-[14vw] sm:text-[15vw] md:text-[16vw] lg:text-[17.5vw]. Margin top: mt-6 sm:mt-4 md:-mt-5. Wrapped in overflow-hidden container.
+**Hero Heading:** Massive h1 with text "Hi, i'm mina" (lowercase "i", straight apostrophe written as `&apos;`). Uses the `.hero-heading` gradient text class. Font-black, uppercase, tracking-tight, leading-none, whitespace-nowrap, w-full. Font sizes: text-[14vw] sm:text-[15vw] md:text-[16vw] lg:text-[17.5vw]. Margin top: mt-6 sm:mt-4 md:-mt-5. Wrapped in overflow-hidden container.
 
-**Bottom bar:** Flexbox justify-between items-end with pb-7 sm:pb-8 md:pb-10:
+**Bottom bar:** Flexbox justify-between items-end with px-6 md:px-10 pb-7 sm:pb-8 md:pb-10:
 
 - Left: paragraph text "a 3d creator driven by crafting striking and unforgettable projects", color #D7E2EA, font-light, uppercase, tracking-wide, leading-snug. Font size: clamp(0.75rem, 1.4vw, 1.5rem). Max-width: max-w-[160px] sm:max-w-[220px] md:max-w-[260px].
 - Right: ContactButton component (see below)
@@ -43,34 +43,14 @@ Full viewport height (h-screen), flex column layout with overflowX: clip.
 
 Two rows of images that scroll horizontally based on page scroll position. Background #0C0C0C. Padding: pt-24 sm:pt-32 md:pt-40 pb-10.
 
-21 GIF images from motionsites.ai (exact URLs):
+21 looping preview videos (the original motionsites.ai GIFs now return 404). Each tile uses the MP4 `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/gif-previews/hero-<name>-preview.mp4` with its poster `https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/gif-previews/hero-<name>-poster.webp`, for these names, in this order:
 
-- https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif
-- https://motionsites.ai/assets/hero-codenest-preview-Cgppc2qV.gif
-- https://motionsites.ai/assets/hero-vex-ventures-preview-BczMFIiw.gif
-- https://motionsites.ai/assets/hero-stellar-ai-v2-preview-DjvxjG3C.gif
-- https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif
-- https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif
-- https://motionsites.ai/assets/hero-vitara-preview-Cjz2QYyU.gif
-- https://motionsites.ai/assets/hero-terra-preview-BFjrCr7T.gif
-- https://motionsites.ai/assets/hero-skyelite-preview-DHaZIgUv.gif
-- https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif
-- https://motionsites.ai/assets/hero-designpro-preview-D8c5_een.gif
-- https://motionsites.ai/assets/hero-stellar-ai-preview-D3HL6bw1.gif
-- https://motionsites.ai/assets/hero-xportfolio-preview-D4A8maiC.gif
-- https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif
-- https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif
-- https://motionsites.ai/assets/hero-evr-ventures-preview-DZxeVFEX.gif
-- https://motionsites.ai/assets/hero-planet-orbit-preview-DWAP8Z1P.gif
-- https://motionsites.ai/assets/hero-new-era-preview-CocuDUm9.gif
-- https://motionsites.ai/assets/hero-wealth-preview-B70idl_u.gif
-- https://motionsites.ai/assets/hero-luminex-preview-CxOP7ce6.gif
-- https://motionsites.ai/assets/hero-celestia-preview-0yO3jXO8.gif
+`space-voyage`, `codenest`, `vex-ventures`, `stellar-ai-v2`, `asme`, `transform-data`, `vitara`, `terra`, `skyelite`, `aethera`, `designpro`, `stellar-ai`, `xportfolio`, `orbit-web3`, `nexora`, `evr-ventures`, `planet-orbit`, `new-era`, `wealth`, `luminex`, `celestia`
 
-- Row 1: first 11 images, tripled for seamless scrolling. Moves RIGHT on scroll (translateX(offset - 200)).
-- Row 2: remaining 10 images, tripled. Moves LEFT on scroll (translateX(-(offset - 200))).
+- Row 1: first 11 images, tripled for seamless scrolling. Moves RIGHT on scroll. Each row is first shifted left by one set width (setW = (row scrollWidth + 12) / 3) so no gap shows at either end: translateX(offset - 200 - setW).
+- Row 2: remaining 10 images, tripled. Moves LEFT on scroll (translateX(-(offset - 200) - setW)).
 - Scroll offset calculated as: `(window.scrollY - sectionTop + window.innerHeight) * 0.3`
-- Each image tile: 420px x 270px, rounded-2xl, object-cover, lazy loaded.
+- Each image tile: 420px x 270px, rounded-2xl, object-cover, lazy loaded (muted, looping, playsinline `<video>` with its poster, preload none, played only while on screen).
 - Gap between tiles: gap-3. Gap between rows: gap-3.
 - Uses `willChange: 'transform'` for performance. Scroll listener is passive.
 
@@ -113,15 +93,15 @@ Dark background (#0C0C0C), rounded top corners rounded-t-[40px] sm:rounded-t-[50
 
 **Heading:** "Project" (singular) using `.hero-heading` gradient, same styling as other headings.
 
-3 sticky-stacking project cards that scale down as you scroll past them (card stacking effect using Framer Motion useScroll and useTransform). Each card is sticky top-24 md:top-32 inside an h-[85vh] container.
+3 sticky-stacking project cards that scale down as you scroll past them (card stacking effect using Framer Motion useScroll and useTransform). Each h-[85vh] container is itself sticky at top: calc(6rem + index×28px) (calc(8rem + index×28px) from md), with the card inside it.
 
-Scale calculation: `targetScale = 1 - (totalCards - 1 - index) * 0.03`. Each card offset by `top: ${index * 28}px`.
+Scale calculation: `targetScale = 1 - (totalCards - 1 - index) * 0.03`. The scroll progress comes from useScroll on the cards wrapper (offset ['start start', 'end end']); card i maps progress [i / totalCards, 1] to scale [1, targetScale] (transform-origin top).
 
 Each card has: rounded-[40px] sm:rounded-[50px] md:rounded-[60px], border-2 border-[#D7E2EA], background #0C0C0C, padding p-4 sm:p-6 md:p-8.
 
 Card layout:
 
-- **Top row:** Number (huge, same style as services), category label, project name, and a "Live Project" ghost button (rounded-full, border-2 #D7E2EA, uppercase, tracking-widest).
+- **Top row:** Number (huge, same style as services but colour #D7E2EA), category label (font-light, uppercase, tracking .1em, clamp(0.75rem, 1.2vw, 1rem), opacity 0.6), project name, and a "Live Project" ghost button (rounded-full, border-2 #D7E2EA, uppercase, tracking-widest).
 - **Bottom row:** Two-column image grid -- left column (40% width) has 2 stacked images, right column (60%) has 1 tall image. All images have heavy border radius rounded-[40px] sm:rounded-[50px] md:rounded-[60px]. Left top image height: clamp(130px, 16vw, 230px). Left bottom image height: clamp(160px, 22vw, 340px).
 
 Project data with CloudFront image URLs:
@@ -166,11 +146,11 @@ Project data with CloudFront image URLs:
 
 ## RESPONSIVE BREAKPOINTS
 
-All sections use Tailwind's default breakpoints (sm: 640px, md: 768px, lg: 1024px) with mobile-first approach. Heavy use of clamp() for fluid typography. The entire design scales gracefully from mobile to ultra-wide screens.
+All sections use Tailwind's default breakpoints (sm: 640px, md: 768px, lg: 1024px) with mobile-first approach. Heavy use of clamp() for fluid typography. The entire design scales gracefully from mobile to ultra-wide screens. With prefers-reduced-motion: reduce, FadeIn elements show in place without animating, the About paragraph shows at full opacity, the marquee tiles show their posters only (videos never play) and the portrait skips its idle acts.
 
 ## 6. THE LIVING PORTRAIT (the signature of this page)
 
-The portrait is a floating 3D-animated head of an adult Korean woman with shoulder-length dark-brown hair, pearl earrings and a soft smile. She feels alive. It is built from 59 separately generated pictures of the same face, all pixel-aligned, swapped on a soft stretchy sheet in WebGL. Use the exact picture ids in the code below. Do not fake expressions with code.
+The portrait is a floating 3D-animated head of an adult Korean woman with shoulder-length dark-brown hair, pearl earrings and a soft smile. She feels alive. It is built from 58 separately generated pictures of the same face, all pixel-aligned, swapped on a soft stretchy sheet in WebGL. Use the exact picture ids in the code below. Do not fake expressions with code.
 
 Hard rules, because each of these was a real bug:
 
@@ -536,7 +516,7 @@ Engine (use verbatim, placed just before the closing body tag). It has no depend
       moodUntil = now + (n >= 5 ? 2600 : 700 + L * 2800);
     }
     addEventListener('pointerup', release); addEventListener('pointercancel', release);
-    addEventListener('pointerleave', () => { zone = null; });
+    document.documentElement.addEventListener('pointerleave', () => { zone = null; });
     document.querySelectorAll('.contact-btn').forEach(b => {
       b.addEventListener('pointerenter', () => { moodFace = 'hearts'; moodUntil = performance.now() + 1e7; });
       b.addEventListener('pointerleave', () => { moodFace = 'grin'; moodUntil = performance.now() + 700; });

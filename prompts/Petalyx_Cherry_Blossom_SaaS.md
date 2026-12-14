@@ -19,6 +19,7 @@ Build a single standalone index.html landing page called "Petalyx": a cherry-blo
 ==================================================
 HERO_VIDEO  (Seedance 2.5, 1080p, seamless loop, petals/river/birds):
   https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093331_5998f443-1b9c-4b62-820c-8219c73c72c4.mp4
+  (This file is HEVC Main10: re-encode it to H.264 yuv420p (+faststart, same fps and frame count) before use.)
 HERO_POSTER / intro blurred backdrop (cherry blossom valley, white sky top):
   https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093215_b7826239-e451-4e15-b42b-d6bcf9497a32.png
 CLOUD_A (transparent PNG, puffy left, wispy tail to right):
@@ -146,8 +147,8 @@ NOT a horizontal scroll. It's a full-width, full-height row of 3 vertical panels
   <circle id="fRing" cx="40" cy="40" r="37" fill="none" stroke="#111" stroke-width="2.4" stroke-dasharray="233" stroke-dashoffset="233" transform="rotate(-90 40 40)"/>
   three <circle class="fdot"> at cx 22/40/58, cy 40, r 4.5, fill #111
   <path id="fMark" d="M33 53 43 31 56 53" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="60" stroke-dashoffset="60"/>
-- nav.f-links (flex, gap 24px, 13px, color #1d240c, hover underline): Toolkit · Mission · Help desk · Terms
-- .f-social (flex, gap 16px, justify-self end; icons 18x18): X logo, Instagram outline (rounded square + circle + dot), LinkedIn filled.
+- nav.f-links (flex, gap 24px, 13px, color #1d240c, hover underline): Toolkit · Mission · Help desk · Terms (each href #footer)
+- .f-social (flex, gap 16px, justify-self end; icons 18x18): X logo, Instagram outline (rounded square + circle + dot), LinkedIn filled. Each is an <a href="#footer"> with aria-label X / Instagram / LinkedIn.
 - .f-copy (full row, centered, 11px, color #2a330f): "© 2026 Petalyx. All rights reserved."
 
 ==================================================
@@ -161,7 +162,7 @@ NOT a horizontal scroll. It's a full-width, full-height row of 3 vertical panels
    left [3,64],[3,71],[6.5,71],[10,71],[3,78]; [-1,70]; center [45.5,76],[49,80],[49,76],[52.5,76]; right [86,58],[86,67],[82,76],[89.5,76],[86,84].
    Size: center ones (40<x<60) clamp(28px,3.4vw,44px), others clamp(36px,5.4vw,74px), aspect-ratio 1. On mobile hide every odd-indexed square.
    Unless reduced motion: gsap.to opacity .15, duration .9, yoyo repeat -1, ease sine.inOut, random delay 0–3s, repeatDelay 1–4s (flickering glass).
-5) Petals: 18 spans, random left 0–100%, --dx random -80..80px, duration 9–18s, negative delay 0–15s, scale .6–1.4.
+5) Petals: 18 spans, random left 0–100%, --dx random -80..80px, duration 9–18s, negative delay 0–15s, scale .6–1.4 via the CSS scale property (not transform, which the fall keyframes override).
 6) Lenis smooth scroll: new Lenis({duration:1.25, easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)), smoothWheel:true}); lenis.on('scroll', ScrollTrigger.update);
    gsap.ticker.add(t=>lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0). All a[href^="#"] use lenis.scrollTo(id,{duration:1.6}).
 7) INTRO (page zooms out of a blurred landscape): lenis.stop(); set hero words {opacity 0, y 24, blur(10px)}, nav {opacity 0, y -16}.
@@ -205,11 +206,13 @@ NOT a horizontal scroll. It's a full-width, full-height row of 3 vertical panels
   .track relative, inset auto, flex-direction column, margin-top 40px;
   .panel flex none, height auto, overflow visible, no right border, border-top 1px solid var(--line), cursor auto;
   .panel-in relative, left/bottom auto, width auto, padding 28px 16px, gap 18px; .num 150px;
-  .step (all states) opacity 1, no transform/filter, width auto; .mini-cloud hidden  → steps become a simple stacked list.
+  .step (all states) opacity 1, no transform/filter, width auto, transition none (otherwise the GSAP from() tween freezes the text); .mini-cloud hidden  → steps become a simple stacked list.
   .cta height auto, min-height 0, padding 60px 0 0; .cta-img relative, height 92vh, min-height 620px; img object-position 30% 60%;
   .cta-card top 120px, padding 34px 18px 42px (still overlaps the night image);
   footer single column, centered items, .f-social centered, .f-links gap 18px wrap centered.
-@media (prefers-reduced-motion: reduce): disable .drift-a, .drift-b, .petal animations.
+@media (prefers-reduced-motion: reduce): disable .drift-a, .drift-b, .petal and .mini-cloud animations.
+  In JS when reduce: skip the intro (remove body.intro and .backdrop at once), .sq-field squares sit at opacity 1 with no flicker, no hero glass flicker,
+  counters show their final values, the footer logo is set to its final state (mark and ring drawn, single dot r 5.5); the accordion still works.
 No horizontal scroll at any width (body overflow-x hidden, #app overflow clip).
 
 ==================================================
