@@ -13,7 +13,7 @@
 // It then belongs to whoever comes back with its claim code (api/mollie-
 // claim.js), which records the email against the payment here.
 import { Redis } from "@upstash/redis";
-import { linkBuyer } from "./_onboarding-track.js";
+import { linkBuyer, recordRefSale } from "./_onboarding-track.js";
 import {
   MOLLIE_PACK_SIZES,
   MOLLIE_PLAN_LABELS,
@@ -167,6 +167,8 @@ export async function grantPaid(payment, email) {
   // Who bought, and did they go through the onboarding (api/_onboarding-track.js):
   // the first payment of the prompts, not a renewal nor an option.
   if (!renewal && plan !== "addons") await linkBuyer(email, payment, plan);
+  // Bought through a tracked link (?ref=CODE): counted for that link.
+  if (!renewal && plan !== "addons") await recordRefSale(payment, plan, email);
 
   // A pack: its prompts credited once per payment, whoever calls first (the
   // webhook or the claim). The credits are spent on /choose.

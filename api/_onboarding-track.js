@@ -209,5 +209,61 @@ export async function onboardingReport({ limit = 200 } = {}) {
     accountsCount: accountsCount || 0,
     accounts,
     discovery: await discoveryReport(limit),
+    refs: await refReport().catch(() => []),
   };
+}
+
+// Tracked links (movento.dev/?ref=CODE, src/affiliate.js), e.g. one per
+// clipper. Any code works, no set-up needed:
+//   ref:codes            set of the codes seen
+//   ref:stats:<code>     hash: clicks (once per browser session), sales, cents
+//   ref:uniq:<code>      set of the visitor ids (unique visitors)
+//   ref:sales:<code>     list of the sales, newest first (JSON)
+//   ref:sale:<payment>   once per payment, so the webhook and the claim count it once
+export const REF_RE = /^[a-z0-9_-]{1,64}$/;
+export const cleanRef = (code) => String(code || "").trim().toLowerCase().slice(0, 64).replace(/[^a-z0-9_-]/g, "");
+
+export async function recordRefVisit(code, visitor) {
+  const ref = cleanRef(code);
+  if (!REF_RE.test(ref)) return false;
+  const p = redis().pipeline();
+  p.sadd("ref:codes", ref);
+  p.hincrby(`ref:stats:${ref}`, "clicks", 1);
+  if (VISITOR_RE.test(String(visitor || ""))) p.sadd(`ref:uniq:${ref}`, String(visitor));
+  await p.exec();
+  return true;
+}
+
+// The first payment of a purchase made through a tracked link (the code rides
+// on the Mollie payment's metadata). Renewals and options are not counted.
+export async function recordRefSale(payment, plan, email) {
+  try {
+    const ref = cleanRef(payment?.metadata?.ref);
+    if (!REF_RE.test(ref) || !payment?.id) return;
+    const first = await redis().set(`ref:sale:${payment.id}`, ref, { nx: true, ex: 400 * 86400 });
+    if (!first) return;
+    const amount = Number(payment?.amount?.value) || 0;
+    const sale = { email: email || "", plan: plan || "", amount, at: Date.parse(payment?.paidAt || "") || Date.now() };
+    const p = redis().pipeline();
+    p.sadd("ref:codes", ref);
+    p.hincrby(`ref:stats:${ref}`, "sales", 1);
+    p.hincrby(`ref:stats:${ref}`, "cents", Math.round(amount * 100));
+    p.lpush(`ref:sales:${ref}`, JSON.stringify(sale));
+    p.ltrim(`ref:sales:${ref}`, 0, 199);
+    await p.exec();
+  } catch (error) {
+    console.error("Ref sale failed:", error?.message || error);
+  }
+}
+
+export async function refReport() {
+  const codes = (await redis().smembers("ref:codes")) || [];
+  const rows = [];
+  for (const ref of codes) {
+    const stats = (await redis().hgetall(`ref:stats:${ref}`)) || {};
+    const uniques = await redis().scard(`ref:uniq:${ref}`).catch(() => 0);
+    const sales = ((await redis().lrange(`ref:sales:${ref}`, 0, 49)) || []).map(parse).filter(Boolean);
+    rows.push({ ref, clicks: Number(stats.clicks) || 0, uniques: Number(uniques) || 0, sales: Number(stats.sales) || 0, revenue: (Number(stats.cents) || 0) / 100, list: sales });
+  }
+  return rows.sort((a, b) => b.revenue - a.revenue || b.clicks - a.clicks);
 }

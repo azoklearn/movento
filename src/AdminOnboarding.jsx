@@ -95,6 +95,35 @@ export default function AdminOnboarding({ token, base = "" }) {
             </div>
           )}
 
+          <div className="mt-5">
+            <p className="text-[13px] font-semibold text-white/75">Liens trackés (movento.dev/?ref=…)</p>
+            {!data.refs?.length ? (
+              <p className="mt-2 text-[12.5px] text-white/50">Aucune visite pour l'instant. N'importe quel code marche : movento.dev/?ref=nom</p>
+            ) : (
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[520px] text-left text-[13px]">
+                  <thead className="text-white/45"><tr><th className="py-1.5 pr-3 font-medium">Lien</th><th className="pr-3 font-medium">Clics</th><th className="pr-3 font-medium">Visiteurs uniques</th><th className="pr-3 font-medium">Ventes</th><th className="pr-3 font-medium">CA</th><th className="font-medium">Conversion</th></tr></thead>
+                  <tbody>
+                    {data.refs.map((r) => (
+                      <tr key={r.ref} className="border-t border-white/[0.06] align-top text-white/75">
+                        <td className="py-2 pr-3 font-semibold text-white">{r.ref}{r.list?.length > 0 && (
+                          <details className="mt-1 font-normal"><summary className="cursor-pointer text-[12px] text-white/50">Ventes</summary>
+                            <ul className="mt-1 grid gap-0.5 text-[12px] text-white/65">{r.list.map((v, i) => <li key={i}>{when(v.at)} · {v.email} · {v.plan} · {fmt(v.amount)} €</li>)}</ul>
+                          </details>
+                        )}</td>
+                        <td className="pr-3">{fmt(r.clicks)}</td>
+                        <td className="pr-3">{fmt(r.uniques)}</td>
+                        <td className="pr-3">{fmt(r.sales)}</td>
+                        <td className="pr-3">{fmt(r.revenue)} €</td>
+                        <td>{r.uniques ? `${(Math.round((r.sales / r.uniques) * 1000) / 10).toString().replace(".", ",")} %` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           <p className="mt-5 text-[13px] font-semibold text-white/75">Inscrits sur l'onboarding ({fmt(data.accountsCount || 0)})</p>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[13px]">
