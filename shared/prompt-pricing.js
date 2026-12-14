@@ -1,12 +1,13 @@
 // The prompt library, from 14 Dec 2026: the month at 39 € (MONTHLY_DAILY_COPIES
 // prompts a day) and lifetime at 89 € (unlimited, paid once). The year (79 €)
 // is off sale; its subscribers keep renewing.
-// Lifetime has one price through and after Christmas: the two constants are
-// equal, so nothing announces a rise (lifetimePriceRises is false). Set them
-// apart to run a dated offer again; the higher one is announced, never struck.
+// Lifetime is a Christmas offer at 89 € until 25 December 2026 included, then
+// 399 €: a real rise, announced on the page and never struck through (399 €
+// was never charged, so it cannot be a reference price). With the two
+// constants equal, nothing announces a rise (lifetimePriceRises is false).
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
 export const PRICE_LIFETIME_CHRISTMAS = 89;
-export const PRICE_LIFETIME_STANDARD = 89;
+export const PRICE_LIFETIME_STANDARD = 399;
 export const PRICE_MONTHLY = 39;
 export const PRICE_YEARLY = 79;
 export const MONTHLY_DAILY_COPIES = 3;
