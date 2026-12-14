@@ -5,7 +5,7 @@ Build a single self-contained `index.html` landing hero for a fictional alpine r
 - It opens on a glass-and-timber tower at dusk among snowy pines.
 - Scrolling flies the camera into the entrance canopy, through the double-height lobby, and up the facade while a floor counter climbs to 32.
 - It continues past a sunset penthouse at level 48 to a rooftop infinity pool.
-- It ends on the tower at night with a closing headline and a light line running up the tower's edge.
+- It ends on the tower at night with a closing headline and a light line running up the tower's front-left edge.
 
 Everything sits on one fixed stage over a tall scroll area. The scroll position is mapped to a 10-second timeline that drives every layer.
 
@@ -151,7 +151,7 @@ Reset rules:
 - `.dot`: `top:267u`, 16u white circle centred on the line.
   - `box-shadow:0 0 0 4u rgba(185,172,216,.55), 0 0 16u rgba(255,255,255,.8)`.
 - `#railLab` (`.lab`): a rolling label slot.
-  - Box: `right:26u; top:267u; translateY(-50%); height:24u; overflow:hidden; text-align:right`.
+  - Box: `right:26u; top:267u; translateY(-50%); width:220u; height:24u; overflow:hidden; text-align:right`.
   - Spans are 19u, weight 600, line-height 24u. Class `small` makes a span 12u with letter-spacing .2em.
   - Spans transition `transform .45s cubic-bezier(.2,.8,.2,1), opacity .45s`.
 - `#stat` (`.stat`): "245 m²" in Playfair 22u, with a `<small>` "INTERIOR" below (Montserrat 10u, letter-spacing .24em, margin-top 3u).
@@ -161,7 +161,7 @@ Reset rules:
 ### Floor counter (`#counter`, `.counter`, class `ld`, bottom left)
 
 - `left:64u; bottom:16u; line-height:1`.
-- `#cSm` (`.sm`): rolling slot, 14u, letter-spacing .2em, weight 500, height 17u, overflow hidden. Its spans are absolutely positioned at top 0, nowrap.
+- `#cSm` (`.sm`): rolling slot, 14u, letter-spacing .2em, weight 500, width 260u, height 17u, overflow hidden. Its spans are absolutely positioned at top 0, nowrap.
 - `.big`: a flex row aligned to the end with gap 12u.
   - Collapsed state: `height:0; overflow:hidden; opacity:0`, with `transition: height .55s cubic-bezier(.2,.8,.2,1), opacity .45s, margin .55s`.
   - Class `big-on` on the counter sets `height:42u; opacity:1; margin-top:8u`.
@@ -185,7 +185,7 @@ Reset rules:
     - Each tick `.tk` is 1px×9u at top 5u, `rgba(255,255,255,.7)`.
     - Each label `.tt` sits at top 17u, centred, 10u, letter-spacing .1em, opacity .8.
   - `#scrub`: a 10u lavender dot centred on the line, `box-shadow:0 0 10u rgba(185,172,216,.9)`.
-  - `#now`: `bottom:22u`, centred on the scrub position, 11u, letter-spacing .14em, weight 600, nowrap.
+  - `#now`: `bottom:22u`, centred on the scrub position, 11u, letter-spacing .14em, weight 600, nowrap. Limit its left edge horizontally to `[8px, W − 8px − label width]` (shift it with `translateX`) so it never leaves the screen at the ends of the line.
 
 ### Scene tags (`.tag`)
 
@@ -209,7 +209,7 @@ Each tag is a column `span` / `i` / `b`, positioned with `left`/`top` in px and 
   - Hidden: `translateY(8u) scale(.92)`.
   - Shown: `none`, over .5s `cubic-bezier(.2,.9,.25,1.25)` (a slight overshoot).
 - **`i` (the stem):** 1px white (.8) stem whose height goes 0 → 44u over .45s with .1s delay `cubic-bezier(.2,.8,.2,1)`.
-- **`b` (the dot):** 7u white dot with `box-shadow:0 0 8u rgba(255,255,255,.9)`, scale 0 → 1 over .35s with .3s delay.
+- **`b` (the dot):** 7u white dot with `box-shadow:0 0 8u rgba(255,255,255,.9)` and `margin-bottom:-3.5u` (so its centre, not its bottom, sits on the point), scale 0 → 1 over .35s with .3s delay.
 - The tag itself fades in over .45s with class `show`.
 
 ### Finale (`#finale`)
@@ -277,7 +277,7 @@ Each layer has keys `[t, opacity, scale, panX, panY]`. Pans are fractions of the
 - **Main thread:**
   - It keeps an LRU of ImageBitmaps: 70 entries, 40 on small screens, with at most 6 `createImageBitmap` decodes in flight.
   - It asks for every frame between the shown frame and the frame the scroll target maps to, plus 12 more, plus the first or last 8 frames of the next clip when the target is in another clip.
-  - When the exact frame isn't ready, it draws the nearest decoded neighbour within 5 frames, or else the last drawn bitmap.
+  - When the exact frame isn't ready, it draws the nearest decoded neighbour within 5 frames, or else the last drawn bitmap, but only if that bitmap comes from the same clip or a neighbouring clip (and at most 60 frames away). Otherwise it hides the canvas (opacity 0) so the stills show.
   - It draws cover-fit (`s = max(W/bw, H/bh)`, centred), and only when the bitmap or the canvas size changes.
 - **flightOn:** true while the canvas opacity is 1. While it is on, tags of scenes 1–5 map their point through the unzoomed cover still (scale 1, no pan), because the clip's hold frame is that still.
 
@@ -291,7 +291,7 @@ Each layer has keys `[t, opacity, scale, panX, panY]`. Pans are fractions of the
 - **Counter:**
   - The small slot rolls between "VALLEY LEVEL" (t < 8.1) and "SUMMIT LEVEL".
   - `big-on` when t ≥ 1.7.
-  - Before 4.35 the big line reads "GROUND FLOOR" with the number hidden. After that it reads "LEVEL" plus a two-digit rolling number:
+  - Before 4.35 the big line reads "GROUND FLOOR" and `#cNum` is `display:none`. After that it reads "LEVEL" plus a two-digit rolling number:
     - steps at 4.35→01, 4.6→02, 4.85→03, 5.0→08, 5.12→14, 5.24→21, 5.36→27, 5.46→33, 5.56→34, 5.66→36, 5.76→32, holding 32 until 6.45;
     - then `32 + floor((t-6.45)/1.05*16)` up to 48 at 7.5.
   - Digits roll up when the level rises and down when it falls.
@@ -352,14 +352,14 @@ The media query is `(max-width:820px), (orientation:portrait) and (max-width:102
   - Top label 13m; line from 22m.
   - Word at 100m, 11m.
   - Dot at 180m, 12m.
-  - Label at 180m with `right:18m`, height 20m, spans 14m (small 10m).
+  - Label at 180m with `right:18m`, width 200m, height 20m, spans 14m (small 10m).
   - Stat at 220m, 17m (small 9m).
 - **Counter:** `left:20m; bottom:20m`.
-  - Small line 11m, height 14m.
+  - Small line 11m, width 220m, height 14m.
   - Big line 32m tall, margin 6m; word 24m; number 46×32m at 30m.
 - **Info:** `right:20m; bottom:80m`, 10m type, gap 6m, chevron 8×11m.
 - **Dashes:** `bottom:132m`; bars 18m wide, active 28m.
-- **Tags:** span 9m with padding 5m 8m; stem 30m; dot 6m.
+- **Tags:** span 9m with padding 5m 8m; stem 30m; dot 6m with `margin-bottom:-3m`.
 - **Residence caption:** `bottom:188m`, 10m.
 - **Timeline:** `left/right:20m; bottom:116m`; tick labels 9m; now label 10m.
 - **Finale CTAs:** `left:20m; top:330m`, wrapping; height 40m, padding 0 14m, 10m type.
@@ -370,6 +370,6 @@ The media query is `(max-width:820px), (orientation:portrait) and (max-width:102
 - At the top, the hero still is crisp and still. The headline, nav, rail and counter come in with the staggered entrance, and the dots and Explore follow.
 - Scrolling down plays one continuous camera flight, forwards and backwards with the scroll and with a soft lag: tower → canopy → lobby → facade (counter 01 → 36 → settles on 32, with the 245 m² stat) → climb to 48 at sunset → rooftop pool → fade to the night tower.
 - Tags pop in only while their scene holds still, and sit on the right spot.
-- At the bottom, "WAKE ABOVE THE CLOUDS." and its line, link and two buttons rise out of a blur one after another, and a warm light line grows up the tower's right edge.
+- At the bottom, "WAKE ABOVE THE CLOUDS." and its line, link and two buttons rise out of a blur one after another, and a warm light line grows up the tower's front-left edge.
 - No edge of a picture ever shows. On a portrait phone the night tower stays in view, and no label leaves the screen.
 - There are no console errors, no failed requests, and both font families are loaded.

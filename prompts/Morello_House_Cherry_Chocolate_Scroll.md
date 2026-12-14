@@ -39,7 +39,7 @@ No other libraries.
 
 ### 1.2 The load still (shown until the clip is decoded)
 
-The clip's first frame (the solid bar on green), served as WebP:
+A still of the solid bar on green, served as WebP. It's 810×1085 (not exactly 3:4) and slightly warmer than the clip's first frame; draw it stretched into the clip's 3:4 frame:
 
 https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261210_171720_a6fb38d4-4bf8-4a45-b2ae-01b97577a138.png&w=810&q=85
 
@@ -109,7 +109,7 @@ Each background panel and text panel is `position: absolute; left: 0; top: 0; wi
 
 - **Left links:** Shop · Cellar · Inside · Story. Inter 18u, line-height 1.4, gap 35u, left 46u, top 24u.
 - **Right links:** Home · Gifts · Visit. Same style, right 150u.
-- **Icons:** search (circle r 6.5 at 10.5/10.5 plus a line to 21/21) and bag (path `M5 8h14l-1 13H6z` plus handle `M9 8V6a3 3 0 016 0v2`). 24u each, stroke currentColor 1.6, no fill. Right 44u, top 22u, gap 26u.
+- **Icons:** search (circle r 6.5 at 10.5/10.5 plus a line from 15.2/15.2 to 21/21) and bag (path `M5 8h14l-1 13H6z` plus handle `M9 8V6a3 3 0 016 0v2`). 24u each, stroke currentColor 1.6, no fill. Right 44u, top 22u, gap 26u.
 - **Centred logo:** top 13u.
   - "MORELLO HOUSE": Prata 34u, line-height 1, letter-spacing −.005em.
   - Under it, "CHOCOLATE & KIRSCH": Inter 500, 9.5u, letter-spacing .34em, margin-top 7u.
@@ -130,7 +130,7 @@ All five sections share one layout. The h1 is uppercase in the source text below
   - Filled variant (section 3): background #8E2A2C, text #F8EDE3. It hovers to #7A2224.
 - **.dash:** centred at `bottom: --db`. Five 33u × 2 px bars, gap 16u, currentColor at opacity .25. The current one is at 1.
 - **.chev:** "next" chevron (path `M2 2l12 15L2 32`, 16u × 34u, stroke 1.6). Button 32u × 48u at right 36u, `top: --cy`. Clicking it calls `nextSection()` (§7.4).
-- **.chat:** 53u circle at right 34u, `bottom: --chb`. It holds a speech bubble icon, 24u (path `M12 3.5c-5 0-9 3.3-9 7.5 0 2.3 1.2 4.3 3.1 5.7L5.4 20.5l4.3-2.3c.7.2 1.5.3 2.3.3 5 0 9-3.4 9-7.5S17 3.5 12 3.5z`). Section 1 adds three dots (r 1.2 at x 8/12/16, y 11) in the bubble background colour.
+- **.chat:** 53u circle at right 34u, `bottom: --chb`. It holds a speech bubble icon, 24u (path `M12 3.5c-5 0-9 3.3-9 7.5 0 2.3 1.2 4.3 3.1 5.7L5.4 20.5l4.3-2.3c.7.2 1.5.3 2.3.3 5 0 9-3.4 9-7.5S17 3.5 12 3.5z`). Section 1 adds three dots (r 1.2 at x 8/12/16, y 11) in #2A0F0D.
   - Variants: dark #2A0F0D on #F2E8DA; light #F8EDE3 on #2A0F0D; red #8E2A2C on #F8EDE3.
 
 **Desktop positions** for sections 1, 3 and 4/5 (H = innerHeight):
@@ -323,7 +323,7 @@ Never re-arm on a quiet gap alone (no "stuck until the mouse moves" bug).
 
 1. Show the still (§1.2) and start decoding the clip.
 2. Text reveal: on `document.fonts.ready`, every `.reveal` in section 1 (h1, copy, chevron, dashes, chat) plays `opacity 0 → 1` and `translateY(14px) → 0`. Duration 1000 ms, `cubic-bezier(.2,.7,.2,1)`, delays `120 + i × 70` ms, fill forwards. A 2.5 s failsafe forces opacity 1.
-3. Once 56 decoded frames exist (or after a 20 s failsafe), start the intro clock.
+3. Once 56 decoded frames exist, start the intro clock.
 4. Hold for 0.35 s, then play for 1.75 s:
    ```
    introCT = lerp(0, 2.04, eio(s) × .25 + s × .75),  s = seg(introT, .35, 2.10)
@@ -383,7 +383,7 @@ vec4 key(vec3 c){ float d=c.g-max(c.r,c.b); float a=1.-smoothstep(.07,.24,d);
 void main(){
   vec2 uv=vec2(vUv.x, max(vUv.y,0.));                                  // rows above the frame repeat the top row
   vec4 k=mix(key(texture(uA,uv).rgb), key(texture(uB,uv).rgb), uMix);
-  float edge=smoothstep(0.,.012,vUv.x)*smoothstep(1.,.988,vUv.x)*smoothstep(1.,.95,vUv.y)
+  float edge=smoothstep(0.,.012,vUv.x)*(1.-smoothstep(.988,1.,vUv.x))*(1.-smoothstep(.95,1.,vUv.y))
              *(uExt>0. ? 1. : smoothstep(0.,.04,vUv.y));             // side + bottom fades; soft 4% top fade when not extended
   vec3 c=k.rgb*vec3(1.05,.96,.92);                                      // warm grade
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.12);               // +12% saturation
@@ -395,7 +395,7 @@ void main(){
 
 On desktop the frame is taller than the screen, so its top edge sits under the solid nav and the stream, curls and lid enter from behind the nav. On phones the frame top sits below the nav: the 4% top fade lets the curls and lid fade in instead of appearing on a hard line.
 
-- **`uExt`** applies during the pour (`2.08 < ct < 4.4`) and is otherwise 0. Its value is `max(0, (frameTop − NAVH) / frameHeight)`. The quad's top edge moves up to the bottom of the nav, with uv.y going down to `−uExt`. This makes the falling stream reach the nav instead of stopping at the clip's top edge.
+- **`uExt`** applies only while the stream is falling (`2.08 < ct < 3.6`) and is otherwise 0, because on phones the repeated top row would leave a grey column above the stream once it stops. Its value is `max(0, (frameTop − NAVH) / frameHeight)`. The quad's top edge moves up to the bottom of the nav, with uv.y going down to `−uExt`. This makes the falling stream reach the nav instead of stopping at the clip's top edge.
 
 ### 9.3 Placement
 
@@ -418,7 +418,7 @@ For each anchor: `frameW = targetW / aw`, `x = cx − ax × frameW`, `y = cy −
 ### 9.4 Floor shadow (`#shadow`, a DOM element)
 
 - **Background:** `radial-gradient(closest-side, rgba(60,30,15,.42), rgba(60,30,15,.18) 55%, rgba(60,30,15,0))`, blur 6 px, border-radius 50%.
-- **Size:** width `bar target width × 1.05`, height `× .13`.
+- **Size:** width `bar target width × 1.05`, height `bar target width × .13`.
 - **Position:** left `cx − width/2 + tw × .04`, top `cy + tw × .36`.
 - **Opacity:** `(1 − seg(P4, .2, .45)) × (intro started ? 1 : 0) × lerp(1, .25, c) × lerp(1, .8, onRed)`, where `onRed = clamp(1 − |top2 + H2/2 − .55H| / (.6H))`. It fades out as the plate arrives, because the clip has its own plate shadow.
 
@@ -433,7 +433,7 @@ For each anchor: `frameW = targetW / aw`, `x = cx − ax × frameW`, `y = cy −
 - **h1:** left 22, `clamp(40px, 12vw, 64px)`.
 - **Copy:** left and right 22; 15 px, line-height 1.55, no max-width.
 - **Buttons:** 44 px high, padding 0 26, 12.5 px, margin-top 16.
-- **Chevron:** right 8. **Chat:** 46 px, right 16. **Dashes:** 24 px wide, gap 10.
+- **Chevron:** button 32 × 48 px at right 8, icon 14 × 30 px. **Chat:** 46 px, right 16, icon 22 px. **Dashes:** 24 px wide, gap 10.
 - **Every section** (section 2 included, since H2 = H): `--hy = round(max(84, .115H))`, `--cb = round(.095H)`, `--db = round(.045H)`, `--chb = round(.03H)`, `--cy = round(.5H − 24)`.
 - **Bar and plate:** the phone targets in §9.3, so the bar sits above the headline area and the copy is at the bottom.
 

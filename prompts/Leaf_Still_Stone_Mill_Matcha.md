@@ -26,9 +26,9 @@ Head:
 | **Outfit** | the logo only | Google Fonts `https://fonts.googleapis.com/css2?family=Outfit:wght@500&display=swap` | 500 |
 | **DM Sans** | all UI and body text | Google Fonts `https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap` | 400, 500, 700 |
 
-- Use the latin `.woff2` files as `@font-face` rules. In the standalone file all five are embedded as base64 data URIs.
+- Use the latin `.woff2` files as `@font-face` rules. DM Sans 400/500/700 is one variable file (`font-weight: 400 700`), so there are three files. In the standalone file all three are embedded as base64 data URIs.
 - Body: `font-family: 'DM Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased`.
-- Rammetto One is always squeezed horizontally with `transform: scaleX(…)` (values per element below), `transform-origin: left top`, `line-height: .86`, `letter-spacing: -.01em`, `white-space: nowrap`.
+- Rammetto One is squeezed horizontally with `transform: scaleX(…)` (values per element below; the explode word "Stone / ground" has no scaleX), `transform-origin: left top`, `line-height: .86`, `letter-spacing: -.01em`, `white-space: nowrap`.
 
 ## 2. Colours, units and reset
 
@@ -98,8 +98,8 @@ Each clip and its still is placed absolutely by JS, never with object-fit alone.
 - **Phones** (MOB = `W <= 820 || W/H < 1`): `h = max(H * .58, W * 1.2 * 9/16)`, `w = h * 16/9`, bottom-aligned (`y = H − h`), with a horizontal focus per section: s1 `.5`, s2 `.64`, s3 `.5`, s4 `.5`. So `x = clamp(W*.5 − focus*w, W − w, 0)`.
 - **Bleed**: every rect is grown by 1.4% on each side (`x −= w*.014`, `y −= h*.014`, `w *= 1.028`, `h *= 1.028`). This hides the thin darker rows MAGI clips have at their edges.
 - The film canvas `#cf` fills the screen (`inset: 0`) at `devicePixelRatio` capped at 1.5, and frames are drawn into the film rect.
-- On phones the area above the clip is filled with a wall colour, and a `.fade` div at the clip's top edge (`top: rect.y − 2px`, `height: rect.h * .3`) holds `linear-gradient(wall, wall with 0 alpha)`, so the clip melts into the wall with no visible edge.
-  - Hero still/loop (`#fd1`, z 3) and sip (`#fd3`, z 2) use fixed walls: s1 `#ECE1D5`, s3 `#E2D2BF`, s4 `#F1E7DD`. `#fd1` is only visible while the hero idles.
+- On phones the wall above the clip is painted by its `.fade` div: each `.fade` spans from `top: 0` to `rect.y + rect.h * .3` (`height: (rect.y − 2px) + rect.h * .3`) and holds `linear-gradient(180deg, wall 0, wall (rect.y − 2)px, wall with 0 alpha 100%)`, so it is solid wall down to the clip's top edge and then the clip melts into the wall with no visible edge.
+  - Hero still/loop (`#fd1`, z 3), sip (`#fd3`, z 2) and shop (`#fd4`, z 1 inside `#shop`, above `#shopimg`) use fixed walls: s1 `#ECE1D5`, s3 `#E2D2BF`, s4 `#F1E7DD`. On phones `#shop` itself also gets `background: #F1E7DD`. `#fd1` is only visible while the hero idles.
   - The film's wall changes as the camera cranes down, so it is sampled: after each film draw, read a 2-px row of the canvas at `rect.y + rect.h * .07` from the outer 10% on the left and right (the subject is in the middle), average every second pixel, and use that colour for `#film`'s background and the `#fdf` gradient.
 
 ## 5. Nav and chat button (fixed)
@@ -151,8 +151,8 @@ The hero text sits outside the stage, in `#hero-text` (absolute, top 0, `height:
 CALM and MILL sit either side of the mill, at the height of its body.
 
 ### Load entrance
-- Every hero text piece has class `.rv`: `opacity: 0; transform: translateY(26u)`.
-- Two rAFs after load, each `#f1 .rv` gets `transition-delay: .15 + i*.08 s` (i = 0…5), then `html.go` is added. `.go .rv` goes to `opacity: 1; transform: none` over `.9s cubic-bezier(.22,.61,.36,1)`.
+- Every hero text piece has class `.rv`: `opacity: 0; translate: 0 26u` (the `translate` property, not `transform`, so it does not override the `scaleX` of CALM and MILL).
+- Two rAFs after load, each `#f1 .rv` gets `transition-delay: .15 + i*.08 s` (i = 0…5), then `html.go` is added. `.go .rv` goes to `opacity: 1; translate: none`, transitioning `opacity` and `translate` over `.9s cubic-bezier(.22,.61,.36,1)`.
 - Failsafe: add `go` after 2.5 s regardless.
 - The hero loop plays from the first frame.
 
@@ -166,12 +166,12 @@ Constants: `FA = 50` (explode done), `FB = 104` (powder landed, kettle in), `FP 
 - **Film frame:** `arrive <= 0 ? p1 * FA : q > 0 ? lerp(fPour, last, easeInOutCubic(q)) : fPour`.
   - So: the explode follows the scroll; the crane down and the powder landing follow the Pour section sliding in; the pour (74 frames, 3 s at 1×) plays by itself in 2.4 s once docked and rewinds fast on scroll-back; the drip and the crane down to the plate follow the Sip section sliding in, starting from wherever the pour is.
 - `idle = p1 < .004 || !live` (`live` = more than FB + 10 frames decoded). While idle the hero still, loop and `#fd1` show (opacity 1) and the loop plays; otherwise they hide (opacity 0) and the loop pauses.
-- `docked3 = live && q > .995 && nFrames > 245`. The film canvas and `#fdf` show only while `!idle && !docked3`.
+- `docked3 = live && q > .995 && nDecoded > 245`, where `nDecoded` is the number of frames decoded so far (contiguous from frame 0), not the clip's total. The film canvas and `#fdf` show only while `!idle && !docked3`.
 - Draw only when the rounded frame changes (or after resize or a new decode).
 
 ### The word "Stone / ground"
 - `#word` is placed in the hero clip's own rect (same left, top, width, height as the video), so it is tied to the mill.
-- Line `.w1`: "<em>S</em><span>tone</span>", centred, `font-size: rect.w * .162`, `top: rect.h * .30`, `line-height: 1`. The S is `--subject`, "tone" is `--deep`.
+- Line `.w1`: "<em>S</em><span>tone</span>", centred, no `scaleX`, `font-size: rect.w * .162`, `top: rect.h * .30`, `line-height: 1`. The S is `--subject`, "tone" is `--deep`.
 - Line `.w2`: "ground", `#CCD5A3`, `font-size: rect.w * .132`, `top: rect.h * .515`.
 - Masks cut the letters away where the mill column stands, so the mill seems to sit in front of the word:
   - `.w1`: `mask-image: linear-gradient(90deg, #000 0 38.7%, transparent 39.9% 60.1%, #000 61.3%)`
@@ -206,7 +206,7 @@ Constants: `FA = 50` (explode done), `FB = 104` (powder landed, kettle in), `FP 
 
 ## 10. Beat 4: Shop (`#s3`, second half)
 
-`#shop` (absolute inset 0, z 3, opacity 0, pointer-events none, plus `.live` to enable them) holds `img#shopimg` and frame `#f4`. `#f4` uses the contain unit (`--u: var(--n)`).
+`#shop` (absolute inset 0, z 3, opacity 0, pointer-events none, plus `.live` to enable them) holds `img#shopimg`, `.fade#fd4` (z 1, phones) and frame `#f4`. `#f4` uses the contain unit (`--u: var(--n)`).
 
 ### Dissolve (scrubbed)
 - `dz = easeInOutCubic(seg(p3, .12, .78))`.
@@ -215,22 +215,22 @@ Constants: `FA = 50` (explode done), `FB = 104` (powder landed, kettle in), `FP 
 
 ### Entrance (state toggle with hysteresis)
 - When `p3 > .55`, add `.in .live` to `#shop`. When `p3 < .35`, remove them.
-- `.bz` elements start at `opacity: 0; filter: blur(12px); transform: translateY(10u) scale(.985)`. Going out uses `.3s ease-in` with no delay.
-- In `.in`: `opacity 1, blur 0, transform none`, with opacity and filter over `.45s` and transform over `.55s`, all `cubic-bezier(.22,.61,.36,1)`, each after its own `--d` delay:
+- `.bz` elements start at `opacity: 0; filter: blur(12px); translate: 0 10u; scale: .985` (the `translate` and `scale` properties, not `transform`, so they do not override the `translateX(-50%)` of `.dots`). Going out uses `.3s ease-in` with no delay.
+- In `.in`: `opacity 1, blur 0, translate none, scale none`, with opacity and filter over `.45s` and translate and scale over `.55s`, all `cubic-bezier(.22,.61,.36,1)`, each after its own `--d` delay:
   - crumb 0
   - FIND 0, YOUR .08 s, BOWL .16 s (staggered word blur-in)
   - Shop now .12 s
   - outer cards (1 and 4) .08 s, inner cards (2 and 3) .16 s
   - dots .16 s
 - Swoosh: `.ln` has `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset: 1`. In `.in` it draws to 0 over `.6s cubic-bezier(.3,.6,.3,1)` after `.4s`, and undraws in `.25s ease-in`.
-- Stars (`.st`): `transform-box: fill-box`, centre origin, `scale(0)` → `scale(1)` over `.45s cubic-bezier(.34,1.56,.64,1)` (overshoot pop), at delays .55 s, .75 s, .6 s, and .5 s (the dot).
+- Stars (`.st`): `transform-box: fill-box`, centre origin, `scale(0)` → `scale(1)` (the ellipse: `rotate(20deg) scale(0)` → `rotate(20deg) scale(1)`, because the CSS transform replaces its SVG `rotate`) over `.45s cubic-bezier(.34,1.56,.64,1)` (overshoot pop), at delays .55 s, .75 s, .6 s, and .5 s (the dot).
 
 ### Shop layout (desktop, 1440×900 contain frame)
 
 | Element | Content | left / top | Size |
 |---|---|---|---|
 | crumb | Home › Shop | 67 / 112 | |
-| `.head` | "FIND" / "YOUR BOWL" (two lines, each word a `span.wd.bz`) | centred (`left: 50%`), top 78 | `80u`, `translateX(-50%) scaleX(.84)`, line-height .9, ink, centred |
+| `.head` | "FIND" / "YOUR BOWL" (two lines, each word a `span.wd.bz`) | centred (`left: 50%`), top 78 | `80u`, `translateX(-50%) scaleX(.84)`, `transform-origin: 50% 0`, line-height .9, ink, centred |
 | swoosh SVG | viewBox 560×230. Line: `M330 36 C400 0 470 20 440 58 C400 104 300 92 250 128 C200 164 120 170 70 192`, stroke ink 1.3. Stars (filled ink): `M378 30 l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3z`, `M72 182 l3 -10 l3 10 l10 3 l-10 3 l-3 10 l-3 -10 l-10 -3z`, `M532 88 l5 -22 l5 22 l20 5 l-20 5 l-5 22 l-5 -22 l-20 -5z`, and an ellipse at (372, 66) rx 4.5 ry 6 rotated 20° | 500 / 80 | `560u × 230u` |
 | Shop now pill | | centred, top 282 | width `160u`, text centred |
 | card 1 (outer left) | ORIGIN · sage tin · "Ceremonial Grade" · "Single Origin · Japan" | 46 / 392 | width 244 |
@@ -263,6 +263,7 @@ MAGI clips have a single keyframe, so seeking a `<video>` backwards is far too s
   - fetches the film MP4 (`mode: 'cors'`) and demuxes it with mp4box (`setExtractionOptions(track.id, null, { nbSamples: 100000 })`).
   - builds the decoder description from the `avcC` box: write it into a `DataStream`, then skip the 8-byte header.
   - decodes with `VideoDecoder` (`codec`, `codedWidth`, `codedHeight` and `description` from the track).
+  - sends each sample as an `EncodedVideoChunk` with `timestamp = Math.round(cts * 1e6 / timescale)` (mp4box gives `cts` in timescale units; WebCodecs wants microseconds).
   - draws each `VideoFrame` into a 1600×900 `OffscreenCanvas` and posts `{ i: round(timestamp/1e6 * 25), blob }` as a JPEG at quality .88, then `{ done: true }`.
 - The main thread keeps `frames[i]` (Blobs) and an LRU of up to 40 `ImageBitmap`s created on demand.
   - `frame(i, dir)` returns the nearest decoded bitmap at or before `i`, looking back up to 30 frames.
@@ -294,11 +295,13 @@ The clip sits at the bottom of each section (see §4) with the wall colour and f
   - copy +`140m`, width `220m`
   - cta +`208m`
 - Sip:
+  - crumb 20m / t0
   - SIP 1 `96m` at t0+26px
   - SIP 2 at `100% − 150m`, over the plate
 - Shop:
+  - crumb 20m / t0
   - head `46m`, `scaleX(.9)`, at t0+30px
-  - swoosh `300m × 124m` at `50% − 130m`
+  - swoosh `300m × 124m` at `50% − 130m` / t0+10px
   - pill +`100m`, width `140m`
   - the bowl stays centred (plate focus .5)
   - the four cards form one row in `div.cards` at top t0+60px+`150m`: `display: flex; gap: 8px; padding: 0 20px 16px; overflow-x: auto; scroll-snap-type: x mandatory`, hidden scrollbar; each card is `position: relative`, `flex: 0 0 118k`, `scroll-snap-align: start`; the first card has `margin-left: auto` and the last `margin-right: auto`, so the row centres when it fits

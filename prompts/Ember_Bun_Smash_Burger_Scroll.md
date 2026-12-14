@@ -20,8 +20,8 @@ Everything reverses when scrolling back up. The nav and the chat button stay fix
 | Clip A, the drop (plays on load) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_185835_f1253cbc-996a-490c-905d-677c6da14425.mp4` | 1920×1080, 25 fps, 106 frames (4.24 s), H.264, one keyframe, no audio. Floating ingredient column (top bun, lettuce, onion rings, pickles, double smash patty with cheese) above a bottom bun on a near-black stage; they hover until ~1.2 s, then drop one by one and end as a stacked open burger (no top bun). |
 | Clip B, sauce + explode (scroll) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_185836_305ff7ff-0eaa-40a9-8ebd-80013923a8f3.mp4` | Same format. Starts on clip A's last frame. A red squeeze bottle enters from the top edge and pipes sauce onto the burger while onion rings and crinkle pickles fly outwards; between 2.0 and 2.2 s it cross-dissolves into an exploded vertical stack (top bun, sauce disc, lettuce with onion, cheesy patties, pickles, bottom bun), which it holds to the end. |
 | Clip C, close-up + pour (scroll) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_185838_789c527a-dfa7-4c0e-b4c7-0dfcd9f9d5cc.mp4` | Same format. Starts on the exploded stack; the layers collapse into a finished double-smash burger (frames ~18–27), then a thick orange cheese sauce pours from the top edge and runs down the burger. **Only 0 → 3.3 s is ever shown.** After 3.3 s the model fades the sauce away again, so that tail is never used. |
-| Start still (shown until clip A has frames) | `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_185633_233ef90f-8e7e-4053-b048-5912caa9ab42.png&w=1920&q=85` | 16:9 still of the floating ingredient column (clip A's first state). Loaded with `crossOrigin = "anonymous"`. |
-| Line-up plate (section 3) | `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_185641_f515eecd-aa12-4321-bd19-745355e006db.png&w=1920&q=85` | 16:9, no text: six different gourmet burgers on dark stone plinths of staggered heights against a near-black wall (left to right: classic cheeseburger, bacon, mushroom-truffle, crispy chicken, jalapeño fire, garden). Used as an `<img id="plate">`. |
+| Start still (shown until clip A has frames) | `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_185633_233ef90f-8e7e-4053-b048-5912caa9ab42.png&w=1920&q=85` | 1920×1086 still (not exactly 16:9) of the floating ingredient column (clip A's first state), drawn into the film's placement rectangle like a clip frame. Loaded with `crossOrigin = "anonymous"`. |
+| Line-up plate (section 3) | `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_185641_f515eecd-aa12-4321-bd19-745355e006db.png&w=1920&q=85` | 1920×1086 (not exactly 16:9; height = width × 1086/1920), no text: six different gourmet burgers on dark stone plinths of staggered heights against a near-black wall (left to right: classic cheeseburger, bacon, mushroom-truffle, crispy chicken, jalapeño fire, garden). Used as an `<img id="plate">`. |
 | Lenis 1.1.13 | `https://unpkg.com/lenis@1.1.13/dist/lenis.min.js` | Smooth wheel scrolling. Version 1.1.13 ignores `autoRaf`, so call `lenis.raf(now)` yourself every frame. |
 | mp4box.js 0.5.2 | `https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js` | Loaded inside the decoding Web Worker with `importScripts`. |
 
@@ -75,7 +75,7 @@ A 64u-tall flex row, padding 0 28u, items centred vertically, no background.
 | Menu icon | Button 30 × 20u, three 2 px bars in `--ink` (radius 1 px), spaced between. |
 | Small wordmark | "EMBER & BUN", Castoro 400, 25u, tracking .01em, 30u left of the icon. A mustard flame sits above the "&" (see the flame below). |
 | Centred logo | "EMBER & BUN", Castoro 400, 42.5u, tracking .02em, line-height 1, text stroke .2 px, absolutely centred at x = 50 %, top 37u (translate −50 %, −50 %). Two mustard flames: one above the second "E" (offset left .12em), one above the "&" (offset left .05em). |
-| Flame | Inline SVG, viewBox 0 0 12 16, path `M6 0c1 3 5 5 5 9.5A5 5 0 0 1 1 9.5C1 7 3 6 3 3.5 4.5 5 4.8 6 5 7 6 5 6.5 3 6 0z` filled `--mus`. It is .32em wide and .42em tall, absolutely positioned at top −.36em over its letter. |
+| Flame | Inline SVG, viewBox 0 0 12 16, path `M6 0c1 3 5 5 5 9.5A5 5 0 0 1 1 9.5C1 7 3 6 3 3.5 4.5 5 4.8 6 5 7 6 5 6.5 3 6 0z` filled `--mus`. It is .32em wide and .42em tall, absolutely positioned at top −.36em, left .05em over its letter (the small wordmark's "&" flame uses .05em, like the logo's "&"). |
 | Links | Pushed right (margin-left auto): "BURGERS", "SIDES", "DRINKS", in Jost 600, 13.5u, tracking .14em, gap 35u. |
 | Order pill | "ORDER NOW", 28u after the links. Height 40u, padding 0 20u, Jost 600 13u, tracking .14em, 1.5 px `--mus` border, mustard text, fully rounded. |
 | Search icon | 26 × 26u outline SVG (circle r 7 at 10.5,10.5 plus a line from 16,16 to 22,22, stroke 1.8), in `--ink`, 24u left margin. |
@@ -198,7 +198,7 @@ Section 1 places the compact stacked burger (base bun about 290u wide) centred b
   - No feather and no top stretch are drawn in this mode.
 - The burger stays drawn on top of the plate for the rest of the page. It is never replaced by the plate's own burger.
 
-**Plate placement.** On desktop the plate fills the 1440 × 810 design frame (width 1440u, top H/2 − 405u, centred). Its opacity is `smoothstep(seg(s, .765, .845))`.
+**Plate placement.** On desktop the plate fills the 1440 × 810 design frame (width 1440u, height = width × 1086/1920, top H/2 − 405u, centred). Its opacity is `smoothstep(seg(s, .765, .845))`.
 
 ## 9. UI timing over the scroll
 
@@ -219,12 +219,12 @@ Every element with opacity 0 also gets `visibility: hidden`.
 - **Nav:** 64 px tall, padding 0 18 px. Only the menu icon (24 × 16), the centred logo and the pill show. The logo is at left 47 %, top 32 px, `clamp(19px, 5.2vw, 26px)`. The pill is pushed right: 30 px tall, padding 0 11 px, 9.5 px, tracking .12em. The small wordmark, the links and the search icon are hidden.
 - **Type:** all headlines `clamp(29px, 6.4vw, 50px)`, line-height 1.06, normal tracking; eyebrows 11 px; body `clamp(15px, 2.3vw, 19px)`, line-height 1.4; buttons 40 px tall, padding 0 18 px, 11.5 px.
 - **Section 1:**
-  - The left block sits at left 22 px, top 84 px, without its button.
+  - The left block sits at left 22 px, top 84 px, without its button. Its headline is 14 px below the eyebrow.
   - The right block's headline is hidden. Its paragraph (max 330 px wide) and an outlined "ORDER NOW" pill (16 px below) sit at left 22 px, 70 px above the bottom.
 - **Section 2:**
-  - The title is centred at top 84 px, headline `clamp(22px, 5.6vw, 42px)`.
+  - The title is centred at top 84 px, headline `clamp(22px, 5.6vw, 42px)`, 12 px below the eyebrow.
   - The arrows are hidden.
-  - Labels are 10.5 px with a 7 px gap, positioned from the film frame. Each line starts 7 px right of the frame point (.612, .232), (.595, .357), (.617, .598), (.598, .710) and runs to x = .655·W.
+  - Labels are 9.5 px, tracking .1em, with a 7 px gap, positioned from the film frame. Each line starts 7 px right of the frame point (.612, .232), (.595, .357), (.617, .598), (.598, .710) and is 12 px long.
 - **Film frame:** width 2.2·W. Its centre goes from (.5W, .5H) in section 1 to (.385W, .53H) in section 2, with the frame's left at centre − .485·width.
 - **Section 3:**
   - The copy sits at left 22 px, top 84 px (italic line 19 px, button 14 px below).
