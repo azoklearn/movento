@@ -31,13 +31,30 @@ if (typeof window !== "undefined") {
   // Store the affiliate code before anything else can navigate away, so a visit
   // counts even if the visitor bounces immediately.
   const ref = captureRef();
-  if (ref && isFirstRefVisitOfSession()) {
-    track("affiliate_visit", { ref });
-    // Counted on our side too (api/_onboarding-track.js, refReport): clicks,
-    // unique visitors and sales per link, in the admin.
+  // Counted on our side too (api/_onboarding-track.js, refReport): clicks,
+  // unique visitors and sales per link, in the admin.
+  const sendRefVisit = (inapp) => {
     try {
-      fetch("/api/saas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ref-visit", ref, visitor: visitorId() }), keepalive: true }).catch(() => {});
+      fetch("/api/saas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ref-visit", ref, visitor: visitorId(), ...(inapp ? { inapp: true } : {}) }), keepalive: true }).catch(() => {});
     } catch {}
+  };
+  const countVisit = () => {
+    if (!isFirstRefVisitOfSession()) return;
+    track("affiliate_visit", { ref });
+    sendRefVisit(false);
+  };
+  // Inside TikTok or Instagram the "open in your browser" screen (index.html,
+  // #mv-inapp) is up. The tap is counted apart, and the visit only when it
+  // happens: in the real browser (the URL keeps ?ref=), or here if they
+  // carry on anyway. Otherwise one person would count twice.
+  const inappScreen = ref ? document.getElementById("mv-inapp") : null;
+  if (inappScreen) {
+    let first = false;
+    try { first = !sessionStorage.getItem("movento_ref_inapp_seen"); sessionStorage.setItem("movento_ref_inapp_seen", "1"); } catch {}
+    if (first) sendRefVisit(true);
+    document.getElementById("mv-inapp-skip")?.addEventListener("click", countVisit, { once: true });
+  } else if (ref) {
+    countVisit();
   }
 }
 

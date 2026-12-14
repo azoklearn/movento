@@ -101,8 +101,8 @@ export default function AdminOnboarding({ token, base = "" }) {
               <p className="mt-2 text-[12.5px] text-white/50">Aucune visite pour l'instant. N'importe quel code marche : movento.dev/?ref=nom</p>
             ) : (
               <div className="mt-2 overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-[13px]">
-                  <thead className="text-white/45"><tr><th className="py-1.5 pr-3 font-medium">Lien</th><th className="pr-3 font-medium">Clics</th><th className="pr-3 font-medium">Visiteurs uniques</th><th className="pr-3 font-medium">Ventes</th><th className="pr-3 font-medium">CA</th><th className="font-medium">Conversion</th></tr></thead>
+                <table className="w-full min-w-[600px] text-left text-[13px]">
+                  <thead className="text-white/45"><tr><th className="py-1.5 pr-3 font-medium">Lien</th><th className="pr-3 font-medium" title="Ouvertures dans TikTok/Instagram, avant l'écran « ouvre dans ton navigateur »">Taps dans l'app</th><th className="pr-3 font-medium">Visites</th><th className="pr-3 font-medium">Visiteurs uniques</th><th className="pr-3 font-medium">Ventes</th><th className="pr-3 font-medium">CA</th><th className="font-medium">Conversion</th></tr></thead>
                   <tbody>
                     {data.refs.map((r) => (
                       <tr key={r.ref} className="border-t border-white/[0.06] align-top text-white/75">
@@ -111,6 +111,7 @@ export default function AdminOnboarding({ token, base = "" }) {
                             <ul className="mt-1 grid gap-0.5 text-[12px] text-white/65">{r.list.map((v, i) => <li key={i}>{when(v.at)} · {v.email} · {v.plan} · {fmt(v.amount)} €</li>)}</ul>
                           </details>
                         )}</td>
+                        <td className="pr-3">{fmt(r.inapp || 0)}</td>
                         <td className="pr-3">{fmt(r.clicks)}</td>
                         <td className="pr-3">{fmt(r.uniques)}</td>
                         <td className="pr-3">{fmt(r.sales)}</td>

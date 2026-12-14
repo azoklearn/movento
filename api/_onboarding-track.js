@@ -216,18 +216,24 @@ export async function onboardingReport({ limit = 200 } = {}) {
 // Tracked links (movento.dev/?ref=CODE, src/affiliate.js), e.g. one per
 // clipper. Any code works, no set-up needed:
 //   ref:codes            set of the codes seen
-//   ref:stats:<code>     hash: clicks (once per browser session), sales, cents
+//   ref:stats:<code>     hash: clicks (once per browser session), inapp (taps
+//                        landing inside TikTok/Instagram, before the browser), sales, cents
 //   ref:uniq:<code>      set of the visitor ids (unique visitors)
 //   ref:sales:<code>     list of the sales, newest first (JSON)
 //   ref:sale:<payment>   once per payment, so the webhook and the claim count it once
 export const REF_RE = /^[a-z0-9_-]{1,64}$/;
 export const cleanRef = (code) => String(code || "").trim().toLowerCase().slice(0, 64).replace(/[^a-z0-9_-]/g, "");
 
-export async function recordRefVisit(code, visitor) {
+export async function recordRefVisit(code, visitor, inapp = false) {
   const ref = cleanRef(code);
   if (!REF_RE.test(ref)) return false;
   const p = redis().pipeline();
   p.sadd("ref:codes", ref);
+  if (inapp) {
+    p.hincrby(`ref:stats:${ref}`, "inapp", 1);
+    await p.exec();
+    return true;
+  }
   p.hincrby(`ref:stats:${ref}`, "clicks", 1);
   if (VISITOR_RE.test(String(visitor || ""))) p.sadd(`ref:uniq:${ref}`, String(visitor));
   await p.exec();
@@ -263,7 +269,7 @@ export async function refReport() {
     const stats = (await redis().hgetall(`ref:stats:${ref}`)) || {};
     const uniques = await redis().scard(`ref:uniq:${ref}`).catch(() => 0);
     const sales = ((await redis().lrange(`ref:sales:${ref}`, 0, 49)) || []).map(parse).filter(Boolean);
-    rows.push({ ref, clicks: Number(stats.clicks) || 0, uniques: Number(uniques) || 0, sales: Number(stats.sales) || 0, revenue: (Number(stats.cents) || 0) / 100, list: sales });
+    rows.push({ ref, inapp: Number(stats.inapp) || 0, clicks: Number(stats.clicks) || 0, uniques: Number(uniques) || 0, sales: Number(stats.sales) || 0, revenue: (Number(stats.cents) || 0) / 100, list: sales });
   }
   return rows.sort((a, b) => b.revenue - a.revenue || b.clicks - a.clicks);
 }
