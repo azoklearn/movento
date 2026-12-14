@@ -1,6 +1,39 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Seoul_Street_Drop_Build_Menu.md",
+    "title": "Seoul Street — Drop Build Menu",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/seoul-street-menu.mp4",
+    "tags": [
+      "Dish Build Videos",
+      "Section Stepper",
+      "Sliding Tabs"
+    ]
+  },
+  {
+    "file": "Red_Tile_Soda_Cherry_Float.md",
+    "title": "Red Tile Soda — Cherry Float Build",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/cherry-float-build.mp4",
+    "tags": [
+      "WebGL Chroma Key",
+      "Scroll-Scrubbed Film",
+      "Handwritten Notes"
+    ]
+  },
+  {
+    "file": "Nocturne_Cold_Brew_Can_Slider.md",
+    "title": "Nocturne — Cold Brew Can Slider",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/nocturne-brew-slider.mp4",
+    "tags": [
+      "Motion-Smear Slider",
+      "Entrance Clips",
+      "Fly-to-Cart"
+    ]
+  },
+  {
     "file": "Halden_Peaks_Alpine_Tower_Ride.md",
     "title": "Halden Peaks — Alpine Tower Elevator Ride",
     "category": "Landing Page",
