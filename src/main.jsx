@@ -5,6 +5,7 @@ import { initAnalytics, track } from "./analytics.js";
 import App from "./App.jsx";
 import { saasPage } from "./saas/SaasRoutes.jsx";
 import { captureRef, isFirstRefVisitOfSession } from "./affiliate.js";
+import { visitorId } from "./visitor.js";
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import "./index.css";
@@ -30,7 +31,14 @@ if (typeof window !== "undefined") {
   // Store the affiliate code before anything else can navigate away, so a visit
   // counts even if the visitor bounces immediately.
   const ref = captureRef();
-  if (ref && isFirstRefVisitOfSession()) track("affiliate_visit", { ref });
+  if (ref && isFirstRefVisitOfSession()) {
+    track("affiliate_visit", { ref });
+    // Counted on our side too (api/_onboarding-track.js, refReport): clicks,
+    // unique visitors and sales per link, in the admin.
+    try {
+      fetch("/api/saas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ref-visit", ref, visitor: visitorId() }), keepalive: true }).catch(() => {});
+    } catch {}
+  }
 }
 
 // Opening a prompt preview pushes /prompt/<slug> into the history, which the
