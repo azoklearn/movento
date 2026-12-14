@@ -135,7 +135,7 @@ export default async function handler(req, res) {
   // The onboarding's screens, from anyone (no account): api/_onboarding-track.js.
   // A visit through a tracked link (?ref=CODE), once per browser session.
   if (action === "ref-visit") {
-    try { await recordRefVisit(body.ref, body.visitor); } catch (error) { console.error("Ref visit failed:", error?.message || error); }
+    try { await recordRefVisit(body.ref, body.visitor, body.inapp === true); } catch (error) { console.error("Ref visit failed:", error?.message || error); }
     return res.json({ ok: true });
   }
   if (action === "onboarding-visit") {
