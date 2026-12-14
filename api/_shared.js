@@ -727,7 +727,7 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 39 € → 29 € during the Christmas offer, 89 € → 79 € after.
+// lifetime: 89 € → 79 €; the month: 39 € → 34 €.
 export const DOWNSELL = { m1: 5, m12: 10, lifetime: 10 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
@@ -912,9 +912,9 @@ export function bestCheckoutUrl(plan) {
 // their renewals.
 // lifetime_plus (lifetime with every option) is off sale: the options are
 // offered after the lifetime payment instead; its buyers keep them.
-// From 14 Dec 2026 lifetime is the only offer: the month and the year are off
-// sale too. Their subscribers keep their access and their renewals.
-export const RETIRED_PLANS = new Set(["m3", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus", "m1", "m12"]);
+// From 14 Dec 2026 the month (39 €) and lifetime (89 €) are on sale; the year
+// is off sale too. Its subscribers keep their access and their renewals.
+export const RETIRED_PLANS = new Set(["m3", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus", "m12"]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a
