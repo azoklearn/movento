@@ -6003,14 +6003,6 @@ function LandingHero() {
               </span>
             </a>
           </motion.div>
-          {/* The three answers a first visit is looking for, in small capitals. */}
-          <motion.div {...rise(0.32)} className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/42 max-sm:flex-col">
-            <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3 w-3 text-emerald-300/90" /> {t(`Refund within ${LEGAL.refundDays} days`, `Remboursé sous ${LEGAL.refundDays} jours`)}</span>
-            <span aria-hidden="true" className="hidden text-white/20 sm:inline">/</span>
-            <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3 w-3 text-amber-300/90" /> {t("Instant access", "Accès immédiat")}</span>
-            <span aria-hidden="true" className="hidden text-white/20 sm:inline">/</span>
-            <span className="flex items-center gap-1.5"><Icon name="lock" className="h-3 w-3" /> {t("Secure payment", "Paiement sécurisé")}</span>
-          </motion.div>
           {/* The tools the prompts are written for. */}
           <motion.div {...rise(0.4)} className="mt-12 w-full border-t border-white/[0.07] pt-6 sm:mt-14">
             <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/32">{t("Works with", "Fonctionne avec")}</p>
