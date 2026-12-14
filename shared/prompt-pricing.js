@@ -1,12 +1,12 @@
-// The prompt library: lifetime (unlimited, paid once, the offer pushed), the
-// year at 79 € (unlimited) and the month at 39 € with MONTHLY_DAILY_COPIES
-// different prompts a day.
-// Lifetime is a Christmas offer at 99 € until 25 December 2026 included, then
-// 399 €: a real rise, announced on the page and never struck through (399 €
+// The prompt library: from 14 Dec 2026 lifetime (unlimited, paid once) is the
+// only offer on sale. The year (79 €) and the month (39 €, MONTHLY_DAILY_COPIES
+// prompts a day) are off sale; their subscribers keep renewing.
+// Lifetime is a Christmas offer at 39 € until 25 December 2026 included, then
+// 89 €: a real rise, announced on the page and never struck through (89 €
 // was never charged, so it cannot be a reference price).
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
-export const PRICE_LIFETIME_CHRISTMAS = 99;
-export const PRICE_LIFETIME_STANDARD = 399;
+export const PRICE_LIFETIME_CHRISTMAS = 39;
+export const PRICE_LIFETIME_STANDARD = 89;
 export const PRICE_MONTHLY = 39;
 export const PRICE_YEARLY = 79;
 export const MONTHLY_DAILY_COPIES = 3;
