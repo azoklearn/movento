@@ -138,6 +138,10 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Halden Peaks — Alpine Tower Elevator Ride", category: "Landing Page", type: "Hero", file: "Halden_Peaks_Alpine_Tower_Ride.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/alpine-tower-ride.mp4", tags: ["Scroll Camera Flight", "Floor Counter", "Scene Tags"], gradient: "from-[#b9acd8] via-[#294477] to-[#1d2f57]" },
+  { title: "Morello House — Cherry Chocolate Scroll Story", category: "E-commerce", type: "Landing", file: "Morello_House_Cherry_Chocolate_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/morello-cherry-scroll-v2.mp4", tags: ["WebGL Chroma Key", "Pinned Product", "Stepped Scenes"], gradient: "from-[#F2E8DA] via-[#8E2A2C] to-[#1A0807]" },
+  { title: "Ember & Bun — Smash Burger Scroll Story", category: "Landing Page", type: "Landing", file: "Ember_Bun_Smash_Burger_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/burger-stack.mp4", tags: ["Scroll-Scrubbed Film", "Exploded Layers", "Line-up Landing"], gradient: "from-[#E3B23C] via-[#3a2a14] to-[#110E09]" },
+  { title: "Leaf / Still — Stone Mill Matcha Film", category: "E-commerce", type: "Landing", file: "Leaf_Still_Stone_Mill_Matcha.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/stone-mill-matcha.mp4", tags: ["Pinned Scroll Film", "Explode Word", "Shop Dissolve"], gradient: "from-[#FAF6F3] via-[#98A648] to-[#1A2817]" },
   { title: "Redline Works — Motorsport Vortex Hero", category: "Portfolio", type: "Hero", file: "Redline_Works_Motorsport_Vortex.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/redline-vortex.mp4", tags: ["Three.js Spiral", "Scroll Pinned", "Card Flight"], gradient: "from-[#D01C35] via-[#3a0d12] to-[#0d0809]" },
   { title: "Kumo — Spinning Matcha Latte Scroll", category: "E-commerce", type: "Landing", file: "Kumo_Matcha_Latte_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/kumo-latte-scroll.mp4", tags: ["Three.js GLB", "Scroll Poses", "Ribbon Marquee"], gradient: "from-[#FFDEE7] via-[#F4A3B8] to-[#4A1B2C]" },
   { title: "Moo-Moo — Oat Milk Carton Wheel", category: "E-commerce", type: "Landing", file: "Moo_Moo_Oat_Milk_Carton.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/moo-moo-oat-milk.mp4", tags: ["Three.js Carton", "GSAP Wheel", "Rainbow Intro"], gradient: "from-[#FBE3A0] via-[#5B93BA] to-[#1E2A3A]" },
@@ -516,6 +520,10 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Halden_Peaks_Alpine_Tower_Ride.md",
+  "Morello_House_Cherry_Chocolate_Scroll.md",
+  "Ember_Bun_Smash_Burger_Scroll.md",
+  "Leaf_Still_Stone_Mill_Matcha.md",
   "Redline_Works_Motorsport_Vortex.md",
   "Kumo_Matcha_Latte_Scroll.md",
   "Moo_Moo_Oat_Milk_Carton.md",

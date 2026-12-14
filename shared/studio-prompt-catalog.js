@@ -1,6 +1,50 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Halden_Peaks_Alpine_Tower_Ride.md",
+    "title": "Halden Peaks — Alpine Tower Elevator Ride",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/alpine-tower-ride.mp4",
+    "tags": [
+      "Scroll Camera Flight",
+      "Floor Counter",
+      "Scene Tags"
+    ]
+  },
+  {
+    "file": "Morello_House_Cherry_Chocolate_Scroll.md",
+    "title": "Morello House — Cherry Chocolate Scroll Story",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/morello-cherry-scroll-v2.mp4",
+    "tags": [
+      "WebGL Chroma Key",
+      "Pinned Product",
+      "Stepped Scenes"
+    ]
+  },
+  {
+    "file": "Ember_Bun_Smash_Burger_Scroll.md",
+    "title": "Ember & Bun — Smash Burger Scroll Story",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/burger-stack.mp4",
+    "tags": [
+      "Scroll-Scrubbed Film",
+      "Exploded Layers",
+      "Line-up Landing"
+    ]
+  },
+  {
+    "file": "Leaf_Still_Stone_Mill_Matcha.md",
+    "title": "Leaf / Still — Stone Mill Matcha Film",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/stone-mill-matcha.mp4",
+    "tags": [
+      "Pinned Scroll Film",
+      "Explode Word",
+      "Shop Dissolve"
+    ]
+  },
+  {
     "file": "Redline_Works_Motorsport_Vortex.md",
     "title": "Redline Works — Motorsport Vortex Hero",
     "category": "Portfolio",
