@@ -138,6 +138,9 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Seoul Street — Drop Build Menu", category: "Landing Page", type: "Landing", file: "Seoul_Street_Drop_Build_Menu.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/seoul-street-menu.mp4", tags: ["Dish Build Videos", "Section Stepper", "Sliding Tabs"], gradient: "from-[#b9803a] via-[#2e2c2b] to-[#0c0b0b]" },
+  { title: "Red Tile Soda — Cherry Float Build", category: "E-commerce", type: "Landing", file: "Red_Tile_Soda_Cherry_Float.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/cherry-float-build.mp4", tags: ["WebGL Chroma Key", "Scroll-Scrubbed Film", "Handwritten Notes"], gradient: "from-[#ecebec] via-[#8f5a54] to-[#612420]" },
+  { title: "Nocturne — Cold Brew Can Slider", category: "E-commerce", type: "Hero", file: "Nocturne_Cold_Brew_Can_Slider.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/nocturne-brew-slider.mp4", tags: ["Motion-Smear Slider", "Entrance Clips", "Fly-to-Cart"], gradient: "from-[#cf9e61] via-[#0a0500] to-[#04070e]" },
   { title: "Halden Peaks — Alpine Tower Elevator Ride", category: "Landing Page", type: "Hero", file: "Halden_Peaks_Alpine_Tower_Ride.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/alpine-tower-ride.mp4", tags: ["Scroll Camera Flight", "Floor Counter", "Scene Tags"], gradient: "from-[#b9acd8] via-[#294477] to-[#1d2f57]" },
   { title: "Morello House — Cherry Chocolate Scroll Story", category: "E-commerce", type: "Landing", file: "Morello_House_Cherry_Chocolate_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/morello-cherry-scroll-v2.mp4", tags: ["WebGL Chroma Key", "Pinned Product", "Stepped Scenes"], gradient: "from-[#F2E8DA] via-[#8E2A2C] to-[#1A0807]" },
   { title: "Ember & Bun — Smash Burger Scroll Story", category: "Landing Page", type: "Landing", file: "Ember_Bun_Smash_Burger_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/burger-stack.mp4", tags: ["Scroll-Scrubbed Film", "Exploded Layers", "Line-up Landing"], gradient: "from-[#E3B23C] via-[#3a2a14] to-[#110E09]" },
@@ -520,6 +523,9 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Seoul_Street_Drop_Build_Menu.md",
+  "Red_Tile_Soda_Cherry_Float.md",
+  "Nocturne_Cold_Brew_Can_Slider.md",
   "Halden_Peaks_Alpine_Tower_Ride.md",
   "Morello_House_Cherry_Chocolate_Scroll.md",
   "Ember_Bun_Smash_Burger_Scroll.md",
