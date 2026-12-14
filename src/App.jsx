@@ -1042,11 +1042,13 @@ const PLAN_TERMS = [
   // enforced by api/prompt.js), beside lifetime at 99 €, which the page pushes.
   // 3 months and the year are off sale; their subscribers keep renewing on the
   // terms they took (the month taken at 29 € stays unlimited).
-  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: false, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
+  // From 14 Dec 2026 lifetime is the only offer: the month and the year are
+  // off sale (RETIRED_PLANS), their subscribers keep renewing.
+  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: true, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // Anchors: the same span bought quarter by quarter at the 3-month price.
   { id: "m3", price: 109, anchor: 109, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
   // The year: 79 € unlimited, no anchor above its own price (nothing struck).
-  { id: "m12", price: PROMPT_YEAR_PRICE, anchor: PROMPT_YEAR_PRICE, days: 365, retired: false, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
+  { id: "m12", price: PROMPT_YEAR_PRICE, anchor: PROMPT_YEAR_PRICE, days: 365, retired: true, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
 ];
 const termOf = (id) => PLAN_TERMS.find((term) => term.id === id);
 const discountOf = (id) => {
@@ -1335,9 +1337,9 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
-    originalPrice: eur(399),
-    // The promotional price is paid once for lifetime access.
-    nextPrice: undefined,
+    // Nothing struck: 89 € was never charged. It is announced as the price
+    // from 26 December instead (nextPrice), at the same size.
+    nextPrice: CHRISTMAS_PROMO ? eur(PRICE_LIFETIME_STANDARD) : undefined,
     nextWhen: t("From 26 December, lifetime access will cost", "À partir du 26 décembre, l'accès à vie coûtera"),
     deadline: CHRISTMAS_PROMO ? CHRISTMAS_PROMO_END : undefined,
     // No struck price: see LIFETIME_RISE_AT.
@@ -1347,7 +1349,7 @@ const plans = [
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
     billedNote: CHRISTMAS_PROMO
-      ? t("Buy before 26 December: you pay 99 € once and keep access for life, nothing more to pay.", "Achète avant le 26 décembre : tu paies 99 € une seule fois et tu gardes l'accès à vie, rien d'autre à payer.")
+      ? t(`Buy before 26 December: you pay ${eur(PRICE_LIFETIME)} once and keep access for life, nothing more to pay.`, `Achète avant le 26 décembre : tu paies ${eur(PRICE_LIFETIME)} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`)
       : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
@@ -3800,12 +3802,11 @@ async function copyTextToClipboard(text) {
 
 function runSelfTests() {
   // One offer, lifetime, mirroring RETIRED_PLANS in api/_shared.js.
-  console.assert(validatePlanId("lifetime") && validatePlanId("m1") && validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 4 : 3), "lifetime, the year and the month must be purchasable");
-  console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
-  console.assert(termOf("m12").price === 79 && discountOf("m12") === 0, "the year is 79 €, with no reduction shown");
+  console.assert(validatePlanId("lifetime") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "lifetime is the one offer on sale");
+  console.assert(["m1", "m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 39, "the month is 39 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 399), "lifetime is 99 € until Christmas, then 399 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 39 : 89), "lifetime is 39 € until Christmas, then 89 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -7893,10 +7894,9 @@ function CgvPage() {
       <div>
         <h2>3. Offres et prix</h2>
         <ul>
-          <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements mensuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
+          <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées. {CHRISTMAS_PROMO ? <>Ce prix est une offre de Noël valable jusqu'au 25 décembre 2026 inclus ; à partir du 26 décembre 2026, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li>
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
-          <li><strong className="text-white/75">Annuel : {eur(termOf("m12").price)} par an</strong>, copies illimitées, renouvelé chaque année et résiliable à tout moment. Les abonnements annuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix de leur souscription.</li>
-          <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées.</li>
+          <li>Les abonnements mensuel ({eur(termOf("m1").price)} par mois, {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour) et annuel ({eur(termOf("m12").price)} par an, copies illimitées) ne sont plus proposés à l'achat depuis le 14 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
           <li>L'abonnement de 3 mois, ainsi que les packs de prompts, ne sont plus proposés à l'achat. Ceux déjà souscrits restent valables aux conditions de leur souscription : les abonnements se renouvellent jusqu'à résiliation, et les prompts d'un pack restent accessibles sans limite de durée.</li>
         </ul>
