@@ -5,6 +5,8 @@ import { initAnalytics, track } from "./analytics.js";
 import App from "./App.jsx";
 import { saasPage } from "./saas/SaasRoutes.jsx";
 import { captureRef, isFirstRefVisitOfSession } from "./affiliate.js";
+import "@fontsource-variable/geist/index.css";
+import "@fontsource-variable/geist-mono/index.css";
 import "./index.css";
 
 // Whop redirects back to whatever URL is configured (often the site root) and

@@ -3673,7 +3673,7 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
           so the column does not jump as clips arrive. */}
       {/* The hairline is drawn over the clip (after:), so the edge stays crisp
           whatever the clip's own colours are at its border. */}
-      <div ref={containerRef} className="relative overflow-hidden rounded-[20px] bg-[#0A0A0C] transition duration-300 after:pointer-events-none after:absolute after:inset-0 after:z-[3] after:rounded-[20px] after:ring-1 after:ring-inset after:ring-white/[0.09] after:transition after:duration-300 group-hover:shadow-[0_34px_70px_-30px_rgba(0,0,0,1)] group-hover:after:ring-white/25">
+      <div ref={containerRef} className="relative overflow-hidden rounded-[14px] bg-[#0A0A0C] transition duration-500 after:pointer-events-none after:absolute after:inset-0 after:z-[3] after:rounded-[14px] after:ring-1 after:ring-inset after:ring-white/[0.08] after:transition after:duration-300 group-hover:shadow-[0_34px_70px_-30px_rgba(0,0,0,1)] group-hover:after:ring-white/20">
       {/* One <video> for every viewport. Phones used to get a separate path —
           the static poster instead of the clip, to save bandwidth — but with a
           poster missing for 88 of the 100 clips that path degraded to an empty
@@ -3710,8 +3710,8 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
       </div>
       <div className="flex items-center justify-between gap-2 px-1 pb-1 pt-3 sm:gap-3">
         <div className="flex min-w-0 items-baseline gap-2.5">
-          <h3 className="truncate text-[14px] font-semibold tracking-[-0.015em] text-[#FAFAFA] sm:text-[15px]">{item.title}</h3>
-          <p className="hidden flex-none text-xs text-white/40 sm:block">{item.category}</p>
+          <h3 className="truncate text-[14px] font-medium tracking-[-0.015em] text-[#FAFAFA] sm:text-[14.5px]">{item.title}</h3>
+          <p className="hidden flex-none font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/35 sm:block">{item.category}</p>
         </div>
         {badge}
       </div>
@@ -4597,25 +4597,36 @@ function MoventoPages() {
         {/* Two groups on one line: how the cards are ordered, then which
             category, in its own capsule that scrolls sideways (with an arrow
             on a mouse). Stacked on a phone. */}
+        {/* The gallery's own title, like a section of a magazine: an eyebrow,
+            a light title in two tones, the count on the right. */}
+        <div data-gallery-head className="mb-7 mt-4 flex flex-col gap-4 px-1 sm:mb-9 sm:mt-8 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="mv-eyebrow"><Icon name="sparkles" className="h-3 w-3 text-white/50" /> {t("The gallery", "La galerie")}</span>
+            <h2 className="mt-4 text-[clamp(2rem,4.6vw,3.7rem)] font-[380] leading-[1] tracking-[-0.05em] text-[#FAFAFA]">
+              {t("Every design,", "Tous les designs,")} <span className="text-white/38">{t("ready to paste.", "prêts à coller.")}</span>
+            </h2>
+          </div>
+          <p className="flex-none font-mono text-[11px] uppercase tracking-[0.14em] text-white/40">{filtered.length === availablePrompts.length ? t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`) : `${filtered.length} / ${availablePrompts.length} prompts`}</p>
+        </div>
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="flex flex-none items-center gap-1 self-start rounded-full bg-[#141416] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_rgba(255,255,255,0.05)]">
+          <div className="flex flex-none items-center gap-1 self-start rounded-full bg-white/[0.02] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
             {[["featured", t("Featured", "À la une")], ["recent", t("Recent", "Récents")]].map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => { setGalleryOrder(key); track("gallery_order", { order: key }); }}
-                className={`rounded-full px-4 py-2 text-[13px] font-semibold transition duration-200 sm:px-5 ${galleryOrder === key ? "bg-[#FAFAFA] text-[#0A0A0B] shadow-[0_6px_18px_-8px_rgba(237,233,224,0.55)]" : "text-white/55 hover:text-white"}`}
+                className={`rounded-full px-4 py-[7px] text-[13px] font-medium tracking-[-0.01em] transition duration-200 sm:px-5 ${galleryOrder === key ? "bg-[#FAFAFA] text-[#0A0A0B]" : "text-white/55 hover:text-white"}`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="relative min-w-0 flex-1 rounded-full bg-[#141416] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_rgba(255,255,255,0.05)]">
+          <div className="relative min-w-0 flex-1 rounded-full bg-white/[0.02] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
             <div ref={chipsRef} className="flex gap-1 overflow-x-auto pr-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {[["all", t("All", "Tout")], ...GALLERY_CATEGORIES.map((c) => [c, c])].map(([key, label]) => (
                 <button
                   key={key}
                   onClick={() => { setGalleryFilter(key); track("gallery_filter", { filter: key }); }}
-                  className={`flex-none whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold transition duration-200 ${galleryFilter === key ? "bg-[#FAFAFA] text-[#0A0A0B] shadow-[0_6px_18px_-8px_rgba(237,233,224,0.55)]" : "text-white/55 hover:bg-white/[0.05] hover:text-white"}`}
+                  className={`flex-none whitespace-nowrap rounded-full px-4 py-[7px] text-[13px] font-medium tracking-[-0.01em] transition duration-200 ${galleryFilter === key ? "bg-[#FAFAFA] text-[#0A0A0B]" : "text-white/55 hover:bg-white/[0.05] hover:text-white"}`}
                 >
                   {label}
                 </button>
@@ -4625,7 +4636,7 @@ function MoventoPages() {
               type="button"
               onClick={() => chipsRef.current?.scrollBy({ left: 240, behavior: "smooth" })}
               aria-label={t("More categories", "Plus de catégories")}
-              className="absolute right-1.5 top-1/2 hidden h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-[#26262A] text-white/80 shadow-[-14px_0_18px_#141416,inset_0_0_0_1px_rgba(255,255,255,0.08)] transition hover:text-white sm:grid"
+              className="absolute right-1.5 top-1/2 hidden h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-[#1a1a1c] text-white/80 shadow-[-14px_0_18px_#080808,inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:text-white sm:grid"
             >
               <Icon name="arrow" className="h-3.5 w-3.5" />
             </button>
@@ -5928,7 +5939,6 @@ function useNextDrop() {
   const total = Math.max(0, Math.ceil((at - now) / 1000));
   return { h: pad2(Math.floor(total / 3600)), m: pad2(Math.floor((total % 3600) / 60)), s: pad2(total % 60) };
 }
-const DROP_EDGE = "bg-[linear-gradient(120deg,rgba(255,106,125,0.85),rgba(194,91,245,0.85)_50%,rgba(124,140,255,0.85))]";
 const DropDot = () => (
   <span aria-hidden="true" className="relative flex h-2 w-2 flex-none">
     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70 motion-reduce:hidden" />
@@ -5941,19 +5951,19 @@ const NO_DROP_OVERLAY = new Set(["/commencer", "/success", "/admin", "/subscript
 function NextDropOverlay({ path }) {
   const { h, m, s } = useNextDrop();
   if (NO_DROP_OVERLAY.has(path)) return null;
-  const tile = "grid h-[30px] min-w-[34px] place-items-center rounded-[10px] bg-white/[0.09] px-1 text-[15px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] sm:h-[34px] sm:min-w-[40px] sm:text-[17px]";
-  const colon = <span aria-hidden="true" className="text-[14px] font-semibold text-white/30">:</span>;
+  const tile = "grid h-[24px] min-w-[28px] place-items-center rounded-[7px] bg-white/[0.06] px-1 font-mono text-[12.5px] font-medium tabular-nums leading-none text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:h-[26px] sm:min-w-[30px] sm:text-[13px]";
+  const colon = <span aria-hidden="true" className="font-mono text-[12px] text-white/25">:</span>;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[78px] z-30 flex justify-center px-3">
-      <motion.a href="/#prompts" data-next-drop onClick={() => track("next_drop_clicked")} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} className={`pointer-events-auto rounded-full p-px shadow-[0_18px_50px_-14px_rgba(194,91,245,0.95)] transition duration-300 hover:-translate-y-0.5 ${DROP_EDGE}`}>
-        <span className="flex items-center gap-2.5 rounded-full bg-[#0a0a0c] py-[6px] pl-3.5 pr-[7px] sm:gap-3.5 sm:pl-4">
+      <motion.a href="/#prompts" data-next-drop onClick={() => track("next_drop_clicked")} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} className="pointer-events-auto rounded-full bg-[#0b0b0c]/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_16px_40px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18),0_16px_40px_-18px_rgba(0,0,0,0.9)]">
+        <span className="flex items-center gap-2.5 rounded-full py-[5px] pl-3.5 pr-[6px] sm:gap-3 sm:pl-4">
           <DropDot />
           {/* One line at any width: the short form on a narrow phone. */}
-          <span className="whitespace-nowrap text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#D9CCFF] sm:text-[12px] sm:tracking-[0.16em]">{t("New prompts", "Nouveaux prompts")}<span className="hidden min-[400px]:inline"> {t("in", "dans")}</span></span>
+          <span className="whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-white/60 sm:text-[11px] sm:tracking-[0.14em]">{t("New prompts", "Nouveaux prompts")}<span className="hidden min-[400px]:inline"> {t("in", "dans")}</span></span>
           <span role="timer" className="flex items-center gap-1">
             <span className={tile}>{h}</span>{colon}<span className={tile}>{m}</span>{colon}<span className={tile}>{s}</span>
           </span>
-          <span className="hidden pr-2 text-[12px] text-white/45 md:inline">{t("every day at 7 pm, Paris time", "chaque jour à 19 h")}</span>
+          <span className="hidden pr-2 text-[12px] text-white/38 md:inline">{t("every day at 7 pm, Paris time", "chaque jour à 19 h")}</span>
         </span>
       </motion.a>
     </div>
@@ -5961,30 +5971,60 @@ function NextDropOverlay({ path }) {
 }
 
 function LandingHero() {
+  // Framed like a product shot: a dark panel with a soft light, film grain and
+  // a faded blueprint grid, hairlines running off its edges across the page.
+  const rise = (delay) => ({ initial: { opacity: 0, y: 14, filter: "blur(6px)" }, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, transition: { duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] } });
+  const node = "mv-node";
   return (
-    <header className="relative z-10 mx-auto flex max-w-3xl flex-col items-center px-5 pb-8 pt-16 text-center sm:pb-10 sm:pt-24">
-      <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="text-[clamp(2.1rem,6.4vw,3.9rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
-        {t("Premium websites,", "Des sites premium,")} <span className="text-white/45">{t("built with AI.", "créés avec l'IA.")}</span>
-      </motion.h1>
-      <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.08 }} className="mt-5 max-w-md text-[16px] leading-7 text-white/50 sm:text-[17px]">
-        {t(`${availablePrompts.length} prompts to paste into Lovable, Cursor or Claude.`, `${availablePrompts.length} prompts à coller dans Lovable, Cursor ou Claude.`)}
-      </motion.p>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.16 }} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-          {/* One door: the prompts. */}
-          <a href="#prompts" onClick={() => track("hero_cta_gallery")} data-hero-prompts className="mv-chrome-wrap group relative inline-flex rounded-full p-[1.5px] transition duration-300 hover:-translate-y-0.5 active:scale-[0.97]">
-            <span aria-hidden="true" className="mv-chrome-spin" />
-            <span className="mv-chrome relative inline-flex h-12 items-center gap-3 rounded-full pl-6 pr-1.5 text-[15px] font-semibold">
-              <span className="relative z-[1]">{t("See the prompts", "Voir les prompts")}</span>
-              <span className="relative z-[1] grid h-9 w-9 place-items-center rounded-full bg-[#0b0b0d] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
-            </span>
-          </a>
-        </motion.div>
-      {/* The three answers a first visit is looking for, under the button. */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.28 }} className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-white/55">
-        <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3.5 w-3.5 text-emerald-300" /> {t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}</span>
-        <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3.5 w-3.5 text-amber-400" /> {t("Instant access", "Accès immédiat")}</span>
-        <span className="flex items-center gap-1.5"><Icon name="lock" className="h-3.5 w-3.5 text-white/50" /> {t("Secure payment", "Paiement sécurisé")}</span>
-      </motion.div>
+    <header data-hero className="relative z-10 mx-auto max-w-[1320px] px-3 pt-1 sm:px-5">
+      <div className="relative">
+        <span aria-hidden="true" className="mv-hairline top-0" />
+        <span aria-hidden="true" className="mv-hairline bottom-0" />
+        <span aria-hidden="true" className={`${node} -left-[3px] -top-[3px]`} />
+        <span aria-hidden="true" className={`${node} -right-[3px] -top-[3px]`} />
+        <span aria-hidden="true" className={`${node} -bottom-[3px] -left-[3px]`} />
+        <span aria-hidden="true" className={`${node} -bottom-[3px] -right-[3px]`} />
+        <div className="mv-hero-frame flex flex-col items-center px-5 pb-8 pt-12 text-center sm:px-10 sm:pb-9 sm:pt-[72px]">
+          <div aria-hidden="true" className="mv-hero-grid" />
+          <motion.span {...rise(0)} className="mv-eyebrow"><DropDot /> {t(`${availablePrompts.length} prompts · new ones every day`, `${availablePrompts.length} prompts · des nouveaux chaque jour`)}</motion.span>
+          <motion.h1 {...rise(0.08)} className="mt-7 max-w-[16ch] text-[clamp(2.5rem,7vw,5.6rem)] font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
+            {t("Premium websites,", "Des sites premium,")} <span className="text-white/38">{t("built with AI.", "créés avec l'IA.")}</span>
+          </motion.h1>
+          <motion.p {...rise(0.16)} className="mt-6 max-w-[34rem] text-[16px] leading-7 text-white/52 sm:text-[17.5px]">
+            {t("Copy a prompt, paste it into Claude, Cursor or Lovable, and get an animated site nobody else has.", "Copie un prompt, colle-le dans Claude, Cursor ou Lovable, et obtiens un site animé que personne d'autre n'a.")}
+          </motion.p>
+          <motion.div {...rise(0.24)} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            {/* One door: the prompts. */}
+            <a href="#prompts" onClick={() => track("hero_cta_gallery")} data-hero-prompts className="mv-chrome-wrap group relative inline-flex rounded-full p-[1.5px] transition duration-300 hover:-translate-y-0.5 active:scale-[0.97]">
+              <span aria-hidden="true" className="mv-chrome-spin" />
+              <span className="mv-chrome relative inline-flex h-12 items-center gap-3 rounded-full pl-6 pr-1.5 text-[15px] font-semibold">
+                <span className="relative z-[1]">{t("See the prompts", "Voir les prompts")}</span>
+                <span className="relative z-[1] grid h-9 w-9 place-items-center rounded-full bg-[#0b0b0d] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+              </span>
+            </a>
+          </motion.div>
+          {/* The three answers a first visit is looking for, in small capitals. */}
+          <motion.div {...rise(0.32)} className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/42 max-sm:flex-col">
+            <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3 w-3 text-emerald-300/90" /> {t(`Refund within ${LEGAL.refundDays} days`, `Remboursé sous ${LEGAL.refundDays} jours`)}</span>
+            <span aria-hidden="true" className="hidden text-white/20 sm:inline">/</span>
+            <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3 w-3 text-amber-300/90" /> {t("Instant access", "Accès immédiat")}</span>
+            <span aria-hidden="true" className="hidden text-white/20 sm:inline">/</span>
+            <span className="flex items-center gap-1.5"><Icon name="lock" className="h-3 w-3" /> {t("Secure payment", "Paiement sécurisé")}</span>
+          </motion.div>
+          {/* The tools the prompts are written for. */}
+          <motion.div {...rise(0.4)} className="mt-12 w-full border-t border-white/[0.07] pt-6 sm:mt-14">
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/32">{t("Works with", "Fonctionne avec")}</p>
+            <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 sm:gap-x-11">
+              {TOOL_LOGOS.map((tool) => (
+                <li key={tool.name} className="flex items-center gap-2 text-white/42 transition duration-300 hover:text-white/80">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]" fill="currentColor" fillRule="evenodd"><path d={tool.d} /></svg>
+                  <span className="text-[14.5px] font-medium tracking-[-0.01em]">{tool.name}</span>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        </div>
+      </div>
     </header>
   );
 }
@@ -6694,11 +6734,11 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
   return (
     <>
     <header className="fixed inset-x-0 top-0 z-30 w-full px-3 pt-3 sm:px-5">
-      <div className={`mx-auto flex h-[60px] max-w-[1320px] items-center gap-6 rounded-full pl-5 pr-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-6 ${scrolled ? "bg-[#0c0c0e]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"}`}>
+      <div className={`mx-auto flex h-[58px] max-w-[1320px] items-center gap-6 rounded-full pl-5 pr-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-6 ${scrolled ? "bg-[#0a0a0b]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),inset_0_1px_0_rgba(255,255,255,0.05),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-[#0a0a0b]/40 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_rgba(255,255,255,0.04)]"}`}>
         <a href="/" className="flex-none transition hover:opacity-85" aria-label="Movento"><Logo /></a>
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("Sections", "Sections")}>
           {NAV_PRIMARY().map((link) => (
-            <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-2 text-[15px] font-medium transition ${isActive(link) ? "text-[#FAFAFA]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
+            <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
               {link.label}
             </a>
           ))}
@@ -6707,12 +6747,12 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
         <div className="ml-auto flex items-center gap-1">
           <nav className="hidden items-center gap-1 lg:flex" aria-label={t("Account", "Compte")}>
             {NAV_SECONDARY().map((link) => (
-              <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-2 text-[15px] font-medium transition ${isActive(link) ? "text-[#FAFAFA]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
+              <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
                 {link.label}
               </a>
             ))}
             {getStoredAccessEmail() && (
-              <button type="button" onClick={signOut} className="rounded-full px-3 py-2 text-[15px] font-medium text-white/55 transition hover:text-[#FAFAFA]">{t("Sign out", "Se déconnecter")}</button>
+              <button type="button" onClick={signOut} className="rounded-full px-3 py-1.5 text-[14px] font-[450] text-white/55 transition hover:text-[#FAFAFA]">{t("Sign out", "Se déconnecter")}</button>
             )}
           </nav>
           {/* Members only (the gallery passes onStudio once the access is
@@ -8617,13 +8657,13 @@ function PricingPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {CHRISTMAS_PROMO
-              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access, paid once`, `l'accès à vie, payé une fois`)} <span className="text-white/40">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)} <span className="text-white/40">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></>
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/40">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)} <span className="text-white/40">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></span></>
               : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
               : <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for lifetime access", "l'accès à vie")}</>}
           </span>
           )}
-          <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,6vw,4.8rem)]" : "text-[clamp(2.7rem,8vw,7.8rem)]"} font-extrabold uppercase leading-[0.94] tracking-[-0.065em] text-[#FAFAFA]`}>
+          <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
             {fromOnboarding?.pour === "shop"
