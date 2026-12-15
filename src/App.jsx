@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MoventoLogo } from "./brand.jsx";
+import { MoventoLoader, MoventoLogo } from "./brand.jsx";
 import ChromeRibbons from "./ChromeRibbons.jsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { loadWhop } from "@whop/elements";
@@ -4470,6 +4470,7 @@ function MoventoPages() {
   const isLeadsPage = typeof window !== "undefined" && window.location.pathname === "/leads";
   const isAiPage = typeof window !== "undefined" && window.location.pathname === "/ai";
   const isCustomPage = typeof window !== "undefined" && window.location.pathname === "/sur-mesure";
+  const isCustomOrderPage = typeof window !== "undefined" && window.location.pathname === "/prompt-sur-mesure";
   const isAccountPage = typeof window !== "undefined" && window.location.pathname === "/account";
   const isStartPage = typeof window !== "undefined" && window.location.pathname === "/commencer";
 
@@ -4818,6 +4819,7 @@ function MoventoPages() {
   if (legalPath === "/remboursement") return <RefundPage />;
   if (legalPath === "/confidentialite") return <PrivacyPage />;
   if (isPricingPage) return <PricingPage />;
+  if (isCustomOrderPage) return <CustomOrderPage />;
   if (isTikTokPage) return <TikTokPage />;
   if (isChoosePage) return <ChoosePromptsPage />;
   if (isSubscriptionPage) return <SubscriptionPage />;
@@ -5663,6 +5665,323 @@ function CustomContent({ email }) {
   );
 }
 
+// /prompt-sur-mesure — a prompt made to order, bought on its own by anyone:
+// a site that inspires them, or their own brand, described in words and
+// pictures; 49 € on Mollie; written by hand and delivered on a private link
+// (?order=&k=) within CUSTOM_ORDER_HOURS (api/custom-order.js). The orders
+// land in /admin with the requests made with the option.
+const CUSTOM_ORDER_PRICE = 49;
+const CUSTOM_ORDER_HOURS = 48;
+const CUSTOM_ORDER_MAX_IMAGES = 6;
+const CUSTOM_ORDERS_KEY = "movento_custom_orders";
+// A picture made small enough to travel and to keep: at most 1600 px on its
+// long side, WebP (keeps a logo's transparency), quality lowered until it fits.
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    let max = 1600;
+    for (let round = 0; round < 6; round++) {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      for (const q of [0.86, 0.74, 0.6]) {
+        let data = c.toDataURL("image/webp", q);
+        if (!data.startsWith("data:image/webp")) data = c.toDataURL("image/jpeg", q);
+        if (data.length <= 850_000) return data;
+      }
+      max = Math.round(max * 0.75);
+    }
+    throw new Error("too big");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function CustomOrderPage() {
+  const params = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const orderId = params.get("order") || "";
+  const orderKey = params.get("k") || "";
+  return (
+    <main className="relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
+      <SiteNav />
+      <div className="relative z-10 mx-auto max-w-[1080px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+        {orderId && orderKey ? <CustomOrderStatus id={orderId} k={orderKey} left={params.get("left") === "1"} /> : <CustomOrderForm />}
+      </div>
+      <SiteFooter />
+    </main>
+  );
+}
+
+function CustomOrderForm() {
+  const [kind, setKind] = useState("inspiration");
+  const [url, setUrl] = useState("");
+  const [brand, setBrand] = useState("");
+  const [notes, setNotes] = useState("");
+  const [email, setEmail] = useState(() => getStoredAccessEmail() || getStoredLeadEmail() || "");
+  const [images, setImages] = useState([]); // { id, data }
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [drag, setDrag] = useState(false);
+  const fileRef = useRef(null);
+  useEffect(() => { track("custom_order_viewed"); }, []);
+
+  async function addFiles(list) {
+    const files = [...(list || [])].filter((f) => /^image\//.test(f.type)).slice(0, CUSTOM_ORDER_MAX_IMAGES - images.length);
+    if (!files.length) return;
+    setError("");
+    setBusy(t("Preparing your pictures…", "Préparation des images…"));
+    const added = [];
+    for (const f of files) {
+      try { added.push({ id: `${f.name}-${f.size}-${Math.random()}`, data: await shrinkImage(f) }); }
+      catch { setError(t(`“${f.name}” could not be read.`, `« ${f.name} » n'a pas pu être lue.`)); }
+    }
+    setImages((prev) => [...prev, ...added].slice(0, CUSTOM_ORDER_MAX_IMAGES));
+    setBusy("");
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    setError("");
+    const post = async (body) => {
+      const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(apiError(d, t("Something went wrong. Try again.", "Un souci est survenu. Réessaie.")));
+      return d;
+    };
+    try {
+      setBusy(t("Saving your brief…", "Enregistrement de ta demande…"));
+      const { order, key } = await post({ action: "draft", email: cleanEmail(email), kind, url, brand, notes });
+      for (let n = 0; n < images.length; n++) {
+        setBusy(t(`Sending picture ${n + 1} of ${images.length}…`, `Envoi de l'image ${n + 1} sur ${images.length}…`));
+        await post({ action: "image", order, key, n, data: images[n].data });
+      }
+      setBusy(t("Taking you to the payment…", "Redirection vers le paiement…"));
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(CUSTOM_ORDERS_KEY) || "[]");
+        window.localStorage.setItem(CUSTOM_ORDERS_KEY, JSON.stringify([{ order, key, at: Date.now(), what: kind === "brand" ? brand : url }, ...saved].slice(0, 10)));
+        window.localStorage.setItem("movento_lead_email", cleanEmail(email));
+      } catch {}
+      const { checkoutUrl } = await post({ action: "checkout", order, key, visitor: visitorId(), ref: getRef() || undefined });
+      track("custom_order_checkout", { kind, images: images.length, ...refProps() });
+      window.location.assign(checkoutUrl);
+    } catch (err) {
+      setError(err.message);
+      setBusy("");
+    }
+  }
+
+  const field = "h-12 w-full rounded-2xl bg-white/[0.04] px-4 text-[15px] text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-white/35";
+  const steps = [
+    [t("Describe it", "Tu décris"), t("A site that inspires you, or your own brand, in words and pictures.", "Un site qui t'inspire, ou ta propre marque, avec du texte et des images.")],
+    [t("We write it", "On l'écrit"), t(`By hand, for your site, within ${CUSTOM_ORDER_HOURS} h.`, `À la main, pour ton site, en ${CUSTOM_ORDER_HOURS} h maximum.`)],
+    [t("You paste it", "Tu le colles"), t("Into Claude, Cursor or Lovable, and your site comes out.", "Dans Claude, Cursor ou Lovable, et ton site sort.")],
+  ];
+  return (
+    <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+      <div className="lg:sticky lg:top-32 lg:self-start">
+        <span className="mv-eyebrow"><Icon name="sparkles" className="h-3.5 w-3.5" /> {t("Made to order", "Sur mesure")}</span>
+        <h1 className="mt-6 text-[clamp(2.4rem,5.6vw,4.4rem)] font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
+          {t("Your prompt,", "Ton prompt,")} <span className="text-white/38">{t("made for your site.", "fait pour ton site.")}</span>
+        </h1>
+        <p className="mt-5 max-w-[30rem] text-[16px] leading-7 text-white/55">
+          {t(`A site that inspires you, or your own site with your logo and your brand: tell us, and we write its prompt by hand. Delivered within ${CUSTOM_ORDER_HOURS} h.`, `Un site qui t'inspire, ou ton propre site avec ton logo et ta marque : dis-nous tout, on écrit son prompt à la main. Livré en ${CUSTOM_ORDER_HOURS} h maximum.`)}
+        </p>
+        <ol className="mt-8 grid gap-3">
+          {steps.map(([title, text], i) => (
+            <li key={title} className="flex gap-4 rounded-2xl bg-white/[0.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
+              <span className="mv-chrome grid h-8 w-8 flex-none place-items-center rounded-full text-[13px] font-bold"><span className="relative z-[1]">{i + 1}</span></span>
+              <span><span className="block text-[15px] font-medium text-white">{title}</span><span className="mt-0.5 block text-[13.5px] leading-6 text-white/50">{text}</span></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <form onSubmit={submit} noValidate className="mv-wheel-card relative rounded-[28px] p-5 sm:p-7">
+        <div role="radiogroup" aria-label={t("What is it for", "C'est pour quoi")} className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/[0.04] p-1.5 ring-1 ring-white/[0.08]">
+          {[["inspiration", t("A site that inspires me", "Un site qui m'inspire")], ["brand", t("My own site", "Mon propre site")]].map(([id, label]) => (
+            <button key={id} type="button" role="radio" aria-checked={kind === id} onClick={() => setKind(id)} className={`h-11 rounded-xl text-[14px] font-medium transition ${kind === id ? "bg-white text-black shadow-[0_6px_20px_-8px_rgba(255,255,255,0.5)]" : "text-white/60 hover:text-white"}`}>{label}</button>
+          ))}
+        </div>
+
+        {kind === "inspiration" ? (
+          <label className="mt-5 block">
+            <span className="text-[13px] font-medium text-white/70">{t("The site's address", "L'adresse du site")}</span>
+            <input value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="exemple.com" className={`mt-2 ${field}`} />
+          </label>
+        ) : (
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[13px] font-medium text-white/70">{t("Your brand", "Ta marque")}</span>
+              <input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={120} placeholder={t("Café Lune", "Café Lune")} className={`mt-2 ${field}`} />
+            </label>
+            <label className="block">
+              <span className="text-[13px] font-medium text-white/70">{t("Your current site (optional)", "Ton site actuel (facultatif)")}</span>
+              <input value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoCapitalize="none" spellCheck={false} placeholder="monsite.fr" className={`mt-2 ${field}`} />
+            </label>
+          </div>
+        )}
+
+        <label className="mt-5 block">
+          <span className="text-[13px] font-medium text-white/70">{t("What you want", "Ce que tu veux")}</span>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={6} maxLength={4000}
+            placeholder={kind === "brand"
+              ? t("Your activity, your colours, the sections you need, the mood, sites you like… Everything that helps.", "Ton activité, tes couleurs, les sections voulues, l'ambiance, des sites que tu aimes… Tout ce qui aide.")
+              : t("What you like about it, what to change (colours, texts, your brand), the sections to keep…", "Ce qui te plaît dans ce site, ce qu'il faut changer (couleurs, textes, ta marque), les sections à garder…")}
+            className="mt-2 w-full resize-y rounded-2xl bg-white/[0.04] px-4 py-3 text-[15px] leading-6 text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-white/35" />
+        </label>
+
+        <div className="mt-5">
+          <span className="text-[13px] font-medium text-white/70">{t("Pictures: logo, photos, screenshots", "Images : logo, photos, captures")} <span className="text-white/35">({images.length}/{CUSTOM_ORDER_MAX_IMAGES})</span></span>
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
+            className={`mt-2 grid grid-cols-3 gap-2 rounded-2xl border border-dashed p-2 transition sm:grid-cols-4 ${drag ? "border-white/45 bg-white/[0.07]" : "border-white/15 bg-white/[0.02]"}`}
+          >
+            {images.map((img) => (
+              <div key={img.id} className="group relative aspect-square overflow-hidden rounded-xl bg-white/[0.04]">
+                <img src={img.data} alt="" className="h-full w-full object-cover" />
+                <button type="button" onClick={() => setImages((prev) => prev.filter((x) => x.id !== img.id))} aria-label={t("Remove", "Retirer")} className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/70 text-white/85 transition hover:bg-black"><Icon name="close" className="h-3.5 w-3.5" /></button>
+              </div>
+            ))}
+            {images.length < CUSTOM_ORDER_MAX_IMAGES && (
+              <button type="button" onClick={() => fileRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl text-white/50 transition hover:bg-white/[0.04] hover:text-white">
+                <span className="text-[22px] leading-none">+</span>
+                <span className="px-1 text-center text-[11.5px] leading-4">{t("Add pictures", "Ajouter des images")}</span>
+              </button>
+            )}
+          </div>
+          <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
+        </div>
+
+        <label className="mt-5 block">
+          <span className="text-[13px] font-medium text-white/70">{t("Your email (where your prompt is sent)", "Ton email (pour recevoir ton prompt)")}</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder={t("you@email.com", "ton@email.com")} className={`mt-2 ${field}`} />
+        </label>
+
+        <div className="mt-6 flex items-baseline justify-between gap-3 border-t border-white/[0.08] pt-5">
+          <span className="text-[14px] text-white/55">{t(`One prompt, delivered within ${CUSTOM_ORDER_HOURS} h`, `Un prompt, livré en ${CUSTOM_ORDER_HOURS} h maximum`)}</span>
+          <span className="text-[30px] font-semibold tracking-[-0.04em] text-white">{eur(CUSTOM_ORDER_PRICE)}</span>
+        </div>
+        <button type="submit" disabled={Boolean(busy)} className="mv-chrome-wrap group relative mt-4 flex w-full rounded-full p-[1.5px] transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-70">
+          <span aria-hidden="true" className="mv-chrome-spin" />
+          <span className="mv-chrome relative flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{busy || t(`Order my prompt — ${eur(CUSTOM_ORDER_PRICE)}`, `Commander mon prompt — ${eur(CUSTOM_ORDER_PRICE)}`)}</span></span>
+        </button>
+        {error && <p role="alert" className="mt-3 text-center text-[13px] text-red-300">{error}</p>}
+        <p className="mt-3.5 text-center text-[11.5px] leading-5 text-white/40">
+          {t("Secure payment by Mollie. If we cannot make your request, you are refunded.", "Paiement sécurisé par Mollie. Si on ne peut pas réaliser ta demande, tu es remboursé.")} <a href="/cgv" className="underline underline-offset-2 hover:text-white/70">{t("Terms", "CGV")}</a>
+        </p>
+      </form>
+    </div>
+  );
+}
+
+function CustomOrderStatus({ id, k, left }) {
+  const [state, setState] = useState({ loading: true });
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const link = typeof window !== "undefined" ? `${window.location.origin}/prompt-sur-mesure?order=${id}&k=${k}` : "";
+  useEffect(() => {
+    let alive = true;
+    let tries = 0;
+    const load = async () => {
+      try {
+        const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", order: id, key: k }) });
+        const d = await r.json().catch(() => ({}));
+        if (!alive) return;
+        if (!r.ok) { setState({ loading: false, error: apiError(d, t("Order not found.", "Commande introuvable.")) }); return; }
+        setState({ loading: false, ...d });
+        // Just back from Mollie: the payment may take a few seconds to settle.
+        if (!d.paid && !d.failed && !left && tries++ < 15) setTimeout(load, 3000);
+        if (d.paid && tries <= 1) track("custom_order_paid");
+      } catch {
+        if (alive) setState({ loading: false, error: t("Could not load your order. Reload the page.", "Impossible de charger ta commande. Recharge la page.") });
+      }
+    };
+    load();
+    return () => { alive = false; };
+  }, [id, k, left]);
+
+  async function retry() {
+    setBusy(true);
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "checkout", order: id, key: k, visitor: visitorId() }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start.", "Le paiement n'a pas pu démarrer.")));
+      window.location.assign(d.checkoutUrl);
+    } catch (err) {
+      setState((s) => ({ ...s, error: err.message }));
+      setBusy(false);
+    }
+  }
+
+  const req = state.request;
+  const card = "mv-wheel-card relative mx-auto max-w-[680px] rounded-[28px] p-6 sm:p-9";
+  if (state.loading) return <div className="grid min-h-[50vh] place-items-center"><MoventoLoader size={44} label={t("Loading your order…", "Chargement de ta commande…")} /></div>;
+  if (state.error && !state.hours) return <div className={card}><p className="text-center text-white/70">{state.error}</p><div className="mt-5 text-center"><a href="/prompt-sur-mesure" className="text-sm font-semibold text-white underline underline-offset-4">{t("Make a new order", "Faire une nouvelle commande")}</a></div></div>;
+  if (!state.paid) {
+    const waiting = !state.failed && !left;
+    return (
+      <div className={`${card} text-center`}>
+        {waiting ? <MoventoLoader size={44} label={t("Confirming your payment…", "Confirmation de ton paiement…")} /> : (
+          <>
+            <h1 className="text-[30px] font-[400] tracking-[-0.04em] text-white">{t("Your payment did not go through", "Ton paiement n'a pas abouti")}</h1>
+            <p className="mt-3 text-[15px] leading-7 text-white/55">{t("Your brief and your pictures are kept. You can pay again, with another card if needed.", "Ta demande et tes images sont gardées. Tu peux payer à nouveau, avec une autre carte si besoin.")}</p>
+            <button type="button" onClick={retry} disabled={busy} className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Pay ${eur(CUSTOM_ORDER_PRICE)}`, `Payer ${eur(CUSTOM_ORDER_PRICE)}`)}</button>
+            {state.error && <p className="mt-3 text-[13px] text-red-300">{state.error}</p>}
+          </>
+        )}
+      </div>
+    );
+  }
+  const done = req?.status === "done";
+  const refused = req?.status === "refused";
+  return (
+    <div className={card}>
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium ${done ? "bg-emerald-400/12 text-emerald-300" : refused ? "bg-red-400/12 text-red-300" : "bg-white/[0.06] text-white/70"}`}>
+        <Icon name={done ? "check" : refused ? "alert" : "sparkles"} className="h-3.5 w-3.5" />
+        {done ? t("Delivered", "Livré") : refused ? t("Could not be made", "Pas réalisable") : t("Order received", "Commande reçue")}
+      </span>
+      <h1 className="mt-4 text-[clamp(1.9rem,4.5vw,2.8rem)] font-[400] leading-[1.04] tracking-[-0.045em] text-white">
+        {done ? t("Your prompt is ready.", "Ton prompt est prêt.") : refused ? t("We could not make this one.", "On n'a pas pu réaliser celui-ci.") : t("Thank you! We are on it.", "Merci ! On s'en occupe.")}
+      </h1>
+      <p className="mt-3 text-[15px] leading-7 text-white/55">
+        {done
+          ? t("Copy it and paste it into Claude, Cursor or Lovable.", "Copie-le et colle-le dans Claude, Cursor ou Lovable.")
+          : refused
+          ? `${req.reason || ""} ${t("You will be refunded.", "Tu seras remboursé.")}`
+          : t(`Your prompt will be written by hand and delivered here before ${new Intl.DateTimeFormat(t("en-GB", "fr-FR"), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(req.dueAt))}. Keep this page's link: it is your access.`, `Ton prompt sera écrit à la main et livré ici avant ${new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(req.dueAt))}. Garde le lien de cette page : c'est ton accès.`)}
+      </p>
+      {!done && !refused && (
+        <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl bg-white/[0.04] p-2 pl-4 ring-1 ring-white/10">
+          <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-white/55">{link}</span>
+          <button type="button" onClick={async () => { if (await copyTextToClipboard(link)) { setCopied(true); setTimeout(() => setCopied(false), 1600); } }} className="h-9 flex-none rounded-full bg-white px-4 text-[13px] font-semibold text-black">{copied ? t("Copied", "Copié") : t("Copy the link", "Copier le lien")}</button>
+        </div>
+      )}
+      {done && (
+        <>
+          <pre className="mt-6 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-2xl bg-black/60 p-4 font-mono text-[12.5px] leading-6 text-white/80 ring-1 ring-white/10">{req.prompt}</pre>
+          <button type="button" onClick={async () => { if (await copyTextToClipboard(req.prompt)) { setCopied(true); track("custom_order_copied"); setTimeout(() => setCopied(false), 1600); } }} className="mv-chrome-wrap group relative mt-4 flex w-full rounded-full p-[1.5px]">
+            <span aria-hidden="true" className="mv-chrome-spin" />
+            <span className="mv-chrome relative flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{copied ? t("Copied!", "Copié !") : t("Copy my prompt", "Copier mon prompt")}</span></span>
+          </button>
+        </>
+      )}
+      {req && (
+        <div className="mt-6 border-t border-white/[0.08] pt-5 text-[13.5px] leading-6 text-white/50">
+          <p className="break-all"><span className="text-white/70">{req.kind === "brand" ? t("Your site", "Ton site") : t("Inspiration", "Inspiration")} :</span> {req.url}</p>
+          <p className="mt-1.5 whitespace-pre-wrap">{req.notes}</p>
+          {req.images > 0 && <p className="mt-1.5">{t(`${req.images} picture(s) attached`, `${req.images} image${req.images > 1 ? "s" : ""} jointe${req.images > 1 ? "s" : ""}`)}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CustomPage() {
   return (
     <AddonPage title={t("Prompts made to order", "Prompts sur mesure")} lede={t(`Give us the address of a site you would like to recreate. We write its prompt by hand and deliver it here in under ${CUSTOM_PROMPT_HOURS} h.`, `Donne-nous l'adresse d'un site que tu aimerais recréer. On écrit son prompt à la main et on te le livre ici en moins de ${CUSTOM_PROMPT_HOURS} h.`)}>
@@ -6264,6 +6583,7 @@ const NAV_PRIMARY = () => [
   { href: "/prompts", label: "Prompts", match: (p) => p === "/" || p === "/prompts" || p.startsWith("/prompt/") },
   { href: "/backgrounds", label: "Backgrounds" },
   { href: "/tiktok", label: "TikTok" },
+  { href: "/prompt-sur-mesure", label: t("Made to order", "Sur mesure") },
 ];
 const NAV_SECONDARY = () => [
   { href: "/pricing", label: t("Pricing", "Tarifs") },
@@ -8183,7 +8503,7 @@ const PAYMENT_PROVIDER = (() => {
 // in three short columns, and the legal line under a hairline.
 function SiteFooter({ className = "" }) {
   const columns = [
-    [t("Product", "Produit"), [["/#prompts", t("Prompts", "Prompts")], ["/backgrounds", "Backgrounds"], ["/pricing", t("Pricing", "Tarifs")], ["/tiktok", t("Monetize TikTok", "Monétise TikTok")]]],
+    [t("Product", "Produit"), [["/#prompts", t("Prompts", "Prompts")], ["/backgrounds", "Backgrounds"], ["/pricing", t("Pricing", "Tarifs")], ["/prompt-sur-mesure", t("Made-to-order prompt", "Prompt sur mesure")], ["/tiktok", t("Monetize TikTok", "Monétise TikTok")]]],
     [t("Account", "Compte"), [["/account", t("My account", "Mon compte")], ["/subscription", t("My subscription", "Mon abonnement")], [supportUrl(), t("Contact", "Nous écrire")]]],
     [t("Legal", "Légal"), [["/cgv", t("Terms of sale", "CGV")], ["/remboursement", t("Refunds", "Remboursement")], ["/confidentialite", t("Privacy", "Confidentialité")], ["/mentions-legales", t("Legal notice", "Mentions légales")]]],
   ];
@@ -8275,6 +8595,7 @@ function CgvPage() {
         <ul>
           <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées. {LIFETIME_RISES ? <>Ce prix est une offre de Noël valable jusqu'au 25 décembre 2026 inclus ; à partir du 26 décembre 2026, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li>
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
+          <li><strong className="text-white/75">Prompt sur mesure : {eur(CUSTOM_ORDER_PRICE)}</strong>, en un seul paiement, sans abonnement ni accès au catalogue. Tu décris un site qui t'inspire ou ton propre site (texte et images) ; nous rédigeons son prompt à la main et le mettons à ta disposition sur un lien privé dans les {CUSTOM_ORDER_HOURS} heures qui suivent le paiement. Une demande que nous ne pouvons pas réaliser (page inaccessible, contenu illicite…) est remboursée. Le prompt étant réalisé selon tes spécifications, le droit de rétractation ne s'applique pas une fois sa réalisation commencée (art. L221-28 du Code de la consommation). Tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques que tu fournis ou du site d'origine.</li>
           <li><strong className="text-white/75">Roue de bienvenue</strong> : un tour gratuit par personne, sans obligation d'achat. Le gain est tiré au hasard sur nos serveurs, et la part de chaque case sur la roue correspond à sa probabilité réelle ({wheelOdds}). Le gain s'applique à l'accès à vie ou au mensuel (pour le mensuel, à chaque échéance) s'il est utilisé dans les 5 minutes qui suivent la saisie de l'adresse email sur la roue, avec cette adresse ; il n'est pas renouvelé.</li>
           <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements mensuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
           <li>L'abonnement annuel ({eur(termOf("m12").price)} par an, copies illimitées) n'est plus proposé à l'achat depuis le 14 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
@@ -8351,6 +8672,7 @@ function PrivacyPage() {
           <li>Ton <strong className="text-white/75">adresse email</strong>, si tu la laisses pour obtenir la réduction de bienvenue : elle est rattachée à ton paiement, pour te recontacter si celui-ci n'aboutit pas (carte refusée par exemple) et t'envoyer de temps en temps nos offres. Tu peux te désinscrire à tout moment en écrivant à {LEGAL.email}.</li>
           <li>Ton <strong className="text-white/75">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
+          <li>Pour un <strong className="text-white/75">prompt sur mesure</strong> : ton email, la description et les images que tu envoies, pour réaliser et livrer ton prompt. Les images sont conservées 120 jours.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
           <li>Ton <strong className="text-white/75">prénom, ton email et ton mot de passe</strong> (chiffré, jamais lisible) quand tu crées ton compte au début du questionnaire d'accueil, pour te connecter et retrouver ton accès.</li>
           <li>Ton <strong className="text-white/75">parcours dans le questionnaire d'accueil</strong> : les écrans atteints, tes réponses et la source de ta visite, rattachés à un identifiant aléatoire gardé par ton navigateur, puis à ton compte et à ton achat, pour savoir ce qui t'a amené et améliorer le parcours. Aucune adresse IP n'est conservée.</li>
@@ -9094,7 +9416,8 @@ function PricingPage() {
         </motion.div>
 
         {/* One column, centred: the offer is the page. Proof lives further down
-            so nothing competes with the cards at the moment of the decision. */}
+            so nothing competes with the cards at the moment of the decision.
+            The made-to-order prompt follows the cards (see below). */}
         <div className={fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
           {/* The wheel's prize, said once above the cards that apply it. */}
           {emailDeal && (
@@ -9118,6 +9441,16 @@ function PricingPage() {
               <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), originalPrice: eur(planBasePrice(plan)), saveNote: <>{t(`Wheel prize applied: −${eur(emailDealOff(plan.id, emailDeal))} · ends in`, `Gain de la roue appliqué : −${eur(emailDeal.off)} · expire dans`)} <DealCountdown until={emailDeal.until} /></>, ...(plan.id === "lifetime" ? { billedNote: t(`With your wheel prize you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton gain, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
+          {/* The prompt made to order (/prompt-sur-mesure), for a visitor
+              with one precise site in mind. */}
+          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-4 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)] sm:flex-row sm:items-center sm:p-6 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth}`}>
+            <span className="mv-chrome grid h-11 w-11 flex-none place-items-center rounded-2xl"><Icon name="sparkles" className="relative z-[1] h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
+              <span className="mt-1 block text-[13.5px] leading-6 text-white/50">{t("A site that inspires you, or your own brand with your logo: send text and pictures, your prompt is delivered within 48 h.", "Un site qui t'inspire, ou ta marque avec ton logo : envoie du texte et des images, ton prompt est livré en 48 h.")}</span>
+            </span>
+            <span className="inline-flex h-11 flex-none items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-black transition group-hover:bg-white/90">{eur(49)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+          </a>
           {/* Only when the visitor arrived from a specific prompt. Without one
               there is nothing to buy on its own, and a price with no prompt
               attached would just read as a cheaper catalogue. */}
@@ -9243,7 +9576,19 @@ function AdminCustomPrompts({ token }) {
     if (await call({ id, ...body })) { setDrafts((d) => { const next = { ...d }; delete next[id]; return next; }); setRefusing(""); }
     setBusy("");
   };
-  const mailto = (req) => `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt pour ${req.url} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
+  const [pics, setPics] = useState({});
+  const loadPics = async (id) => {
+    setPics((p) => ({ ...p, [id]: "loading" }));
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/admin-custom`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ action: "images", id }) });
+      const d = await r.json().catch(() => ({}));
+      setPics((p) => ({ ...p, [id]: Array.isArray(d.images) ? d.images : [] }));
+    } catch { setPics((p) => ({ ...p, [id]: [] })); }
+  };
+  // Orders bought on their own (/prompt-sur-mesure) are read on their private link.
+  const orderLink = (req) => (req.order && req.orderKey ? `https://movento.dev/prompt-sur-mesure?order=${req.id}&k=${req.orderKey}` : "");
+  const mailtoOrder = (req) => `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt sur mesure est prêt. Tu le trouves ici :\n${orderLink(req)}\n\nCopie-le et colle-le dans Claude, Cursor ou Lovable.\n\nÀ bientôt,\nMovento`)}`;
+  const mailto = (req) => req.order ? mailtoOrder(req) : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt pour ${req.url} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
   const box = "w-full rounded-xl border border-white/10 bg-black px-3 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/35 focus:border-white/35";
   return (
     <section data-admin-custom className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-4">
@@ -9258,13 +9603,18 @@ function AdminCustomPrompts({ token }) {
         return (
           <div key={req.id} data-admin-request className="mt-4 rounded-xl border border-white/[0.08] bg-black/40 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-[#FAFAFA]">{req.email}</p>
+              <p className="text-sm font-semibold text-[#FAFAFA]">{req.email}{req.order && <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Commande payée · {req.kind === "brand" ? "son site" : "inspiration"}</span>}</p>
               <p className={`text-xs font-semibold ${late ? "text-red-300" : "text-amber-200"}`}>{late ? "En retard, promis pour le" : "À livrer avant le"} {when(req.dueAt)}</p>
             </div>
             {/^https?:\/\//.test(req.url)
               ? <a href={req.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1.5 block break-all text-sm text-emerald-300 underline underline-offset-4">{req.url}</a>
               : <p className="mt-1.5 break-all text-sm text-white/70">{req.url}</p>}
             {req.notes && <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-white/55">{req.notes}</p>}
+            {req.images > 0 && (
+              Array.isArray(pics[req.id])
+                ? <div className="mt-3 flex flex-wrap gap-2">{pics[req.id].map((src, i) => <a key={i} href={src} download={`${req.id}-${i + 1}`} target="_blank" rel="noopener noreferrer"><img src={src} alt="" className="h-20 w-20 rounded-lg object-cover ring-1 ring-white/10" /></a>)}</div>
+                : <button type="button" onClick={() => loadPics(req.id)} disabled={pics[req.id] === "loading"} className="mt-3 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/70 transition hover:text-white">{pics[req.id] === "loading" ? "…" : `Voir les ${req.images} image${req.images > 1 ? "s" : ""}`}</button>
+            )}
             <textarea value={draft(req.id).prompt} onChange={(e) => edit(req.id, { prompt: e.target.value })} rows={6} placeholder="Colle ici le prompt écrit pour ce site." className={`mt-3 resize-y ${box}`} />
             {refusing === req.id && <input value={draft(req.id).reason} onChange={(e) => edit(req.id, { reason: e.target.value })} maxLength={400} placeholder="Pourquoi cette demande ne peut pas être faite (le client lira cette phrase)." className={`mt-2 ${box}`} />}
             <div className="mt-3 flex flex-wrap items-center gap-2">

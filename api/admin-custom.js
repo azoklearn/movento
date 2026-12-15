@@ -5,10 +5,11 @@ import { isAdminRequest } from "./_admin.js";
 //   GET                                  { pending, recent, hours }
 //   POST { action: "deliver", id, prompt }   the prompt, shown to the buyer on /sur-mesure
 //   POST { action: "refuse", id, reason }    why not; the request goes back to the buyer
+//   POST { action: "images", id }            the pictures of an order (/prompt-sur-mesure)
 //
 // ADMIN_TOKEN-gated like the rest of /admin.
 import { Redis } from "@upstash/redis";
-import { adminCustomRequests, closeCustomRequest } from "./_custom.js";
+import { adminCustomRequests, closeCustomRequest, orderImages } from "./_custom.js";
 import { CUSTOM_PROMPT_HOURS, isAdminAuthorized, methodNotAllowed } from "./_shared.js";
 
 export default async function handler(req, res) {
@@ -22,6 +23,10 @@ export default async function handler(req, res) {
       const action = String(req.body?.action || "");
       const id = String(req.body?.id || "");
       if (!/^[A-Za-z0-9_-]{8,32}$/.test(id)) return res.status(400).json({ error: "Demande inconnue." });
+      if (action === "images") {
+        const entry = await redis.get(`custom:req:${id}`);
+        return res.json({ images: await orderImages(redis, id, entry?.images || 6) });
+      }
       if (action === "deliver") {
         const prompt = String(req.body?.prompt || "").trim();
         if (prompt.length < 200) return res.status(400).json({ error: "Colle le prompt entier (au moins 200 caractères)." });

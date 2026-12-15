@@ -7,7 +7,7 @@
 //   custom:open              requests waiting for their prompt, oldest first
 //   custom:closed            the last ones delivered or refused, for /admin
 import { randomBytes } from "node:crypto";
-import { CUSTOM_PROMPT_HOURS } from "./_shared.js";
+import { CUSTOM_ORDER_HOURS, CUSTOM_PROMPT_HOURS } from "./_shared.js";
 
 const asObject = (value) => { if (typeof value !== "string") return value || null; try { return JSON.parse(value); } catch { return null; } };
 
@@ -30,7 +30,7 @@ export function cleanSiteUrl(value) {
 const readMany = async (redis, ids) => (ids.length ? (await redis.mget(...ids.map((id) => `custom:req:${id}`))).map(asObject).filter(Boolean) : []);
 
 // What the buyer sees of a request: everything but whose it is.
-export const publicRequest = ({ id, url, notes, status, createdAt, dueAt, deliveredAt, prompt, reason }) => ({ id, url, notes, status, createdAt, dueAt, deliveredAt: deliveredAt || null, prompt: prompt || "", reason: reason || "" });
+export const publicRequest = ({ id, url, notes, status, createdAt, dueAt, deliveredAt, prompt, reason, kind, brand, images }) => ({ id, url, notes, status, createdAt, dueAt, deliveredAt: deliveredAt || null, prompt: prompt || "", reason: reason || "", kind: kind || "", brand: brand || "", images: images || 0 });
 
 export async function listCustomRequests(redis, email) {
   return readMany(redis, (await redis.lrange(`custom:list:${email}`, 0, 49)).map(String));
@@ -72,6 +72,58 @@ export async function closeCustomRequest(redis, id, { prompt = "", reason = "" }
   await redis.set(`custom:req:${id}`, closed);
   await redis.lpush("custom:closed", id);
   await redis.ltrim("custom:closed", 0, 49);
-  if (!prompt) await redis.incr(`custom:credits:${entry.email}`);
+  // A refused order (paid on its own, api/custom-order.js) is refunded by
+  // hand; only a request taken from an option's credits gives one back.
+  if (!prompt && !entry.order) await redis.incr(`custom:credits:${entry.email}`);
   return closed;
+}
+
+// A prompt made to order, bought on its own by anyone (api/custom-order.js,
+// the page /prompt-sur-mesure): 49 €, one site, delivered in
+// CUSTOM_ORDER_HOURS on a private link (?order=<id>&k=<key>).
+//
+//   customorder:<id>          the brief until it is paid: email, key, kind,
+//                             url, brand, notes, images, payment
+//   customorder:img:<id>:<n>  its pictures, as data URLs (n = 0..5)
+//
+// Once paid it becomes an ordinary request (custom:req:<id>, the same id) in
+// custom:open, so /admin delivers it like the others.
+export const ORDER_MAX_IMAGES = 6;
+const ORDER_TTL = 120 * 86400;
+export async function createOrderDraft(redis, { email, kind, url, brand, notes }) {
+  const id = randomBytes(9).toString("base64url");
+  const key = randomBytes(18).toString("base64url");
+  const draft = { id, key, email, kind, url, brand, notes, images: 0, createdAt: new Date().toISOString() };
+  await redis.set(`customorder:${id}`, draft, { ex: ORDER_TTL });
+  return draft;
+}
+export async function readOrder(redis, id) {
+  return /^[A-Za-z0-9_-]{12}$/.test(String(id || "")) ? asObject(await redis.get(`customorder:${id}`)) : null;
+}
+export async function saveOrderImage(redis, order, n, dataUrl) {
+  await redis.set(`customorder:img:${order.id}:${n}`, dataUrl, { ex: ORDER_TTL });
+  if (n + 1 > (order.images || 0)) await redis.set(`customorder:${order.id}`, { ...order, images: n + 1 }, { ex: ORDER_TTL });
+}
+export async function orderImages(redis, id, count) {
+  const keys = Array.from({ length: Math.min(ORDER_MAX_IMAGES, Number(count) || 0) }, (_, n) => `customorder:img:${id}:${n}`);
+  return keys.length ? (await redis.mget(...keys)).filter(Boolean).map(String) : [];
+}
+// Paid: the brief joins the requests to deliver. Once per order, whoever
+// calls first (the webhook or the page asking for its status).
+export async function markOrderPaid(redis, id, paymentId, now = Date.now()) {
+  const order = asObject(await redis.get(`customorder:${id}`));
+  if (!order) return null;
+  const first = await redis.set(`customorder:paid:${id}`, paymentId || "1", { nx: true, ex: ORDER_TTL });
+  if (!first) return asObject(await redis.get(`custom:req:${id}`));
+  const label = order.kind === "brand" ? `Mon site : ${order.brand || "?"}${order.url ? ` (${order.url})` : ""}` : order.url;
+  const entry = {
+    id, email: order.email, url: label, notes: order.notes, kind: order.kind, brand: order.brand || "", images: order.images || 0,
+    order: true, orderKey: order.key, status: "pending", createdAt: new Date(now).toISOString(),
+    dueAt: new Date(now + CUSTOM_ORDER_HOURS * 3600 * 1000).toISOString(), payment: paymentId || "",
+  };
+  await redis.set(`custom:req:${id}`, entry);
+  await redis.lpush(`custom:list:${order.email}`, id);
+  await redis.zadd("custom:open", { score: now, member: id });
+  await redis.set(`customorder:${id}`, { ...order, paidAt: entry.createdAt }, { ex: ORDER_TTL });
+  return entry;
 }
