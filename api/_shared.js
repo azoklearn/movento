@@ -592,6 +592,10 @@ export const UPSELL_ADDONS = ["ai", "leads"];
 export const INCLUDED_ADDONS = Object.keys(MOLLIE_ADDONS).filter((a) => !MOLLIE_ADDONS[a].credits);
 // A prompt made to order is delivered within this many hours of its request.
 export const CUSTOM_PROMPT_HOURS = 24;
+// A prompt made to order bought on its own (api/custom-order.js): its price
+// and how long its writing takes.
+export const CUSTOM_ORDER_PRICE = 49;
+export const CUSTOM_ORDER_HOURS = 48;
 // Adaptations the AI option includes, in all and not per month: each one is a
 // paid call to the Claude API, and the option is paid once. A failed
 // adaptation is not counted.
@@ -702,7 +706,7 @@ export const MOLLIE_LIFETIME_PROMO = {
   get label() { return lifetimeRisen() ? "" : process.env.MOLLIE_LIFETIME_PROMO_LABEL || "Black Friday"; },
 };
 export const strikeText = (text) => [...String(text)].map((c) => `${c}\u0336`).join("");
-export const MOLLIE_PLAN_LABELS = { m1: "Mensuel", m3: "3 mois", m12: "Annuel", lifetime: "À vie", lifetime_plus: "À vie + options", addons: "Options", pack2: "Pack 2 prompts", pack5: "Pack 5 prompts", pack10: "Pack 10 prompts" };
+export const MOLLIE_PLAN_LABELS = { custom_order: "Prompt sur mesure", m1: "Mensuel", m3: "3 mois", m12: "Annuel", lifetime: "À vie", lifetime_plus: "À vie + options", addons: "Options", pack2: "Pack 2 prompts", pack5: "Pack 5 prompts", pack10: "Pack 10 prompts" };
 // How many months one payment of each subscription pays for: the Mollie
 // subscription's interval, and how far a paid payment opens the catalogue.
 export const MOLLIE_PLAN_MONTHS = { m1: 1, m3: 3, m12: 12 };

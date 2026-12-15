@@ -14,6 +14,7 @@
 // claim.js), which records the email against the payment here.
 import { Redis } from "@upstash/redis";
 import { linkBuyer, recordRefSale } from "./_onboarding-track.js";
+import { markOrderPaid } from "./_custom.js";
 import {
   MOLLIE_PACK_SIZES,
   MOLLIE_PLAN_LABELS,
@@ -152,6 +153,13 @@ export async function grantPaid(payment, email) {
   if (isSaasMolliePlan(plan)) {
     const studio = await grantSaasPayment(payment, email);
     return { plan, renewal: studio.renewal, subscriptionId: null, studio: true };
+  }
+  // A prompt made to order bought on its own: no library access, the brief
+  // joins the requests to deliver (api/_custom.js).
+  if (plan === "custom_order") {
+    await markOrderPaid(redis(), String(payment.metadata?.order || ""), payment.id);
+    await recordRefSale(payment, plan, email);
+    return { plan, renewal: false };
   }
   const previous = await redisGetAccessRecord(email);
   const renewal = payment.sequenceType === "recurring" || Boolean(payment.subscriptionId);
