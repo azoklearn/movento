@@ -1,5 +1,10 @@
 // The buyer, back from Mollie on /success, says which email the purchase is
-// for. POST { claim, email }.
+// for. POST { claim, email, discovery? }.
+//
+// `discovery` is the answer to "Où as-tu découvert Movento ?", asked on the
+// same form as the email: { source, other }. Recorded once the claim is
+// accepted (the claim code proves the purchase, no session needed yet), and
+// said in the Telegram ping of the sale.
 //
 // The claim code is the secret put in the return URL when the payment was
 // created (api/mollie-checkout.js); it names exactly one payment. The payment
@@ -13,8 +18,10 @@
 import { Redis } from "@upstash/redis";
 import { claimedEmail, grantPaid, wasRefunded } from "./_mollie.js";
 import { clearPassword, hasPassword, isAccount, sessionEmail } from "./_auth.js";
+import { DISCOVERY_SOURCES, recordDiscovery } from "./_onboarding-track.js";
 import { MOLLIE_PLAN_LABELS, methodNotAllowed, mollieApi, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 
+const DISCOVERY_LABELS = { instagram: "Instagram", tiktok: "TikTok", twitter: "X (Twitter)", linkedin: "LinkedIn", other: "Autre" };
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
 export default async function handler(req, res) {
@@ -92,8 +99,17 @@ export default async function handler(req, res) {
         await mollieApi(`/customers/${encodeURIComponent(payment.customerId)}/subscriptions/${encodeURIComponent(subscriptionId)}`, { method: "PATCH", body: { metadata: { plan, email } } }).catch((e) => console.error("Mollie subscription metadata update failed:", e));
       }
     }
+    const disc = req.body?.discovery;
+    const source = DISCOVERY_SOURCES.includes(disc?.source) ? disc.source : "";
+    if (source) {
+      await recordDiscovery(email, source, disc.other).catch((e) => console.error("Discovery at claim failed:", e?.message || e));
+      // Said in the sale's ping below: the page's own send of the same answer
+      // (api/saas.js "discovery") is not pinged a second time.
+      await redis.set(`notified:disc:${email}`, 1, { ex: 7 * 86400 }).catch(() => {});
+    }
     if (!already) {
-      await notifyTelegramOnce(`mollie:${payment.id}:claimed`, `${mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : ""}✉️ Email reçu pour la vente Mollie — ${MOLLIE_PLAN_LABELS[plan] || plan}\n${email}`);
+      const where = source ? `\n📣 Découvert via : ${DISCOVERY_LABELS[source]}${source === "other" && disc.other ? ` (${String(disc.other).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80)})` : ""}` : "\n📣 Découvert via : pas répondu";
+      await notifyTelegramOnce(`mollie:${payment.id}:claimed`, `${mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : ""}✉️ Email reçu pour la vente Mollie — ${MOLLIE_PLAN_LABELS[plan] || plan}\n${email}${where}`);
     }
     return res.json({ ok: true, email });
   } catch (error) {
