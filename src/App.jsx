@@ -2333,6 +2333,124 @@ function WinbackOffer({ claim: explicit = "" }) {
   );
 }
 
+// The email for a discount: −10 € on lifetime, −5 € on the month, for 48 hours
+// (api/collect-lead.js, source "discount"). The point is the address: given
+// before the payment, it rides on it (api/mollie-checkout.js), so a buyer
+// whose card is refused can still be written to. It shows once a visit, after
+// `delay` ms or when the visitor heads out of the window (the phone's back
+// button on /pricing), never to a member, never over a checkout or another
+// offer, and never again once an email has been given. openEmailDeal() opens
+// it on demand (the link above the plans).
+const EMAIL_DEAL_SEEN = "movento_email_deal_seen";
+function EmailDealPopup({ active = true, delay = 30000, backButton = false, blocked = false, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(() => getStoredLeadEmail() || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [deal, setDeal] = useState(null);
+  const inputRef = useRef(null);
+  const live = useRef({ active, blocked });
+  live.current = { active, blocked };
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const show = (source, force = false) => {
+      if (!force) {
+        if (!live.current.active || live.current.blocked || readEmailDeal(true) || document.querySelector("[data-winback]")) return;
+        try { if (window.sessionStorage.getItem(EMAIL_DEAL_SEEN)) return; window.sessionStorage.setItem(EMAIL_DEAL_SEEN, "1"); } catch {}
+      }
+      setOpen(true);
+      track("email_deal_shown", { source });
+    };
+    const timer = window.setTimeout(() => show("timer"), delay);
+    const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 0) show("exit"); };
+    let pushed = false;
+    if (backButton && window.matchMedia?.("(pointer: coarse)").matches && !readEmailDeal(true)) {
+      try { window.history.pushState({ emailDeal: true }, ""); pushed = true; } catch {}
+    }
+    const onPop = () => { if (pushed) { pushed = false; show("back"); } };
+    const onAsk = (e) => show(e.detail?.source || "link", true);
+    document.addEventListener("mouseout", onOut);
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("movento:emaildeal", onAsk);
+    return () => { window.clearTimeout(timer); document.removeEventListener("mouseout", onOut); window.removeEventListener("popstate", onPop); window.removeEventListener("movento:emaildeal", onAsk); };
+  }, [delay, backButton]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.activeElement;
+    const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
+    const key = (e) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", key);
+    return () => { window.clearTimeout(id); window.removeEventListener("keydown", key); previous?.focus?.(); };
+  }, [open]);
+
+  function close() {
+    setOpen(false);
+    if (!deal) track("email_deal_dismissed");
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    const address = cleanEmail(email);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) { setError(t("Enter a valid email.", "Entre un email valide.")); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/collect-lead`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: address, source: "discount", ref: getRef() || null }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.deal?.token) throw new Error(t("Something went wrong. Try again.", "Un souci est survenu. Réessaie."));
+      saveEmailDeal(d.deal);
+      setDeal(d.deal);
+      track("email_deal_claimed", { ...refProps() });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const life = PRICE_LIFETIME;
+  const month = termOf("m1").price;
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div key="email-deal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4" onClick={close}>
+          <motion.div role="dialog" aria-modal="true" aria-labelledby="email-deal-title" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[440px] overflow-hidden rounded-[26px] bg-[#0b0b0d] p-6 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_40px_120px_-30px_rgba(0,0,0,1)] sm:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(194,91,245,0.22),rgba(124,140,255,0.08)_55%,transparent_80%)]" />
+            <button type="button" onClick={close} aria-label={t("Close", "Fermer")} className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
+            {!deal ? (
+              <form onSubmit={submit} className="relative" noValidate>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name="gift" className="h-3.5 w-3.5" />{t("Welcome offer", "Offre de bienvenue")}</span>
+                <h2 id="email-deal-title" className="mt-4 text-[30px] font-[420] leading-[1.05] tracking-[-0.04em] text-white sm:text-[34px]">{t(`${eur(EMAIL_DEAL_OFF.lifetime)} off your access`, `${eur(EMAIL_DEAL_OFF.lifetime)} offerts sur ton accès`)}</h2>
+                <p className="mt-3 text-[14.5px] leading-6 text-white/60">
+                  {t(`Leave your email: lifetime access goes to ${eur(life - EMAIL_DEAL_OFF.lifetime)} instead of ${eur(life)}, or the month to ${eur(month - EMAIL_DEAL_OFF.m1)} instead of ${eur(month)}. Valid 48 hours.`, `Laisse ton email : l'accès à vie passe à ${eur(life - EMAIL_DEAL_OFF.lifetime)} au lieu de ${eur(life)}, ou le mois à ${eur(month - EMAIL_DEAL_OFF.m1)} au lieu de ${eur(month)}. Valable 48 h.`)}
+                </p>
+                <label className="sr-only" htmlFor="email-deal-input">Email</label>
+                <input id="email-deal-input" ref={inputRef} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("you@email.com", "ton@email.com")} className="mt-5 h-12 w-full rounded-full bg-white/[0.06] px-5 text-[15px] text-white outline-none ring-1 ring-white/12 transition placeholder:text-white/35 focus:ring-white/35" />
+                <button type="submit" disabled={busy} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">
+                  {busy ? t("One second…", "Un instant…") : t("Unlock my discount", "Débloquer ma réduction")}
+                </button>
+                {error && <p role="alert" className="mt-2.5 text-[13px] text-red-300">{error}</p>}
+                <p className="mt-3.5 text-[11.5px] leading-5 text-white/40">{t("Your email is used for your access and a few offers. No spam, unsubscribe in one click.", "Ton email sert à ton accès et à quelques offres. Pas de spam, désinscription en un clic.")}</p>
+              </form>
+            ) : (
+              <div className="relative">
+                <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="tick" className="h-5 w-5" /></span>
+                <h2 id="email-deal-title" className="mt-4 text-[28px] font-[420] leading-[1.05] tracking-[-0.04em] text-white">{t("Your discount is on", "Ta réduction est activée")}</h2>
+                <p className="mt-3 text-[14.5px] leading-6 text-white/60">{t(`Lifetime access at ${eur(life - EMAIL_DEAL_OFF.lifetime)}, or ${eur(month - EMAIL_DEAL_OFF.m1)} a month, until ${dealUntilLabel(deal.until)}.`, `L'accès à vie à ${eur(life - EMAIL_DEAL_OFF.lifetime)}, ou ${eur(month - EMAIL_DEAL_OFF.m1)} par mois, jusqu'au ${dealUntilLabel(deal.until)}.`)}</p>
+                <button type="button" onClick={() => { setOpen(false); track("email_deal_cta"); if (onDone) onDone(); else window.location.assign("/pricing"); }} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90">
+                  {t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 // Leaving the paywall without having started a payment: one last offer,
 // the downsell on each plan (DOWNSELL in api/_shared.js: −5 € on the month,
 // −10 € on the year, −20 € on lifetime). It shows once a visit, when the mouse
@@ -2971,8 +3089,9 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
   const start = useCallback(async () => {
     setSt({ loading: true, error: "" });
     try {
-      const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: plan.id, ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
+      const deal = emailDealOff(plan.id, readEmailDeal()) ? readEmailDeal() : null;
+      const known = cleanEmail(prefillEmail || "") || cleanEmail(deal?.email || "");
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: plan.id, ...(getRef() ? { ref: getRef() } : {}), ...(deal && !plan.welcomeToken ? { deal: deal.token } : {}), ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -3774,6 +3893,38 @@ function getStoredLeadEmail() {
   if (typeof window === "undefined") return "";
   return window.localStorage.getItem("movento_lead_email") || "";
 }
+
+// The email-for-a-discount ticket (EmailDealPopup, api/collect-lead.js): kept
+// in this browser for its 48 hours. The reduction is the server's (DOWNSELL
+// in api/_shared.js); these figures only label it.
+const EMAIL_DEAL_KEY = "movento_email_deal";
+const EMAIL_DEAL_OFF = { m1: 5, lifetime: 10 };
+const emailDealListeners = new Set();
+function readEmailDeal(includeExpired = false) {
+  if (typeof window === "undefined") return null;
+  try {
+    const d = JSON.parse(window.localStorage.getItem(EMAIL_DEAL_KEY) || "null");
+    return d && d.token && (includeExpired || Number(d.until) > Date.now()) ? d : null;
+  } catch { return null; }
+}
+function saveEmailDeal(deal) {
+  try { window.localStorage.setItem(EMAIL_DEAL_KEY, JSON.stringify(deal)); } catch {}
+  try { if (deal.email) window.localStorage.setItem("movento_lead_email", deal.email); } catch {}
+  emailDealListeners.forEach((fn) => fn(deal));
+}
+function useEmailDeal() {
+  const [deal, setDeal] = useState(() => readEmailDeal());
+  useEffect(() => {
+    emailDealListeners.add(setDeal);
+    // Drops it the moment it runs out, so no card keeps quoting an ended price.
+    const id = setInterval(() => setDeal((d) => (d && Number(d.until) <= Date.now() ? null : d)), 30000);
+    return () => { emailDealListeners.delete(setDeal); clearInterval(id); };
+  }, []);
+  return deal && Number(deal.until) > Date.now() ? deal : null;
+}
+const emailDealOff = (planId, deal) => (deal && EMAIL_DEAL_OFF[planId] ? EMAIL_DEAL_OFF[planId] : 0);
+const dealUntilLabel = (until) => new Intl.DateTimeFormat(t("en-GB", "fr-FR"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(Number(until)));
+const openEmailDeal = (source) => window.dispatchEvent(new CustomEvent("movento:emaildeal", { detail: { source } }));
 
 // visitorId (src/visitor.js): an anonymous id this browser keeps, sent with
 // free copies so /admin can count who took one, and with the checkout so it
@@ -4750,6 +4901,7 @@ function MoventoPages() {
       </section>
 
       {!hasPremiumAccess && <StickyOffer hidden={Boolean(previewItem)} />}
+      <EmailDealPopup active={!hasPremiumAccess && !previewItem} delay={30000} />
       <SiteFooter className="pb-24" />
     </main>
   );
@@ -7987,6 +8139,7 @@ function PrivacyPage() {
         <h2>Données collectées</h2>
         <ul>
           <li>Ton <strong className="text-white/75">adresse email</strong>, pour ouvrir et retrouver ton accès.</li>
+          <li>Ton <strong className="text-white/75">adresse email</strong>, si tu la laisses pour obtenir la réduction de bienvenue : elle est rattachée à ton paiement, pour te recontacter si celui-ci n'aboutit pas (carte refusée par exemple) et t'envoyer de temps en temps nos offres. Tu peux te désinscrire à tout moment en écrivant à {LEGAL.email}.</li>
           <li>Ton <strong className="text-white/75">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
@@ -8572,6 +8725,7 @@ function PricingPage() {
   const [welcomeNow, setWelcomeNow] = useState(Date.now());
   useEffect(() => { if (!welcome) return undefined; const timer = setInterval(() => setWelcomeNow(Date.now()), 500); return () => clearInterval(timer); }, [welcome]);
   const welcomeActive = welcome && welcome.until > welcomeNow;
+  const emailDeal = useEmailDeal();
   async function activateWelcome() {
     const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "welcome" }) });
     const data = await response.json().catch(() => ({}));
@@ -8628,6 +8782,9 @@ function PricingPage() {
 
   function startCheckout(plan, source) {
     track("checkout_started", { plan: plan.id, source, ...refProps() });
+    // The email discount, priced as the server will charge it (DOWNSELL).
+    const off = emailDealOff(plan.id, readEmailDeal());
+    if (off) { setCheckoutPlan({ ...plan, price: eur(planBasePrice(plan) - off), welcomeToken: undefined }); return; }
     setCheckoutPlan(plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
   }
 
@@ -8639,7 +8796,9 @@ function PricingPage() {
   return (
     <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <WinbackOffer />
-      <ExitOffer blocked={Boolean(checkoutPlan)} />
+      {/* The email for a discount, in place of the exit offer: the same
+          reduction, but it brings the address with it. */}
+      <EmailDealPopup delay={12000} backButton blocked={Boolean(checkoutPlan)} onDone={scrollToPlans} />
       <AnimatePresence>
         {checkoutPlan && (
           <CheckoutOverlay
@@ -8727,9 +8886,19 @@ function PricingPage() {
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision. */}
         <div className={fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
+          {/* The email discount, for whoever closed its popup. */}
+          {!emailDeal && (
+            <div className="mb-4 flex justify-center sm:mb-5">
+              <button type="button" onClick={() => openEmailDeal("pricing_link")} className="inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:bg-white/[0.08] hover:text-white">
+                <Icon name="gift" className="h-3.5 w-3.5 text-emerald-300" />
+                {t(`${eur(EMAIL_DEAL_OFF.lifetime)} off with your email`, `${eur(EMAIL_DEAL_OFF.lifetime)} offerts avec ton email`)}
+                <Icon name="arrow" className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), saveNote: t(`−${eur(emailDealOff(plan.id, emailDeal))} with your email · until ${dealUntilLabel(emailDeal.until)}`, `−${eur(emailDealOff(plan.id, emailDeal))} avec ton email · jusqu'au ${dealUntilLabel(emailDeal.until)}`), ...(plan.id === "lifetime" ? { billedNote: t(`With your email you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton email, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one
@@ -9495,8 +9664,8 @@ function AdminLeadsPage() {
   }
 
   function exportCsv() {
-    const rows = [["email", "date", "prompt", "ref"]].concat(
-      state.leads.map((l) => [l.email, l.registeredAt || "", l.prompt || "", l.ref || ""]),
+    const rows = [["email", "date", "prompt", "ref", "source", "dernier paiement"]].concat(
+      state.leads.map((l) => [l.email, l.registeredAt || "", l.prompt || "", l.ref || "", l.source || "", l.lastAttempt ? `${l.lastAttempt.status} ${l.lastAttempt.plan} ${l.lastAttempt.amount}` : ""]),
     );
     const csv = rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -9892,6 +10061,12 @@ function AdminLeadsPage() {
                   <span className="min-w-0 flex-1">
                     <button onClick={() => copyTextToClipboard(lead.email)} title="Copier" className="block max-w-full truncate text-left text-sm font-medium text-[#FAFAFA] transition hover:text-white/70">{lead.email}</button>
                     {lead.prompt && <span className="block truncate text-xs text-white/40">{lead.prompt}{lead.ref ? ` · via ${lead.ref}` : ""}</span>}
+                    {(lead.source === "discount" || lead.source === "checkout" || lead.lastAttempt) && (
+                      <span className="mt-0.5 block truncate text-xs text-white/45">
+                        {lead.source === "discount" ? "🎁 email contre −10 €" : lead.source === "checkout" ? "Email donné au paiement" : ""}
+                        {lead.lastAttempt && <span className={lead.lastAttempt.status === "failed" ? "text-red-300" : "text-amber-200"}>{lead.source === "discount" || lead.source === "checkout" ? " · " : ""}{lead.lastAttempt.status === "failed" ? "❌ paiement refusé" : "paiement abandonné"} ({lead.lastAttempt.plan === "lifetime" ? "à vie" : lead.lastAttempt.plan === "m1" ? "mensuel" : lead.lastAttempt.plan}, {lead.lastAttempt.amount} €) · {ago(lead.lastAttempt.at)}</span>}
+                      </span>
+                    )}
                   </span>
                   <span className="flex-none text-xs text-white/40">{ago(lead.registeredAt)}</span>
                 </li>

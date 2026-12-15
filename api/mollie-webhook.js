@@ -177,7 +177,30 @@ export default async function handler(req, res) {
       return done(200, "prélèvement échoué", sent ? "envoyé" : "non envoyé");
     }
 
-    // open, pending, expired, canceled first payments: an abandoned checkout.
+    // A first payment that did not go through: refused card (failed), or the
+    // checkout left (canceled, expired). Kept on the lead (api/leads.js, /admin)
+    // when the email is known, so the buyer can be written to; a refused card
+    // is also a ping.
+    if (["failed", "canceled", "expired"].includes(payment.status) && plan !== "addons") {
+      if (email) {
+        try {
+          const redis = Redis.fromEnv();
+          const key = `lead:${email}`;
+          const lead = (await redis.get(key)) || { email, registeredAt: new Date().toISOString(), source: "checkout" };
+          lead.lastAttempt = { status: payment.status, plan, amount: payment.amount?.value || "", at: new Date().toISOString(), payment: payment.id };
+          await redis.set(key, lead);
+          await redis.zadd("leads", { score: Date.now(), member: email });
+        } catch (error) {
+          console.error("Recording the unpaid attempt failed:", error);
+        }
+      }
+      if (payment.status === "failed") {
+        const sent = await notifyTelegramOnce(`mollie:${payment.id}:declined`, `${test}❌ Paiement refusé — ${label}\n${money(payment.amount)}\n${who}`);
+        return done(200, "paiement refusé", sent ? "envoyé" : "non envoyé");
+      }
+      return done(200, `non abouti : ${payment.status}`);
+    }
+    // open, pending first payments: still in progress.
     return done(200, `ignoré : statut ${payment.status}`);
   } catch (error) {
     console.error("Mollie webhook handling failed:", id, error);
