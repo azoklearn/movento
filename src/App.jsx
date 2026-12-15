@@ -3860,8 +3860,8 @@ function runSelfTests() {
   console.assert(validatePlanId("lifetime") && validatePlanId("m1") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "the month and lifetime are on sale");
   console.assert(["m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-  console.assert(termOf("m1").price === 49, "the month is 49 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 39 : 399) && termOf("m1").price === 49 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 39 € until Christmas, then 399 €; the month 49 €");
+  console.assert(termOf("m1").price === 19, "the month is 19 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 49 : 399) && termOf("m1").price === 19 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 49 € until Christmas, then 399 €; the month 19 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going

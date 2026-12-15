@@ -731,7 +731,7 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 39 € → 29 € during the Christmas offer (399 € → 389 € after); the month: 49 € → 44 €.
+// lifetime: 49 € → 39 € during the Christmas offer (399 € → 389 € after); the month: 19 € → 14 €.
 export const DOWNSELL = { m1: 5, m12: 10, lifetime: 10 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
