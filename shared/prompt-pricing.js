@@ -17,11 +17,10 @@ export const MONTHLY_DAILY_COPIES = 3;
 // what the visitor sees is what the draw does. In clockwise order from the top.
 export const WHEEL_SLICES = [
   { off: 10, share: 0.7 },
-  { off: 1, share: 0.06 },
-  { off: 1, share: 0.06 },
-  { off: 1, share: 0.06 },
-  { off: 1, share: 0.06 },
-  { off: 1, share: 0.06 },
+  { off: 9, share: 0.075 },
+  { off: 8, share: 0.075 },
+  { off: 9, share: 0.075 },
+  { off: 8, share: 0.075 },
 ];
 export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
 export const lifetimePriceRises = (now = Date.now()) => christmasPromoActive(now) && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;
