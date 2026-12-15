@@ -1,3 +1,4 @@
+import { MoventoLoader } from "../brand.jsx";
 // The studio's pages, by path. Loaded on demand so the prompt gallery does not
 // carry them. `saasPage(path)` returns the element for a path the studio owns,
 // or null for every other path (the gallery and its pages keep them).
@@ -11,7 +12,7 @@ const Onboarding = lazy(() => import("./Onboarding.jsx"));
 const Login = lazy(() => import("./Login.jsx"));
 const AppShell = lazy(() => import("./AppShell.jsx"));
 
-const Loading = () => <div className="grid min-h-screen place-items-center bg-black"><span className="h-7 w-7 animate-spin rounded-full border-2 border-white/10 border-t-white/70" /></div>;
+const Loading = () => <div className="grid min-h-screen place-items-center bg-black"><MoventoLoader size={48} /></div>;
 
 // The Studio is no longer sold (STUDIO_SUBSCRIPTIONS_OPEN): its pages open
 // for an account with a running subscription; anyone else is taken to the
