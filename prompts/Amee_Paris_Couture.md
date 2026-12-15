@@ -14,7 +14,7 @@ Use the following **pinned** tech stack (do not substitute):
 
 The aesthetic is **editorial Parisian** — cream `#F5F1EA` page background, near-black `#0E0E0E` ink for text, no chromatic accent. The signature visual is the huge **AMÉE PARIS** wordmark in Italiana, set across the bottom of the hero with each character distributed edge-to-edge via `flex justify-between` (so it stretches the full viewport width regardless of letter count).
 
-**Do not use:** any chromatic accent (no gold, no rose, no green), gradients on backgrounds, framer-motion, the original Footer component (it exists in the repo but is intentionally NOT mounted), liquid-glass utility, emoji, drop shadows, eyebrow rows on DropShowcase (those were intentionally stripped during iteration).
+**Do not use:** any chromatic accent (no gold, no rose, no green), gradients on backgrounds, framer-motion, the original Footer component (it exists in the repo but is intentionally NOT mounted), the liquid-glass utility on any element (the `.liquid-glass` classes stay defined in `index.css`, Layer 3, but nothing uses them), emoji, drop shadows, eyebrow rows on DropShowcase (those were intentionally stripped during iteration).
 
 ---
 
@@ -198,7 +198,7 @@ export default function AnimatedHeading({
                 transition: `opacity ${charDuration}ms cubic-bezier(.22,1,.36,1) ${ci * charDelay}ms, transform ${charDuration}ms cubic-bezier(.22,1,.36,1) ${ci * charDelay}ms`,
               }}
             >
-              {ch === ' ' ? ' ' : ch}
+              {ch === ' ' ? '\u00A0' : ch}
             </span>
           ))}
         </span>
@@ -329,26 +329,29 @@ function App() {
 ### 7.1 Navbar
 
 ```jsx
-<nav className="absolute top-0 left-0 right-0 z-50 px-8 md:px-12 lg:px-16 pt-7">
+<nav className="absolute top-0 left-0 right-0 z-50 px-8 md:px-12 lg:px-14 pt-7">
   <FadeIn delay={120} duration={900} y={-8} className="flex items-center justify-between">
     {/* Left: 3 nav links */}
-    <div className="hidden md:flex items-center gap-8 text-sm text-white/90 lowercase tracking-wide">
+    <div className="hidden md:flex items-center gap-8 lg:gap-16 text-sm text-white/90 lowercase tracking-wide">
       <a href="#new" className="hover:text-white transition-colors">new drop</a>
       <a href="#" className="hover:text-white transition-colors">our club</a>
       <a href="#contact" className="hover:text-white transition-colors">contacts</a>
     </div>
 
-    {/* Center brand: "Amée" Italiana + "Paris" Michroma caption */}
-    <div className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center">
+    {/* Center brand: "Amée" Italiana + "Paris" Michroma caption, on ONE line */}
+    <div className="absolute left-1/2 -translate-x-1/2 flex flex-row items-baseline gap-2.5">
       <span className="font-italiana text-2xl text-white tracking-[0.06em]">Amée</span>
-      <span className="font-michroma text-[10px] text-white/80 tracking-[0.32em] uppercase mt-0.5">Paris</span>
+      <span className="font-michroma text-[10px] text-white/80 tracking-[0.32em] uppercase">Paris</span>
     </div>
 
     {/* Right: 3 icons */}
     <div className="flex items-center gap-5 text-white">
       <button aria-label="Search"><Search strokeWidth={1.3} className="w-5 h-5" /></button>
       <button aria-label="Wishlist"><Heart strokeWidth={1.3} className="w-5 h-5" /></button>
-      <button aria-label="Cart"><ShoppingBag strokeWidth={1.3} className="w-5 h-5" /></button>
+      <button aria-label="Cart" className="relative">
+        <ShoppingBag strokeWidth={1.3} className="w-5 h-5" />
+        <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-white" />
+      </button>
     </div>
 
     {/* Mobile hamburger (md:hidden) */}
@@ -385,22 +388,22 @@ function App() {
   </div>
   {/* Apply size to AnimatedHeading via wrapper inline style: */}
   <style>{`
-    .brand-wordmark { font-size: clamp(4.5rem, 17.5vw, 20rem); }
+    .brand-wordmark { font-size: clamp(3rem, 17.5vw, 20rem); }
   `}</style>
 
   {/* La Maison block — bottom-left */}
-  <FadeIn delay={1100} duration={1100} y={18} className="absolute bottom-12 md:bottom-16 left-0 right-0 px-8 md:px-12 lg:px-16">
+  <FadeIn delay={1100} duration={1100} y={18} className="absolute bottom-12 md:bottom-16 lg:bottom-20 left-0 right-0 px-8 md:px-12">
     <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-end">
       <div>
         <p className="font-display italic text-[13px] tracking-[0.4em] uppercase text-white/80">La Maison</p>
-        <p className="mt-5 max-w-md text-[14.5px] font-light text-white/85 leading-[1.7]">
-          Amée Paris is a maison de couture for women who treat their wardrobe as an archive — refined silhouettes, slow ateliers, and pieces that outlast the season they were made in.
+        <p className="mt-5 max-w-sm text-[14.5px] font-light text-white/85 leading-[1.7]">
+          Amée crafts heirloom garments for the modern woman — hand-finished in our Parisian atelier, where couture tradition meets a quiet, contemporary edge.
         </p>
         <a
           href="#shop"
-          className="mt-7 inline-flex items-center gap-2 rounded-full border border-white/70 text-white text-sm font-medium px-5 py-2.5 hover:bg-white hover:text-ink transition-colors"
+          className="mt-7 inline-flex items-center gap-2 rounded-full border border-white/70 text-white text-[13px] font-normal uppercase tracking-[0.3em] px-10 py-3 hover:bg-white hover:text-ink transition-colors"
         >
-          Shop Now
+          SHOP NOW
         </a>
       </div>
       {/* Right column intentionally empty on desktop */}
@@ -412,15 +415,19 @@ function App() {
 ### 7.3 Marquee
 
 ```jsx
-<section className="bg-white text-ink py-8 md:py-10 overflow-hidden">
-  <div className="marquee-track flex items-center gap-12 whitespace-nowrap">
+import { Fragment } from 'react';
+import { Diamond } from 'lucide-react';
+
+<section className="bg-white text-ink py-7 overflow-hidden">
+  {/* ~78px from each diamond to the next word */}
+  <div className="marquee-track flex items-center gap-[78px] whitespace-nowrap">
     {/* Duplicate the list 2× for seamless loop */}
     {[...Array(2)].map((_, dup) => (
       <Fragment key={dup}>
         {['savoir-faire', 'maison', 'atelier', 'couture', 'soie', 'timeless', 'handcrafted', 'paris', 'origin', 'object of desire'].map((word) => (
-          <span key={word + dup} className="flex items-center gap-12">
+          <span key={word + dup} className="flex items-center gap-11">{/* ~44px word → diamond */}
             <span className="font-sans italic font-bold uppercase text-2xl md:text-3xl tracking-[0.02em]">{word}</span>
-            <Diamond strokeWidth={1.4} className="w-5 h-5 opacity-70" />
+            <Diamond strokeWidth={1.4} className="w-[11px] h-[11px] opacity-70" />
           </span>
         ))}
       </Fragment>
@@ -434,7 +441,7 @@ function App() {
 ```jsx
 <section
   id="new"
-  className="bg-cream py-24 md:py-32 px-6 md:px-10 lg:px-14 relative"
+  className="bg-cream py-24 px-6 md:px-10 lg:px-14 relative"
   style={{
     backgroundImage: `url(${BACKGROUND_SECTION}?v=2)`,
     backgroundSize: 'cover',
@@ -443,26 +450,26 @@ function App() {
 >
   <div className="max-w-7xl mx-auto grid grid-cols-12 gap-6 md:gap-10">
     {/* Left image — col-span-5 */}
-    <FadeIn delay={200} duration={1100} y={28} className="col-span-12 md:col-span-5 group">
+    <FadeIn delay={200} duration={1100} y={28} className="col-span-12 md:col-span-6 lg:col-span-5 group">
       <div className="aspect-[4/5] overflow-hidden bg-bone">
         <img src={LOOK_01} alt="Amée Paris look 01" className="w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]" />
       </div>
     </FadeIn>
 
-    {/* Right image — col-span-5 with negative margin offset */}
-    <FadeIn delay={360} duration={1100} y={28} className="col-span-12 md:col-span-5 md:-mt-16 group">
+    {/* Right image — col-span-5, top-aligned with the left image (no offset) */}
+    <FadeIn delay={360} duration={1100} y={28} className="col-span-12 md:col-span-6 lg:col-span-5 group">
       <div className="aspect-[4/5] overflow-hidden bg-bone">
         <img src={LOOK_02} alt="Amée Paris look 02" className="w-full h-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]" />
       </div>
     </FadeIn>
 
-    {/* Text column — col-span-2 with 2 editorial paragraphs */}
-    <FadeIn delay={520} duration={1100} y={20} className="col-span-12 md:col-span-2 space-y-6 mt-8 md:mt-16">
+    {/* Text column — col-span-2 with 2 editorial paragraphs, bottom-aligned (own full-width row below lg) */}
+    <FadeIn delay={520} duration={1100} y={20} className="col-span-12 lg:col-span-2 space-y-4 mt-8 lg:mt-0 lg:self-end lg:pb-6 lg:pl-2.5">
       <p className="text-[13.5px] font-light leading-[1.8] text-ink">
-        Each look is built in the Paris atelier from a single bolt of fabric — chosen for the way it remembers the body, not the season.
+        Our latest édition refines the silhouette to its purest line — a foundational wardrobe built on tactile black, supple silk, and quiet, exact tailoring.
       </p>
       <p className="text-[13.5px] font-light leading-[1.8] text-ink">
-        The new drop arrives quietly. Twelve pieces, each cut by hand, photographed on the women who will wear them.
+        It is dress for the modern woman — monochrome, modular, and singular in its restraint. This is the language of Amée, unwritten.
       </p>
     </FadeIn>
   </div>
@@ -484,9 +491,9 @@ The DropShowcase as specified above is **final**. Do not add any of the above ba
 
 | BP | Hero | Marquee | DropShowcase |
 |---|---|---|---|
-| **<768** | Wordmark `clamp(4.5rem, 17.5vw, ...)` (smaller end), nav center brand + hamburger only | Same speed | Images stack vertically, text below |
-| **768–1023** | Full nav links + icons visible, wordmark `clamp(..., 17.5vw, ...)` (mid range) | Same | 2-col image grid (5+5+text-2) |
-| **≥1024** | Wordmark up to `20rem`, padding `lg:px-14` | Same | Full grid with right image `-mt-16` offset |
+| **<768** | Wordmark `clamp(3rem, 17.5vw, ...)` (smaller end), nav center brand + hamburger only | Same speed | Images stack vertically, text below |
+| **768–1023** | Full nav links + icons visible, wordmark `clamp(..., 17.5vw, ...)` (mid range) | Same | Two photos side by side (`md:col-span-6` each), text on its own full-width row below |
+| **≥1024** | Wordmark up to `20rem`, padding `lg:px-14` | Same | Full grid 5 + 5 + text-2, images top-aligned (no offset) |
 
 ---
 
@@ -498,11 +505,11 @@ The DropShowcase as specified above is **final**. Do not add any of the above ba
 | Brand center | `Amée` (Italiana) + `Paris` (Michroma, uppercase) |
 | Hero wordmark | `AMÉE PARIS` (single line, edge-to-edge justify) |
 | La Maison eyebrow | `La Maison` (Playfair italic, tracking 0.4em) |
-| La Maison body | `Amée Paris is a maison de couture for women who treat their wardrobe as an archive — refined silhouettes, slow ateliers, and pieces that outlast the season they were made in.` |
-| Hero CTA | `Shop Now` (outline pill) |
+| La Maison body | `Amée crafts heirloom garments for the modern woman — hand-finished in our Parisian atelier, where couture tradition meets a quiet, contemporary edge.` |
+| Hero CTA | `SHOP NOW` (outline pill, uppercase, tracking 0.3em, 13px, font-normal, `px-10 py-3`) |
 | Marquee words (10, looped 2×) | `savoir-faire`, `maison`, `atelier`, `couture`, `soie`, `timeless`, `handcrafted`, `paris`, `origin`, `object of desire` |
-| DropShowcase text 1 | `Each look is built in the Paris atelier from a single bolt of fabric — chosen for the way it remembers the body, not the season.` |
-| DropShowcase text 2 | `The new drop arrives quietly. Twelve pieces, each cut by hand, photographed on the women who will wear them.` |
+| DropShowcase text 1 | `Our latest édition refines the silhouette to its purest line — a foundational wardrobe built on tactile black, supple silk, and quiet, exact tailoring.` |
+| DropShowcase text 2 | `It is dress for the modern woman — monochrome, modular, and singular in its restraint. This is the language of Amée, unwritten.` |
 
 Page `<title>`: `Amée Paris — Maison de couture`.
 
@@ -538,17 +545,17 @@ tailwind.config.js             (extend colors + fontFamily)
 - [ ] `npm i tailwindcss@3 postcss autoprefixer lucide-react`.
 - [ ] `tailwind.config.js` extends `colors.cream/bone/ink` + `fontFamily.sans/display/italiana/michroma`.
 - [ ] `index.html` loads Inter + Italiana + Michroma + Playfair Display in one `<link>` request.
-- [ ] `src/index.css` has Tailwind directives + 5 utility classes (`.liquid-glass`, `.liquid-glass-dark`, `.brand-wordmark`, `.marquee-track`, `.grain`) + reduced-motion override.
+- [ ] `src/index.css` has Tailwind directives + 5 utility classes (`.liquid-glass`, `.liquid-glass-dark`, `.brand-wordmark`, `.marquee-track`, `.grain`) + reduced-motion override. The two `.liquid-glass` classes are defined but not applied to any element.
 - [ ] `FadeIn.tsx` uses `useEffect` + `setTimeout` (no IntersectionObserver — mount-time fire).
 - [ ] `AnimatedHeading.tsx` supports `justify={true}` mode where chars distribute via `flex justify-between w-full`.
 - [ ] `App.tsx` renders ONLY: Navbar + Hero + Marquee + DropShowcase. No Footer, no other section.
 - [ ] `Navbar` is `<nav absolute top-0 z-50>` with `FadeIn` INSIDE it (not wrapping it) — otherwise stacking context bug returns.
 - [ ] Hero wordmark uses `AnimatedHeading justify={true}` with `initialDelay=250, charDelay=65, charDuration=900`.
-- [ ] Hero wordmark size = `clamp(4.5rem, 17.5vw, 20rem)`.
+- [ ] Hero wordmark size = `clamp(3rem, 17.5vw, 20rem)`.
 - [ ] Hero video URL = `https://cdn.5sdesign.art/projects/Amee/amee-hero.mp4` with 3 overlay layers (top scrim 28vh, bottom scrim 55vh, radial vignette).
 - [ ] Marquee uses `.marquee-track` (`animation: marquee 38s linear infinite`), text Inter Italic Bold uppercase, Diamond icons between words.
 - [ ] DropShowcase background uses `?v=2` cache buster on the background image URL.
-- [ ] DropShowcase right image has `md:-mt-16` offset (visually staggered from left).
+- [ ] DropShowcase images are top-aligned — no `md:-mt-16` offset on the right image.
 - [ ] Image hover scale `1.04` over `1200ms ease-out`.
 - [ ] No footer, no eyebrow row in DropShowcase, no figcaptions, no glass card, no Discover button.
 - [ ] `prefers-reduced-motion: reduce` disables all transitions and `.marquee-track` animation.

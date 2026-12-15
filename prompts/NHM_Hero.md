@@ -110,7 +110,7 @@ Arrow separator (5% width, hidden on mobile): Same as above
 
 Right column (15% width, hidden on mobile): Nav links list — Visit, Exhibitions, Discover, Learn, About. `text-gray-800`, `hover:text-black hover:underline`
 
-Hamburger button (far right, z-60): Two horizontal lines (`w-8 h-[1.5px] bg-black`), `gap-[6px]`. Hover: first line shrinks to `w-6`, second expands to `w-10`. When open: first rotates 45deg + translateY, second rotates -45deg + translateY (forming an X). Transition: `duration-300`.
+Hamburger button (far right, z-60): Two horizontal lines (`w-8 h-[1.5px] bg-black`), `gap-[6px]`. Hover: first line shrinks to `w-6`, second expands to `w-10`. When open: first rotates 45deg + translateY, second rotates -45deg + translateY (forming an X). Transition: `duration-300`. The button is visible at every width, but the menu it opens (1C) is `md:hidden`: on desktop it only toggles its X state (decorative), since the nav links are already shown in the right column.
 
 **1C. Mobile menu overlay**
 
@@ -125,6 +125,7 @@ Hamburger button (far right, z-60): Two horizontal lines (`w-8 h-[1.5px] bg-blac
 - `absolute top-0 left-0 w-full h-full pointer-events-none z-0`
 - Video: `autoPlay loop muted playsInline`, `w-full h-full object-cover`
 - Video URL: `https://res.cloudinary.com/dsdxaxkiz/video/upload/v1779624998/magnific_use-img-2-as-the-exact-ba_Piu3X0W42C_wnrc8f.mp4`
+- Layering: the video stays under all hero content (video `z-0`, header `z-20`, left/right sidebars `z-10`), so the text always reads above it. In the reference recording the skeleton appears in front of part of the headline and of the right-column stats; that overlap is not required.
 
 **1E. Left sidebar content**
 
@@ -133,7 +134,7 @@ Hamburger button (far right, z-60): Two horizontal lines (`w-8 h-[1.5px] bg-blac
 
 Section indicator: `01` + horizontal line (`w-16 h-[1.5px] bg-black/20`), `text-xs font-mono`
 
-Headline: "TIMELESS WONDERS" — `text-[3.5rem] md:text-[5rem] font-normal tracking-tight leading-[1]`. Line break between "TIMELESS" and "WONDERS".
+Headline: "TIMELESS WONDERS" — `text-[3.5rem] md:text-[5rem] font-normal tracking-tight leading-[1] whitespace-nowrap` (at 5rem "TIMELESS" is wider than the 320px column; `whitespace-nowrap` lets it overflow the column instead of breaking). Line break between "TIMELESS" and "WONDERS".
 
 Description: "Step into the natural world and / discover the stories written / millions of years ago." — `text-[13px] md:text-[14px] text-gray-700 w-[240px] leading-[1.6]`
 
@@ -142,7 +143,15 @@ CTA button ("Explore Now"):
 - Hover: slides up 0.5px, adds `shadow-[3px_3px_0px_rgba(17,17,17,0.5)]`
 - Active: resets translate and shadow
 - Has a sliding background panel: `bg-[#fcfcfc]` that slides from `-translate-x-[101%]` to `translate-x-0` on hover, `duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]`
-- Icon: Custom SVG leaf/plant shape (4 paths forming a stylized leaf), white by default, turns `#111` on hover with `scale-110 -rotate-12 -translate-y-1` transform
+- Icon: Custom SVG leaf/plant shape (4 paths forming a stylized leaf), white by default, turns `#111` on hover with `scale-110 -rotate-12 -translate-y-1` transform. Use this SVG (`w-4 h-4`, `text-white group-hover:text-[#111]`):
+  ```html
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 22V11"/>
+    <path d="M12 11c0-3.6 2.2-6.4 6-7 .2 3.9-2.2 6.6-6 7Z" fill="currentColor"/>
+    <path d="M12 13c0-3.2-2-5.7-5.4-6.2-.2 3.5 2 5.9 5.4 6.2Z" fill="currentColor"/>
+    <path d="M8.5 22h7"/>
+  </svg>
+  ```
 - Text: "Explore Now", `text-[15px] font-medium`, white turning to `#111` on hover
 
 **1F. Right sidebar (hidden on mobile)**
@@ -177,7 +186,7 @@ Container: `relative w-full min-h-[75vh] md:min-h-screen bg-[#fcfcfc]`, flex col
 
 **2C. Action pills**
 
-Five pill buttons in a flex-wrap row, `gap-3 md:gap-4`, `mb-10 md:mb-24`. Staggered reveal animation (`staggerChildren: 0.1, delayChildren: 0.3`). Each pill: `rounded-full border border-gray-300 text-[11px] font-medium uppercase tracking-wider bg-white/50 backdrop-blur-sm text-gray-800`. Hover: `border-black bg-black text-white`. Icons from lucide (size 14, strokeWidth 2):
+Five pill buttons in a flex-wrap row, `gap-3 md:gap-4`, `mb-10 md:mb-24`. Staggered reveal animation (`staggerChildren: 0.1, delayChildren: 0.3`). Each pill: `inline-flex items-center gap-2 px-4 py-2 rounded-full border border-gray-300 text-[11px] font-medium uppercase tracking-wider bg-white/50 backdrop-blur-sm text-gray-800`. Hover: `border-black bg-black text-white`. Icons from lucide (size 14, strokeWidth 2):
 
 1. `Bone` + "Dinosaurs"
 2. `Dna` + "Ancient Life"

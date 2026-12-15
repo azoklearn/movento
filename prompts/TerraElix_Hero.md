@@ -40,8 +40,8 @@ background-size: cover; background-position: center; background-repeat: no-repea
 ## Navbar
 
 - **Left:** Brand name "TerraElix" -- white, DM Sans 500, 30px, letter-spacing -0.05em
-- **Center (desktop only, hidden on mobile):** Nav links "About", "Products", "Promotions", "Contact" -- DM Sans 500, 18px, text-white/90, gap 10 (lg)
-- **Right:** Row of icon buttons + avatar + mobile menu toggle
+- **Center (desktop only, `hidden md:flex`):** Nav links "About", "Products", "Promotions", "Contact" -- DM Sans 500, 18px, text-white/90, gap 10 (lg)
+- **Right:** Row of icon buttons + avatar + mobile menu toggle, `gap-3 lg:gap-5`
   - Search icon (Lucide `Search`, size 20, strokeWidth 1.5)
   - Shopping bag icon (Lucide `ShoppingBag`, size 20, strokeWidth 1.5)
   - Return icon (Lucide `CornerUpLeft`, size 20, strokeWidth 1.5)
@@ -53,7 +53,7 @@ background-size: cover; background-position: center; background-repeat: no-repea
 
 - **Mobile overlay menu:** fixed inset-0 bg-black/90 z-30 with centered nav links (text-2xl, white)
 
-Padding: px-5 sm:px-8 lg:px-10, py-4 lg:py-5
+Padding: px-5 sm:px-8 lg:px-10, py-4 lg:py-5. The `<nav>` is `relative z-40` (above the z-30 mobile overlay, so the toggle stays clickable).
 
 ---
 
@@ -91,7 +91,7 @@ height: clamp(60px, 10vw, 160px); width: auto;
 
 Below the headline, mt-8 sm:mt-12 lg:mt-[75px]. Flex row on sm+, column on mobile. Gap: 5 (mobile), 8 (sm), 50px (lg).
 
-- **Button:** "Explore Now" + ArrowUpRight icon. bg-black text-white rounded-md. Sizes: w-full sm:w-[240px] md:w-[280px] lg:w-[310px], h-14 sm:h-16 lg:h-[72px]. Font: Inter 500, responsive text (base to 2xl), letter-spacing -0.03em.
+- **Button:** "Explore Now" + ArrowUpRight icon (1.1em, gap-2). bg-black text-white rounded-md. Sizes: w-full sm:w-[240px] md:w-[280px] lg:w-[310px], h-14 sm:h-16 lg:h-[72px]. Font: Inter 500, `text-base sm:text-xl lg:text-2xl`, letter-spacing -0.03em.
 - **Paragraph:** "Discover our new plant-based supplements for daily balance and clean energy." -- white, max-w-[310px], Inter 400, text-sm sm:text-base lg:text-lg, line-height 1.45, letter-spacing -0.03em.
 
 ---
@@ -102,7 +102,8 @@ Visible below lg breakpoint. Oversized, bleeding off edges:
 
 ```
 https://polo-pecan-73837341.figma.site/_assets/v11/50ad042b3cd48a2e120ea3ba17c8cfeaf3cc334c.png
-w-[180%] sm:w-[151%] max-w-[1296px], object-contain, mx-auto, drop-shadow-2xl
+wrapper: flex justify-center (so the oversized image stays centred)
+img: w-[180%] sm:w-[151%] max-w-[1296px], shrink-0, object-contain, mx-auto, drop-shadow-2xl
 margin-bottom: -180px sm:-220px (overlaps panels below)
 ```
 
@@ -110,7 +111,7 @@ margin-bottom: -180px sm:-220px (overlaps panels below)
 
 ## Bottom 3-Panel Grid
 
-`grid grid-cols-1 md:grid-cols-[2fr_1fr_2fr]`, relative z-10.
+`grid grid-cols-1 md:grid-cols-[2fr_1fr_2fr]`, relative z-10. Every panel has padding `p-5 sm:p-7` and `lg:min-h-[196px]`.
 
 ### Panel 1 (bg-[#ECEDEC])
 - Text: "Start your personalized path to natural balance" -- DM Sans 400, text-2xl sm:text-[28px] lg:text-[35px], leading-[1.1], letter-spacing -0.05em, max-w-[350px]
@@ -127,14 +128,15 @@ margin-bottom: -180px sm:-220px (overlaps panels below)
 3. Droplets icon, bg-cyan-800 circle: "Advanced bioavailability for maximum absorption"
 4. Sun icon, bg-amber-700 circle: "Clinically tested for daily energy & vitality"
 
-Each card: icon in a 40px (sm:48px) round colored circle + text (Inter 400, text-sm sm:text-base lg:text-lg, text-black/80, line-height 1.2, letter-spacing -0.03em).
+Each card: icon in a 40px (sm:48px) round colored circle + text (side by side from xl; below xl, stack the icon above the text) (Inter 400, text-sm sm:text-base lg:text-lg, text-black/80, line-height 1.2, letter-spacing -0.03em).
 
-Active card: opacity-100 translate-y-0. Inactive: opacity-0 translate-y-4 absolute.
+Active card: opacity-100 translate-y-0. Inactive: opacity-0 translate-y-4 absolute. Cards use `transition-all duration-700` with the same `cubic-bezier(0.16, 1, 0.3, 1)` easing.
 
 Bottom dots: 4 thin bars (h-0.5, flex-1, rounded-full). Active: bg-black. Inactive: bg-black/20.
 
 ### Panel 3 (bg-black)
-- Left: Product image (w-[120px] h-[82px] sm:w-[160px] h-[110px] lg:w-[208px] h-[142px]):
+- Image and text in a row with `gap-4 lg:gap-8`; below xl, stack the image above the text.
+- Left: Product image (`w-[120px] h-[82px] sm:w-[160px] sm:h-[110px] lg:w-[208px] lg:h-[142px] object-contain`):
   ```
   https://polo-pecan-73837341.figma.site/_assets/v11/30e8f38d1f993c357a3be2721557fc899d5640fc.png
   ```

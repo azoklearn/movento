@@ -7,7 +7,7 @@ Follow these specific instructions step-by-step:
 1. Base Setup & Background:
    - Make the container `min-h-screen`, full width, with a black background and white text.
    - Set `overflow-hidden` on the main container.
-   - Create a full-screen background using this video: "https://cdn.sceneai.art/Hero Section Video/a8132a81-b526-4f91-8095-003ce931ecdd.mp4"
+   - Create a full-screen background using this video: "https://cdn.sceneai.art/Hero%20Section%20Video/a8132a81-b526-4f91-8095-003ce931ecdd.mp4"
    - Make the video `autoPlay`, `loop`, `muted`, and `playsInline` with `object-cover`.
    - Add a dark semi-transparent overlay (`bg-black/40`) over the video to ensure text readability.
    - The video should fade in smoothly on load.
@@ -16,15 +16,15 @@ Follow these specific instructions step-by-step:
    - Create a flex container with horizontal padding, sitting securely above the video overlay (`z-20`).
    - Left side: Include a specific SVG logo (provided below) but ensure its fill is set to `currentColor` so it renders white.
    - Middle (Desktop only): Navigation links (Products, Pricing, Solutions, Resources). These must be exactly `14px` in size, use a `font-normal` weight, and have a slight hover effect (e.g., text fading to bright white). Add a small chevron icon next to "Solutions" and "Resources".
-   - Right side (Desktop only): A phone number with a Phone icon, and a "Contact Us" link. These also must be exactly `14px` and `font-normal`.
+   - Right side (Desktop only): A phone number "+1 (234) 567-890" with a Phone icon, and a "Contact Us" link. These also must be exactly `14px` and `font-normal`, colored `text-white/80` with `hover:text-white`.
    - Mobile: Add a hamburger menu toggle that opens a full-screen, dark overlay menu containing all the navigation links.
 
 3. Main Hero Content (Center):
    - Center the content vertically and horizontally within the remaining viewport height.
    - Create a custom component for word-by-word staggered animation.
-   - Main Heading: The text must be exactly "Build Strong, Build Smart". Set the font size to exactly `62px` using Tailwind arbitrary values (`text-[62px]`), make it bold, and apply the word-by-word fade/slide-up animation starting at a 0.5s delay.
-   - Secondary Text: The text must be "High-quality construction materials for every project, from foundation to finish." Set the font size to exactly `15px`, use a light font weight, and constrain its `max-width` so it breaks perfectly onto two lines right after the word "every". Apply the word-by-word animation starting at a 1.4s delay.
-   - Call to Action Button: A white button with black text reading "Get a Quote". Keep the padding small to maintain a compact button size. Make it fade in smoothly after the text finishes animating (around a 2.5s delay). Ensure it has hover and active scaling effects.
+   - Main Heading: The text must be exactly "Build Strong, Build Smart". Set the font size using Tailwind arbitrary values: `text-[40px] md:text-[62px]` (exactly 62px from md up), with normal letter-spacing (no tracking utility), make it bold, and apply the word-by-word fade/slide-up animation starting at a 0.5s delay.
+   - Secondary Text: The text must be "High-quality construction materials for every project, from foundation to finish." Set the font size to exactly `15px`, use a light font weight, and constrain its `max-width` (`max-w-[440px]`) so it breaks perfectly onto two lines right after the word "from". Apply the word-by-word animation starting at a 1.4s delay.
+   - Call to Action Button: A white `rounded-full` button with black text reading "Get a Quote", `px-6 py-2.5 text-sm font-medium` (compact). Make it fade in smoothly after the text finishes animating (around a 2.5s delay). Ensure it has hover and active scaling effects.
 
 4. Animations & Styling:
    - Inject custom CSS via a `<style>` tag for the keyframe animations (`fadeSlideUp` and `fadeIn`).

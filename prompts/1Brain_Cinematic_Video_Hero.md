@@ -200,6 +200,8 @@ https://cdn.5sdesign.art/projects/1brain/background.mp4
 
 The video element carries `loop muted playsInline preload="auto"` and is **never** played — its `currentTime` is driven solely by scroll. It lives in a fixed fullscreen wrapper at the lowest layer; the full seeking + entrance logic is in Layer 6 (`LiquidVideoCanvas`). Do not swap this URL for a local `/background.mp4`, a placeholder, or any other external source.
 
+**Encoding note:** scroll-scrubbing needs every frame to be a keyframe. The clip must be encoded all-intra (e.g. `ffmpeg -g 1 -crf 21`); a long-GOP encode with a single keyframe makes seeking stutter or show stale frames.
+
 **Z-index stacking (must follow exactly):**
 
 ```
@@ -260,7 +262,7 @@ export default function Logo({ className }: { className?: string }) {
 }
 ```
 
-A matching `public/favicon.svg` shows the same mark — a black rounded square with the white four-fold brain lobes — referenced from `index.html`.
+A matching `public/favicon.svg` shows the same mark — a black rounded square with the white four-fold brain lobes — referenced from `index.html`: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` containing `<rect width="32" height="32" rx="8" fill="#000"/>` and a `<g transform="translate(4 4)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` holding the same `Logo` paths (24×24, offset 4,4).
 
 ### `LiquidVideoCanvas` — fixed fullscreen, scroll-scrubbed video
 
@@ -296,16 +298,16 @@ Module constants: `VIDEO_URL = "https://cdn.5sdesign.art/projects/1brain/backgro
 
 ### `ProgressiveBlur` — bottom-edge blur (the ONLY frame darkener)
 
-`motion.div`, className `pointer-events-none fixed bottom-0 left-0 right-0 z-30 h-[150px]`. Accepts an optional `opacity` MotionValue. Inline style:
+`motion.div`, className `pointer-events-none fixed bottom-0 left-0 right-0 z-30 h-[150px]`. Inline style:
 
 ```
-opacity: <MotionValue>
+opacity: 1
 backdropFilter: "blur(4px)"   (+ WebkitBackdropFilter: "blur(4px)")
 maskImage: "linear-gradient(to bottom, transparent 0%, #000 65%, #000 100%)"   (+ WebkitMaskImage)
 background: "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 60%, rgba(0,0,0,0.9) 100%)"
 ```
 
-It never covers the full viewport — only the bottom 150px — and fades out (via `opacity`) once past the hero so the content sections stay clean.
+It never covers the full viewport — only the bottom 150px — and stays at opacity 1 at all times (it does not fade out past the hero).
 
 ### `GlassPanel` — liquid-glass surface wrapper
 
@@ -317,12 +319,12 @@ Props: `text`, `isHovered`, `className`. While hovered, run a `window.setInterva
 
 ### `ScrambleIn` — scroll-aware heading scramble
 
-Props: `text`, `scrollProgress` (a MotionValue), `delay?` (default 0), `trigger` (boolean), `className?`. `NBSP = " "` (a literal non-breaking space), `TOP_THRESHOLD = 0.015`. Initial display = `NBSP.repeat(text.length)` (prevents layout shift). A `phaseRef` walks through `idle → in → shown → out → hidden`; opacity is local state starting at 1.
+Props: `text`, `scrollProgress` (a MotionValue), `delay?` (default 0), `trigger` (boolean), `className?`. `NBSP = "\u00A0"` (a non-breaking space U+00A0 — not a plain space), `TOP_THRESHOLD = 0.015`. Initial display = `NBSP.repeat(text.length)` (prevents layout shift). A `phaseRef` walks through `idle → in → shown → out → hidden`; opacity is local state starting at 1.
 
 - **Scramble in (900ms, rAF):** progress `p = (now - start) / 900`. For character `i`: spaces stay spaces; `charStart = (i / len) * 0.65`, `local = (p - charStart) / 0.35`. If `local <= 0` → NBSP; `>= 1` → final char; else → `randomGlyph()`. On finish set the final text and phase `shown`. Set opacity back to 1 at the start.
 - **Scramble out (700ms, rAF):** progress `p = (now - start) / 700`. Set opacity to `1 - p`. Each char shows `randomGlyph()` while `p < 0.85`, else NBSP. On finish set all-NBSP and phase `hidden`.
-- **Entrance trigger:** when `trigger` becomes true and `phaseRef === "idle"`, after `delay` seconds, if `scrollProgress.get() < TOP_THRESHOLD` set phase `in` and run scramble-in.
-- **Scroll reaction:** `useMotionValueEvent(scrollProgress, "change", v)` — if `v > TOP_THRESHOLD` and phase is `shown` or `in` → phase `out`, scramble out; if `v < TOP_THRESHOLD` and phase is `out` or `hidden` → phase `in`, scramble in. Always cancel the previous rAF before starting a new one; clear the rAF and timeout on unmount. Renders `<span className={className} style={{ opacity }}>{display}</span>`.
+- **Entrance trigger:** when `trigger` becomes true and `phaseRef === "idle"`, after `delay` seconds, if `scrollProgress.get() < TOP_THRESHOLD` set phase `in` and run scramble-in (if the page loaded already scrolled, the phase stays `idle`).
+- **Scroll reaction:** `useMotionValueEvent(scrollProgress, "change", v)` — if `v > TOP_THRESHOLD` and phase is `shown` or `in` → phase `out`, scramble out; if `v < TOP_THRESHOLD` and phase is `out` or `hidden` — or `idle` once `trigger` is true (page loaded scrolled) — → phase `in`, scramble in. Without the `idle` case the headings stay blank after a reload mid-page. Always cancel the previous rAF before starting a new one; clear the rAF and timeout on unmount. Renders `<span className={className} style={{ opacity }}>{display}</span>`.
 
 ---
 
@@ -336,7 +338,7 @@ Page order: **Header (fixed) → Hero → Highlight (glass) → Contact (glass)*
 - `entranceDone` state, set by `LiquidVideoCanvas onEntranceComplete`; drives the `visible` prop on `Header` and `Hero`.
 - `isMobile()` helper: a UA regex test (`/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i`) OR `window.innerWidth < 768`.
 - **Hero-scoped scroll:** `const { scrollYProgress: heroProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] })` — 0 at the top, 1 once the hero has scrolled fully out. Pass `heroProgress` to `Hero` (as `scrollProgress`).
-- **Blur fade:** `const blurOpacity = useTransform(heroProgress, [0, 0.7, 1], [1, 1, 0])`, passed to `ProgressiveBlur`.
+- **Blur:** `ProgressiveBlur` is rendered with no `opacity` prop — it stays at opacity 1 at all times (no `blurOpacity` transform).
 - **Lenis (desktop only):** in an effect, bail early if `isMobile()`. Otherwise `new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, wheelMultiplier: 1.0, touchMultiplier: 1.5 })`, driven by a `requestAnimationFrame(lenis.raf)` loop; store the instance in `lenisRef`; on cleanup `cancelAnimationFrame`, `lenis.destroy()`, clear the ref.
 - `scrollToContact()`: find `#contact`; if Lenis exists `lenisRef.current.scrollTo(el, { duration: 1.4 })`, else `el.scrollIntoView({ behavior: "smooth", block: "start" })`.
 - **Render order:** `LiquidVideoCanvas` → `Header` → `<main className="relative z-10">` containing `Hero`, `Highlight`, `Contact` → `ProgressiveBlur`.
@@ -354,15 +356,13 @@ Page order: **Header (fixed) → Hero → Highlight (glass) → Contact (glass)*
 
 ### SECTION 2 — HERO (h-screen, z-10, no background color)
 
-- `motion.section ref={sectionRef}`, `relative z-10 h-screen overflow-hidden px-4 pb-36 pt-20 sm:px-8`. `style={{ opacity: heroOpacity, scale: heroScale }}` where:
-  - `heroOpacity = useTransform(scrollProgress, [0, 0.55], [1, 0])`
-  - `heroScale   = useTransform(scrollProgress, [0, 0.55], [1, 0.96])`
+- `motion.section ref={sectionRef}`, `relative z-10 h-screen overflow-hidden px-4 pb-36 pt-20 sm:px-8`. No scroll-linked opacity or scale on the section — it scrolls away at full opacity.
 - Ambient dot grid overlay (Layer 4c), `pointer-events-none`, never blocks the video.
 - Inner content wrapper: `motion.div`, `relative mx-auto flex min-h-[80vh] max-w-7xl flex-col justify-between`, fading in after entrance: `initial={{ opacity: 0 }}`, `animate={{ opacity: visible ? 1 : 0 }}`, `transition={{ duration: 1.0, ease: "easeOut" }}`.
 - **Heading style (both headings):** `font-light text-[50px] sm:text-[70px] md:text-[85px] lg:text-[100px] leading-[0.95] tracking-[-0.03em] text-white`.
 - **Top row** (`grid grid-cols-1 md:grid-cols-2`): left = `<h1>` with two stacked `block` spans, each a `ScrambleIn` — **Software** (`delay={0}`) then **Engineered** (`delay={0.15}`); both pass `scrollProgress` and `trigger={visible}`. Right column = empty spacer `hidden md:block`.
 - **Bottom row** (`grid grid-cols-1 items-end gap-10 md:grid-cols-2`):
-  - **Left — description.** Outer `motion.div style={{ opacity: descOpacity, y: descY }}` where `descOpacity = useTransform(scrollProgress, [0, 0.28], [1, 0])` and `descY = useTransform(scrollProgress, [0, 0.28], [0, -30])`. Inner `motion.p`, `max-w-sm text-[14px] leading-relaxed text-white/60 sm:text-[15px]`, entrance `initial={{ opacity: 0, y: 25 }}`, `animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 25 }}`, `transition={{ duration: 0.9, ease: [0.215, 0.61, 0.355, 1], delay: 0.2 }}`. Text (verbatim):
+  - **Left — description.** Outer plain `div` (no scroll-linked opacity or movement). Inner `motion.p`, `max-w-sm text-[14px] leading-relaxed text-white/60 sm:text-[15px]`, entrance `initial={{ opacity: 0, y: 25 }}`, `animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 25 }}`, `transition={{ duration: 0.9, ease: [0.215, 0.61, 0.355, 1], delay: 0.2 }}`. Text (verbatim):
     > 1Brain is a software engineering studio built at the intersection of design and deep technical craft. We turn ambitious ideas into production-grade products — engineered fast, scaled cleanly, and shipped with one shared mind.
   - **Right — second heading.** `<div className="flex flex-col items-end text-right">` holding `<h2>` (same heading style) with two `ScrambleIn` lines — **One** (`delay={0.3}`) then **Brain** (`delay={0.45}`).
 
@@ -421,7 +421,7 @@ const hoverDecodeInterval = 25;  // ms (~40 FPS), char locks at frame i*4
 const LERP = 0.12;
 ```
 
-**Timeline:** video entrance 1.4s once `readyState >= 3` (3500ms safety fallback) → header fades 0.8s + hero content fades 1.0s after entrance → hero headings scramble in (staggered delays 0 / 0.15 / 0.3 / 0.45) → description rises (0.9s, delay 0.2s). On scroll, the hero fades and scales out across `heroProgress [0, 0.55]`, the description across `[0, 0.28]`, and the headings scramble out once progress crosses `0.015`.
+**Timeline:** video entrance 1.4s once `readyState >= 3` (3500ms safety fallback) → header fades 0.8s + hero content fades 1.0s after entrance → hero headings scramble in (staggered delays 0 / 0.15 / 0.3 / 0.45) → description rises (0.9s, delay 0.2s). On scroll, the hero and description do NOT fade or scale — they simply scroll away; only the headings scramble out once progress crosses `0.015`.
 
 ---
 

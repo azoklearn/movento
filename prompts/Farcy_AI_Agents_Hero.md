@@ -138,7 +138,7 @@ One fullscreen section only: `<div className="relative min-h-screen overflow-hid
 
 **Block 2 · Navbar** (`data-nav`, absolute `inset-x-0 top-0 z-20`, `flex items-center justify-between px-6 py-5 sm:px-9`)
 
-- **Logo (left)**: green hand-outline SVG mark (26×26, stroke `#34d24b`, strokeWidth 2.1, round caps/joins — an open palm with four fingers) + wordmark text **"Farcy"** — `text-[22px] font-semibold tracking-tight text-white`, gap-2.5, wrapped in `<a href="/">`. Paste the mark exactly:
+- **Logo (left)**: green hand-outline SVG mark (26×26, stroke `#34d24b`, strokeWidth 2.1, round caps/joins — an open palm with four fingers) + wordmark text **"Farcy"** — `text-[22px] font-semibold tracking-tight text-white`, gap-2.5, wrapped in `<a href="#">`. Paste the mark exactly:
 
   ```html
   <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
@@ -170,7 +170,7 @@ Wrapper: `grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2 lg:shrink-0`. Both card
   - Redacted line below (`mt-1.5`, decorative, `aria-hidden`, `select-none`): the text **"agents deployed"** rendered `font-doto text-[15px] font-semibold text-white/70 blur-[5px]` — it must look intentionally blurred out.
   - Bottom caption (`mt-8`): **"Users use Farcy to automate repetitive admin tasks."** — `text-[14px] leading-snug text-white/90`
 - **Card B — Testimonial** (`flex flex-col`):
-  - Brand row (gap-2): 18×18 white geometric "A" mark + **"Axiom"** — `text-[15px] font-semibold text-white`. Paste the mark exactly:
+  - Brand row (gap-2): 18×18 white geometric "A" mark + **"Paradigm"** — `text-[15px] font-semibold text-white`. Paste the mark exactly:
 
     ```html
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -178,7 +178,7 @@ Wrapper: `grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2 lg:shrink-0`. Both card
     </svg>
     ```
 
-  - Quote (`<blockquote>`, mt-3): **"With Farcy we went from juggling endless repetitive tasks to having an AI team that does it all."** — `text-[14px] leading-snug text-white/90`, wrapped in typographic quotes " ".
+  - Quote (`<blockquote>`, mt-3): **"With Farcy we went from juggling endless repetitive tasks to having an AI team that does it all."** — `text-[14px] leading-snug text-white/90`, wrapped in typographic curly quotes, written explicitly as “ and ” (U+201C / U+201D), not straight " quotes.
   - Author row (`mt-auto pt-5`, gap-3): 36×36 `rounded-md` avatar — a gradient tile `bg-gradient-to-br from-leaf/70 via-emerald-900 to-black` (no photo). Name **"Eric Smith"** — `text-[13px] font-semibold text-white`; role **"VP of Engineering"** — `text-[12px] text-white/65`.
 
 **Block 6 · Animation** — exactly the Layer 6 engine; no additional tweens, no scroll triggers.
@@ -199,8 +199,8 @@ Try for free
 50,000+
 agents deployed        ← rendered blurred/redacted
 Users use Farcy to automate repetitive admin tasks.
-Axiom
-"With Farcy we went from juggling endless repetitive tasks to having an AI team that does it all."
+Paradigm
+“With Farcy we went from juggling endless repetitive tasks to having an AI team that does it all.”
 Eric Smith
 VP of Engineering
 ```
@@ -232,7 +232,7 @@ Reduced motion:        GSAP block skipped entirely + CSS guard collapses everyth
 
 ## LAYER 10 — ICON SET
 
-**No icon library.** The page's only vector art is the three inline SVGs specified verbatim in Layer 7: the Farcy palm mark, the nav chevron, and the Axiom glyph. Reject any request to install lucide-react, Phosphor, or similar.
+**No icon library.** The page's only vector art is the three inline SVGs specified verbatim in Layer 7: the Farcy palm mark, the nav chevron, and the Paradigm glyph. Reject any request to install lucide-react, Phosphor, or similar.
 
 ---
 

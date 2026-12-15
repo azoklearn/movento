@@ -87,8 +87,9 @@ Paste verbatim — do not paraphrase, do not "improve".
   to   { opacity: 1; transform: none; }
 }
 
-/* Tactile press on every button */
-.btn-press:active { transform: scale(0.98); }
+/* Tactile press on every button. Uses the standalone `scale` property: the entrance
+   animation's fill-mode `both` keeps owning `transform`, which would override it. */
+.btn-press:active { scale: 0.98; }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-rise, .hero-rise-2, .hero-rise-3 { animation: none; }
@@ -203,7 +204,7 @@ Sign up
 
 1. **Headline**
    - Classes: `hero-rise-2 text-6xl font-medium leading-[1.02] tracking-tight md:text-8xl`
-   - Text: **"Scale with Metery"** (one line)
+   - Text: **"Scale with Metery"** (one line from md up; wraps on phones)
 
 2. **Subheading**
    - Classes: `hero-rise-2 mt-7 max-w-xl text-lg leading-normal text-white/90 md:text-2xl`
@@ -285,7 +286,7 @@ Easing (everywhere):    cubic-bezier(0.16, 1, 0.3, 1)   /* --ease-soft */
 Entrance duration:      800ms                            /* --dur-slow */
 Hover/press duration:   200ms                            /* --dur-quick */
 Entrance timeline:      headline+sub at 0.12s, CTA+logos at 0.24s
-Press feedback:         .btn-press → scale(0.98) on :active
+Press feedback:         .btn-press → scale: 0.98 on :active
 Reduced motion:         all animation and transitions collapse to instant
 ```
 

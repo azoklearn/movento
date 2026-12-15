@@ -60,7 +60,7 @@ NAVBAR (src/components/Navbar.tsx)
 fixed top-0 left-0 right-0, zIndex 50, padding 16px 32px.
 Inner row: relative flex items-center, height 48.
 
-Left: logo (logo height 28px).
+Left: logo https://qclay.design/lovable/synergy/Logo-lov.svg (height 28px, width auto).
 
 Center pill (absolutely positioned, left 50%, translateX -50%):
 
@@ -112,7 +112,7 @@ Card (motion.div):
 
 Content layers (back to front):
 
-1. Image: absolute inset-0 h-full w-full object-cover, objectPosition "center 20%".
+1. Image: https://qclay.design/lovable/synergy/person-1.png, absolute inset-0 h-full w-full object-cover, objectPosition "center 20%".
 2. Soft-light tinted overlay, mixBlendMode soft-light, linear-gradient 160deg from rgba(220,255,90,0.65) 0% -> rgba(170,230,70,0.35) 40% -> rgba(80,140,40,0.25) 100%. Pointer-events none.
 3. Radial highlight at 30% 15% from rgba(230,255,120,0.25) to transparent 55%.
 4. Inset top highlight: borderRadius 28, boxShadow inset 0 1px 0 rgba(255,255,255,0.25).
@@ -135,7 +135,7 @@ BOTTOM-LEFT BLOCK (Hero)
 
 Absolute, bottom 40, left 40, zIndex 10.
 Heading "Nationally recognized": font-heading, fontSize 21, lineHeight 1.2, color rgba(255,255,255,0.6), marginBottom 18.
-Marquee: container width 430, overflow hidden. Inner row class "flex animate-marquee", gap 54, width max-content.
+Marquee: container width 430, overflow hidden. Inner row class "flex animate-marquee", gap 54, paddingRight 54 (so the -50% shift lands exactly on the second copy for a seamless loop), width max-content.
 Logos array (each rendered twice, back-to-back, for seamless loop): https://qclay.design/lovable/synergy/logo-taa.png, https://qclay.design/lovable/synergy/logo-harris.png, https://qclay.design/lovable/synergy/logo-siemens.png, https://qclay.design/lovable/synergy/logo-summit.png.
 Each: height 30, width auto, objectFit contain, filter "brightness(0) invert(1) opacity(0.55)" (renders as ~55% white silhouette), flexShrink 0.
 Marquee animation: translateX 0 -> -50%, 14s linear infinite.
@@ -247,7 +247,7 @@ Portrait image (absolute, bottom 140, left 50%, translateX(-50%), zIndex 2):
 Brand bar (absolute bottom 160, right 24, zIndex 3, flex items-center, gap 8):
 
 - Pill: flex items-center, gap 8, background rgba(255,255,255,0.15), backdrop-filter blur(12px), borderRadius 9999, padding 8px 16px 8px 10px.
-- Contains only the Logo-lov.svg. (No separate "Synergeus" text - the SVG already includes the wordmark.)
+- Contains only the Logo-lov.svg, height 18px, width auto. (No separate "Synergeus" text - the SVG already includes the wordmark.)
 - Adjacent circular button: 36x36, borderRadius 50%, background rgba(255,255,255,0.15), backdrop-filter blur(12px), no border, contains lucide ArrowUpRight size 16, color #fff.
 
 Bottom text block (absolute bottom 22, left 32, right 32, zIndex 2):
@@ -478,7 +478,7 @@ initial { opacity: 0 }
 animate (when isInView) { opacity: [0, 1, 1, 0] }
 transition { duration: 2.4, delay: delay + 0.6, repeat: Infinity, repeatDelay: 1.2, ease: "easeInOut", times: [0, 0.1, 0.9, 1] }
 ```
-The motion along the path is done with native SVG animateMotion + mpath inside the circle. So each connector has a glowing white dot that travels from the parent node down its curve to the child node, fades out, then loops after a 1.2s pause.
+The motion along the path is done with native SVG animateMotion + mpath inside the circle: `<animateMotion dur="3.6s" keyPoints="0;1;1" keyTimes="0;0.667;1" calcMode="linear" repeatCount="indefinite">` (2.4s of travel, then a 1.2s rest at the child, matching the opacity loop), started at `delay + 0.6`s after isInView. So each connector has a glowing white dot that travels from the parent node down its curve to the child node, fades out, then loops after a 1.2s pause.
 
 Card 3 bottom block: title "Smart Categorization" and description "Automatically categorize transactions with machine learning that improves over time." Standard shared bottom block styling.
 
@@ -488,27 +488,27 @@ ANIMATION TIMELINE, IN FIRING ORDER ONCE isInView FLIPS TRUE
 
 ```
 t = 0.0s  H2 blur-in starts (12px -> 0, y 30 -> 0, opacity 0 -> 1, 0.8s easeOut)
+t = 0.0s  Tree NodeA "Categorization" pops in (scale 0.85 -> 1, opacity 0 -> 1, 0.45s easeOut, delay 0)
+t = 0.18s NodeA "Transportation" (delay 0.18)
 t = 0.2s  Subtext blur-in starts (8px -> 0, y 20 -> 0, 0.8s easeOut)
 t = 0.2s  Card 1 slides up + fades in (y 40 -> 0, opacity 0 -> 1, 0.7s easeOut)
-t = 0.35s Card 2 slides up + fades in
+t = 0.25s Tree connector root -> transport draws (pathLength 0 -> 1, 0.5s easeOut, delay 0.25)
 t = 0.3s  Card 2 chart wipe reveal starts (clipPath rect width 0 -> 220, 1.4s easeOut)
+t = 0.35s Card 2 slides up + fades in
+t = 0.36s NodeA "Entertainment" (delay 0.36)
+t = 0.40s Tree connector root -> entertainment draws (delay 0.4)
 t = 0.5s  Card 3 slides up + fades in
-t = 0.45s Tree NodeA "Categorization" pops in (scale 0.85 -> 1, opacity 0 -> 1, 0.45s easeOut, base delay 0)
-t = 0.63s NodeA "Transportation" (delay 0.18)
-t = 0.70s Tree connector root -> transport draws (pathLength 0 -> 1, 0.5s easeOut, delay 0.25)
-t = 0.81s NodeA "Entertainment" (delay 0.36)
-t = 0.85s Tree connector root -> entertainment draws
-t = 0.99s NodeB transportDetail (delay 0.54)
-t = 1.05s Connector transport -> transportDetail
-t = 1.17s NodeB entertainmentDetail (delay 0.72)
-t = 1.20s Endpoint dot at transport's child appears (delay 0.6 + 0.5)
-t = 1.23s Connector entertainment -> entertainmentDetail
+t = 0.54s NodeB transportDetail (delay 0.54)
+t = 0.60s Connector transport -> transportDetail (delay 0.6)
+t = 0.72s NodeB entertainmentDetail (delay 0.72)
+t = 0.78s Connector entertainment -> entertainmentDetail (delay 0.78)
+t = 0.90s NodeA "Bills and Utilities" (delay 0.9)
+t = 0.95s Connector root -> bills (delay 0.95)
+t = 1.08s NodeB billsDetail (delay 1.08)
+t = 1.10s Endpoint dot at transport's child appears (delay 0.6 + 0.5)
+t = 1.15s Connector bills -> billsDetail (delay 1.15)
 t = 1.30s Card 2 connector line dot -> peak draws (0.5s, delay 1.4 from isInView)
-t = 1.35s NodeA "Bills and Utilities" (delay 0.9)
-t = 1.40s Connector root -> bills
-t = 1.53s NodeB billsDetail (delay 1.08)
 t = 1.60s Card 2 floating green dot scales in (0.3s, delay 1.7)
-t = 1.60s Connector bills -> billsDetail
 ```
 After all connectors finish, the traveling glow dots loop forever along each connector (2.4s duration, 1.2s repeat delay, staggered by their connector delay).
 
@@ -529,3 +529,8 @@ Background black #000. Card overlays rgba(0,0,0,0.30) for Card 1 and Card 3, rgb
 That is the complete spec for Section 3 - every text string, color, font, size, animation timing, easing curve, asset path, layout constant, scroll trigger, looping behavior, and SVG construction.
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.
+
+Breakpoints:
+- ≤1100px: the hero's absolute bottom-left / bottom-right blocks would collide with the story card, so the hero becomes a centred column in normal flow (headline + CTA + story card, then the bottom-right text block, then the "Nationally recognized" marquee, each max-width ~470px). Section 3's three AI cards stack in one column (max-width ~520px).
+- ≤900px: the navbar center pill is hidden; Section 2's analytics cards stack in one column.
+- ≤640px: fluid headings — hero H1 font-size min(102px, 13vw), section H2 lines min(72px, 11.5vw); story card width min(310px, calc(100vw - 48px)) with height scaled to keep its ratio; tighter section padding (64px 16px).

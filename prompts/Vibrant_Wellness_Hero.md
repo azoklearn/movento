@@ -31,7 +31,7 @@ Toggle visibility with 500ms ease-out opacity transition. Background: black/80 w
 
 **MAIN CONTENT (z-10)**
 
-Flex column, justify-between, fills remaining viewport height. On mobile, fades to opacity-0 and pointer-events-none when menu is open.
+Flex column, justify-between, fills remaining viewport height, padding px-5 sm:px-8 md:px-16 lg:px-20. On mobile, fades to opacity-0 and pointer-events-none when menu is open.
 
 Top block (mt-14 sm:mt-20 md:mt-28, max-w-2xl):
 1. Badge — liquid-glass pill (rounded-full, inline-flex, gap-2.5 sm:gap-3, px-3 py-1.5 sm:px-4 sm:py-2, mb-5 sm:mb-6). Contains 4 overlapping avatars (flex -space-x-2, each h-5 w-5 sm:h-6 sm:w-6, rounded-full, border-2 border-white/20, object-cover) using these Pexels URLs:
@@ -44,10 +44,10 @@ Top block (mt-14 sm:mt-20 md:mt-28, max-w-2xl):
 3. Subtitle — `<p>` "Holistic wellness. Transformative results." mt-4 sm:mt-5, text-sm sm:text-base md:text-lg, font-light, text-white/70.
 4. CTA button — liquid-glass, rounded-full, px-6 py-3 sm:px-7 sm:py-3.5, mt-6 sm:mt-8, text-sm font-medium text-white, transition duration-300, hover:bg-white/10. Text: "Begin Your Journey".
 
-**BOTTOM STATS (flex, items-end, gap-6 sm:gap-10 md:gap-16)**
+**BOTTOM STATS (flex, items-end, gap-6 sm:gap-10 md:gap-16, pb-8 sm:pb-10 md:pb-12)**
 
 Two stat columns:
-1. First: a small triangular dot-pattern icon built from 9 absolutely-positioned 2.5px white/60 squares inside a 20x20 box; value "48 Hours" (text-xl sm:text-2xl md:text-3xl, font-normal, text-white); label "Initial Consultation" (text-xs sm:text-sm, font-light, text-white/60).
-2. Second: a 3x3 grid icon (grid-cols-3, gap-[2px]) of 4px rounded cells alternating bg-white/60 and bg-white/0 in a checkerboard; value "Initial Consultation" (same sizing); label "Healing Sessions" (text-xs sm:text-sm, font-light, text-white/60).
+1. First: a small triangular dot-pattern icon built from 9 absolutely-positioned 2.5px white/60 squares, three rows of three (row 1 top 2px, x 13/19.5/26px; row 2 top 8.5px, x 6.5/13/19.5px; row 3 top 15px, x 0/6.5/13px — i.e. each row starts 6.5px further left, step 6.5px), so the pattern spans ~28x16px (it overflows a 20x20 box); value "48 Hours" (text-xl sm:text-2xl md:text-3xl, font-normal, text-white); label "Initial Consultation" (text-xs sm:text-sm, font-light, text-white/60).
+2. Second: a 3x3 grid icon (grid-cols-3, gap-[2px]) of 4px rounded cells alternating bg-white/60 and bg-white/0 in a checkerboard; value "Initial Consultation" (same sizing; repeating "Initial Consultation" here is intentional, it matches the preview); label "Healing Sessions" (text-xs sm:text-sm, font-light, text-white/60).
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

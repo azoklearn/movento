@@ -48,19 +48,20 @@ NAVBAR (z-index 50, relative positioned):
 
 A horizontal navbar with justify-between, padding px-4 sm:px-6 md:px-12 py-4 md:py-6.
 
-- Left: A text logo (e.g. your brand name like "CINEMATIC" or similar) styled as h-8 md:h-10, with blur-fade-up animation at delay 0ms.
+- Left: An SVG logo mark (no text): a white circle cut by an S-shaped double slash, sized h-8 md:h-10 (w-auto), with blur-fade-up animation at delay 0ms. Use exactly:
+  `<svg viewBox="2 2 36 36"><mask id="m"><rect width="40" height="40" fill="#fff"/><polygon points="13,13 40,9.06 40,15.46 9,20.02"/><polygon points="27,27 0,30.94 0,24.54 31,19.98"/></mask><circle cx="20" cy="20" r="18" fill="#fff" mask="url(#m)"/></svg>`
 - Center (desktop only, hidden below lg): Navigation links — "Movies", "TV Series", "Editor's Pick", "Interviews", "User Reviews" — each as an anchor with text-sm, hover:text-gray-300 transition-colors, and staggered blur-fade-up delays from 100ms to 300ms (50ms increments).
 - Right: Two buttons visible on sm and up:
-  - A "Search" button — rounded-full liquid-glass pill with the text "Search" and a Lucide Search icon (size 18), padding px-4 md:px-6 py-2, blur-fade-up at 350ms.
+  - A "Search" button — rounded-full liquid-glass pill with the text "Search" (text-sm) and a Lucide Search icon (size 18), padding px-4 md:px-6 py-2, blur-fade-up at 350ms.
   - A user/profile circle button — w-10 h-10 rounded-full liquid-glass with a Lucide User icon (size 18), blur-fade-up at 400ms.
   - A hamburger menu button visible only below lg — w-10 h-10 rounded-full liquid-glass with animated icon transition between Lucide Menu and X icons. The transition uses rotate-180, opacity, and scale-50 with duration-500 ease-out. Blur-fade-up at 350ms.
 
 MOBILE MENU (below lg breakpoint):
 
-An absolutely positioned dropdown below the navbar (top-[72px]), z-index 40. It slides in with translate-y-0 opacity-100 when open, -translate-y-4 opacity-0 pointer-events-none when closed, duration-500 ease-out.
+An absolutely positioned dropdown below the navbar (top-[72px] md:top-[88px]), z-index 40. It slides in with translate-y-0 opacity-100 when open, -translate-y-4 opacity-0 pointer-events-none when closed, duration-500 ease-out.
 
 - Background: bg-gray-900/95 backdrop-blur-lg with border-t border-b border-gray-800 shadow-2xl.
-- Contains the same 5 nav links, each in a column with py-3 px-3 rounded-lg, hover:bg-gray-800/50, and staggered slide-in animations (translate-x based, 50ms delay increments).
+- Contains the same 5 nav links, each in a column with py-3 px-3 rounded-lg, hover:bg-gray-800/50, and staggered slide-in animations: each link goes from -translate-x-4 opacity-0 (closed) to translate-x-0 opacity-100 (open), transition-delay i × 50ms (0, 50, 100, 150, 200ms).
 - Below sm, also shows Search and Profile buttons in a bordered section at the bottom.
 
 HERO CONTENT (bottom of viewport):
@@ -69,7 +70,7 @@ A flex container that grows to fill remaining space and aligns content to the bo
 
 Inside, a flex-col md:flex-row items-end gap-8 layout:
 
-Left side (flex-1):
+Left side (w-full flex-1):
 
 - Metadata row — a horizontal flex-wrap row with gap-3 sm:gap-6 mb-6 md:mb-8 text-xs sm:text-sm, blur-fade-up at 300ms:
   - Star icon (size 16, fill-white, responsive to sm:w-5 sm:h-5) + "8.7/10 IMDB" (font-medium)
@@ -83,9 +84,9 @@ Left side (flex-1):
 
 Right side (navigation arrows):
 
-A row of two pill buttons (md:w-auto, aligned right on desktop, left on mobile):
+A row of two pill buttons (`flex gap-3 w-full md:w-auto justify-start md:justify-end`: aligned right on desktop, left on mobile):
 
-- "Previous" button — rounded-full liquid-glass, px-4 sm:px-6 py-2.5 sm:py-3, with Lucide ChevronLeft icon, blur-fade-up at 800ms.
+- "Previous" button — rounded-full liquid-glass, text-base, px-4 sm:px-6 py-2.5 sm:py-3, with Lucide ChevronLeft icon, blur-fade-up at 800ms.
 - "Next" button — same styling with Lucide ChevronRight icon, blur-fade-up at 900ms.
 
 COLOR PALETTE:

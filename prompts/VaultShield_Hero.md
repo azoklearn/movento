@@ -35,7 +35,7 @@ Attributes: `autoPlay`, `muted`, `loop`, `playsInline`
 
 1. **Container:** `relative w-full min-h-screen`, font-family from `--font-body`, color from `--color-text`
 2. **Navbar:** max-width 1280px, centered, z-10, `px-5 sm:px-8 py-4 sm:py-5`, flex with items centered and space-between
-3. **Hero content:** max-width 1280px centered container with `paddingTop: clamp(40px, 8vw, 72px)`, content block capped at `max-width: 560px`
+3. **Hero content:** max-width 1280px centered container with `px-5 sm:px-8` and `paddingTop: clamp(40px, 8vw, 72px)`, content block left-aligned (text-left, not centered) and capped at `max-width: 560px`
 
 ## Logo (SVG)
 
@@ -71,7 +71,7 @@ Custom SVG logo, 32x32, fill `#192837`, geometric angular shape:
 - Letter-spacing: `-0.01em`
 - Color: `#192837`
 - Margin-bottom: `24px`
-- Contains inline Lucide icons (Zap, LockKeyhole, Fingerprint) at 24px, color `#192837`, vertically aligned middle, positioned `top: -2px`
+- Contains inline Lucide icons (Zap, LockKeyhole, Fingerprint) at 24px, color `#192837`, vertically aligned middle, positioned `top: -2px`, margin `0 4px` (Zap has no margin; Fingerprint has `margin-left: 6px`)
 - Text: "Lock Down Your Passwords with Ironclad Security"
   - Zap icon before "Lock"
   - LockKeyhole icon between "Passwords" and "with"
@@ -82,7 +82,7 @@ Custom SVG logo, 32x32, fill `#192837`, geometric angular shape:
 - Font: `var(--font-body)`
 - Size: `clamp(0.9rem, 2.5vw, 1.1rem)`
 - Line-height: `1.65`
-- Opacity: `0.8`
+- Color: `rgba(25,40,55,0.8)` (do not set an `opacity` property: the fade-up animation ends at opacity 1 and would override it)
 - Max-width: `560px`
 - Text: "Zero stress, total control. VaultShield keeps you covered with unbreakable storage, one-tap access, and pro-grade tools for your non-stop world."
 
@@ -103,11 +103,11 @@ Custom SVG logo, 32x32, fill `#192837`, geometric angular shape:
 
 ## Animations (Framer Motion)
 
-**fadeUp variant** applied to heading (delay 0), subtext (delay 0.15s), and CTA button (delay 0.30s):
+**fadeUp variant** applied to heading (delay 0), subtext (delay 0.15s), and CTA button (delay 0.30s); pass `custom={0|1|2}` to each element so `visible` receives `i`:
 
 ```js
 hidden: { opacity: 0, y: 28 }
-visible: { opacity: 1, y: 0, transition: { delay: i * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] } }
+visible: (i) => ({ opacity: 1, y: 0, transition: { delay: i * 0.15, duration: 0.6, ease: [0.22, 1, 0.36, 1] } })
 ```
 
 ## Dependencies

@@ -28,11 +28,11 @@ A `<nav>` with `flex items-center justify-between`:
 
 **Left nav pill (glassmorphism):**
 - `bg-black/20 backdrop-blur-md rounded-2xl border border-white/10`
-- Padding: `px-4 py-2.5 sm:px-6 sm:py-4`
+- Padding: `px-4 py-2.5 sm:px-6 sm:py-4`, `flex items-center gap-2 sm:gap-3`
 - Contains:
   - A custom SVG logo (4-petal pinwheel shape, `w-5 h-5 sm:w-7 sm:h-7`, white)
   - Brand text "Aurai" in `font-askan text-white text-base sm:text-xl tracking-wide`
-  - Hamburger menu icon (lucide-react `Menu`/`X`) with left margin: `ml-4 sm:ml-32 md:ml-64 lg:ml-96`
+  - Hamburger menu icon (lucide-react `Menu`/`X`, `w-5 h-5`) with left margin: `ml-4 sm:ml-32 md:ml-64 lg:ml-96`
 
 **Right button (desktop only):**
 - `hidden sm:block bg-white text-gray-900 font-medium text-sm px-6 py-3 rounded-full`
@@ -48,29 +48,29 @@ A `<nav>` with `flex items-center justify-between`:
 
 On mobile: a spacer `flex-1 sm:hidden` pushes content to the bottom.
 
-The content container: `flex flex-col sm:flex-1 sm:flex-row sm:items-end pb-4 sm:pb-12 lg:pb-16 sm:mt-auto`
+The content container: `flex flex-col sm:flex-1 sm:flex-row sm:items-end sm:justify-between pb-4 sm:pb-12 lg:pb-16 sm:mt-auto`
 
 **Left column:**
 
 1. **Heading:** `font-askan text-white text-[2rem] sm:text-[3.5rem] md:text-[4.5rem] lg:text-[5.5rem] leading-[1.05] tracking-tight max-w-[700px]`
    - Text: "Your calm is always within."
 
-2. **Subtitle:** `text-white/70 text-xs sm:text-base md:text-lg max-w-[520px] leading-relaxed`
+2. **Subtitle:** `mt-3 sm:mt-6 text-white/70 text-xs sm:text-base md:text-lg max-w-[520px] leading-relaxed`
    - Text: "Aurai is your always-on wellness companion. Built by leading therapists, it brings you the care and clarity right when you need it."
 
 3. **Email form:** A rounded pill input with inline submit button
-   - Container: `bg-black/30 backdrop-blur-md rounded-full border border-white/10`
-   - Input: transparent background, white text, placeholder "Your email address", `px-4 sm:px-6 py-3 sm:py-4 text-sm`
+   - Container: `relative w-full max-w-[480px] mt-5 sm:mt-8 bg-black/30 backdrop-blur-md rounded-full border border-white/10`
+   - Input: transparent background, white text, placeholder "Your email address", `px-4 sm:px-6 py-3 sm:py-4 pr-28 sm:pr-40 text-sm` (right padding leaves room for the button)
    - Submit button (absolute right-1.5): `bg-white text-gray-900 text-xs sm:text-sm font-medium px-3 sm:px-6 py-2 sm:py-3 rounded-full`
    - Text: "Join the list"
-   - On submit: shows alert with entered email
+   - On submit: shows alert "Thanks for joining! We'll reach you at: <email>" (the entered email)
 
 4. **Feature pills (mobile only):** `flex sm:hidden flex-wrap gap-2 mt-2`
    - Three pills with `bg-black/30 backdrop-blur-md text-white text-xs px-3 py-1.5 rounded-full border border-white/10`
    - Labels: "Smart Therapy", "Real-time Healing", "Insights into outcomes"
 
 **Right column (desktop only):**
-- `hidden sm:flex flex-col items-end gap-2 self-end`
+- `hidden sm:flex flex-col items-end gap-2 self-end` (the container's `sm:justify-between` pushes this column to the right edge)
 - Same three feature pills as mobile but with `text-xs sm:text-sm px-4 py-2`
 
 ## Custom SVG Logo

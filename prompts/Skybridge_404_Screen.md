@@ -33,7 +33,7 @@ Create a single-page, full-viewport 404 error screen in React + Vite + Tailwind 
   - Family / CSS family: `"Geist Mono:SemiBold"`
   - Weight: `600`
   - Style: `normal`
-  - Format: `woff2`
+  - Format: `truetype` (the file is a TrueType font, not WOFF2)
   - Source URL: `https://static.figma.com/font/GeistMono_wght__1`
 - Declare it using:
 
@@ -43,7 +43,7 @@ Create a single-page, full-viewport 404 error screen in React + Vite + Tailwind 
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://static.figma.com/font/GeistMono_wght__1") format("woff2");
+  src: url("https://static.figma.com/font/GeistMono_wght__1") format("truetype");
 }
 ```
 
@@ -56,7 +56,7 @@ Use this font for the large "404" and the message text. Preserve its compact mon
   - `top: 80px`
   - `left: 50%`
   - `transform: translateX(-50%)`
-- Total logo frame size: 233px × 40px.
+- Total logo frame size: 233px × 40px (mark 54×40, 14px gap, logotype 164×22 vertically centred against the mark).
 - Use white fill only.
 - The mark is a geometric pixel-like symbol, 54px × 40px, built from these exact SVG paths:
 
@@ -73,7 +73,7 @@ Use this font for the large "404" and the message text. Preserve its compact mon
 ```
 
 - Position the logotype 14px to the right of the mark.
-- The logotype SVG should use `viewBox="0 0 164.311 100"`, white fill, and this exact path:
+- The logotype SVG should use `viewBox="0 34 164.311 22.06"` (cropped tightly to the glyphs), rendered at `164px × 22px`, vertically centred, white fill, and this exact path:
 
 ```html
 <path d="M122.498 37.4573H131.321L139.533 51.6222L147.772 37.4573H156.595V56.0604H152.449V37.6433L141.739 56.0604H137.354L126.617 37.6433V56.0604H122.498V37.4573ZM95.921 48.8317C92.785 48.8317 90.261 46.307 90.261 43.1445C90.261 40.0086 92.785 37.4573 95.921 37.4573H119.972V41.6031H95.921C95.071 41.6031 94.38 42.2941 94.38 43.1445C94.38 44.0215 95.071 44.7125 95.921 44.7125H114.285C117.421 44.7125 119.972 47.2372 119.972 50.3997C119.972 53.5357 117.421 56.0604 114.285 56.0604H90.261V51.9411H114.285C115.136 51.9411 115.827 51.2501 115.827 50.3997C115.827 49.5227 115.136 48.8317 114.285 48.8317H95.921ZM80.857 37.4573C84.843 37.4573 88.086 40.6995 88.086 44.7125C88.086 48.6989 84.843 51.9411 80.857 51.9411H62.254V56.0604H58.135V37.4573H80.857ZM80.83 47.7953C82.558 47.7953 83.94 46.4133 83.94 44.7125C83.94 42.985 82.558 41.6031 80.83 41.6031H62.254V47.7953H80.83ZM35.975 41.6031C33.105 41.6031 30.7927 43.9152 30.7927 46.7588C30.7927 49.629 33.105 51.9411 35.975 51.9411H51.336V48.6989H35.576V44.5796H55.482V56.0604H35.975C30.8192 56.0604 26.6734 51.9145 26.6734 46.7588C26.6734 41.6297 30.8192 37.4573 35.975 37.4573H55.482V41.6031H35.975ZM0 56.0604V37.4573H4.1192V51.9411H24.9281V56.0604H0ZM164.311 36.4177C164.311 37.7529 163.228 38.8354 161.893 38.8354C160.558 38.8354 159.475 37.7529 159.475 36.4177C159.475 35.0824 160.558 34 161.893 34C163.228 34 164.311 35.0824 164.311 36.4177Z" fill="white"/>
@@ -101,7 +101,7 @@ Use this font for the large "404" and the message text. Preserve its compact mon
 - Use the exact Geist Mono SemiBold font face.
 - Desktop font size: `295.751px`.
 - Font weight: `600`.
-- Line height: `1.1`.
+- Line height: `0.77` (so the divider sits about 50px under the numerals' baseline).
 - Letter spacing: `-24.6459px`.
 - Center aligned.
 - The heading needs enough bottom padding / room for the font baseline so the lower portions of the numerals are never cropped.

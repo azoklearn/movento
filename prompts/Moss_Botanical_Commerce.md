@@ -8,6 +8,7 @@ Use the following **pinned** tech stack (do not substitute):
 
 - **Vanilla HTML5 + CSS + JavaScript** — exactly 3 files: `index.html`, `styles.css`, `script.js`. No frameworks, no build step, no external JS libraries.
 - Icons: inline SVG only (one cart icon, spec in Section 0). No icon libraries.
+- Page title: `<title>MOSS® — Sea Moss & Bladderwrack</title>`
 - Animation: CSS transitions/keyframes only. **No scroll-reveal** — all content renders statically visible.
 
 The aesthetic is **dark botanical minimal: near-black canvas, hairline borders, frosted-glass pill buttons, ultra-light display headlines with italic serif accent words, and a full-screen looping background video in the hero**. `#060606` is the global background. Default text color is `#f4f2ee`. **Do not use purple, indigo, neon green, or any saturated accent color anywhere — the palette is strictly monochrome warm-white on black.**
@@ -246,7 +247,7 @@ you will ever need.
 
 ```
 ONE SPOONFUL A DAY
-Nature already made the perfect supplement.
+Nature already made the perfect supplement.<br>
 We just bottled it.            ← <em>bottled</em>
 Sea moss and bladderwrack carry 92 of the 102 minerals your body is made of — straight from the ocean, nothing synthesized, nothing added. One gel, every morning, and your body takes what it needs.
 ```
@@ -259,7 +260,7 @@ Sea moss and bladderwrack carry 92 of the 102 minerals your body is made of — 
 - Card `.product-card`: `border: 1px solid var(--line-soft); border-radius: var(--radius); overflow: hidden; background: var(--bg-soft);` hover → border `var(--line)`, `translateY(-4px)`, both 0.35s var(--ease).
 - Card media `.product-media ph` with `data-label="Product image"`: `aspect-ratio: 4/5; border: none; border-bottom: 1px dashed var(--line-soft);`
 - Tag `.tag` (absolute top 14px left 14px): white pill, black text 9px weight 600 letter-spacing 0.18em uppercase, padding 5px 12px.
-- Info: padding 20px; h3 17px weight 500; p 13px `var(--text-dim)` `min-height: 40px`; row flex space-between with `.price` 19px weight 500 (`.per` 12px dim weight 400) + `.pill` action.
+- Info: padding 20px; h3 17px weight 500, margin-bottom 6px; p 13px `var(--text-dim)` `min-height: 40px`, margin-bottom 18px; row flex space-between with `.price` 19px weight 500 (`.per` 12px dim weight 400) + `.pill` action.
 - 4 products (name / description / price / button / tag):
 
 ```
@@ -289,7 +290,7 @@ Two ingredients.               ← <em>ingredients</em>
 
 - `<section class="benefits">` — centered eyebrow + centered title (margin-bottom 52px), grid `repeat(4, 1fr)` gap 16px.
 - Card `.benefit-card`: `border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg-soft); padding: 32px 26px;` hover border `var(--line)`.
-- Icon `.benefit-icon`: 44×44 circle, `border: 1px solid var(--line)`, glyph 17px, margin-bottom 22px. Glyphs are plain text characters: `☀︎` `❍` `✚` `≈`.
+- Icon `.benefit-icon`: 44×44 circle, `border: 1px solid var(--line)`, glyph 17px, margin-bottom 22px. Glyphs are plain text characters: `☀︎` `❍` `✚` `≈` (not in DM Sans — they fall back to the system font). Card h3 17px weight 500; p 13.5px `var(--text-dim)`.
 
 ```
 WHY SEA MOSS
@@ -403,7 +404,7 @@ This asset uses **no icon library**. Permitted glyphs only:
 - →                  → CTA arrows (text character inside .cta-arrow)
 - ▾                  → currency dropdown caret only
 - ✦                  → marquee separator only
-- ☀︎ ❍ ✚ ≈           → the 4 benefit-card glyphs, in this exact order
+- ☀︎ ❍ ✚ ≈           → the 4 benefit-card glyphs, in this exact order (DM Sans has none of them — they render from the system fallback font; that is expected)
 - + (rotates 45°)    → FAQ toggle indicator only
 - ★★★★★              → review stars only
 ```

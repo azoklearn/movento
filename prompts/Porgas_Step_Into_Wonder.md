@@ -147,6 +147,19 @@ html, body {
   .porgas-scene1-desktop-cue { display: none !important; }
   .porgas-scene1-mobile      { display: flex !important; }
 }
+
+/* Phones (≤767px): one card only (Layer 7 mobile). */
+@media (max-width: 767px) {
+  .porgas-scene1-mobile-cards > :nth-child(n+2) { display: none; }
+}
+
+/* Tablet (768–1023px): Layer 7 tablet values override the mobile inline styles. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .porgas-scene1-mobile { gap: 28px !important; padding: 80px 32px 96px !important; }
+  .porgas-scene1-mobile h1 > span:first-child { font-size: clamp(28px, 5vw, 44px) !important; }
+  .porgas-scene1-mobile h1 > span:last-child  { font-size: clamp(60px, 12vw, 86px) !important; }
+  .porgas-scene1-mobile > p { font-size: 16px !important; max-width: 400px !important; }
+}
 ```
 
 No liquid-glass, no noise overlays, no shader hooks. The only glass effect on the page is an inline `backdropFilter: blur(5px)` on the lower 44% of each Scene 1 card, masked with a `linear-gradient(to top, black 55%, transparent 100%)` so the blur fades upward.
@@ -163,7 +176,7 @@ This page uses **no video**. All atmospheric layers and card backgrounds are sta
 | `Image/PORTAL BG.png` | The portal you fall into | `object-fit: cover`; scale 1 → 7.5; opacity fades 1 → 0 between scroll 0.65 and 0.85; `transformOrigin: '52% 38%'` |
 | `Image/Curtain left.png` | Foreground foliage at bottom-LEFT (transparent PNG, content packed in image's bottom-left) | not a "curtain" — anchored corner foliage; see Layer 7 |
 | `Image/Curtain right.png` | Foreground foliage at bottom-RIGHT (mirror) | mirror of left |
-| `Image/BOTTOM_CLOUDS.png` | Horizontal cloud band | full-width `<img>` (`width: 100%, height: auto`), parent positioned `bottom: -240` so the strip sits low and the lower portion is clipped by the viewport |
+| `Image/BOTTOM_CLOUDS.png` | Horizontal cloud band | full-width `<img>` (`width: 100%, height: auto`), parent positioned `bottom: 'calc(-240px * min(1, 100vw / 1440px))'` so the strip sits low and the lower portion is clipped by the viewport |
 | `Image/Reel 01.png` `Reel 02.png` `Reel 03.png` | Backgrounds for the 3 hero cards (Scene 1) | square-ish photographic; cover, center |
 | `Image/Back 01.jpg` … `Back 09.jpg` | Backgrounds for the 9 arc slider cards (Scene 2) | one per card, cover, center |
 | `Image/Logo.png` | Nav logo (white art on transparent) | `<img height: 32, width: auto>` in `StarLogo` |
@@ -369,7 +382,7 @@ overflow: 'hidden'
 |---|---|---|
 | auto (0) | World BG | absolute inset 0, `transformOrigin: '50% 50%'`, `willChange: 'transform'` |
 | 9 | Arc card slider wrapper | absolute, `bottom: isMobile ? 60 : 80`, left/right 0, opacity = `scene2Opacity`, `pointerEvents: 'none'` |
-| 10 | Bottom clouds | absolute, `bottom: -240`, left/right 0, `transformOrigin: '50% 100%'`, initial opacity `0.7` |
+| 10 | Bottom clouds | absolute, `bottom: 'calc(-240px * min(1, 100vw / 1440px))'` (−240px at ≥1440px wide, scaled down proportionally on narrower screens), left/right 0, `transformOrigin: '50% 100%'`, initial opacity `0.7` |
 | 15 | Portal BG | absolute inset 0, `transformOrigin: '52% 38%'`, `willChange: 'transform, opacity'` |
 | 16 | Bottom fade gradient | absolute, bottom 0, left/right 0, `height: '40%'`, `linear-gradient(to top, rgba(0,0,0,0.45) 0%, transparent 100%)`, `pointerEvents: 'none'` |
 | 16 | Foliage LEFT | absolute inset 0, `transformOrigin: '0% 100%'`, contains `<img>` |
@@ -395,7 +408,7 @@ Mirror for right (`transformOrigin: '100% 100%'`, `right: 0`).
 ### Bottom clouds DOM
 
 ```tsx
-<div ref={cloudsRef} style={{ position:'absolute', bottom:-240, left:0, right:0, zIndex:10,
+<div ref={cloudsRef} style={{ position:'absolute', bottom:'calc(-240px * min(1, 100vw / 1440px))', left:0, right:0, zIndex:10,
      transformOrigin:'50% 100%', opacity:0.7, willChange:'transform, opacity' }}>
   <img src={BOTTOM_CLOUDS} alt="" style={{ width:'100%', height:'auto', display:'block' }} />
 </div>
@@ -919,7 +932,7 @@ export default function App() {
         </div>
 
         {/* z 10 · BOTTOM CLOUDS */}
-        <div ref={cloudsRef} style={{ position:'absolute', bottom:-240, left:0, right:0, zIndex:10,
+        <div ref={cloudsRef} style={{ position:'absolute', bottom:'calc(-240px * min(1, 100vw / 1440px))', left:0, right:0, zIndex:10,
              transformOrigin:'50% 100%', opacity:0.7, willChange:'transform, opacity' }}>
           <img src={BOTTOM_CLOUDS} alt="" style={{ width:'100%', height:'auto', display:'block' }} />
         </div>
@@ -1002,7 +1015,7 @@ export default function App() {
             <div style={fade('0.3s')}>
               <HeadingDark headSize="clamp(26px, 7vw, 42px)" reverieSize="clamp(52px, 16vw, 80px)" />
             </div>
-            <p style={{ fontFamily:"'Nunito', sans-serif", fontSize:15, color:'#5c2d0e', maxWidth:280, lineHeight:1.6, ...fade('0.3s') }}>
+            <p style={{ fontFamily:"'Nunito', sans-serif", fontSize:15, color:'#5c2d0e', maxWidth:280, lineHeight:1.625, ...fade('0.3s') }}>
               A mirror that opens onto living worlds — gaze into distant horizons and capture yourself within them, reimagined by AI.
             </p>
             <div className="porgas-scene1-mobile-cards" style={{ display:'flex', gap:14, ...fade('0.55s') }}>
@@ -1196,7 +1209,7 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {},
-    screens: { sm: '640px', md: '768px', lg: '1024px', xl: '1100px', '2xl': '1536px' },
+    screens: { sm: '640px', md: '768px', lg: '1024px', xl: '1024px', '2xl': '1536px' },
   },
   plugins: [],
 }

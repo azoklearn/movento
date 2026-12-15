@@ -26,7 +26,7 @@ Build a single-page React + TypeScript landing page for a travel app called "Wan
 - Section: `relative min-h-svh w-full overflow-hidden`.
 
 **Background video (z-0):**
-- `<video>` absolutely positioned `inset-0 w-full h-full object-cover z-0`.
+- `<video>` absolutely positioned `inset-0 w-full h-full object-cover object-bottom z-0`. From `md` up it starts 140px below the top and stays bottom-aligned: `md:top-[140px] md:h-[calc(100%-140px)]` (with `inset-0` alone the cover crop cuts off the landmarks).
 - Exact `src`: `https://pollen-batch-41236914.figma.site/_components/v2/f0ee2dae7671c170c34f12e31c4cb41418976c98/769c564298c132f7919405cd9f17c1b1231f341d.769c5642.mp4`
 - Attributes: `autoPlay muted loop playsInline`.
 
@@ -41,6 +41,7 @@ Build a single-page React + TypeScript landing page for a travel app called "Wan
 - `<nav>`: `flex items-center justify-between px-20 pt-6 pb-4` (mobile: `px-6 pt-5`).
 - Left: wordmark `<span className="font-display text-[40px] text-black leading-none select-none">wandor</span>` (mobile: `text-[32px]`).
 - Center: absolutely centered group `absolute left-1/2 -translate-x-1/2 flex gap-8` (hidden on mobile via `max-md:hidden`). Three buttons: "Discover", "Pricing", "FAQs". Each button: `bg-transparent border-none cursor-pointer font-sans text-[15px] font-medium uppercase text-wandor-text tracking-[0.04em] transition-opacity hover:opacity-55`.
+- Between 768px and 1023px the centered links would overlap the logo and the right group, so tighten the nav there: nav `md:px-10 lg:px-20`, logo `md:text-[32px] lg:text-[40px]`, center and right groups `gap-6 lg:gap-8`, nav links / Login / Plan My Trip `text-[13px] lg:text-[15px]`.
 - Right: flex group `flex items-center gap-8`:
   - "Login" button (hidden on mobile): `bg-transparent border-none cursor-pointer font-sans text-[15px] font-semibold uppercase text-[#292929] tracking-[0.04em] transition-opacity hover:opacity-55`.
   - "Plan My Trip" button: `bg-wandor-dark text-[#fafafa] border-none cursor-pointer font-sans text-[15px] font-medium uppercase tracking-[0.04em] px-5 py-3.5 rounded-full transition-all hover:bg-[#333] active:scale-95`.
@@ -52,7 +53,7 @@ Build a single-page React + TypeScript landing page for a travel app called "Wan
 
 **Liquid glass prompt card:**
 - Wrapper `<div>`: `relative w-[701px] max-md:w-[calc(100vw-48px)] min-h-[208px] bg-white/[0.06] border-[3px] border-white rounded-[44px] shadow-[0_0_4px_0_rgba(0,0,0,0.15)] overflow-hidden backdrop-blur-[20px]`. This is the liquid-glass effect: very low-opacity white fill, thick white border, heavy backdrop blur, soft shadow, large pill radius.
-- Prompt text `<p>`: absolutely positioned `left-[29px] top-[57px] -translate-y-1/2 w-[609px] max-md:w-[calc(100%-58px)] font-sans text-xl max-md:text-[17px] font-medium text-wandor-prompt leading-relaxed break-words`. Text: "I'm planning a 7-day trip to Japan in October. I love food, hidden cafes, scenic hikes, and want to avoid crowds...." (note the trailing "....").
+- Prompt text `<p>`: absolutely positioned `left-[29px] top-[57px] -translate-y-1/2 w-[609px] max-md:w-[calc(100%-58px)] font-sans text-xl max-md:text-[17px] font-medium text-wandor-prompt leading-relaxed break-words text-left` (`text-left`, otherwise it inherits the body's `text-center`). Text: "I'm planning a 7-day trip to Japan in October. I love food, hidden cafés, scenic hikes, and want to avoid crowds...." (note the trailing "....").
 - "Plan My Trip" CTA button inside card: `absolute bottom-[21px] right-[21px] w-[156px] h-14 bg-black border-none rounded-[44px] shadow-[0_0_2px_0_rgba(0,0,0,0.05)] cursor-pointer flex items-center justify-center font-sans text-base font-medium text-[#fafafa] uppercase tracking-[0.02em] transition-all hover:bg-[#333] active:scale-95`. Text: "Plan My Trip".
 - Hidden file input: `<input ref={fileInputRef} type="file" accept="image/*,.pdf" className="hidden" />`.
 - Upload button: `absolute left-[21px] top-[137px] w-11 h-11 bg-transparent border border-white/70 rounded-full cursor-pointer flex items-center justify-center backdrop-blur-[14px] transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`. `aria-label="Upload inspiration"`. On click, trigger the hidden file input via a ref. Inside, render the lucide-react `Upload` icon: `<Upload className="w-[18px] h-[18px] text-wandor-text flex-shrink-0" />`.
@@ -64,7 +65,7 @@ Build a single-page React + TypeScript landing page for a travel app called "Wan
 - The top white-to-transparent gradient overlay ensures the nav and headline remain legible over the video.
 
 **Responsive behavior:**
-- At `max-width: 760px` (Tailwind `max-md`): nav padding shrinks to `px-6 pt-5`, logo drops to 32px, center nav links and Login button hide, glass card becomes `calc(100vw - 48px)` wide with prompt text at 17px and width `calc(100%-58px)`.
+- At `max-width: 767.98px` (Tailwind `max-md`, below 768px): nav padding shrinks to `px-6 pt-5`, logo drops to 32px, center nav links and Login button hide, glass card becomes `calc(100vw - 48px)` wide with `pb-[98px]` (`max-md:pb-[98px]`). The prompt text goes back into the flow so the card grows with it instead of clipping a 5–6 line prompt: `max-md:static max-md:translate-y-0 max-md:w-auto max-md:mx-[26px] max-md:mt-[22px]`, 17px. The upload button moves to the bottom: `max-md:top-auto max-md:bottom-[21px]` (level with the Plan My Trip button).
 
 **App structure:**
 - `src/App.tsx` imports `Hero` from `@/components/Hero` and renders it inside a wrapping `<div>`.

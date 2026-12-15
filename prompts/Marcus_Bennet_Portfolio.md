@@ -62,7 +62,7 @@ Both images: `absolute inset-0 h-full w-full object-cover`.
 - Year (desktop only): `2025`
 - Nav column (desktop + mobile "Site Index"): `Story`, `Jobs`, `Message`
 - Social column (desktop + mobile "Find Me"): `Instagram`, `TikTok`, `YouTube`
-- Marquee (duplicated twice for seamless loop): `Marcus — Bennet` + non-breaking space, with `pr-[6vw]` on each span. Use HTML entity `&mdash;` between names.
+- Marquee (four identical copies, so the loop never shows a gap on ultra-wide screens; the `-50%` shift moves exactly two copies): `Marcus — Bennet` + non-breaking space, with `pr-[6vw]` on each span. Use HTML entity `&mdash;` between names.
 - Footer left (three lines):
   - `Visuals Composer`
   - `Digital Crafter`
@@ -70,7 +70,7 @@ Both images: `absolute inset-0 h-full w-full object-cover`.
 - Footer right (right-aligned):
   - `A homage to`
   - `Marcus Holloway`
-- Mobile drawer labels: `Site Index`, `Find Me` (uppercase, `tracking-[0.2em]`, `text-cream/50`)
+- Mobile drawer labels: `Site Index`, `Find Me` (`text-xs` 12px, uppercase, `tracking-[0.2em]`, `text-cream/50`)
 - All links: `href="#"` for now
 - Front image `alt`: `Portrait`; BG image `alt`: empty
 
@@ -89,14 +89,14 @@ All UI text color: `text-cream` (`#efeee9`).
 
 **Marquee** (`absolute inset-x-0 top-[16vh] sm:top-[14vh] z-10 overflow-hidden`):
 - Inner track: `marquee flex w-max whitespace-nowrap font-hn text-[16vh] sm:text-[26vh] leading-none text-cream`
-- Continuous horizontal scroll: `translateX(0)` → `translateX(-50%)`, **30s linear infinite** (track is two identical halves)
+- Continuous horizontal scroll: `translateX(0)` → `translateX(-50%)`, **30s linear infinite** (track is two identical halves of two copies each)
 
 **Cream rule** (`absolute inset-x-6 sm:inset-x-10 bottom-[5.5rem] sm:bottom-28 z-10 h-0.5 bg-cream`):
 - Grows from left via `scaleX(0)` → `scaleX(1)`, `transform-origin: left`
 
-**Footer** (`absolute inset-x-0 bottom-0 flex items-end justify-between px-6 pb-5 sm:px-10 sm:pb-8 text-xs sm:text-sm leading-relaxed font-hn`)
+**Footer** (`absolute inset-x-0 bottom-0 flex items-end justify-between px-6 pb-5 sm:px-10 sm:pb-8 text-xs sm:text-sm leading-relaxed font-hn`) — note `sm:text-sm` resets line-height to `20px`, so from `sm` up the footer line-height is 20px; `leading-relaxed` only applies below `sm`
 
-**Mobile-only** (`sm:hidden`): hamburger (3 cream bars in `h-10 w-10`, bars in `h-4 w-6`). Desktop nav/social hidden on mobile.
+**Mobile-only** (`sm:hidden`): hamburger (3 cream bars in `h-10 w-10`, bars in `h-4 w-6`), placed outside the header as its own element: `absolute right-4 top-[18px] z-50`. Desktop nav/social hidden on mobile.
 
 ---
 
@@ -106,9 +106,10 @@ All UI text color: `text-cream` (`#efeee9`).
 - Panel: right slide-in, `w-[80%] max-w-sm`, `bg-[#141414]`, `px-8 py-10`, `translate-x-full` ↔ `translate-x-0`, `600ms` ease `cubic-bezier(0.76, 0, 0.24, 1)`
 - Lock `document.body.style.overflow = 'hidden'` while open
 - Close button: Lucide `X`, absolute `right-6 top-6`; open: rotate 0 / opacity 1 (delay 300ms); closed: rotate 90 / opacity 0
+- Drawer content starts `56px` below the panel top (`mt-14`); the "Find Me" group sits `48px` (`mt-12`) below the last nav link. Both labels are `text-xs` (12px).
 - "Site Index" label: fades/slides up (delay 250ms); nav links `text-4xl`, staggered `300 + i*80` ms, from `translate-y-6 opacity-0`
 - "Find Me" label: delay 500ms; socials `text-sm` wrap, staggered `550 + i*60` ms, from `translate-y-4 opacity-0`
-- Hamburger morphs to X: top/bottom bars rotate ±45° to center (`500ms`, ease `cubic-bezier(0.76, 0, 0.24, 1)`); middle fades out `300ms`
+- Hamburger morphs to X (the hamburger button sits outside the header, `absolute right-4 top-[18px] z-50`, so it stays above the open drawer): top/bottom bars rotate ±45° to center (`500ms`, ease `cubic-bezier(0.76, 0, 0.24, 1)`); middle fades out `300ms`
 
 ---
 

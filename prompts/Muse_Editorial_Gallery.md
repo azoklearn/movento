@@ -17,7 +17,7 @@ Use the following **pinned** tech stack (do not substitute):
 
 The aesthetic is **museum archive meets print magazine** — warm off-white (`#F4EFE6`), single chromatic accent in deep oxblood (`#6B2B1F`) used as punctuation, never as brand color. Fraunces serif display + Inter body + Instrument Serif italic flourish. Grain noise overlay at 6% opacity over imagery. Custom magnetic cursor (8px oxblood dot following mouse with spring physics).
 
-**Do not use:** any other accent color than oxblood, gradients (except the hero vignette), framer-motion `<motion>` for everything (use only for in-view triggers), emoji, drop shadows on cards, neon, dark mode toggle (Archive section IS the only dark section — by design).
+**Do not use:** any other accent color than oxblood, gradients (except the hero vignette, the archive hover-caption scrim, the scroll-cue line and the edge masks on the marquee and visit image), framer-motion `<motion>` for everything (use only for in-view triggers), emoji, drop shadows on cards, neon, dark mode toggle (Archive section IS the only dark section — by design).
 
 ---
 
@@ -178,7 +178,7 @@ public/photos/
 ├── curator.jpg          (portrait, 3:4, 1200×1600)
 ├── art-01.jpg … 06.jpg  (NowShowing — aspect-[5/7] painting crop)
 ├── art-07.jpg … 18.jpg  (Archive — mixed aspect: portrait/landscape/painting/square for masonry)
-└── visit-london.png     (Footer visit card image, landscape)
+└── visit-london.png     (Footer visit card image, landscape — grey line drawing, see Footer)
 ```
 
 Photo treatment in code:
@@ -289,8 +289,8 @@ App.tsx wrapper:
 
 - **Transparent over hero**, switches to `bg-bone/85 backdrop-blur-sm border-b border-border` after scrolling past hero (scroll > viewport height).
 - Left: brand `<a className="text-xl font-display tracking-[-0.02em]">Muse</a>`
-- Center (desktop): links `Now Showing · Archive · Curator · Schedule · Visit` — text-sm font-medium, hover oxblood
-- Right: `Subscribe` button — pill with oxblood border, hover fills oxblood
+- Center (desktop): links `Exhibitions · Artists · Editorial · Visit · Contact` — text-sm font-medium, hover oxblood
+- Right: `Book a viewing` button — pill with oxblood border, hover fills oxblood
 
 ### SECTION 1 — Hero
 
@@ -306,14 +306,14 @@ Wrapper: `relative w-full h-screen overflow-hidden flex flex-col`.
    - Right (desktop only): real-time clock for 3 cities, formatted via `Intl.DateTimeFormat`, updates every 30s.
      ```tsx
      // Render:
-     // 14:32 LON  ·  22:32 KYO  ·  08:32 MEX
+     // LONDON 06:19   KYOTO 14:19   MEXICO CITY 23:19
      ```
 5. **Right-side editorial overlay** — `absolute bottom-32 right-6 md:right-10 max-w-md text-bone z-10`:
-   - Eyebrow `text-xs tracking-meta uppercase text-bone/70`: `EXHIBITION 01`
-   - Tagline `mt-3 text-base md:text-lg leading-[1.4]`: `Muse curates contemporary art across three cities. Painting, sculpture, photography, installation — held to a museum standard, paced like a book.`
-   - **Button** `mt-6 inline-flex items-center gap-3 bg-bone/10 backdrop-blur-md border border-bone/30 rounded-full px-2 py-2 pr-5 group hover:bg-bone/15 transition-colors`:
-     - Inner circle `w-9 h-9 rounded-full bg-ink flex items-center justify-center`: `<ArrowRight className="w-4 h-4 text-bone" />`
-     - Label `text-sm font-medium`: `Book a viewing`
+   - No eyebrow above the tagline.
+   - Tagline `text-base md:text-lg leading-[1.4]`: `Muse is a worldwide gallery for contemporary painters, sculptors, and photographers — bound by the belief that the best work asks you to stay, and reward returning.`
+   - **Button** `mt-6 inline-flex items-center gap-3 bg-bone/10 backdrop-blur-md border border-bone/30 rounded-full pl-5 pr-2 py-2 group hover:bg-bone/15 transition-colors` — label first, arrow circle on the right:
+     - Label `text-xs tracking-micro uppercase font-medium`: `BOOK A VIEWING`
+     - Inner circle (right) `w-7 h-7 rounded-full bg-ink flex items-center justify-center`: `<ArrowRight className="w-4 h-4 text-bone" />`
 6. **Massive wordmark "Muse"** — `absolute bottom-0 left-0 right-0 px-6 md:px-10 pointer-events-none`:
    ```jsx
    <h1 className="font-display font-light text-bone text-[33vw] md:text-[26vw] lg:text-[24vw] tracking-[-0.045em] leading-[0.9]">
@@ -328,10 +328,12 @@ Wrapper: `relative w-full h-screen overflow-hidden flex flex-col`.
 
 Wrapper: `py-24 md:py-40 px-6 md:px-10 max-w-[1280px] mx-auto`.
 
-**Header** (`mb-12 md:mb-20`):
-- Eyebrow: `01 / NOW SHOWING` (oxblood).
-- `<h2 className="font-display font-light text-4xl md:text-6xl tracking-[-0.03em] leading-[1.05] mt-6 text-balance">Quiet Light <span className="font-italic">— six painters on what slow looking can hold</span></h2>`
-- Date `mt-6 text-sm tracking-meta uppercase text-ash`: `MAR 4 — JUN 12, 2026 · LONDON`
+**Header** (`mb-12 md:mb-20 flex items-end justify-between gap-6`):
+- Left block:
+  - Eyebrow: `01 / NOW SHOWING` (oxblood).
+  - `<h2 className="font-display font-light text-4xl md:text-6xl tracking-[-0.03em] leading-[1.05] mt-6 text-balance">Quiet Light</h2>`
+  - Italic line `mt-3 font-italic text-base md:text-lg text-ash`: `Six painters on stillness, light, and the act of looking.`
+- Date, right-aligned at the bottom of the header `text-xs tracking-meta uppercase text-ash whitespace-nowrap`: `MARCH 14 — JUNE 22, 2026`
 
 **Grid:** `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10`.
 
@@ -340,17 +342,17 @@ Each artwork (6 total) renders as `<figure>`:
 ```jsx
 <motion.figure {...cardItem(i)} className="group">
   <div className="relative overflow-hidden aspect-painting sepia-tint">
-    <img src={art.image} alt={`${art.artist}, ${art.title}, ${art.year}`}
+    <img src={art.image} alt={`${art.artist}, ${art.title}, ${art.medium}, ${art.year}`}
       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
     <div className="absolute inset-0 grain pointer-events-none" />
   </div>
-  <figcaption className="mt-5 space-y-1">
-    <div className="text-xs tracking-meta uppercase text-ash">{art.year}</div>
-    <div className="font-display text-lg leading-tight">
-      <span className="font-medium">{art.artist}</span>{' — '}
-      <span className="font-italic text-ink/80">{art.title}</span>
+  <figcaption className="mt-5">
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="font-display text-xl">{art.artist}</span>
+      <span className="text-[10px] tracking-micro text-ash">{String(i + 1).padStart(2, '0')} / 06</span>
     </div>
-    <div className="text-xs text-ash">{art.medium}</div>
+    <div className="mt-1 font-italic text-[15px] text-ash">{art.title}</div>
+    <div className="mt-2 text-[10.5px] tracking-micro uppercase text-ash">{art.medium} · {art.year}</div>
   </figcaption>
 </motion.figure>
 ```
@@ -364,29 +366,30 @@ Each artwork (6 total) renders as `<figure>`:
 5. Olu Adeyemi — *Long Vowel* — Oil on linen, 2025
 6. Yael Stern — *Late Light, Kyoto* — Oil on board, 2024
 
-CTA below grid (`mt-16 flex justify-end`): `<a className="inline-flex items-center gap-2 text-sm tracking-meta uppercase text-oxblood group">View all 38 works <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" /></a>`.
+CTA below grid (`mt-16 flex justify-end`): `<a className="inline-flex items-baseline gap-3 group"><span className="text-[10.5px] tracking-meta uppercase text-ink/80">THE FULL EXHIBITION →</span><span className="inline-flex items-center gap-2 font-display font-light text-2xl md:text-3xl group-hover:text-oxblood">View all 38 works <ArrowRight className="w-6 h-6 transition-transform group-hover:translate-x-1" /></span></a>` — small caps label, then a large serif line (shown as "View all 38 works →").
 
 ### SECTION 3 — Archive (inverted dark)
 
 Wrapper: `bg-ink text-bone py-24 md:py-40 px-6 md:px-10`.
 
-**Header** (`max-w-[1280px] mx-auto mb-12 md:mb-16`):
+**Header** (`max-w-[1280px] mx-auto mb-12 md:mb-16 grid md:grid-cols-[1fr_30%] gap-10 items-start`) — left column: eyebrow, title, body; right column: filter pills.
 - Eyebrow: `02 / ARCHIVE — A LIVING RECORD` — **color bone** (NOT oxblood here, by design).
 - Title: `<h2 className="font-display font-light text-4xl md:text-6xl tracking-[-0.03em] leading-[1.05] mt-6">Forty-seven exhibitions, <span className="font-italic">fourteen years.</span></h2>`
-- Body `mt-6 text-bone/70 max-w-md leading-[1.6]`: `Every Muse show stays in the archive — same care, same crops, same captions as the night it opened. Look back as slowly as you looked forward.`
+- Body `mt-6 text-bone/70 max-w-md leading-[1.6]`: `The archive is a continuous index of every show Muse has mounted since 2014 — from the single room above a Spitalfields butcher to the present three-city programme. Each entry preserves the press release, install views, and the catalogue, exactly as it appeared on closing night. Nothing is retouched or restaged.`
 
-**Filter pills** (`mt-10 flex flex-wrap gap-2`):
+**Filter pills** (right column of the header, stacked vertically: `flex flex-col items-start gap-2`):
 - `All`, `Painting`, `Sculpture`, `Photography`, `Installation`, `Video`, `On Paper`
 - Each pill: `px-4 py-2 rounded-full border border-bone/20 text-xs tracking-meta uppercase text-bone/70 hover:bg-bone hover:text-ink transition-colors`
-- Active pill: `bg-bone text-ink`
+- Active pill: `bg-oxblood border-oxblood text-bone`
+- Under the pills: `mt-5 text-[10px] tracking-micro uppercase text-bone/35`: `SHOWING 12 OF 184 WORKS`
 - State via `useState<string>('All')` + `useMemo` filter
 
-**Masonry grid** (`mt-12 max-w-[1440px] mx-auto columns-2 md:columns-3 lg:columns-4 gap-4 md:gap-6`):
+**Masonry grid** (`mt-12 max-w-[1280px] mx-auto columns-2 md:columns-3 lg:columns-4 gap-[10px]`, items `mb-[10px]`):
 
 Each archive item:
 
 ```jsx
-<figure className="break-inside-avoid mb-4 md:mb-6 group relative overflow-hidden">
+<figure className="break-inside-avoid mb-[10px] group relative overflow-hidden">
   <img src={item.image} alt={item.title}
     className="w-full h-auto sepia-tint transition-transform duration-700 group-hover:scale-[1.04]" />
   <div className="absolute inset-0 grain pointer-events-none" />
@@ -413,6 +416,8 @@ Each archive item:
 11. *Hands, Repeating* — 2018 — Installation
 12. *Morning Light, Earlier* — 2017 — Painting
 
+**Archive footer** (`max-w-[1280px] mx-auto mt-16 flex justify-between text-[10.5px] tracking-micro uppercase text-bone/40`): left `01 — 12 OF 184`, right `← PREV` / `NEXT →` (PREV dimmed/disabled, NEXT in bone).
+
 ### SECTION 4 — The Curator
 
 Wrapper: `py-24 md:py-40 px-6 md:px-10 max-w-[1280px] mx-auto`.
@@ -428,39 +433,37 @@ Wrapper: `py-24 md:py-40 px-6 md:px-10 max-w-[1280px] mx-auto`.
       <div className="absolute inset-0 grain pointer-events-none" />
     </div>
     <figcaption className="mt-4 font-italic text-sm text-ash">
-      Elena Marchetti — Founding Curator, photographed in the Kyoto gallery, 2025
+      Elena Marchetti, Founding Curator. Photographed in the Kyoto annex, autumn 2025.
     </figcaption>
   </figure>
   ```
 
 - **Text column** (`col-span-12 md:col-span-6 md:col-start-6`):
   - Eyebrow `text-xs tracking-meta uppercase text-oxblood`: `03 / THE CURATOR`
-  - Pull quote `mt-8 font-display font-light text-3xl md:text-4xl tracking-[-0.02em] leading-[1.15] text-balance` (use `WordsPullUp`):
-    > A gallery is a place where you give yourself permission to <span class="font-italic">stay.</span>
+  - Pull quote `mt-8 font-sans font-light text-3xl md:text-4xl tracking-[-0.015em] leading-[1.15] text-balance` (Inter Light, not Fraunces; use `WordsPullUp`), set between an opening and a closing quote mark (Instrument Serif italic, small, on their own lines above and below):
+    > I look for work that asks you to <span class="font-italic">stay</span> — paintings that resist the scroll, that demand your full attention, that reward returning.
   - Body `mt-10 text-base leading-[1.7] text-ink/85 dropcap`:
-    > Elena founded Muse in 2014 with a simple promise: every work shown would be one she had spent at least an hour with first. Fourteen years later, the rule has not loosened. She trained at the Slade, sat in for Hauser & Wirth, then walked away to do this — slower, smaller, and more carefully than any institution would let her.
+    > Muse began in 2014 with a single room above a butcher's shop in Spitalfields. The premise was simple and slightly stubborn: that contemporary painting, sculpture, and photography are best encountered in silence, with time, and at human scale. Twelve years on, with annexes in Kyoto and Mexico City, the premise has not changed. We mount four exhibitions a year, no more. We publish a quarterly. We sell quietly, by appointment, to collectors who care about the work.
   - **Signature** (`mt-10 inline-block`):
     ```jsx
     <svg viewBox="0 0 240 80" className="w-32 h-auto text-oxblood">
       <!-- inline handwritten "Elena M." SVG path, stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" -->
     </svg>
     ```
-  - Credentials list `mt-8 space-y-1 text-xs tracking-meta uppercase text-ash`:
-    - `SLADE SCHOOL OF FINE ART · LONDON`
-    - `FORMER ASSOCIATE CURATOR · HAUSER & WIRTH`
-    - `MEMBER · INTERNATIONAL ASSOCIATION OF ART CRITICS`
+  - Credentials line `mt-8 text-xs tracking-meta uppercase text-ash leading-[1.6]`:
+    - `ROYAL COLLEGE OF ART, MA · FORMER TATE MODERN · FOUNDER, MUSE 2014 · HONORARY FELLOW, RA`
 
 ### SECTION 5 — Schedule
 
-Wrapper: `bg-paper py-24 md:py-40 px-6 md:px-10`.
+Wrapper: `bg-paper py-24 md:py-40` (no horizontal padding on the wrapper, so the rows can span the full page width).
 
-**Header** (`max-w-[1280px] mx-auto`):
+**Header** (`max-w-[1280px] mx-auto px-6 md:px-10`):
 - Eyebrow `04 / WHAT'S NEXT` (oxblood).
 - Title `mt-6 font-display font-light text-4xl md:text-6xl tracking-[-0.03em] leading-[1.05]`: `The year ahead, <span className="font-italic">briefly.</span>`
 
-**4 rows** (`mt-16 max-w-[1280px] mx-auto`):
+**4 rows** (`mt-16 w-full`) — full page width, so the oxblood hover fill runs edge to edge of the viewport:
 
-Each row: `relative group cursor-pointer border-t border-ink/10 py-8 md:py-10 grid grid-cols-12 gap-6 items-center transition-colors`.
+Each row: `relative group cursor-pointer border-t border-ink/10 py-8 md:py-10 transition-colors`, with its content in an inner `relative z-10 max-w-[1280px] mx-auto px-6 md:px-10 grid grid-cols-12 gap-6 items-center`.
 
 Layered:
 - Background slide overlay: `<span className="absolute inset-0 origin-left scale-x-0 group-hover:scale-x-100 bg-oxblood transition-transform duration-700 ease-out -z-0" />`
@@ -468,7 +471,7 @@ Layered:
   1. **Date stamp** (`col-span-2 md:col-span-1`): `text-xs tracking-meta uppercase font-medium group-hover:text-bone`: `MAY` / `16` on two lines.
   2. **Title block** (`col-span-10 md:col-span-5`):
      - Title `font-display text-2xl md:text-3xl group-hover:text-bone`: e.g. `Architectures of Memory`
-     - Italic subtitle `font-italic text-base text-ink/70 group-hover:text-bone/80`: e.g. *Eight artists on what a room remembers.*
+     - Italic subtitle `font-italic text-base text-ink/70 group-hover:text-bone/80`: e.g. *Aiko Tanaka's first UK solo show*
   3. **Description** (`hidden md:block md:col-span-4`): `text-sm text-ink/70 group-hover:text-bone/80 leading-[1.5] max-w-md`: 2-line body.
   4. **City + arrow** (`col-span-12 md:col-span-2 flex items-center justify-end gap-2 text-xs tracking-meta uppercase group-hover:text-bone`):
      - City name (e.g. `LONDON`)
@@ -476,10 +479,10 @@ Layered:
 
 **4 entries** (verbatim in `data/schedule.ts`):
 
-1. **MAY 16** — *Architectures of Memory* — `Eight artists on what a room remembers.` — `Wartime drawings, lived ceilings, the soft weight of a domestic doorway.` — `LONDON`
-2. **JUL 04** — *Slow Burn* — `Six painters working at the speed of attention.` — `Egg tempera, gesso panels, layered glaze — work made by repetition, not gesture.` — `MEXICO CITY`
-3. **SEP 12** — *The Glass Hour* — `Sculpture and photography in the half-light.` — `Cast glass, slow exposures, and the bright minute before dusk leaves the studio.` — `KYOTO`
-4. **NOV 22** — *Notations* — `Drawings from a fourteen-year archive.` — `Studies, marginalia, working notes — the private register beneath the finished work.` — `LONDON`
+1. **MAY 16** — *Architectures of Memory* — `Aiko Tanaka's first UK solo show` — `Tanaka returns to canvas after a five-year focus on works on paper. Twenty-two new paintings on the architecture of recall.` — `LONDON`
+2. **JUL 04** — *Slow Burn* — `A group show on heat, color, and patience` — `Eight painters from Mexico, Brazil, and Senegal on what color does when you wait long enough.` — `MEXICO CITY`
+3. **SEP 12** — *The Glass Hour* — `Glass sculpture and time-based media` — `Ines Vorobyeva and three collaborators on the hour between dusk and night.` — `KYOTO`
+4. **NOV 22** — *Notations* — `Drawings, scores, ephemera from the archive` — `An archival show drawing on twelve years of preparatory works, letters, and unrealised plans.` — `LONDON`
 
 ### SECTION 6 — Footer
 
@@ -488,43 +491,42 @@ Wrapper: `bg-bone pt-24 md:pt-32 px-6 md:px-10`.
 **Tier 1 — Visit card** (`max-w-[1280px] mx-auto border border-ink/15 p-8 md:p-12 grid grid-cols-12 gap-6 md:gap-10 relative overflow-hidden`):
 
 - **Left** (`col-span-12 md:col-span-6 z-10`):
-  - Eyebrow `05 / VISIT` (oxblood).
+  - Eyebrow `VISIT THE LONDON GALLERY` (oxblood).
   - `<address className="not-italic mt-6 font-display font-light text-3xl md:text-4xl tracking-[-0.02em] leading-[1.1]">
-    14 Heddon Street<br/>London W1B 4DA
+    12 Hanbury Street<br/>Spitalfields<br/>London E1 6QR
     </address>`
   - Hours `mt-6 text-sm text-ink/70 leading-[1.7]`:
-    - `Tuesday — Saturday · 11 am – 6 pm`
-    - `Sunday · By appointment`
-    - `Closed Monday`
-  - Pill button `mt-8 inline-flex items-center gap-3 bg-ink text-bone rounded-full pl-5 pr-2 py-2 group hover:bg-oxblood transition-colors`:
-    - `<span className="text-sm font-medium">Plan your visit</span>`
-    - `<span className="w-8 h-8 rounded-full bg-bone/15 flex items-center justify-center"><ArrowUpRight className="w-3.5 h-3.5 text-bone" /></span>`
+    - `Tuesday–Saturday, 11:00–18:00`
+    - `Sunday, 12:00–17:00`
+    - `Closed Mondays and Bank Holidays`
+  - Outlined pill button `mt-8 inline-flex items-center gap-2 border border-ink/40 text-ink rounded-full px-5 py-2.5 hover:bg-ink hover:text-bone transition-colors`:
+    - `<span className="text-xs tracking-micro uppercase font-medium">PLAN YOUR VISIT</span>`
+    - `<ArrowUpRight className="w-3.5 h-3.5" />`
 
 - **Right image** (`col-span-12 md:col-span-6 md:col-start-7 md:-mt-12 md:-mb-12 md:-mr-12 relative`):
   ```jsx
   <div className="relative h-64 md:h-auto md:absolute md:inset-0">
-    <img src="/photos/visit-london.png" alt="The London gallery"
-      className="absolute inset-0 w-full h-full object-cover" />
-    <div
-      className="absolute inset-0 sepia-tint"
-      style={{ maskImage: 'linear-gradient(to right, transparent 0%, black 35%)', WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 35%)' }}
-    />
-    <div className="absolute inset-0 grain pointer-events-none" />
+    <img src="/photos/visit-london.png" alt=""
+      className="absolute inset-0 w-full h-full object-cover object-right"
+      style={{ maskImage: 'linear-gradient(to right, transparent 0%, black 22%)', WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 22%)' }} />
   </div>
   ```
+  - The image is a **grey line drawing** (a pen-line rendering of Van Gogh's *Starry Night*) on the bone background — not a photo, no sepia tint, no grain. Decorative (`alt=""`).
 
-**Tier 2 — Newsletter** (`max-w-[1280px] mx-auto mt-24 md:mt-32 grid grid-cols-12 gap-6 md:gap-10`):
-- Eyebrow `col-span-12 md:col-span-3`: `QUARTERLY DISPATCH`
-- Right (`col-span-12 md:col-span-9`):
-  - `<h3 className="font-display font-light text-3xl md:text-5xl tracking-[-0.03em] leading-[1.1]">A letter, four times a year. <span className="font-italic">No more, no less.</span></h3>`
-  - Form `mt-10 flex items-end gap-4 max-w-md`:
-    - `<input type="email" placeholder="Your email" className="flex-1 bg-transparent border-b border-ink/30 focus:border-oxblood outline-none py-3 text-base placeholder-ink/40 transition-colors" />`
-    - `<button className="text-oxblood p-3 hover:translate-x-1 transition-transform"><ArrowRight className="w-5 h-5" /></button>`
+**Tier 2 — Newsletter** (`max-w-[1280px] mx-auto mt-24 md:mt-32 grid grid-cols-1 md:grid-cols-2 gap-10 items-start`) — two columns:
+- Left column:
+  - Eyebrow: `QUARTERLY DISPATCH`
+  - `<h3 className="mt-6 font-display font-light text-3xl md:text-5xl tracking-[-0.03em] leading-[1.1]">A letter, four times a year. <span className="font-italic">No more, no less.</span></h3>`
+- Right column — form `pt-3`:
+  - Field row `flex items-center border-b border-ink/30 focus-within:border-oxblood transition-colors`:
+    - `<input type="email" placeholder="your@email.com" className="flex-1 bg-transparent outline-none py-3 text-base placeholder-ink/40" />`
+    - `<button className="p-3 hover:translate-x-1 hover:text-oxblood transition-transform"><ArrowRight className="w-4 h-4" /></button>`
+  - Note `mt-4 text-[11.5px] leading-[1.6] text-ink/55`: `We send essays, exhibition previews, and the occasional studio visit. Unsubscribe at any time.`
 
 **Tier 3 — Marquee** (`mt-24 md:mt-32 border-t border-ink/10 py-8 marquee-mask overflow-hidden`):
 - `<MarqueeRow speed={40}>` with text:
   - `Look slowly · Look again · Look slowly · Look again · Look slowly · Look again`
-- Style: `font-italic text-2xl md:text-4xl text-ink/40 whitespace-nowrap`
+- Style: `font-italic text-[14px] text-ink/40 whitespace-nowrap` (small, ~14px — not display size)
 
 **Massive wordmark MUSE** (`max-w-full px-6 md:px-10 select-none pointer-events-none`):
 
@@ -641,7 +643,7 @@ export default {
 - [ ] All 6 components + 4 shared + Navbar built.
 - [ ] `App.tsx` mounts Lenis, ScrollProgress, MagneticCursor.
 - [ ] `HERO_VIDEO` constant references `https://cdn.5sdesign.art/projects/Muse/muse-hero.mp4`.
-- [ ] `public/photos/` contains 22 art files + curator.jpg + visit-london.png (buyer supplies).
+- [ ] `public/photos/` contains 18 art files (art-01 … art-18) + curator.jpg + visit-london.png (buyer supplies).
 - [ ] Navbar transitions from transparent → `bg-bone/85 backdrop-blur` past hero.
 - [ ] Hero clock updates every 30s with `Intl.DateTimeFormat` for `Europe/London`, `Asia/Tokyo`, `America/Mexico_City`.
 - [ ] Archive section uses `bg-ink text-bone` (only dark section).

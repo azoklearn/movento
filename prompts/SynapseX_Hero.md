@@ -4,7 +4,7 @@ Build a single-page landing site for "SynapseX" -- a futuristic neural-AI interf
 
 ### Fonts & External Assets
 
-- **Primary font:** "Space Mono" (all weights: 400, 700, italic) from Google Fonts
+- **Primary font:** "Space Mono" (all weights: 400, 700, italic) from Google Fonts. Space Mono has no 300 or 500: every `font-light` / `font-medium` below falls back to 400, which is expected.
 - **Display font (background watermark only):** "Anton SC" from Google Fonts
 - **Icons:** Bootstrap Icons CDN (`https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css`) -- used only for the Apple icon (`bi bi-apple`) in the download button
 - **All Tailwind `fontFamily` keys** (`sans`, `serif`, `mono`) are overridden to `"Space Mono", monospace`
@@ -43,7 +43,6 @@ Build a single-page landing site for "SynapseX" -- a futuristic neural-AI interf
 - CSS variables: all `--font-*` set to `"Space Mono", monospace`
 - Global reset: `* { margin: 0; padding: 0; box-sizing: border-box; }`
 - `html, body`: `background: #000; color: #fff; overflow-x: hidden; overflow-y: auto; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;`
-- Lenis smooth scroll utility classes (`.lenis.lenis-smooth`, `.lenis.lenis-stopped`, `.lenis.lenis-scrolling iframe`)
 
 ### Custom Text Animation Components
 
@@ -107,8 +106,8 @@ M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 
   - **Logo pill:** h-12, px-5, `bg-white/15 backdrop-blur-md rounded-[14px]`. Contains SynapseXLogo (18x18px white) + "SynapseX" text (16px font-medium tracking-tight white). WhileHover: scale 1.02 + bg rgba(255,255,255,0.22). WhileTap: scale 0.98. Hides on `sm` when menu open (`hidden md:flex`), shows normally otherwise.
   - **Expanding menu pill:** Animates width from 48px (closed) to 290px (open) with spring (stiffness 350, damping 28). h-12, `rounded-[14px]`, `bg-white/15 backdrop-blur-md`. Contains:
     - Hamburger button: when closed = 48x48px rounded-[14px]; when open = 36x36px rounded-[11px] with `bg-white/10 hover:bg-white/20 ml-1.5`
-    - Nav links (fade in when open, offset x:15->0): "About" and "Metrics" with ScrambleText on hover. 16px font-normal text-white/85 hover:text-white. Smooth-scroll to `window.innerHeight` and `window.innerHeight * 2` respectively.
-- Right: **Download button** -- `h-12 px-6 bg-white rounded-full`, black text. Apple icon + "Download" with ScrambleText on hover. WhileHover: scale 1.03 + bg #e2e2e6. WhileTap: scale 0.97.
+    - Nav links (fade in when open, offset x:15->0, in a row `flex-1 flex justify-end gap-6 pr-6`): "About" and "Metrics" with ScrambleText on hover. 16px font-normal text-white/85 hover:text-white. Smooth-scroll to `window.innerHeight` and `window.innerHeight * 2` respectively.
+- Right: **Download button** -- `h-12 px-6 bg-white rounded-full`, black text. Apple icon + "Download" (15px) with ScrambleText on hover. WhileHover: scale 1.03 + bg #e2e2e6. WhileTap: scale 0.97.
 
 **Mobile (visible below `sm`):**
 - Scaled-down version: h-9 pills, rounded-[10px], smaller text (13px), logo pill animates to width 0 when menu open (spring stiffness 350, damping 28). Menu capsule expands to 100% width when open. Download button: h-9 px-3.5 rounded-full.
@@ -121,7 +120,7 @@ M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 
 - **Top gradient overlay:** 180px height, linear-gradient from `#010103` to transparent, z-10
 - **Content:** Centered large paragraph in a `max-w-5xl` container with 3D perspective (400px)
   - Framer Motion: `rotateX(24deg) translateY(${yScaleValue}px) translateZ(15px)` where `yScaleValue` transforms from 60 to -120 based on smooth scroll progress (spring: stiffness 15, damping 32, mass 1.8). Opacity fades in from 0 to 1 between scroll progress 0.3-0.5.
-  - Text: "A neural-AI interface built on the architecture of the human nervous system. SynapseX translates synaptic activity into computational intelligence. Every signal becomes measurable, structured, and visible. It continuously reconstructs internal state as a dynamic neural map. Biological noise is filtered into actionable cognitive patterns."
+  - Text (the `<em>` parts render in Space Mono italic): `<em>A neural-AI interface built on the architecture of the human nervous system. SynapseX translates synaptic activity</em> into computational <em>intelligence.</em> Every signal becomes <em>measurable,</em> structured, and visible. <em>It continuously</em> reconstructs internal <em>state as a</em> dynamic neural map. <em>Biological</em> noise is filtered into <em>actionable</em> cognitive patterns.`
   - Style: `font-sans font-normal text-[22px] sm:text-[30px] md:text-[36px] lg:text-[42px] text-white leading-[1.35] tracking-[-0.02em] select-none px-6 sm:px-12 text-center`
 
 ---
@@ -186,7 +185,7 @@ M 1.5,23 L 1.5,33 C 1.5,38.5 6,43 11.5,43 L 16.5,43 C 22,43 26.5,38.5 26.5,33 Q 
 
 - The entire app wrapper has inline style: `fontFamily: '"Space Mono", monospace'`
 - All `h-screen` elements also have `h-[100dvh]` for mobile viewport compatibility
-- The hero video is NOT autoplay -- it starts paused at time 0 and is scrubbed by horizontal mouse movement (delta-based, not absolute position). The seek logic chains via `seeked` event to avoid frame-dropping.
+- The hero video is NOT autoplay -- it starts paused at time 0 and is scrubbed by horizontal mouse movement (delta-based, not absolute position). The seek logic chains via `seeked` event to avoid frame-dropping. Note: smooth scrubbing needs a hero video where every frame is a keyframe (all-intra); a file with a single keyframe seeks slowly.
 - Framer Motion `useScroll` tracks the second section with offset `["start end", "end start"]`, piped through `useSpring` (stiffness 15, damping 32, mass 1.8) then `useTransform` and `useMotionTemplate` for the 3D text rotation effect.
 - No external state management, no routing, no database -- pure single-page React app.
 

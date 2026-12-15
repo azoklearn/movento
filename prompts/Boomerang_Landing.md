@@ -36,9 +36,9 @@ Implement a `BoomerangVideoBg` absolute full-bleed background (`absolute inset-0
 
 1. Wrapper: `scale-[1.15] origin-top overflow-hidden` (slightly oversized, anchored from top).
 2. Hidden/capture `<video>`: `src` = CloudFront URL above, `muted`, `playsInline`, `preload="auto"`, `crossOrigin="anonymous"`, `className="w-full h-full object-cover object-top"`.
-3. On load: play once (no native loop). While playing, capture every frame to offscreen canvases (prefer `requestVideoFrameCallback`, else `requestAnimationFrame`). Cap capture width at **960px**, scale height proportionally. Deduplicate by `currentTime`.
+3. On load: play once (no native loop). While playing, capture every frame to offscreen canvases (prefer `requestVideoFrameCallback`, else `requestAnimationFrame`). Cap capture width at **960px** (**640px** below 768px wide, to keep memory down on mobile), scale height proportionally. Deduplicate by `currentTime`.
 4. On `ended`: stop capture, store frames, switch from video to a display `<canvas>` (`w-full h-full object-cover object-top`).
-5. Canvas playback: ping-pong / boomerang at **30fps** (`interval = 1000/30`). Advance frame index forward to last, then reverse to first, forever.
+5. Canvas playback: ping-pong / boomerang at **30fps** (`interval = 1000/30`). The source clip is 24fps; playing it back at 30fps is intentional (slightly faster, livelier motion). Advance frame index forward to last, then reverse to first, forever.
 6. While frames aren't ready, show the live video; once ready, hide video (`display: none`) and show canvas.
 
 This is the main motion: a soft looping forward→reverse background video behind the hero.
@@ -64,7 +64,7 @@ Navbar size: `w-6 h-6 text-[#191919]`. Wordmark beside it: "Boomerang", `font-se
 - `fixed top-0 left-0 right-0 z-50`
 - Padding: `px-6 sm:px-10 md:px-14`, `py-4 sm:py-5`
 - Three zones: logo left | center links (hidden below `md`) | CTA right
-- Links: Product, Solutions, Pricing, Company — `text-sm text-[#191919]/70`, hover to full `#191919`, `transition-colors duration-200`, hrefs `#product` `#solutions` `#pricing` `#company`
+- Links (`flex items-center gap-8`): Product, Solutions, Pricing, Company — `text-sm text-[#191919]/70`, hover to full `#191919`, `transition-colors duration-200`, hrefs `#product` `#solutions` `#pricing` `#company`
 - CTA button: "Book A Demo" — `px-5 py-2.5 bg-[#191919] text-white text-sm font-medium rounded-lg hover:bg-[#191919]/90 transition-colors duration-200`
 - No nav background / blur / border — transparent over the video
 
@@ -76,11 +76,11 @@ Navbar size: `w-6 h-6 text-[#191919]`. Wordmark beside it: "Boomerang", `font-se
 - Video bg at `z-0`; content at `z-10`
 
 **Hero copy block** (centered):
-- Top padding: `pt-24 sm:pt-26 md:pt-32`, horizontal `px-4 sm:px-6`
+- Top padding: `pt-24 sm:pt-[6.5rem] md:pt-32`, horizontal `px-4 sm:px-6`
 - H1 (serif Mackinac):
   `Build lasting` + line break + `relationships.`
   Classes: `font-serif text-4xl sm:text-5xl md:text-7xl lg:text-8xl leading-[1.1] tracking-tighter text-[#191919] font-normal`
-- Subcopy max-width `max-w-sm sm:max-w-md`, `mt-5 sm:mt-6 md:mt-8`, `text-sm md:text-base text-[#191919]/70 leading-relaxed`:
+- Subcopy: `max-w-sm mt-5 sm:mt-6 md:mt-8 text-sm text-[#191919]/70 leading-relaxed`:
   "Conversational AI platform for modern financial institutions — agents that handle the full borrower lifecycle across email, SMS, and voice."
 - Second "Book A Demo" button: `mt-6 sm:mt-8 md:mt-10 px-6 sm:px-8 py-3 sm:py-3.5` same black pill styling as nav CTA
 
@@ -93,12 +93,12 @@ Navbar size: `w-6 h-6 text-[#191919]`. Wordmark beside it: "Boomerang", `font-se
   - Right: body bottom-aligned — `text-sm md:text-[15px] text-[#191919]/70 leading-relaxed`:
     "Conversational AI built for regulated financial institutions. Agents that hold a real conversation, plug into the systems you run, and show their work."
 - **Hairline divider:** `mt-6 sm:mt-8 md:mt-10 h-px bg-gray-200 w-full`
-- **Row 2 — 3 interactive rows** (`sm:grid-cols-3`, gap `2` / `3`):
+- **Row 2 — 3 interactive rows** (`sm:grid-cols-3`, gap `2` / `3`, `mt-6 sm:mt-8 md:mt-10` below the divider):
   - Items:
     - `01 / Conversational`
     - `02 / Connected`
     - `03 / Compliant`
-  - Each: `bg-[#F4F3F3] hover:bg-[#eaeaea] transition-all duration-200 cursor-pointer`, `px-4 sm:px-6 py-3.5 sm:py-4`, flex space-between
+  - Each: `bg-[#F4F3F3] hover:bg-[#eaeaea] transition-all duration-200 cursor-pointer`, `px-4 sm:px-6 py-3.5 sm:py-4`, `text-sm`, flex space-between
   - Number: `text-[#191919]/40`; slash: `mx-2 text-[#191919]/30`; label: `font-medium`
   - Lucide `ArrowRight` `w-4 h-4 text-gray-400`; on group hover: `text-gray-700` + `translate-x-0.5`, `transition-all duration-200`
 
