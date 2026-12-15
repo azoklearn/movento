@@ -3861,7 +3861,7 @@ function runSelfTests() {
   console.assert(["m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
   console.assert(termOf("m1").price === 49, "the month is 49 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 399) && termOf("m1").price === 49 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 99 € until Christmas, then 399 €; the month 49 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 39 : 399) && termOf("m1").price === 49 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 39 € until Christmas, then 399 €; the month 49 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
