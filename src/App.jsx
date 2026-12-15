@@ -3891,6 +3891,27 @@ function GeneratedPreview({ item }) {
   );
 }
 
+// Every preview's ratio, once measured anywhere, for the whole visit and the
+// next ones (localStorage). A card's height must never change once it has
+// been seen: with the gallery in columns, a card that grows or shrinks above
+// the screen shifts its column alone, and no scroll anchoring can make up for
+// it — that was the jolting on the way back up the gallery.
+const RATIO_KEY = "movento_preview_ratios";
+const PREVIEW_RATIOS = (() => {
+  try { return new Map(Object.entries(JSON.parse(window.localStorage.getItem(RATIO_KEY) || "{}"))); } catch { return new Map(); }
+})();
+let ratioSaveTimer = 0;
+function rememberRatio(url, ratio) {
+  if (!url || !(ratio > 0.2 && ratio < 5)) return;
+  const r = Math.round(ratio * 10000) / 10000;
+  if (PREVIEW_RATIOS.get(url) === r) return;
+  PREVIEW_RATIOS.set(url, r);
+  clearTimeout(ratioSaveTimer);
+  ratioSaveTimer = setTimeout(() => {
+    try { window.localStorage.setItem(RATIO_KEY, JSON.stringify(Object.fromEntries([...PREVIEW_RATIOS].slice(-600)))); } catch {}
+  }, 800);
+}
+
 function PreviewCard({ item, badge, onClick, onPreview, held }) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [near, setNear] = useState(false);        // media is mounted
@@ -3898,7 +3919,16 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
   // The preview's own ratio, measured once it loads. The tile has to keep its
   // height when the media unmounts, or every card above the viewport collapses
   // to the 1.35 fallback and the page scrolls out from under the reader.
-  const [ratio, setRatio] = useState(null);
+  const [ratio, setRatioState] = useState(() => PREVIEW_RATIOS.get(item.preview) || null);
+  const ratioRef = useRef(ratio);
+  const inBandRef = useRef(false);
+  const setRatio = (r) => {
+    rememberRatio(item.preview, r);
+    ratioRef.current = PREVIEW_RATIOS.get(item.preview) || r;
+    setRatioState(ratioRef.current);
+    // Left mounted only to be measured (see below): it can go now.
+    if (!inBandRef.current) setNear(false);
+  };
   // First frame painted. Reset when the media unmounts, since it starts
   // loading again from nothing when the card comes back.
   const [loaded, setLoaded] = useState(false);
@@ -3933,7 +3963,13 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
     if (!el || typeof IntersectionObserver === "undefined") { setNear(true); setVisible(true); return undefined; }
     // One viewport of slack either side, so a card is ready before it arrives
     // and is not torn down by a few pixels of overscroll.
-    const mountIO = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "900px 0px", threshold: 0 });
+    // A card scrolled past before its media reported its size stays mounted
+    // until it has (setRatio unmounts it then), so its height is settled
+    // before anyone scrolls back to it.
+    const mountIO = new IntersectionObserver(([e]) => {
+      inBandRef.current = e.isIntersecting;
+      if (e.isIntersecting || ratioRef.current || !isVideoPreview(item.preview) && !isImagePreview(item.preview)) setNear(e.isIntersecting);
+    }, { rootMargin: "900px 0px", threshold: 0 });
     const playIO = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "0px", threshold: 0.01 });
     mountIO.observe(el);
     playIO.observe(el);
@@ -4007,7 +4043,7 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" /> {TRIAL_DAYS > 0 ? t(`${TRIAL_DAYS} days free`, `${TRIAL_DAYS} jours offerts`) : t("Free", "Gratuit")}
           </span>
         )}
-        {!near ? <div className="relative" style={{ aspectRatio: tileRatio }}><PreviewSkeleton item={item} /></div> : hasVideo ? <video ref={videoRef} src={item.preview} poster={posterFor(item.preview)} disablePictureInPicture className="pointer-events-none block h-auto w-full transition duration-700 ease-out group-hover:scale-[1.03]" style={{ aspectRatio: "auto 1.35 / 1" }} autoPlay loop muted playsInline preload="metadata" onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onLoadedData={() => setLoaded(true)} onError={() => setPreviewFailed(true)} /> : hasImage ? <img className={`block h-auto w-full ${driftClass} transition duration-500`} style={{ aspectRatio: "auto 1.35 / 1" }} src={item.preview} alt={`${item.title} preview`} loading="lazy" decoding="async" onLoad={(e) => { const i = e.currentTarget; setLoaded(true); if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }} onError={() => setPreviewFailed(true)} /> : <div className="relative" style={{ aspectRatio: tileRatio }}><GeneratedPreview item={item} /></div>}
+        {!near ? <div className="relative" style={{ aspectRatio: tileRatio }}><PreviewSkeleton item={item} /></div> : hasVideo ? <video ref={videoRef} src={item.preview} poster={posterFor(item.preview)} disablePictureInPicture className="pointer-events-none block h-auto w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03]" style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} autoPlay loop muted playsInline preload="metadata" onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onLoadedData={() => setLoaded(true)} onError={() => setPreviewFailed(true)} /> : hasImage ? <img className={`block h-auto w-full object-cover ${driftClass} transition duration-500`} style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} src={item.preview} alt={`${item.title} preview`} loading="lazy" decoding="async" onLoad={(e) => { const i = e.currentTarget; setLoaded(true); if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }} onError={() => setPreviewFailed(true)} /> : <div className="relative" style={{ aspectRatio: tileRatio }}><GeneratedPreview item={item} /></div>}
         {near && (hasVideo || hasImage) && <LoadingSweep done={loaded} transparent={hasVideo && Boolean(posterFor(item.preview))} />}
       </div>
       <div className="flex items-center justify-between gap-2 px-1 pb-1 pt-3 sm:gap-3">

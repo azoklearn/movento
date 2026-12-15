@@ -1,3 +1,4 @@
+import { MoventoLoader } from "../brand.jsx";
 // /app/*: the signed-in studio. Sidebar on desktop, top bar + tab bar on
 // mobile, client-side navigation between the studio's pages.
 import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -170,7 +171,7 @@ export function PlansModal({ message, current, onClose, founder = false, library
         </div>
         <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 sm:px-7 sm:pb-7">
           {error && <div className="mb-4"><ErrorNote>{error}</ErrorNote></div>}
-          <Suspense fallback={<div className="grid h-60 place-items-center"><Spinner className="h-6 w-6" /></div>}>
+          <Suspense fallback={<div className="grid h-60 place-items-center"><MoventoLoader size={36} /></div>}>
             <PricingCards current={current} onChoose={choose} busy={busy} founder={founder} libraryAccess={libraryAccess} />
           </Suspense>
         </div>
@@ -227,7 +228,7 @@ class PageBoundary extends React.Component {
   }
 }
 
-const PageLoading = () => <div className="grid min-h-[50vh] place-items-center"><Spinner className="h-6 w-6" /></div>;
+const PageLoading = () => <div className="grid min-h-[50vh] place-items-center"><MoventoLoader size={40} /></div>;
 
 function NotFound() {
   return (

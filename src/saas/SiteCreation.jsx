@@ -3,7 +3,7 @@
 // desktop; on phones the assistant opens as a sheet. New free-plan sites show
 // the creation sequence and a plan choice before their result is revealed.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { MoventoLogo } from "../brand.jsx";
+import { MoventoLoader, MoventoLogo } from "../brand.jsx";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FREE_LOCKED_MESSAGE, tradeLabel } from "../../shared/saas-config.js";
 import { designsForTrade } from "../../shared/studio-designs.js";
@@ -167,14 +167,7 @@ function Prelude({ text }) {
   return (
     <motion.div key="prelude" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}
       className="absolute inset-0 grid place-items-center">
-      <div className="flex flex-col items-center gap-5">
-        <div className="relative">
-          <div className="absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(194,91,245,0.45),transparent_70%)] blur-xl" />
-          <img src="/logo.png?v=4" alt="" className="relative h-14 w-14 rounded-[16px] shadow-[0_0_0_1px_rgba(255,255,255,0.14)]" />
-        </div>
-        <p className="text-[13px] font-medium text-white/55">{text}</p>
-        <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/15 border-t-fuchsia-300" aria-hidden="true" />
-      </div>
+      <MoventoLoader size={46} label={text} />
     </motion.div>
   );
 }
@@ -917,11 +910,7 @@ export default function SiteCreation({ id }) {
         {!introDone && (
           <motion.div key="intro" className="fixed inset-0 z-50 grid place-items-center bg-black" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.2 : 0.55, ease: [0.4, 0, 0.2, 1] }} aria-hidden="true">
             <motion.div initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.86, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }} transition={{ duration: reduced ? 0.2 : 0.7, ease: [0.16, 1, 0.3, 1] }} className="relative flex flex-col items-center gap-6">
-              <div className="absolute -inset-10 rounded-full bg-[radial-gradient(circle,rgba(194,91,245,0.35),transparent_65%)] blur-2xl" />
-              <img src="/logo.png?v=4" alt="" className="relative h-16 w-16 rounded-[18px]" />
-              <div className="relative h-[2px] w-24 overflow-hidden rounded-full bg-white/10">
-                <div className="mv-cr-indeterminate absolute inset-y-0 left-0 w-1/2 rounded-full bg-[linear-gradient(90deg,#FF6A7D,#C25BF5,#7C8CFF)]" />
-              </div>
+              <MoventoLoader size={52} />
             </motion.div>
           </motion.div>
         )}
