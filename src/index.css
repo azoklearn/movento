@@ -490,6 +490,33 @@ video::-webkit-media-controls-start-playback-button {
 @keyframes mv-chrome-turn { to { transform: rotate(360deg); } }
 @keyframes mv-chrome-sheen { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
 @media (prefers-reduced-motion: reduce) { .mv-chrome-spin, .mv-chrome::after { animation: none; } }
+/* The welcome wheel's card (EmailDealPopup): near-black glass with a fine
+   chrome edge, and the pointer's flick while the wheel turns. */
+.mv-wheel-card {
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(124,140,255,.08), transparent 60%),
+    linear-gradient(180deg, #111114, #09090b);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.1),
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 0 0 1px rgba(0,0,0,.6),
+    0 50px 140px -40px rgba(0,0,0,1),
+    0 0 90px -30px rgba(194,91,245,.35);
+}
+.mv-wheel-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,.05) 30%, rgba(194,91,245,.35) 60%, rgba(255,255,255,.4));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.mv-wheel-tick { transform-origin: 50% 20%; animation: mv-wheel-tick .16s ease-in-out 22 alternate; }
+@keyframes mv-wheel-tick { from { transform: translateX(-50%) rotate(-9deg); } to { transform: translateX(-50%) rotate(7deg); } }
 
 /* ---- Premium layer (Dec 2026) --------------------------------------------
    A faint film grain over the whole background, the eyebrow pill above the
