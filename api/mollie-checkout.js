@@ -306,7 +306,7 @@ export default async function handler(req, res) {
     if (!["m1", "lifetime"].includes(plan) || !/^[A-Za-z0-9_-]{32}$/.test(token)) return res.status(409).json({ error: "Cette réduction n'est pas valable pour cette offre.", errorEn: "This discount is not valid for this plan.", offerEnded: true });
     try {
       const record = await Redis.fromEnv().get(`mollie:emaildeal:${token}`);
-      if (!record || Date.now() >= Number(record.until)) return res.status(409).json({ error: "Ta réduction a expiré. Les offres restent disponibles au prix affiché.", errorEn: "Your discount has expired. The plans are still available at the price shown.", offerEnded: true });
+      if (!record || Date.now() >= Number(record.until) + 30 * 1000) return res.status(409).json({ error: "Ta réduction a expiré. Les offres restent disponibles au prix affiché.", errorEn: "Your discount has expired. The plans are still available at the price shown.", offerEnded: true });
       // Tickets from before the wheel carry no amount: they had the downsell's.
       emailDeal = Number(record.off) > 0 ? Number(record.off) : DOWNSELL[plan];
       if (!knownEmail && looksLikeEmail(record.email)) knownEmail = record.email;

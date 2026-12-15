@@ -730,8 +730,9 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // lifetime: 89 € → 79 € during the Christmas offer (399 € → 389 € after); the month: 39 € → 34 €.
 export const DOWNSELL = { m1: 5, m12: 10, lifetime: 10 };
 // The same reduction, for an email given on the site (api/collect-lead.js,
-// source "discount"), on the month and lifetime, for this many hours.
-export const EMAIL_DEAL_HOURS = 48;
+// source "discount"), on the month and lifetime, for this many minutes from
+// the moment the email is given; one prize per email, never renewed.
+export const EMAIL_DEAL_MINUTES = 5;
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
   // Left Mollie's page: the same plan, at the downsell price. For the month
