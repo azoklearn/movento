@@ -44,6 +44,7 @@ export default async function handler(req, res) {
         source: record.source || null,
         prompt: record.prompt || null,
         ref: record.ref || null,
+        lastAttempt: record.lastAttempt || null,
       };
     });
 
