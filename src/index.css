@@ -551,6 +551,28 @@ body::before {
   mask-image: radial-gradient(60% 70% at 50% 45%, #000 20%, transparent 75%);
   -webkit-mask-image: radial-gradient(60% 70% at 50% 45%, #000 20%, transparent 75%);
 }
+/* The chrome backdrop (src/ChromeRibbons.jsx): glass ribbons drawn by a
+   shader, faded in once its first frame is drawn. */
+.mv-ribbons {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+}
+.mv-ribbons[data-ready] { opacity: 1; }
+/* Keeps the copy readable over the ribbons: dark at the centre, open at the edges. */
+.mv-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(46% 52% at 50% 46%, rgba(5,5,5,.86), rgba(5,5,5,.6) 50%, rgba(5,5,5,.18) 78%, rgba(5,5,5,0) 96%);
+}
 /* Hairlines running across the page along the panel's top and bottom edges,
    with a small square where they meet its corners. */
 .mv-hairline {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MoventoLogo } from "./brand.jsx";
+import ChromeRibbons from "./ChromeRibbons.jsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
@@ -6003,7 +6004,8 @@ function LandingHero() {
         <span aria-hidden="true" className={`${node} -bottom-[3px] -left-[3px]`} />
         <span aria-hidden="true" className={`${node} -bottom-[3px] -right-[3px]`} />
         <div className="mv-hero-frame flex flex-col items-center px-5 pb-8 pt-12 text-center sm:px-10 sm:pb-9 sm:pt-[72px]">
-          <div aria-hidden="true" className="mv-hero-grid" />
+          <ChromeRibbons />
+          <div aria-hidden="true" className="mv-hero-scrim" />
           <motion.span {...rise(0)} className="mv-eyebrow"><DropDot /> {t(`${availablePrompts.length} prompts · new ones every day`, `${availablePrompts.length} prompts · des nouveaux chaque jour`)}</motion.span>
           <motion.h1 {...rise(0.08)} className="mt-7 max-w-[16ch] text-[clamp(2.5rem,7vw,5.6rem)] font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
             {t("Premium websites,", "Des sites premium,")} <span className="text-white/38">{t("built with AI.", "créés avec l'IA.")}</span>
