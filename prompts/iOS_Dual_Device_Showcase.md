@@ -5,11 +5,11 @@
 ### Fonts
 
 1. **ITC Garamond Std Narrow** (self-hosted from Cloudinary):
-   - Light (300): `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-LtNarrow_i2zcip.woff2` / `.woff` variant `ITCGaramondStd-LtNarrow_soc5vc.woff`
-   - Book (400): `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-BkNarrow_xjfoc0.woff2` / `.woff` variant `ITCGaramondStd-BkNarrow_wfoxm1.woff`
-   - Book Italic (400 italic): `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-BkNarrowIta_hiy9ld.woff2` / `.woff` variant `ITCGaramondStd-BkNarrowIta_rlarxo.woff`
+   - Light (300): `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-LtNarrow_i2zcip.woff2` / `.woff` variant `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-LtNarrow_soc5vc.woff`
+   - Book (400): `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-BkNarrow_xjfoc0.woff2` / `.woff` variant `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-BkNarrow_wfoxm1.woff`
+   - Book Italic (400 italic): `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-BkNarrowIta_hiy9ld.woff2` / `.woff` variant `https://res.cloudinary.com/dgupuutfn/raw/upload/v1783596334/ITCGaramondStd-BkNarrowIta_rlarxo.woff`
 
-2. **Google Fonts**: `Playfair Display` (400, 500, 600 + italic) and `Inter` (400, 500, 600, 700)
+2. **Google Fonts**: `Inter` (400, 500, 600, 700)
 
 ---
 
@@ -78,7 +78,7 @@ linear-gradient(to bottom,
 ```
 
 **Heading** (left 28px, top 386px):
-- Font: ITC Garamond Std Narrow, weight 500, 26px, line-height 1, color white
+- Font: ITC Garamond Std Narrow, weight 400 (Book; only Light and Book exist), 26px, line-height 1, color white
 - Letter-spacing 0.2px, text-shadow `0 0 18px rgba(120,180,220,0.35)`
 - Text: "Unlock Pro:"
 
@@ -94,7 +94,7 @@ Icons are all SVG, 19x19 (or 20x20 for infinity), stroke #fff, stroke-width 1.7,
 2. **Phone icon** (rect 6,2.5 12x19 rx2.5 + line 10.5,18.5 to 13.5,18.5) -- "Import from social media"
 3. **Infinity icon** (path: `M18.178 8c5.096 0 5.096 8 0 8-5.095 0-7.988-8-13.083-8-5.096 0-5.096 8 0 8 5.095 0 7.988-8 13.083-8z`) -- "Unlimited Guides"
 4. **Sparkle icon** (path: `M12 3c.4 3.6 1.4 4.6 5 5-3.6.4-4.6 1.4-5 5-.4-3.6-1.4-4.6-5-5 3.6-.4 4.6-1.4 5-5Z`) -- "AI search"
-5. **People icon** (circle cx8.5 cy8 r3 + path for body + second person outline) -- "Collaborate with friends"
+5. **People icon** (circle `cx="8.5" cy="8" r="3"` + paths `M3 19.5c0-3.1 2.5-5.5 5.5-5.5s5.5 2.4 5.5 5.5` / `M15.2 5.2a3 3 0 0 1 0 5.6` / `M17 14.3c2.3.6 4 2.6 4 5.2`) -- "Collaborate with friends"
 
 **Pricing cards** (left 28px, top 561px, 314x123px):
 
@@ -124,8 +124,9 @@ Icons are all SVG, 19x19 (or 20x20 for infinity), stroke #fff, stroke-width 1.7,
 - Light frame: background `#F2F2F7`; Dark frame: background `#000`
 - Box-shadow: `0 40px 80px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.12)`
 - Dynamic Island: 126x37px, border-radius 24px, black, centered at top 11px
-- Status bar time: SF Pro weight 590, 17px, white
-- Status bar icons: signal bars (4 rects), WiFi (3 arcs + dot), battery (rect + fill + nub) -- all white SVG
+- Status bar: absolute, `top: 11px; left: 0; right: 0; height: 37px` (same band as the Dynamic Island), flex `justify-content: space-between; align-items: center`
+- Status bar time: left box 122px wide, text centered, `padding-left: 8px`; SF Pro weight 590, 17px, line-height 22px, letter-spacing -0.2px, white. SF Pro cannot be self-hosted: use `font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Inter", sans-serif`
+- Status bar icons: right box 122px wide, centered, `gap: 6px`, `padding-right: 8px`: signal bars (4 rects, 18x12), WiFi (3 arcs + dot, 16x12), battery (rect + fill + nub, 27x13) -- all white SVG
 - Home indicator: 139x5px bar, border-radius 100px, `rgba(0,0,0,0.25)` on light / `rgba(255,255,255,0.7)` on dark
 
 ---
@@ -136,6 +137,7 @@ Icons are all SVG, 19x19 (or 20x20 for infinity), stroke #fff, stroke-width 1.7,
 - Viewport padding: 40px
 - Background: `#F4F4F4`
 - Auto-scale JS: measures stage vs viewport, applies `transform: scale(min(1, fitRatio) * 0.95)` centered
+- Phones in portrait below 640px (viewport width < 640 and height > width): stack the two phones vertically (gap 56px), scale to fit the width only (`min(1, availableWidth / 370) * 0.95`), and let the page scroll vertically
 
 ---
 
@@ -153,12 +155,12 @@ All paused until `.ze-ready` class is added to viewport (triggered when both vid
 **Easing:** `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out). Save badge uses `cubic-bezier(0.34, 1.56, 0.64, 1)` (spring).
 
 **Stagger (Screen 1):**
-- Hero bg: 0s delay
+- Hero bg (zeBgSettle): 0s delay
 - Logo (zeDrop): 0.45s
 - Title (zeReveal): 0.62s
-- Subtitle: 0.78s
-- Button: 0.94s
-- Terms: 1.06s
+- Subtitle (zeReveal): 0.78s
+- Button (zeReveal): 0.94s
+- Terms (zeReveal): 1.06s
 
 **Stagger (Screen 2):**
 - Video bg (zeBgSettle): 0.12s delay

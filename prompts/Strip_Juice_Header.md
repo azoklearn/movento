@@ -25,7 +25,7 @@ Load Google Fonts inside the JSX return:
 ## Section container
 - Outermost element: `relative min-h-screen bg-black text-white overflow-x-hidden`.
 - Content max width: `max-w-[1680px] mx-auto`, horizontal padding `px-8 lg:px-12`.
-- An absolutely positioned radial-gradient layer sits behind everything at `-z-10`, using the active flavor color at low opacity: `radial-gradient(circle 500px at 50% 50%, #ffd5a515, transparent)` with `transition-all duration-1000 ease-in-out`.
+- An absolutely positioned radial-gradient layer sits behind everything at `-z-10`, using the flavor color at low opacity (there is a single flavor, peach #ffd5a5, and no flavor selector): `radial-gradient(circle 500px at 50% 50%, #ffd5a515, transparent)` with `transition-all duration-1000 ease-in-out`.
 
 ## Structure, section by section
 
@@ -37,18 +37,18 @@ Fixed at `top-24 left-1/2 -translate-x-1/2 z-50`. Pill `bg-[#121214] border bord
 - `fixed top-0 left-0 w-full z-40 transition-all duration-300`.
 - When page scrollY > 20: `bg-black/85 backdrop-blur-md py-4 border-b border-white/5`; otherwise `bg-transparent py-6`.
 - Left: logo pill — `flex items-center gap-2 px-4 py-2 bg-[#1a1a1e]/80 backdrop-blur-md border border-white/10 rounded-xl` hover `bg-[#222226]`. Inside: an 18x18 lightning-bolt SVG (path `M19 10h-6V3L5 14h6v7z`) plus the word "Strip" in `font-bold tracking-tight`, fontSize 16px / lineHeight 20px. Animates in with initial opacity 0, x -20.
-- Right action row (`flex items-center gap-2.5`): (a) hamburger toggle button — `p-2.5 rounded-xl bg-[#1a1a1e]/80 border border-white/10` hover `bg-[#222226]` with an 18x18 Menu icon; (b) "Contact Us" solid white pill — `px-5 py-2.5 rounded-xl bg-white text-black font-semibold shadow-md`, fontSize 16px, hover scale 1.02 / tap scale 0.98, hover `bg-white/95`.
+- Right action row (`flex items-center gap-2.5`): (a) hamburger toggle button — `p-2.5 rounded-xl bg-[#1a1a1e]/80 border border-white/10` hover `bg-[#222226]` with an 18x18 Menu icon; (b) cart button, same style as the menu button, with an 18x18 ShoppingBag icon and the item count (opens the side cart); (c) "Contact Us" solid white pill — `px-5 py-2.5 rounded-xl bg-white text-black font-semibold shadow-md`, fontSize 16px, hover scale 1.02 / tap scale 0.98, hover `bg-white/95`.
 
 ### 3. Mobile drawer menu (AnimatePresence)
 - Backdrop: `fixed inset-0 bg-black/60 backdrop-blur-sm z-40`, fade in/out.
 - Panel: `fixed top-0 right-0 w-80 h-full bg-[#0d0d0f] border-l border-white/5 z-50 p-6 flex flex-col justify-between shadow-2xl`, slides in from x:"100%" to 0 with spring (damping 25, stiffness 200).
-- Header row: small white rounded-lg logo square with black bolt icon + "strip" `text-xl font-bold`, and a close X button (`p-1.5 rounded-full bg-white/5 border border-white/10`).
+- Header row: small white rounded-lg logo square (32x32, 16x16 icon) with black bolt icon + "strip" `text-xl font-bold`, and a close X button (`p-1.5 rounded-full bg-white/5 border border-white/10`).
 - Nav list: ["Products", "Ingredients", "About Us", "Stories"] as `text-lg font-medium py-2` buttons; active tab uses the flavor text color `text-[#ffd5a5]`, others `text-gray-400 hover:text-white`. Clicking triggers a "Navigated to X" toast.
 - Footer of drawer: phone support block (10x10 rounded-full `bg-[#161619]` circle with PhoneCall icon, label "Call Support" in font-mono uppercase, number "+1 (800) 555-STRIP") and a full-width flavor-colored "Contact Us" button with ArrowRight.
 
 ### 4. Hero main section
 - `relative min-h-screen pt-32 pb-16 lg:py-0 lg:h-screen flex items-center justify-center z-10 overflow-hidden`.
-- Background video layer at `-z-10`: `<video>` `object-cover mix-blend-screen opacity-90 scale-100 lg:scale-[1.05]` with `transition-all duration-1000 ease-in-out`, source URL below. A CSS filter tied to the active flavor is applied (default `hue-rotate(0deg) saturate(1.1)`). Behind the video a `w-96 h-96 rounded-full blur-[140px] opacity-25 mix-blend-screen` ambient glow colored by the flavor.
+- Background video layer at `-z-10`: `<video>` `object-cover mix-blend-screen opacity-90 scale-100 lg:scale-[1.05]` with `transition-all duration-1000 ease-in-out`, source URL below. A CSS filter `hue-rotate(0deg) saturate(1.1)` is applied (single peach flavor, no flavor switching). Behind the video a `w-96 h-96 rounded-full blur-[140px] opacity-25 mix-blend-screen` ambient glow colored by the flavor.
 - 12-column grid (`grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center`).
   - LEFT (`lg:col-span-5`, order-2 lg:order-1, z-20): giant uppercase display headline in Oswald, `font-normal tracking-tight`, sizes `text-[2.6rem] sm:text-[3.8rem] lg:text-[67px]` with `lg:leading-[80px] leading-[1.1]`, text: "POWERFUL / DRINKS. / BUILT FOR / EVERY / ADVENTURE." (each on its own line via `<br />`).
   - MIDDLE (`lg:col-span-3`, order-1 lg:order-2): empty spacer, height `h-[220px] sm:h-[300px] lg:h-full` to let the central video bottle shine.
@@ -59,13 +59,14 @@ Fixed at `top-24 left-1/2 -translate-x-1/2 z-50`. Pill `bg-[#121214] border bord
 ### 5. Side cart slide-over (AnimatePresence)
 - Backdrop `fixed inset-0 bg-black/70 backdrop-blur-sm z-50`; panel `fixed top-0 right-0 w-full sm:w-[28rem] h-full bg-[#0d0d0f] border-l border-white/10 z-50 p-6 flex flex-col justify-between shadow-2xl`, slides in from x:"100%" with spring (damping 25, stiffness 200).
 - Header: ShoppingBag icon (flavor color) + "Your Cart (N items)" and a close X.
-- Empty state: gray ShoppingBag circle, "Your cart is empty", helper text, and a flavor-colored "Quick Add Peach Perfect" pill.
-- Item state: product card (`bg-white/[0.02] border border-white/5 rounded-2xl p-4`) with a peach emoji thumbnail, product name, price "$2.99" in flavor color, a quantity stepper (minus/plus in `bg-white/5 rounded-lg border`), and a red "Remove" link. Plus a free-shipping promo card (`bg-[#ffd5a5]/5 border border-[#ffd5a5]/10 rounded-2xl`) with a Sparkles icon.
+- Empty state: gray ShoppingBag circle, "Your cart is empty", helper text "Looks like you haven’t added any drinks yet. Grab a can and fuel your next adventure.", and a flavor-colored "Quick Add Peach Perfect" pill.
+- Item state: product card (`bg-white/[0.02] border border-white/5 rounded-2xl p-4`) with a peach emoji thumbnail, product name, price "$2.99" in flavor color, a quantity stepper (minus/plus in `bg-white/5 rounded-lg border`), and a red "Remove" link. Plus a free-shipping promo card (`bg-[#ffd5a5]/5 border border-[#ffd5a5]/10 rounded-2xl`) with a Sparkles icon, bold white title "Free shipping unlocked" and gray text "Every order ships free — straight to your next adventure."
+- Cart toasts: Quick Add fires "Peach Perfect added to cart"; Remove fires "Removed from cart"; checkout fires "Proceeding to checkout…".
 - Footer (only when items > 0): Subtotal / Shipping (FREE, green) / Total (flavor color, font-mono) and a "Proceed to Checkout" button `rounded-xl text-black font-bold` styled with `backgroundColor: flavor` and boxShadow `0 8px 24px -6px #ffd5a540`.
 
 ### 6. Contact Us modal (AnimatePresence)
 - Backdrop `fixed inset-0 bg-black/80 backdrop-blur-md z-50`; modal `max-w-md w-full bg-[#0d0d0f] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl`, centered, scale 0.9->1 enter.
-- Header "Get In Touch" + close X. Form with three fields (Full Name, Email Address, Your Message textarea rows=3), each label in `text-xs font-mono uppercase tracking-wider text-gray-500`, inputs `bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm` focus border `#ffd5a5`. Submit button is flavor-colored `text-black font-bold` with ArrowRight; on submit prevents default, closes modal, and fires a success toast.
+- Header "Get In Touch" + close X. Form with three fields (Full Name, Email Address, Your Message textarea rows=3), each label in `text-xs font-mono uppercase tracking-wider text-gray-500`, inputs `bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm` focus border `#ffd5a5`. Submit button reads "Send Message", flavor-colored `text-black font-bold` with ArrowRight; on submit prevents default, closes modal, resets the form, and fires a success toast: "Thanks <first name>! We’ll be in touch soon." (or "Message sent! We’ll be in touch soon." if the name is empty).
 
 ## Assets
 - Background video: `https://cdn.jiro.build/videos/header/Juice%20Video%20Header.mp4` (loop, muted, playsInline, autoplay via ref).
@@ -82,13 +83,14 @@ Fixed at `top-24 left-1/2 -translate-x-1/2 z-50`. Pill `bg-[#121214] border bord
 
 ## Responsive behavior
 - Base (mobile): single-column grid; hero column order is video-spacer (order-1), headline (order-2), ingredients (order-3). Headline `text-[2.6rem]`, hero padding `pt-32 pb-16`.
+- Below lg, the video layer does not cover the whole (~1200px tall) column: it only covers the top of the hero, height `pt-32 + spacer + 150px` (128px + 220px + 150px; 128px + 300px + 190px from sm), and fades to black at the bottom with `mask-image: linear-gradient(to bottom, #000 62%, transparent 100%)`, so the can stays a sensible size and the cards stay legible.
 - sm (≥640px): headline `text-[3.8rem]`; cart panel becomes `sm:w-[28rem]`; middle spacer grows to `h-[300px]`.
 - md (≥768px): empty desktop-nav placeholder slot appears.
 - lg (≥1024px): 12-column layout activates (5 / 3 / 4 split); hero becomes `lg:h-screen` with `lg:py-0`; headline `text-[67px]` / `leading-[80px]`; video scales `lg:scale-[1.05]`; ingredients column right-aligns (`lg:items-end lg:text-right`); padding `lg:px-12`.
 
 ## Key design principles
 - Dark, cinematic hydration aesthetic: pure black canvas, mix-blend-screen video, soft flavor-tinted glows.
-- One accent color (default peach #ffd5a5) drives icons, prices, buttons, and glows for cohesion.
+- One accent color (a single peach flavor #ffd5a5, no flavor selector) drives icons, prices, buttons, and glows for cohesion.
 - Oversized Oswald display type balanced against small Inter/mono supporting text.
 - Glassmorphism cards (`bg-white/[0.03] backdrop-blur-md border border-white/10`).
 - Everything is interactive but non-intrusive (toasts auto-dismiss, drawers slide from the right).

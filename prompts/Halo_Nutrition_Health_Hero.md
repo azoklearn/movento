@@ -20,7 +20,7 @@ Load the Jost font from Google Fonts inside the component (rendered as `<link>` 
 ```
 
 - Font weights loaded: Jost 400, 500, 600, 700.
-- Body text uses Tailwind class `font-jost` (map to the Jost family). The headline uses `font-body` (the app/site body font); scope it so it does not override global fonts.
+- Body text uses Tailwind class `font-jost` (map to the Jost family). The headline also uses `font-jost`; scope it so it does not override global fonts.
 - Text selection styling on the outer wrapper: `selection:bg-[#034F46] selection:text-white`.
 - The wrapper uses `bg-background` and various elements use `text-foreground` (Tailwind theme tokens). If those tokens are unavailable, treat `bg-background` as white (`#FFFFFF`) and `text-foreground` as near-black.
 
@@ -48,7 +48,7 @@ Load the Jost font from Google Fonts inside the component (rendered as `<link>` 
 - `motion.div` with `containerVariants` (`initial="hidden" animate="visible"`), classes `flex flex-col justify-center items-start gap-10 lg:gap-[70px] w-full lg:w-[563px]`.
 - Inner `flex flex-col` group; each child is a `motion.div`/`motion.h1`/`motion.p` using `itemVariants`:
   - **Badge** (`mb-6`): span `inline-flex items-center justify-center gap-[10px] rounded-full bg-[#E5F0C6]/10 border border-[#E5F0C6]/30 px-5 py-0 font-jost text-[12px] font-normal leading-[24px] uppercase text-[#E5F0C6]`, text "THE TIME IS RIGHT TO".
-  - **Headline** `h1`: `w-full lg:w-[491px] font-body font-medium text-[40px] lg:text-[56px] leading-tight lg:leading-[64px] text-white tracking-[-1px]`. Copy across two lines (with `<br/>`): "Power Your Day" / "With Real Nutrition".
+  - **Headline** `h1`: `w-full lg:w-[491px] font-jost font-medium text-[40px] lg:text-[56px] leading-tight lg:leading-[64px] text-white tracking-[-1px]`. Copy across two lines (with `<br/>`): "Power Your Day" / "With Real Nutrition".
   - **Paragraph** `p`: `mt-6 w-full lg:w-[491px] font-jost text-[18px] font-normal leading-[24px] text-white/80`. Copy: "Developed with nutrition experts and backed by research, our solutions deliver measurable, sustainable health improvements."
   - **CTA row** (`mt-10 flex flex-wrap items-center gap-4`):
     - Primary button `flex items-center justify-center gap-[10px] rounded-[99px] p-[4px_16px_4px_4px] bg-[#E5F0C6] backdrop-blur-[50px] font-jost text-[16px] font-normal leading-[24px] text-[#034F46] hover:opacity-90 transition-opacity`. Contains a `w-[44px] h-[44px] aspect-square rounded-full flex items-center justify-center` wrapper holding an inline SVG (44×44), then label "Explore Expert Plans". SVG:
@@ -71,7 +71,7 @@ Load the Jost font from Google Fonts inside the component (rendered as `<link>` 
 - Inner `flex gap-4 h-full` holding two scrolling sub-columns.
 - **Left sub-column:** wrapper `relative h-full overflow-hidden`; a `motion.div` `flex flex-col gap-4` that scrolls up: `animate={{ y: [0, -1396] }}`, `transition={{ duration: 30, repeat: Infinity, ease: "linear" }}`. Image list (8 items, the first four repeated): Frame 37, Frame 36, Frame 35, Frame 34-1, Frame 37, Frame 36, Frame 35, Frame 34-1.
 - **Right sub-column:** wrapper `relative h-full overflow-hidden pt-20`; a `motion.div` `flex flex-col gap-4` that scrolls (offset start): `animate={{ y: [-1047, 0] }}`, `transition={{ duration: 25, repeat: Infinity, ease: "linear" }}`. Image list (6 items, first three repeated): Frame 33, Frame 32, Frame 31, Frame 33, Frame 32, Frame 31.
-- Each image cell: `w-[280px] h-[333px] rounded-[32px] overflow-hidden shadow-xl border-[4px] border-white/12 flex-shrink-0`; `<img>` `object-cover w-full h-full hover:scale-105 transition-transform duration-700`, `referrerPolicy="no-referrer"`.
+- Each image cell: `w-[280px] h-[333px] rounded-[32px] overflow-hidden shadow-xl border-[4px] border-white/[0.12] flex-shrink-0`; `<img>` `object-cover w-full h-full hover:scale-105 transition-transform duration-700`, `referrerPolicy="no-referrer"`.
 
 ### LogoBar
 - `motion.div` `py-10 flex items-center justify-between flex-wrap gap-10 max-w-[1360px] w-full mx-auto px-4 md:px-6`.
@@ -125,7 +125,7 @@ Load the Jost font from Google Fonts inside the component (rendered as `<link>` 
 - Staggered entrance animations sequence the left-column content for a polished load.
 
 ## 10. Common mistakes to avoid
-- Do not set global `body`/`html`/`*` fonts or resets; scope Jost (`font-jost`) and the body font (`font-body`) to this section only.
+- Do not set global `body`/`html`/`*` fonts or resets; scope Jost (`font-jost`) to this section only.
 - Keep exact marquee values (`y: [0, -1396]` at 30s; `y: [-1047, 0]` at 25s, linear, infinite) — these tune the loop seam.
 - Preserve `referrerPolicy="no-referrer"` on all images (CDN requires it).
 - Keep the duplicated image lists (8 and 6 entries) so the loops appear seamless; do not de-duplicate.

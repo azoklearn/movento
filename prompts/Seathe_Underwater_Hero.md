@@ -142,8 +142,6 @@ A looping, muted background video fills the hero, behind everything.
 <div className="hero-overlay" />
 ```
 
-**Source requirement:** the clip must have **no baked-in black bars** — no letterbox or pillarbox in the file itself. Crop the source to its visible content before exporting; `object-fit: cover` then fills the hero edge-to-edge at every size. Black edges baked into the file cannot be removed with CSS.
-
 z-index stack: video `z-0` → overlay `z-1` → nav `z-3`, hero content and reviews `z-2`.
 
 ---
@@ -159,26 +157,26 @@ None. The hero is static — no `FadeIn`, no scroll triggers, no JS animation. T
 **Container** — `<section className="hero">` (from §4). A vertical flex column: nav at the top, hero content below it, and the reviews row pinned to the bottom via `margin-top: auto`.
 
 ### 7.1 · Navbar
-Position: `relative; z-index: 3;` · `display:flex; align-items:center; justify-content:space-between;` · padding `30px 52px`.
+`<nav className="nav" aria-label="Primary">` — position: `relative; z-index: 3;` · `display:flex; align-items:center; justify-content:space-between;` · padding `30px 52px`.
 
-**Logo (left)** — text **`SEATHE`**, an `<a>` link.
+**Logo (left)** — text **`SEATHE`**, an `<a className="logo" href="#">` link.
 - Inter, weight 500, `font-size:18px`, `letter-spacing:0.34em`, color `var(--ink)`, no underline.
 
-**Center nav pill** — absolutely centered: `position:absolute; left:50%; transform:translateX(-50%);`
+**Center nav pill** — `<div className="nav-pill">`, absolutely centered: `position:absolute; left:50%; transform:translateX(-50%);`
 - `display:flex; align-items:center; gap:18px; padding:13px 28px;`
 - `background:var(--pill-bg); border:1px solid var(--pill-border); border-radius:999px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);`
-- Four links separated by dot spans, in order: **`Home`** · **`How It Works`** · **`Technology`** · **`Use Cases`**
+- Four links separated by dot spans, in order: **`Home`** (`href="#"`) · **`How It Works`** (`href="#how-it-works"`) · **`Technology`** (`href="#technology"`) · **`Use Cases`** (`href="#use-cases"`)
 - Links: color `var(--ink-soft)`, `font-size:14.5px`, `letter-spacing:0.01em`, `transition:color 0.2s ease`; on hover → `var(--ink)`.
-- Dot separator: `<span>` `width:3px; height:3px; border-radius:50%; background:var(--ink-faint);`
+- Dot separator: `<span className="nav-dot" aria-hidden="true">` `width:3px; height:3px; border-radius:50%; background:var(--ink-faint);`
 
-**Right actions** — `display:flex; align-items:center; gap:22px; color:var(--ink-soft);`
+**Right actions** — `<div className="nav-actions">`, `display:flex; align-items:center; gap:22px; color:var(--ink-soft);`
 - **Lang button**: text **`EN`** + chevron-down SVG (§10a). `display:inline-flex; align-items:center; gap:6px; font-size:14px;` hover → `var(--ink)`. The chevron SVG carries `margin-top:1px`.
 - **Search button**: search SVG (§10b), `aria-label="Search"`, hover → `var(--ink)`.
 
 ### 7.2 · Hero content
-Wrapper: `position:relative; z-index:2; text-align:center; padding:14vh 24px 0;`
+Wrapper `<div className="hero-content">`: `position:relative; z-index:2; text-align:center; padding:14vh 24px 0;`
 
-**Headline** — `<h1>`, two lines via `<br/>`:
+**Headline** — `<h1 className="headline">`, two lines via `<br/>`:
 
 ```
 A New Way to Dive
@@ -186,26 +184,26 @@ Safe at Heart
 ```
 
 - Playfair Display, weight 500, `font-size:clamp(40px, 6.6vw, 90px)`, `line-height:1.08`, `letter-spacing:-0.005em`, color `var(--ink)`.
-- Wrap the second line (`Safe at Heart`) in a span with `white-space:nowrap` (it relaxes to `normal` at ≤860px — see §9).
+- Wrap the second line (`Safe at Heart`) in `<span className="headline-line2">` with `white-space:nowrap` (it relaxes to `normal` at ≤860px — see §9).
 
-**Subtitle** — `<p>`, `max-width:480px; margin:26px auto 0; font-size:17px; line-height:1.62; color:var(--ink-soft);`
+**Subtitle** — `<p className="subtitle">`, `max-width:480px; margin:26px auto 0; font-size:17px; line-height:1.62; color:var(--ink-soft);`
 Exact text (the `—` is a real em dash):
 
 ```
 SEATHE is a wearable guardian that tracks your heart rate in real time underwater — alerting you and your team the instant something changes. It stays in sync with how your body breathes the deep.
 ```
 
-**CTA** — `<a>` pill, text **`See How It Works`**
+**CTA** — `<a className="cta" href="#how-it-works">` pill, text **`See How It Works`**
 - `display:inline-block; margin-top:36px; padding:16px 34px; border-radius:999px;`
 - `background:var(--cta-bg); color:var(--cta-ink);` Inter weight 500, `font-size:15px`, no underline.
 - `box-shadow:0 10px 40px rgba(0,0,0,0.35); transition:transform 0.2s ease, box-shadow 0.2s ease;`
 - Hover: `transform:translateY(-2px); box-shadow:0 16px 50px rgba(0,0,0,0.45);`
 
 ### 7.3 · Reviews row (pinned bottom-center)
-Wrapper: `position:relative; z-index:2; margin-top:auto; display:flex; align-items:center; justify-content:center; gap:16px; padding:0 24px 44px;`
-- **`Reviews 1,042`** — Inter 500, `font-size:14px`, color `var(--ink)`.
-- **Stars** — `<div>` `display:flex; gap:5px;` containing **five** identical star SVGs (§10c), each `width:22px; height:22px; fill:var(--star);`. Add `aria-label="Rated 4.8 out of 5"` on the wrapper.
-- **`Excellent Score`** — Inter 500, `font-size:14px`, color `var(--ink)`.
+Wrapper `<div className="reviews">`: `position:relative; z-index:2; margin-top:auto; display:flex; align-items:center; justify-content:center; gap:16px; padding:0 24px 44px;`
+- **`Reviews 1,042`** — `<span className="reviews-label">`, Inter 500, `font-size:14px`, color `var(--ink)`.
+- **Stars** — `<div className="stars" role="img" aria-label="Rated 4.8 out of 5">`, `display:flex; gap:5px;` containing **five** identical full star SVGs (§10c, each `aria-hidden`), each `width:22px; height:22px; fill:var(--star);`. The five full stars are the rating rounded for display; the exact 4.8 is in the label.
+- **`Excellent Score`** — `<span className="reviews-label">`, Inter 500, `font-size:14px`, color `var(--ink)`.
 
 ---
 
@@ -277,7 +275,6 @@ Reproduce exactly. Do not:
 - Shorten or reword any copy — the headline is `A New Way to Dive` / `Safe at Heart`, the subtitle is verbatim with a real em dash.
 - Add animation libraries or scroll/entrance reveals — the hero is static, fully visible on load.
 - Swap the inline SVG paths for an icon library.
-- Leave any black bars baked into the background video — crop the source to its visible content first.
 
 If a constraint conflicts with a tool limitation (e.g. an unavailable font weight), clamp to the nearest valid value and note the substitution in a comment — never silently change it.
 

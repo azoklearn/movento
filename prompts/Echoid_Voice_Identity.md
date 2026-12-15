@@ -23,7 +23,7 @@ Video CSS: width/height 100%, object-fit: cover, object-position: center
 Media layer: position absolute, inset 0, z-index -1, black background behind video
 Preconnect to: https://d8j0ntlcm91z4.cloudfront.net
 
-Video content (for reference): dark cinematic AI/surreal face sequence — abstract metallic/glass facial forms, cool dark palette, motion graphic identity vibe. Full-bleed edge-to-edge; never inset, never in a card.
+Video content (for reference): a dark cinematic glass ring / orb with blue and amber reflections, motion graphic identity vibe. Full-bleed edge-to-edge; never inset, never in a card.
 
 ═══════════════════════════════════════
 FONTS (exact Google Fonts)
@@ -90,6 +90,7 @@ NAVBAR (top)
 ═══════════════════════════════════════
 Flex space-between, align center, gap 32px
 Padding: clamp(20px, 2.4vw, 34px) horizontal gutter; respect safe-area insets
+Right edge: padding-right clamp(20px, 3.6vw, 72px) (+ safe-area-inset-right) on the nav and the hero body — the preview's right margin is smaller than --gutter
 
 LEFT — Logo link “ECHOID”
 - Sora 200
@@ -142,7 +143,7 @@ Escape closes; click backdrop closes; body.menu-open { overflow:hidden }; restor
 ═══════════════════════════════════════
 RIGHT PANEL (voice entry signup)
 ═══════════════════════════════════════
-hero__body: flex align center, justify flex-end (center on ≤720px), horizontal gutter, min-height 0, overflow-y auto
+hero__body: flex align center, justify flex-end (center on ≤720px), horizontal gutter (left: --gutter; right: padding-right clamp(20px, 3.6vw, 72px) + safe-area-inset-right, as on the nav), min-height 0, overflow-y auto
 
 .panel desktop: width min(34vw, 620px), min-width 380px, column flex-start
 ≤1100px: width min(70vw, 520px), min-width 0

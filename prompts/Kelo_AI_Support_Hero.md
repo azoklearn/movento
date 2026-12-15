@@ -1,6 +1,6 @@
 # AI Customer Support Hero Kelo
 
-A full-bleed dark hero for "Kelo", an AI customer-support / next-gen chatbot product, with a looping background video, a floating glass navigation pill, centered headline + CTA, and a fading company-logo row. Built in React.
+A full-bleed cinematic hero for "Kelo", an AI customer-support / next-gen chatbot product, with a looping background video, a floating glass navigation pill, centered headline + CTA, and a fading company-logo row. Built in React.
 
 ## Tech stack
 - React (client component, `"use client"`), with `useRef`, `useState`, `useEffect`
@@ -19,7 +19,7 @@ A full-bleed dark hero for "Kelo", an AI customer-support / next-gen chatbot pro
 - `<video>` with `autoPlay muted loop playsInline`, classes `absolute inset-0 w-full h-full object-cover z-0`.
 - Source: `https://cdn.jiro.build/Kelo/Hero%2003.mp4`, `type="video/mp4"`.
 - Playback rate is set to `0.6` (slowed) via a ref in `useEffect`.
-- Overlay `<div>`: `absolute inset-0 bg-black/20 z-[1]` (light 20% black tint).
+- Overlay `<div>`: `absolute inset-0 bg-black/35 z-[1]` (35% black tint; the video is bright, so 20% is not enough for the small text and logos).
 
 ### Navigation bar (floating glass pill)
 - `<motion.nav>`: `absolute top-6 left-0 right-0 z-50 px-6`. Entrance: `initial y -20 opacity 0` -> `y 0 opacity 1`, duration 0.8s, ease `easeOut`.
@@ -55,10 +55,10 @@ A full-bleed dark hero for "Kelo", an AI customer-support / next-gen chatbot pro
 ## Assets (every URL)
 - Background video: `https://cdn.jiro.build/Kelo/Hero%2003.mp4`
 - Logo (Kelo wordmark, white): `https://cdn.jiro.build/Kelo/Kelo%20White.svg`
-- Company logos (all rendered white via `brightness-0 invert`):
+- Company logos (all rendered white via `brightness-0 invert`). Download each one into the project (e.g. `assets/logos/<name>.svg`) and reference the local copies: Wikimedia returns 429 when many files are hotlinked at once.
   - Google: `https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg`
   - Amazon: `https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg`
-  - Microsoft: `https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg`
+  - Microsoft: `https://upload.wikimedia.org/wikipedia/commons/9/96/Microsoft_logo_(2012).svg` (the wordmark version; the plain `Microsoft_logo.svg` is only the four squares and turns into a white square)
   - Netflix: `https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg`
   - Spotify: `https://upload.wikimedia.org/wikipedia/commons/2/26/Spotify_logo_with_text.svg`
   - Meta: `https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg`
@@ -82,14 +82,14 @@ A full-bleed dark hero for "Kelo", an AI customer-support / next-gen chatbot pro
 - Section is `min-h-[110vh]`; content has top padding `pt-[148px]` to clear the floating nav.
 
 ## Key design principles
-- Dark, cinematic hero: slowed looping video under a light 20% overlay keeps text legible while motion stays subtle.
+- Cinematic hero: the video is bright (a yellow train car), so a 35% black overlay keeps the small text and logos legible while motion stays subtle.
 - Glassmorphism throughout (`bg-white/5`-`/20`, `backdrop-blur-xl`, white borders) for nav, CTA, and mobile menu.
 - Monochrome logo wall (white via `brightness-0 invert`) at low opacity that lifts on hover.
 - Staggered top-to-bottom entrance for a polished load.
 
 ## Common mistakes to avoid
 - Do not paste the whole component as one code block.
-- Keep the video playbackRate at `0.6` and the overlay at `bg-black/20` (not heavier).
+- Keep the video playbackRate at `0.6` and the overlay at `bg-black/35` (the video is a bright yellow train car; lighter than that leaves the small text and logos unreadable).
 - Preserve exact opacity utilities (`white/5`, `white/10`, `white/20`, `white/60`, `white/70`, `white/90`) and the CTA inline boxShadow `0 8px 32px 0 rgba(31, 38, 135, 0.37)`.
 - Keep `Chatbot` italic and the `<br/>` line break in the headline.
 - Render logos white with `brightness-0 invert`; keep `referrerPolicy="no-referrer"` on remote images.

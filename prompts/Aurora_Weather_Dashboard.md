@@ -144,11 +144,12 @@ LAYOUT STRUCTURE (desktop absolute positions)
      line1: "Strom"
      line2: "with Heavy Rain"
      Each line wrapped as <span class="ln"><span>…</span></span> for mask reveal
+     H1 margin-top 9u (below the chip)
    Blurb EXACT copy (with soft line breaks as in original):
      "Partly cloudy with occasional snow showers. High around 50°F.
       Wind from the east 11 to 21 mph. Snow chance is 40%, with
       rainfall expected to be less than an inch."
-   Blurb: width 480u, 15.2u / lh 24u / weight 500 / tracking -0.3u / color rgba(255,255,255,.95)
+   Blurb: margin-top 14u, width 480u, 15.2u / lh 24u / weight 500 / tracking -0.3u / color rgba(255,255,255,.95)
 
 4) FORECAST STRIP (.forecast)
    left:126u  right:396u  bottom:99u
@@ -160,8 +161,16 @@ LAYOUT STRUCTURE (desktop absolute positions)
      Fill path + 3 stroked outline paths (stroke-width 6.2@opacity.17, 4.6@.26, 3.4@1)
      Stroke uses horizontal white opacity gradient #wg
      Fill uses #wf + vertical fade mask #wfade + clipPath #wclip / #wclipr for wipe-in
+       #wf: horizontal linearGradient (x1=0 y1=0 x2=1 y2=0), white (#fff) stops
+         offset→opacity: 0→0, .15→.10, .3→.32, .5→.75, .62→.95, .72→.85, .85→.50, 1→0
+       #wfade: mask whose rect covers the chart, filled with a vertical linearGradient
+         (x1=0 y1=0 x2=0 y2=1), white stops offset→opacity: 0→1, .47→.56, .67→.39, 1→.06
+       Both gradients in objectBoundingBox units (the default; do not switch them to
+       userSpaceOnUse with 0–1 coordinates, or Chrome draws nothing).
      Use pathLength="1" + stroke-dasharray:1 for drawLine animation
-     Exact cubic path (start M0,79 … end L835,86 then fill closes to bottom)
+     Exact cubic path (the 3 stroked lines):
+       M0,79 C35,70 65,55 100,55 C125,55 145,60 170,60 C230,60 280,23 337,23 C425,23 455,75 503,75 C560,75 600,13 663,13 C725,13 785,84 820,85 L835,86
+     Fill path: the same path closed to the bottom with L835,230 L0,230 Z
    Days under chart (margin-top -31u):
      Sunday Monday Tuesday Wednesday(on/active weight 600) Thursday Friday
      Font 18u weight 500 color rgba(255,255,255,.88); .on = #fff weight 600
@@ -170,10 +179,13 @@ LAYOUT STRUCTURE (desktop absolute positions)
    right:38u  top:134u  bottom:95u  width:310u
    flex column gap 20u
    Card A (.card.big):
-     Central Jakarta + pin icon
-     10° C  (big-temp 92u weight 500 tracking -4.4u; “C” in <i>)
-     metrics: 19 mph (wind) | 40% (drop) | 15km/h (gust)
+     padding 26u 30u 24u (top / sides / bottom)
+     Central Jakarta + pin icon (place: 18.5u weight 500)
+     10° C  (big-temp 92u weight 500 tracking -4.4u, margin-top 14u; “C” in <i>)
+     metrics: 19 mph (wind) | 40% (drop) | 15km/h (gust)  (15.5u, gap 20u)
    Card B (.card.row height 120u):
+     row cards: padding 0 20u; country 15u; city 18.5u weight 600;
+     condition 15.5u; temperature 40u
      Indonesia / North Jakarta / Mostly Sunny | 12° cloud
    Card C:
      Indonesia / Bandung / Cloudy | 10° cloud
@@ -186,7 +198,111 @@ ICON SPRITE (inline SVG symbols, white/currentColor)
 Implement exact symbols: i-grid, i-chart, i-globe, i-cal, i-gear, i-out,
 i-plus, i-search, i-bell, i-pin, i-wind, i-drop, i-gust,
 i-cloud, i-cloud2, i-hail, i-sun, i-avatar (vector fallback portrait).
-Logo: circular clip with 7 horizontal wavy polyline strokes + soft square.
+Paste this sprite at the top of <body> and use them as <svg><use href="#i-…"/></svg>:
+```html
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+  <symbol id="i-grid" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="8" height="8" rx="2.3" fill="currentColor"/>
+    <rect x="13" y="3" width="8" height="8" rx="2.3" fill="currentColor"/>
+    <rect x="3" y="13" width="8" height="8" rx="2.3" fill="currentColor"/>
+    <rect x="13" y="13" width="8" height="8" rx="2.3" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5"/>
+    <path d="M8.5 12.5v3.5M12 9v7M15.5 11v5"/>
+  </symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <path d="M19.2 11.3a8.2 8.2 0 1 0-7.9 8.2"/>
+    <path d="M11 3.1c-2.3 2.2-3.4 5-3.4 8.2s1.1 6 3.4 8.2M11.6 3.1c2 2 3.1 4.5 3.3 7.4"/>
+    <path d="M3.4 8.6h15.2M3.3 14h7"/>
+    <circle cx="17.3" cy="17.3" r="2.9"/>
+    <path d="M19.4 19.4l2 2"/>
+  </symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3.6"/>
+    <path d="M3.5 9.8h17M8 3v3.6M16 3v3.6"/>
+    <g fill="currentColor" stroke="none">
+      <circle cx="8.2" cy="13.4" r="1.05"/><circle cx="12" cy="13.4" r="1.05"/><circle cx="15.8" cy="13.4" r="1.05"/>
+      <circle cx="8.2" cy="16.8" r="1.05"/><circle cx="12" cy="16.8" r="1.05"/><circle cx="15.8" cy="16.8" r="1.05"/>
+    </g>
+  </symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+    <circle cx="12" cy="12" r="3.2"/>
+  </symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.5 4h3.8A2.7 2.7 0 0 1 20 6.7v10.6a2.7 2.7 0 0 1-2.7 2.7h-3.8"/>
+    <path d="M15 12H4.5M8.6 7.8 4.4 12l4.2 4.2"/>
+  </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+    <circle cx="11" cy="11" r="6.4"/>
+    <path d="M15.8 15.8 20 20"/>
+  </symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.2 16.5v-5.3a5.8 5.8 0 0 1 11.6 0v5.3l1.6 1.9H4.6z"/>
+    <path d="M10.2 20.6a2 2 0 0 0 3.6 0"/>
+  </symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24">
+    <path fill="currentColor" fill-rule="evenodd" d="M12 2.2c-4 0-7.2 3.2-7.2 7.2 0 5.3 7.2 12.4 7.2 12.4s7.2-7.1 7.2-12.4c0-4-3.2-7.2-7.2-7.2zm0 4.5a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z"/>
+  </symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <path d="M3 8.5h9.5a2.5 2.5 0 1 0-2.5-2.5"/>
+    <path d="M3 12.5h14.5a2.5 2.5 0 1 1-2.5 2.5"/>
+    <path d="M3 16.5h7.5"/>
+  </symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M12 3.4s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11z"/>
+  </symbol>
+  <symbol id="i-gust" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <path d="M2.8 9.2h3.4M2.8 14.8h3.4"/>
+    <rect x="8.4" y="7.4" width="12.8" height="9.2" rx="4.6"/>
+    <path d="M12.2 12h5.2"/>
+  </symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M7.4 18.2h9.6a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.7 1.1 3.4 3.4 0 0 0 .6 6.7z"/>
+  </symbol>
+  <symbol id="i-cloud2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M12.6 8.2a4.6 4.6 0 0 1 8.4 2.4 3.2 3.2 0 0 1-1.7 5.6"/>
+    <path d="M5.4 19.4h8.8a3.4 3.4 0 0 0 .4-6.8 4.9 4.9 0 0 0-9.3 1 2.9 2.9 0 0 0 .1 5.8z"/>
+  </symbol>
+  <symbol id="i-hail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M7.4 15h9.6a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.7 1.1 3.4 3.4 0 0 0 .6 6.7z"/>
+    <path d="M12 17.4v2.2"/>
+    <circle cx="12" cy="21.6" r=".5" fill="currentColor"/>
+  </symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <circle cx="12" cy="12" r="3.8"/>
+    <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.35 5.35l1.55 1.55M17.1 17.1l1.55 1.55M5.35 18.65l1.55-1.55M17.1 6.9l1.55-1.55"/>
+  </symbol>
+  <symbol id="i-avatar" viewBox="0 0 52 52">
+    <circle cx="26" cy="26" r="26" fill="#5b6f76"/>
+    <circle cx="26" cy="21" r="9" fill="#e9d8cc"/>
+    <path d="M17 19c0-7 5-10 9-10s9 3 9 9c-2-3-5-4-9-4s-7 1-9 5z" fill="#3a2c24"/>
+    <path d="M8 46c3-8 10-12 18-12s15 4 18 12a26 26 0 0 1-36 0z" fill="#2c3e4a"/>
+  </symbol>
+</defs>
+</svg>
+```
+Logo: circular clip with 7 horizontal wavy polyline strokes + soft square. Exact markup (40×40):
+```html
+<svg viewBox="0 0 40 40" aria-hidden="true">
+  <defs><clipPath id="logo-clip"><circle cx="20" cy="20" r="17"/></clipPath></defs>
+  <rect x="1" y="1" width="38" height="38" rx="12" fill="rgba(255,255,255,.06)"/>
+  <g clip-path="url(#logo-clip)" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="1,5.5 5,3.5 9,5.5 13,3.5 17,5.5 21,3.5 25,5.5 29,3.5 33,5.5 37,3.5 41,5.5"/>
+    <polyline points="1,10.5 5,8.5 9,10.5 13,8.5 17,10.5 21,8.5 25,10.5 29,8.5 33,10.5 37,8.5 41,10.5"/>
+    <polyline points="1,15.5 5,13.5 9,15.5 13,13.5 17,15.5 21,13.5 25,15.5 29,13.5 33,15.5 37,13.5 41,15.5"/>
+    <polyline points="1,20.5 5,18.5 9,20.5 13,18.5 17,20.5 21,18.5 25,20.5 29,18.5 33,20.5 37,18.5 41,20.5"/>
+    <polyline points="1,25.5 5,23.5 9,25.5 13,23.5 17,25.5 21,23.5 25,25.5 29,23.5 33,25.5 37,23.5 41,25.5"/>
+    <polyline points="1,30.5 5,28.5 9,30.5 13,28.5 17,30.5 21,28.5 25,30.5 29,28.5 33,30.5 37,28.5 41,30.5"/>
+    <polyline points="1,35.5 5,33.5 9,35.5 13,33.5 17,35.5 21,33.5 25,35.5 29,33.5 33,35.5 37,33.5 41,35.5"/>
+  </g>
+</svg>
+```
 
 ═══════════════════════════════════════
 ENTRY CHOREOGRAPHY (must match timings)
@@ -250,6 +366,6 @@ HARD CONSTRAINTS
 - **Background:** not a public CDN URL in the original — it was a ~238KB embedded JPEG. Use `./assets/storm-background.jpg` (exported from this project) or re-embed the same data URI.
 - **Avatar:**  
   `https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=160&h=160&fit=crop&crop=faces&q=80&auto=format`
-- **Fonts:** Google Fonts Inter 400–700 + Inter Tight 500, or the embedded WOFF2s already in `index.html`.
+- **Fonts:** Google Fonts Inter 400–700 + Inter Tight 500.
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

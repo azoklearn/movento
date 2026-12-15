@@ -2557,9 +2557,9 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
     <AnimatePresence>
       {open && (
         <motion.div key="wheel" ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="wheel-title" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="mv-wheel-screen fixed inset-0 z-[75] isolate overflow-y-auto overflow-x-hidden overscroll-contain">
-          {/* Full screen: the hero's chrome ribbons behind, dimmed at the centre. */}
-          <ChromeRibbons />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-[radial-gradient(60%_65%_at_50%_50%,rgba(5,5,6,.9),rgba(5,5,6,.62)_55%,rgba(5,5,6,.25)_90%)]" />
+          {/* Full screen on a still dark backdrop: a soft glow behind the wheel,
+              nothing moving (no ribbons, which drifted over the whole page). */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-[radial-gradient(45%_45%_at_50%_50%,rgba(194,91,245,.12),rgba(124,140,255,.04)_55%,transparent_80%)]" />
           <button type="button" onClick={close} disabled={phase === "spinning"} aria-label={t("Close", "Fermer")} className="fixed right-4 top-4 z-[2] grid h-11 w-11 place-items-center rounded-full bg-white/[0.06] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-md transition hover:bg-white/[0.12] hover:text-white disabled:opacity-30 sm:right-6 sm:top-6"><Icon name="close" className="h-4 w-4" /></button>
           <motion.div initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto flex min-h-full w-full max-w-[520px] flex-col justify-center px-5 py-16 text-center">
 

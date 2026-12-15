@@ -40,9 +40,9 @@ Render **all 8** backgrounds as absolutely positioned `inset-0` layers with `bg-
 
 Use these exact image URLs (same URL for full-bleed background AND circular avatar thumbnail):
 
-1. **Andrei Baranov** — Design Chief  
+1. **Olga Kravtsova** — UX Specialist  
    `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260727_225202_f9e684f3-dc19-469a-8142-eb391bfc601b.png&w=1280&q=85`  
-   Description: `Andrei sets the visual direction of every project. He turns rough ideas into clear, confident design languages that feel effortless yet leave a lasting impression.`
+   Description: `Olga studies how people actually use what we make. Her research keeps every decision grounded in real behavior, so the work serves users and not assumptions.`
 
 2. **Daria Lebedeva** — Interface Expert  
    `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260727_225149_7937e8ea-3b0a-46ab-919f-775627695a23.png&w=1280&q=85`  
@@ -60,19 +60,19 @@ Use these exact image URLs (same URL for full-bleed background AND circular avat
    `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260727_225854_3958a522-6203-4f84-a7fa-3b3f1dcd7256.png&w=1280&q=85`  
    Description: `Pavel brings stillness to life. His motion work adds rhythm and personality to every product, guiding attention with transitions that feel natural and precise.`
 
-6. **Olga Kravtsova** — UX Specialist  
+6. **Andrei Baranov** — Design Chief  
    `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260727_231111_fcefaa07-6851-4fdc-ac7b-98754ac9d5c4.png&w=1280&q=85`  
-   Description: `Olga studies how people actually use what we make. Her research keeps every decision grounded in real behavior, so the work serves users and not assumptions.`
+   Description: `Andrei sets the visual direction of every project. He turns rough ideas into clear, confident design languages that feel effortless yet leave a lasting impression.`
 
 7. **Igor Zakharenko** — Graphic Creator  
    `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260727_231124_9a1505aa-8c44-4046-aff8-1aa0bc7b3ef3.png&w=1280&q=85`  
    Description: `Igor gives every project its finishing touch. From typography to illustration, he sweats the visual details that separate good work from unforgettable work.`
 
-8. **Ksenia Romanova** — Studio Head  
+8. **Kirill Romanov** — Studio Head  
    `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260727_230413_62e8b331-89be-4d35-84fe-330ba9b1b64f.png&w=1280&q=85`  
-   Description: `Ksenia keeps the studio moving as one. She connects people, plans, and priorities so every project ships on time without losing the craft it deserves.`
+   Description: `Kirill keeps the studio moving as one. He connects people, plans, and priorities so every project ships on time without losing the craft it deserves.`
 
-Default active index: `0` (Andrei Baranov).
+Default active index: `0` (Olga Kravtsova).
 
 ### Gradient overlay
 
@@ -95,7 +95,7 @@ Flex column on mobile (`flex-col gap-8`); from `md` up: `md:flex-row md:items-st
 
 **Left — H1 (static, never changes):**
 Exact copy (non-breaking space before “day”):
-> Kollektiva is the talent you build with each day
+> Kollektiva is the talent you build with each&nbsp;day
 
 Styles:
 - `max-w-xl`

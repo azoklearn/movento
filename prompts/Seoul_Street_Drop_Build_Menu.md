@@ -20,7 +20,7 @@ Each section has three layers, stacked in this order inside a full-bleed `.media
 | 3 Chicken | build video | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261212_184718_b4dc50b9-9931-46a3-929a-765435f3cb91.mp4` |
 | 3 Chicken | finished plate | `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261212_184544_ef140212-c090-4256-a78a-b814a7214469.png&w=1920&q=85` |
 
-All three videos are MAGI-2 clips: **1920×1080, 25 fps, 106 frames, 4.24 s, no audio**, on a near-black stage. The plates are 2688×1520 stills of the same framing (served at 1920 px wide as WebP through the image proxy). Every layer is `object-fit: cover; object-position: 50% 50%`, full-bleed. The video tag is `<video muted playsinline preload="auto">`. Add `<link rel="preload" href="<section 1 video>" as="video" type="video/mp4" crossorigin>` in the head.
+All three videos are MAGI-2 clips: **1920×1080, 25 fps, 106 frames, 4.24 s, no audio**, on a near-black stage. The plates are 2688×1520 stills of the same framing (served at 1920×1086 as WebP through the image proxy). Every layer is `object-fit: cover; object-position: 50% 50%`, full-bleed. The video tag is `<video muted playsinline preload="auto">`. Do not add a `<link rel="preload">` for the video: `preload="auto"` on the tag is enough.
 
 ### What each build video shows (times are clip time)
 
@@ -150,7 +150,7 @@ Triggers:
   - A gap over 180 ms since the last event starts a new run and re-arms.
   - A delta below 0.97× the previous one (an inertia tail) re-arms.
   - **Impulse** = armed and (first event of a run, or delta > 1.35 × the average of the previous 4, + 2) → one step, then disarm.
-  - **Sustained** = at least 2 previous events, delta ≥ 0.98 × average, delta ≥ 8, and 1.1 s since the last step → one step.
+  - **Sustained** = at least 2 previous events, delta ≥ 0.98 × average ("average" = the mean of the previous 8 deltas at most), delta ≥ 8, and 1.1 s since the last step → one step.
   - `step(dir)` ignores steps past the first or last section and keeps steps at least 1100 ms apart. A request made too early is queued, one deep, and fires when the 1.1 s window ends.
 - **Touch**: a vertical move over 40 px (and larger than the horizontal move) steps once per touch, up or down.
 - **Keys**: ArrowDown, PageDown and Space step forward; ArrowUp and PageUp step back (`preventDefault`).
@@ -166,10 +166,10 @@ Expose `window.__menu = { goTo, step, build, idx }` for testing.
 Unit: `--m: min(calc(100vw / 390), 1.3px)`.
 - Bar: `left/right: 16m`, height 62m. Wordmark 17m with no left margin. The nav links are hidden. Bag icon 26m × 28m, flush right.
 - Tabs: `top: 76m`, gap 16m, text 12m with `.12em` tracking, separators 14m high, underline at `top: 28m`.
-- Media: all three layers sit at the bottom, `height: 62%`, object-position `68% 50%` (section 2: `60% 50%`), so the dish fills the lower part of the screen.
+- Media: `.media` stays at `inset: 0`; the img and video layers take `top: auto; bottom: 0; height: 62%`, object-position `68% 50%` (section 2: `60% 50%`), so the dish fills the lower part of the screen.
 - Hide the `::before` glow. Add a `.media::after` fade where the video starts: `top: calc(38% - 1px); height: 32%`, `linear-gradient(180deg, #0c0b0b 0%, rgba(12,11,11,.85) 25%, rgba(12,11,11,.4) 60%, rgba(12,11,11,0) 100%)`. The video then melts into the page background with no visible edge.
 - Copy: `left: 22m; width: 346m; top: 122m` in every section. Title 40m, description 14m (`margin-top: 12m`), size 13m (8m), price 30m (14m, or 8m after size), row `margin-top: 16m` (section 2 too), gap 12m.
-- Stepper 118m × 44m (padding 0 14m, text 16m, radius 10m, 26m buttons, 14m icons). Button height 44m, padding 0 22m, text 16m, radius 10m, no min-width. Segments 40m high, padding 0 13m, text 13m, radius 8m; the button is 14m below the segments.
+- Stepper 118m × 44m (padding 0 14m, text 16m, radius 10m, 26m buttons, 14m icons). Button height 44m, padding 0 22m, text 16m, radius 10m, no min-width. Segments 40m high, padding 0 13m, text 13m, radius 8m, `margin-top: 16m`; the button is 14m below the segments.
 - Chevron: `bottom: 18m`, 26m × 15m.
 - Tablets (width ≥ 600 px within that range): media `height: 52%`, fade `top: calc(48% - 1px); height: 26%`.
 

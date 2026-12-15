@@ -33,16 +33,16 @@ A reusable iPhone-style frame:
 **Phone frame sizing (CSS):**
 - `.phone-frame { aspect-ratio: 390/844; width: clamp(200px, 75vw, 340px); }`
 - `@media (min-width:768px) { width: min(25vw, 42vh); }`
-- `@media (min-width:1280px) { width: min(28vw, 48vh, 430px); }`
+- `@media (min-width:1280px) { width: min(28vw, 42vh, 430px); }`
 
 ## Phone navigation (shared, in every screen)
 Top nav `absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-5 h-14 mt-[20px]`:
 - Left: F1 logo `<img src="https://framerusercontent.com/images/NZPITJ6zDBvxVT7rc1NH2sOU.png" className="h-7 w-auto object-contain" />`
-- Right: two 14×14 (h-14 w-14) square buttons, no rounding:
-  - White button with profile icon `https://framerusercontent.com/images/JIl4japgQlMAQRvh1gDHszRvkUY.png?width=92&height=92` (w-5 h-5)
+- Right: two 14×14 (h-14 w-14) square buttons, no rounding, `gap-3` (12px) between them:
+  - White button with sign-in (login arrow) icon `https://framerusercontent.com/images/JIl4japgQlMAQRvh1gDHszRvkUY.png?width=92&height=92` (w-5 h-5)
   - Glass button: `background: rgba(255,255,255,0.15); backdropFilter: blur(12px)` containing two white bars (21px and 10px wide, 2px tall, rounded-full, 5px gap)
 
-**Menu overlay (z-50, full screen):** `linear-gradient(160deg, #1a0000 0%, #8B0000 40%, #E10600 100%)`, fade transition 400ms. Links: Biography, Statistics, Career — text-3xl font-bold tracking-tight, stagger slide-in (translateX -20px→0, delay 0.1 + i*0.08s, cubic-bezier(0.16,1,0.3,1)). Hover color `#EDB40B`. Bottom: white "Sign in" button.
+**Menu overlay (z-50, full screen):** `linear-gradient(160deg, #1a0000 0%, #8B0000 40%, #E10600 100%)`, fade transition 400ms. Links: Biography, Statistics, Career — text-3xl font-bold tracking-tight, stagger slide-in (translateX -20px→0, delay 0.1 + i*0.08s, cubic-bezier(0.16,1,0.3,1)). Hover color `#EDB40B`. Links are vertically centered, `px-5`. Menu header: same position as the PhoneNav (`px-5 h-14 mt-[20px]`), F1 logo on the left and, in place of the two nav buttons, a single 56×56 glass button (same glass style) with a white lucide `X` (24px) that closes the menu. Bottom: white "Sign in" button (black text, 14px semibold), absolute `left-6 right-6 bottom-6` (24px from the edges), about 44px tall (`h-11`), hover background `#EDB40B`.
 
 ## Screen 1 — Lewis Hamilton hero
 `relative w-full h-full flex flex-col px-5 pb-0 pt-[76px] overflow-hidden`
@@ -86,6 +86,7 @@ Top nav `absolute top-0 left-0 right-0 z-30 flex items-center justify-between px
   borderBottom: none,
   backdropFilter: blur(16px)
   ```
+  - Card layout: `flex flex-col`; top row = name + profile icon in `flex items-center justify-between`; stats image below with `mt-2 self-start`; big number pushed to the bottom with `mt-auto`.
   - Leclerc card: "Charles Leclerc" text-white/60 text-[13px] + profile icon (w-4 h-4 opacity-60), stats image `https://framerusercontent.com/images/MJfqhcmEoIBnfimJNhKqoZpq0.png` (h-5), big number "16" text-white font-semibold leading-[0.79] text-[110px] letterSpacing -0.08em
   - Hamilton card: "Lewis Hamilton" + profile icon, stats image `https://framerusercontent.com/images/3EwXxC1QutaGnlNDZMlAN66ZmTU.png` (h-5), big number "44"
 
@@ -97,13 +98,12 @@ Top nav `absolute top-0 left-0 right-0 z-30 flex items-center justify-between px
 - **scaleIn**: opacity 0→1, scale 0.92→1, 1s
 - **fadeIn**: opacity 0→1, 0.8s ease-out
 - **speedReveal** (the name reveal): 0% opacity 0 translateX(-100%) skewX(-8deg) blur(8px) → 60% opacity 1 translateX(4%) skewX(-2deg) blur(0) → 100% translateX(0) skewX(0) blur(0), 0.8s
-- **raceLineLeft**: scaleX 0→1.1→1 from left
 - Delay utilities: delay-100 through delay-1600 (0.1s steps)
 
 ## Exact asset URLs (use verbatim)
 - Page/phone background: `https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260709_152331_bd312d1a-1f20-46b9-9b68-12bcdcf6d53e.png&w=1280&q=85`
 - F1 logo: `https://framerusercontent.com/images/NZPITJ6zDBvxVT7rc1NH2sOU.png`
-- Profile/search icon: `https://framerusercontent.com/images/JIl4japgQlMAQRvh1gDHszRvkUY.png?width=92&height=92`
+- Sign-in (login arrow) icon: `https://framerusercontent.com/images/JIl4japgQlMAQRvh1gDHszRvkUY.png?width=92&height=92`
 - UK flag: `https://framerusercontent.com/images/pqUTggaeyOivtzDImRzkBRdww.png`
 - Lewis Hamilton photo: `https://framerusercontent.com/images/m5IyHuJeOQ5P0GOvWx1xv0IR9Y.png`
 - Driver avatar selector: `https://framerusercontent.com/images/dAAdqktZVxBDjPKk97YCjZjsE.png`

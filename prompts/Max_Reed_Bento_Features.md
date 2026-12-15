@@ -4,7 +4,7 @@ Build a full-viewport dark personal portfolio Features section using React + Typ
 - Full screen dark background `#0a0a0a`, white text, Inter font with antialiased smoothing
 - Top header row: left side has a heading "Hi, I'm Max Reed!" (size `text-[28px] sm:text-3xl md:text-4xl lg:text-[44px]`, leading `1.15`, font-normal, tracking-tight) followed by a paragraph "A London-based independent creator shaping sharp visual systems, web-ready products, and story-first campaigns. With a decade of craft behind me, I help ideas move with focus and intention." (text-sm md:text-[15px], leading-[1.6], text-white/60, max-w-3xl). Header container has `max-w-3xl`.
 - Right side of header: a liquid-glass rounded-full button "Let's Team Up Today" (px-5 sm:px-6, py-2.5 sm:py-3)
-- Overall section padding: `px-4 sm:px-6 md:px-10 lg:px-14 py-6 sm:py-8 md:py-10`, full screen `lg:h-screen`
+- Overall section padding: `px-4 sm:px-6 md:px-10 lg:px-14 py-6 sm:py-8 md:py-10`, full screen `lg:h-screen`. Below lg the cards need their own heights: Background card `min-h-[520px] lg:min-h-0`, 10M+ card `min-h-[320px] lg:min-h-0`, Daily Software card `min-h-[380px] lg:min-h-0`
 
 **Grid (3 columns on lg, 2 on md, 1 on mobile, gap-4 md:gap-5):**
 
@@ -26,15 +26,15 @@ Top - Client Voice card (rounded-2xl, bg-[#324444], p-5 md:p-6, with noise-overl
 
 Bottom - 10M+ card (rounded-2xl, bg-black):
 - Background video: `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260507_154543_d5b83fc1-9cea-44f3-b5e8-8f325935211a.mp4`
-- Centered huge text "10M+" (text-5xl sm:text-6xl md:text-7xl lg:text-[88px], font-light, tracking-tight, drop-shadow)
+- Centered huge text "10M+" (text-5xl sm:text-6xl md:text-7xl lg:text-[88px], font-light, tracking-tight, `drop-shadow-md` = `drop-shadow(0 4px 3px rgb(0 0 0 / 0.07)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.06))`)
 - Bottom caption "Raised for startups" (centered, text-white/85)
 
-**Column 3 (stacked):**
+**Column 3 (stacked, `grid grid-rows-[1fr_auto]`, `md:col-span-2 lg:col-span-1` so it spans the full width on tablet):**
 
 Top - Daily Software card (rounded-2xl, bg-black):
 - Background video: `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260507_153148_d7a3e1dd-e5d0-4ce6-8306-00d7522ecc44.mp4`
 - Top: "DAILY SOFTWARE" section label
-- Bottom: two scrolling marquee rows of liquid-glass icon tiles (h-14 w-14 md:h-16 md:w-16, rounded-xl). Row 1 scrolls left with icons [Figma, Framer, Palette, PenTool, Layers, Type, Aperture, Chrome]. Row 2 scrolls right with icons [Camera, Brush, Box, Wand2, Figma, Framer, Type, Layers]. Each row duplicated for seamless loop. Mask fade on both edges with `[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]`.
+- Bottom: two scrolling marquee rows of liquid-glass icon tiles (h-14 w-14 md:h-16 md:w-16, rounded-xl; icon inside 22px, 24px from md). Row 1 scrolls left with icons [Figma, Framer, Palette, PenTool, Layers, Type, Aperture, Chromium]. Row 2 scrolls right with icons [Camera, Brush, Box, WandSparkles, Figma, Framer, Type, Layers]. Each row duplicated for seamless loop. Mask fade on both edges with `[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]`.
 
 Bottom - Reach Me card (rounded-2xl, bg-[#324444], p-5 md:p-6, noise-overlay):
 - "REACH ME" section label
@@ -83,6 +83,6 @@ Bottom - Reach Me card (rounded-2xl, bg-[#324444], p-5 md:p-6, noise-overlay):
 }
 ```
 
-Font: Inter (system fallback). Icons from lucide-react: ArrowUpRight, Sparkle, Figma, Framer, Palette, PenTool, Layers, Type, Aperture, Chrome, Camera, Brush, Box, Wand2. All icons use strokeWidth 1.5.
+Font: Inter (system fallback). Icons from lucide-react: ArrowUpRight, Sparkle, Figma, Framer, Palette, PenTool, Layers, Type, Aperture, Chromium (formerly Chrome), Camera, Brush, Box, WandSparkles (formerly Wand2). All icons use strokeWidth 1.5. Figma and Framer are deprecated brand icons: pin `lucide-react` to the 0.x line (`"lucide-react": "^0"`), where they still ship.
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

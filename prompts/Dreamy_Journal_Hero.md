@@ -219,7 +219,7 @@ export default function App() {
 A non-sticky top bar that fades down on load, holding its own dropdown state.
 
 - It tracks `open` via `useState(false)` and a `NAV_LINKS = ['Explore', 'Journal', 'Inspiration']` array (used to render the mobile drawer).
-- Wrapper `<nav>`: `animate-fade-down relative z-20 flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5 lg:px-10`.
+- Wrapper `<nav>`: `animate-fade-down relative z-30 flex items-center justify-between px-5 py-4 sm:px-8 sm:py-5 lg:px-10`.
 - **Left — brand** `<a href="#" className="flex items-center gap-2 text-gray-900">`:
   - `<Logo className="h-5 w-5 sm:h-6 sm:w-6" />`
   - `<span className="text-base font-medium tracking-tight sm:text-lg">Dreamy</span>`
@@ -245,14 +245,14 @@ The full masthead: video + scrim layer, the navbar, then top-pinned content. Imp
 3. **`<Navbar />`**.
 4. **Top spacer** — `<div className="min-h-6 shrink-0 sm:min-h-10 lg:min-h-12" />`. A small gap under the nav so content sits near the top.
 5. **Content block** — `<div className="relative z-20 flex flex-col items-center px-5 text-center">`:
-   - **Headline** `<h1 className="font-normal leading-[1.05] tracking-tight text-gray-900 text-[40px] min-[400px]:text-[44px] sm:text-6xl lg:text-7xl xl:text-[80px]">` — two block spans:
+   - **Headline** `<h1 className="font-normal leading-[1.05] tracking-tight text-gray-900 text-[40px] min-[400px]:text-[44px] sm:text-6xl/[1.05] lg:text-7xl/[1.05] xl:text-[80px]">` (the `/[1.05]` keeps the 1.05 line-height at every size: a plain `sm:text-6xl` / `lg:text-7xl` resets it) — two block spans:
      - `<span className="animate-fade-up block">Decode your dreams.</span>`
      - `<span className="animate-fade-up block [animation-delay:100ms]">Understand yourself.</span>`
    - **Search bar** `<form onSubmit={(e) => e.preventDefault()} className="animate-fade-up mt-5 w-full max-w-xl [animation-delay:220ms] sm:mt-6">`:
      - Pill `<div className="flex items-center gap-3 rounded-full bg-white/60 py-1.5 pl-5 pr-1.5 ring-1 ring-gray-200 backdrop-blur-md">`:
        - `<input type="text" placeholder="What did you dream last night?" className="flex-1 bg-transparent py-2 text-sm text-gray-900 outline-none placeholder:text-gray-500 sm:text-base" />`
        - `<button type="submit" aria-label="Decode dream" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white transition-transform hover:scale-105 active:scale-95 sm:h-10 sm:w-10">` containing `<ArrowUp className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />`.
-   - **Description** `<p className="animate-fade-up mt-4 max-w-md text-sm leading-relaxed text-gray-600 [animation-delay:340ms] sm:mt-5 sm:text-base lg:text-lg">` — exact content, with a `<br />` before the dash and a `Sparkles` icon inline:
+   - **Description** `<p className="animate-fade-up mt-4 max-w-md text-sm leading-relaxed text-gray-600 [animation-delay:340ms] sm:mt-5 sm:text-base/relaxed lg:text-lg/relaxed">` (the `/relaxed` keeps the line-height at every size: a plain `sm:text-*` resets it) — exact content, with a `<br />` before the dash and a `Sparkles` icon inline:
      ```jsx
      Capture every dream and uncover what it truly means<br />
      — illuminated by your <Sparkles className="-mt-1 inline h-4 w-4" /> subconscious

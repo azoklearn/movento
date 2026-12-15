@@ -1,4 +1,4 @@
-Build a single full-screen hero section for a DeFi / private-banking landing page called **LŪMEN // ÍNDEX**. Use **React 18 + TypeScript + Vite + Tailwind CSS**, with `lucide-react` for icons. The entire page is ONE component rendering ONE `<section>` that fills the viewport — no scrolling, no other sections.
+Build a single full-screen hero section for a DeFi / private-banking landing page called **LÜMEN // ÍNDEX**. Use **React 18 + TypeScript + Vite + Tailwind CSS**, with `lucide-react` for icons. The entire page is ONE component rendering ONE `<section>` that fills the viewport — no scrolling, no other sections.
 
 ## 0. Project setup
 
@@ -19,16 +19,15 @@ export default {
 
 ## 1. `index.html` — fonts and metadata
 
-The page title is exactly `LŪMEN // ÍNDEX` (macron U, acute I). Load **two** font families in `<head>`, in this order:
+The page title is exactly `LÜMEN // ÍNDEX` (umlaut U, acute I). Load **two** font families in `<head>`, in this order:
 
 ```html
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LŪMEN // ÍNDEX</title>
+    <title>LÜMEN // ÍNDEX</title>
     <link href="https://db.onlinewebfonts.com/c/ca3d10781128664daddf89bf2e2d1305?family=Graphik+LCG+Regular+Regular" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&display=swap" rel="stylesheet">
   </head>
@@ -229,7 +228,7 @@ Use that **exact CloudFront URL**. `muted` + `playsInline` are mandatory or iOS/
 
 **Left group** — `flex items-center gap-[40px]`. The 40px gap separates the wordmark from the nav-links container.
 
-1. **Wordmark** — literal string `LŪMEN // ÍNDEX`, class `font-graphik text-white text-[18px] md:text-[21px] leading-[21px] whitespace-nowrap anim-fade-up`, delay **200ms**. No margin or padding.
+1. **Wordmark** — literal string `LÜMEN // ÍNDEX`, class `font-graphik text-white text-[18px] md:text-[21px] leading-[21px] whitespace-nowrap anim-fade-up`, delay **200ms**. No margin or padding.
 2. **Nav links** — `hidden lg:flex items-center gap-[40px]`. Another 40px, this time *between each of the four items*. Four `NavItem` components:
 
 | number | label | delay |
@@ -335,7 +334,7 @@ Every label group is an absolutely positioned block with **no padding**, contain
 | Node | Square pos | Square delay | Label pos | Label anim / delay | Title | Description | Description max-w |
 |---|---|---|---|---|---|---|---|
 | 1 | `top-[27%] left-[60%]` | 1500ms | `top-[11%] left-[26%]` | `anim-slide-left` / 1100ms | `[ CORE_ENTITY ]` | Neural node processing real-time data streams. | `max-w-[160px]` |
-| 2 | `top-[58%] left-[32%]` | 1800ms | `top-[76%] left-[3%]` | `anim-slide-left` / 1400ms | `[ LUMINOUS_INSIGHT ]` | Deep-learning engine synthesizing raw inputs. | `max-w-[160px]` |
+| 2 | `top-[58%] left-[32%]` | 1800ms | `top-[76%] left-[3%]` | `anim-slide-left` / 1400ms | `[ LUMINOUS_INSIGHT ]` | Deep-learning engine synthesizing new inputs. | `max-w-[160px]` |
 | 3 | `top-[63%] left-[50%]` | 2100ms | `top-[50%] left-[78%]` | `anim-slide-right` / 1700ms | `[ CONNECTIVITY ]` | Latency-free transmission across distributed networks. | `max-w-[180px]` |
 
 **Connector lines.** A `ConnectorLine({ x1, y1, x2, y2, delay })` component — each renders its own full-bleed SVG so percentage coordinates resolve against the viewport:
@@ -462,7 +461,7 @@ Note the deliberate asymmetry: the nav collapses at `lg` (1024px), the node diag
 | Delay | Element |
 |---|---|
 | 0ms | background video fades in |
-| 200ms | `LŪMEN // ÍNDEX` wordmark |
+| 200ms | `LÜMEN // ÍNDEX` wordmark |
 | 350 / 450 / 550 / 650ms | nav items 01–04 |
 | 400ms | H1 · hamburger (mobile) |
 | 600ms | wallet strip slides in from right |

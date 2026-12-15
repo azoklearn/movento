@@ -18,6 +18,7 @@ Build a full-screen animated 404 error page for a children's brand called "TinyT
 - Over the "404" text (same centered container), render a white (`#FFFFFF`) oval: a `div` with `rounded-full`, height `h-[22vh] sm:h-[26vh] md:h-[50vh]`, width `clamp(120px, 20vw, 400px)`, scaled vertically by the same dynamic `scaleY` value with `transformOrigin: center`.
 - The entire background layer (text + oval) is wrapped in a container with `opacity: 0.8` and a CSS mask that fades to transparent at the bottom: `mask-image: linear-gradient(to bottom, black 40%, transparent 95%)` (with `-webkit-mask-image` for Safari).
 - This layer is `absolute inset-0 pointer-events-none`.
+- In the same centered container, a small white four-pointed sparkle: inline SVG `viewBox="0 0 24 24"`, path `M12 0c.6 6.4 2.6 10.6 12 12-9.4 1.4-11.4 5.6-12 12-.6-6.4-2.6-10.6-12-12 9.4-1.4 11.4-5.6 12-12Z`, `fill="#FFFFFF"`. Give it the same `font-size` as the "404" (`clamp(200px, 48vw, 800px)`) so it sizes in em: `width/height: 0.055em`, `position: absolute; left: calc(50% + 0.45em); top: 28%; transform: translate(-50%, -50%)` — i.e. just right of the "0", at about 28% of the height.
 
 ---
 
@@ -25,7 +26,7 @@ Build a full-screen animated 404 error page for a children's brand called "TinyT
 
 - `relative z-20`, flex row, items centered, `justify-between`, padding `px-4 sm:px-6 md:px-12 py-4 sm:py-5`.
 - **Logo (left):** A 2x2 grid of white circles (`grid-cols-2 gap-0.5`), each circle `w-2.5 h-2.5 sm:w-3 sm:h-3 bg-white rounded-full`. Next to it, the text "TinyTrails" in `text-white font-bold text-lg sm:text-xl ml-1`.
-- **Desktop nav links (center/right):** Hidden on mobile (`hidden md:flex`), a row of pill buttons with `gap-1`. Items: "About Us", "Programs", "Reviews", "FAQ", "Contacts". Each is an `<a>` with `px-4 py-1.5 text-sm font-medium rounded-full bg-white` and text color `#F16524`, with `hover:opacity-90 transition-colors`.
+- **Desktop nav links (center/right):** Hidden on mobile (`hidden md:flex`), a row of pill buttons with `gap-1`. Items: "About Us", "Programs", "Reviews", "FAQ", "Contacts". Each is an `<a>` with `px-4 py-1.5 text-sm font-medium rounded-full bg-white` (between 768 and 899px use `px-3` on the pills and `px-8` on the nav, so the five pills and the Menu button never touch at exactly 768px) and text color `#F16524`, with `hover:opacity-90 transition-colors`.
 - **Menu button (right):** A pill button with `px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-white` and background color `#F16524`. Contains a Lucide `Menu` icon (`w-4 h-4`) and the text "Menu" (`text-sm font-medium hidden sm:inline`). Has `hover:opacity-90 transition-colors`.
 
 ---
@@ -35,8 +36,8 @@ Build a full-screen animated 404 error page for a children's brand called "TinyT
 - Fixed fullscreen (`fixed inset-0 z-50`), with visibility toggled. Transition: `duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]`.
 - **Backdrop:** `absolute inset-0 bg-black/40 backdrop-blur-sm`, fades in/out with `opacity` transition over 500ms. Clicking it closes the menu.
 - **Panel:** Slides in from right. `absolute top-0 right-0 h-full w-full sm:w-[380px]`, translates between `translate-x-full` (closed) and `translate-x-0` (open). Background: `linear-gradient(135deg, #FF6B1A 0%, #FF9642 100%)`.
-  - **Panel header:** Same logo as nav (2x2 white dots + "TinyTrails" bold white text). Close button: `w-10 h-10 rounded-full bg-white/20 text-white hover:bg-white/30` with Lucide `X` icon (`w-5 h-5`).
-  - **Menu items:** Staggered animation. Each item is `px-6 py-4 text-lg font-semibold text-white rounded-2xl bg-white/10 hover:bg-white/20 transition-all duration-300`. When open: `opacity-100 translate-y-0`; when closed: `opacity-0 translate-y-4`. Transition delay per item: `150 + i * 60`ms when opening, `0ms` when closing.
+  - **Panel header:** `flex items-center justify-between px-6 py-5`. Same logo as nav (2x2 white dots + "TinyTrails" bold white text). Close button: `w-10 h-10 rounded-full bg-white/20 text-white hover:bg-white/30` with Lucide `X` icon (`w-5 h-5`).
+  - **Menu items:** "About Us", "Programs", "Reviews", "FAQ", "Contacts" (same as the nav), in a column `flex flex-col gap-2 px-6 pt-4 pb-28` (bottom padding leaves room for the CTA). Staggered animation. Each item is `px-6 py-4 text-lg font-semibold text-white rounded-2xl bg-white/10 hover:bg-white/20 transition-all duration-300`. When open: `opacity-100 translate-y-0`; when closed: `opacity-0 translate-y-4`. Transition delay per item: `150 + i * 60`ms when opening, `0ms` when closing.
   - **Bottom CTA:** Absolutely positioned at bottom (`absolute bottom-0 left-0 right-0 p-6`). A pill link: `w-full py-4 rounded-full bg-white font-semibold text-base` with text color `#F16524`, `hover:scale-[1.02]`. Contains Lucide `ArrowLeft` icon + "Back to Home". Fades in with 450ms delay when opening.
 - Body scroll is locked (`overflow: hidden`) when menu is open.
 
@@ -54,8 +55,8 @@ Build a full-screen animated 404 error page for a children's brand called "TinyT
 **BOTTOM CONTENT:**
 
 - `relative z-30 mt-auto pb-8 sm:pb-16 flex flex-col items-center text-center px-4`.
-- Heading: "Oops, something went wrong!" in `text-white text-lg sm:text-xl md:text-2xl font-medium mb-3 sm:mb-4`.
-- Button/link: An `<a href="/">` pill with `inline-flex items-center gap-2 px-6 py-3 sm:px-8 sm:py-4 rounded-full text-white font-semibold text-sm sm:text-base` and background `#F16524`. Has `hover:scale-105 hover:shadow-lg transition-all`. Contains Lucide `ArrowLeft` icon (`w-4 h-4 sm:w-5 sm:h-5`) + "Back to Home".
+- Heading on two lines: "Oops, something went wrong!" `<br />` "This page does not exist." in `text-white text-lg sm:text-xl md:text-2xl font-medium mb-3 sm:mb-4`.
+- Button/link: An `<a href="/">` pill with `inline-flex items-center gap-2 px-6 py-3 sm:px-8 sm:py-4 rounded-full text-white font-semibold text-sm sm:text-base` and background `#F16524`. Has `hover:scale-105 hover:shadow-lg transition-all`. Contains Lucide `ArrowLeft` icon (`w-4 h-4 sm:w-5 sm:h-5`) + "Go back home".
 
 ---
 

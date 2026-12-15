@@ -8,6 +8,7 @@ Build a one-page dark agency landing page. Font: "Helvetica Neue", Helvetica, Ar
 - `<div position:fixed; inset:0; z-index:0; overflow:hidden; background:#150a08>` containing a full-viewport video pinned behind all content:
   - `<video src="https://cdn.sceneai.art/Hero%20section%20video%20file%20(2)/a7229fa0-6d4e-4230-9440-72f92fc0dfee.mp4" muted playsinline preload="auto" style="display:block; width:100%; height:100%; object-fit:cover">`
   - NEVER autoplayed — scrubbed frame-by-frame by scroll.
+  - The source file has only one keyframe for 192 frames, so backward scrubbing stutters: use a copy re-encoded with every frame a keyframe (`ffmpeg -i in.mp4 -g 1 -an out.mp4`).
 - All page content lives in a sibling `<div position:relative; z-index:2; color:#ffffff>` scrolling OVER the video.
 - SCRUB LOGIC — include this exact working script (run after the video element exists). The page must be tall enough to scroll (all the sections below provide that); the video plays forward as you scroll down and backward as you scroll up, always butter-smooth:
 
@@ -40,7 +41,7 @@ requestAnimationFrame(loop);
 ## 3. NAVBAR (scrolls away with the page — position:absolute, top:0, NOT fixed)
 - Flex row, space-between, padding 22px 44px, z-index 20.
 - Left: logo "VERTO®" — 23px, weight 700, letter-spacing -0.02em, the ® 12px superscript.
-- Center: links About · Services · Projects · Process · Testimonial — 14px, weight 500, white, gap 64px, NO separators/plus icons between items.
+- Center: links About · Services · Projects · Process · Testimonial (anchors `#about`, `#services`, `#projects`, `#projects`, `#testimonial` — there is no Process section, so Process points to `#projects`) — 14px, weight 500, white, gap 64px, NO separators/plus icons between items.
 - Right: pill button "Let's Talk" — white bg, #111111 text, 14px weight 600, padding 12px 28px, border-radius 999px; hover: bg #f14e0c, white text (.3s transition).
 
 ## 4. HERO (100vh, min-height 760px)
@@ -48,7 +49,7 @@ requestAnimationFrame(loop);
 - Bottom-left block (left:70px, bottom:140px, width 640px, column gap 26px, entrance same as title with .4s delay):
   - "Bold digital identities<br>for ambitious founders." — 42px, weight 500, letter-spacing -0.02em, line-height 1.2, exactly 2 lines breaking after "identities".
   - Below: "Trusted by 100+ visionary brands turning bold ideas into lasting impressions." — 17px, line-height 1.55, width 330px.
-- LOGO MARQUEE at bottom (left:70px, right:470px, bottom:44px): a row of the 5 white client-logo SVGs given verbatim in the "LOGO SVG FILES" appendix at the end of this prompt — each 36px tall, gap 90px, duplicated once (10 total), animating `translateX(0 → -50%)` linearly over 32s, infinite — moving right-to-left, never stopping. The container has a soft blur/fade at both edges via `mask-image: linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%)` so logos smoothly appear and disappear.
+- LOGO MARQUEE at bottom (left:70px, right:470px, bottom:44px): a row of the 5 white client-logo SVGs given verbatim in the "LOGO SVG FILES" appendix at the end of this prompt — each 36px tall, gap 90px, plus `padding-right: 90px` on the moving row (so the -50% loop point lands exactly on the second copy, no half-gap jump), duplicated once (10 total), animating `translateX(0 → -50%)` linearly over 32s, infinite — moving right-to-left, never stopping. The container has a soft blur/fade at both edges via `mask-image: linear-gradient(90deg, transparent 0%, black 14%, black 86%, transparent 100%)` so logos smoothly appear and disappear.
 - Bottom-right card (right:70px, bottom:44px, width 342px):
   - Image https://cdn.sceneai.art/Image%20for%20List%20cards/8416df75-7a51-4c9e-a82d-c9588367cd09.png — height 248px, object-fit cover, border-radius 14px, hover zoom scale(1.06) over .9s cubic-bezier(.22,1,.36,1).
   - Below (8px gap): glass bar — rgba(18,14,12,0.6), backdrop-blur 10px, 1px border rgba(255,255,255,0.18), radius 14px, padding 16px 20px: "Noxen House®" 18px weight 600 + "Brand Direction · 2026°" 13px rgba(255,255,255,0.6); right side a 42px circle (bg rgba(255,255,255,0.12), border rgba(255,255,255,0.2)) with a 16px stroke-rounded arrow-up-right icon (stroke-width 1.5).
@@ -61,7 +62,7 @@ requestAnimationFrame(loop);
   - Line 2: "visual details. They create a distinct feeling /"
   - Line 3: "that draws people in, builds connection,"
   - Line 4: "and stays in their minds long after."
-- SCROLL WORD REVEAL: every word starts rgba(255,255,255,0.35) and turns #ffffff word-by-word (color transition .5s) as you scroll — revealed count = scroll progress of the block through the viewport mapped over total word count.
+- SCROLL WORD REVEAL: every word starts rgba(255,255,255,0.35) and turns #ffffff word-by-word (color transition .5s) as you scroll — revealed count = scroll progress of the block through the viewport mapped over total word count. Progress runs from 0 when the block's top is at 90% of the viewport height to 1 when its top reaches 25%: `p = clamp((vh*0.9 - rect.top) / (vh*0.65), 0, 1)`.
 
 ## 6. OUR SERVICES (padding 120px 70px)
 - Header row: label "[ 02 ] OUR SERVICES" (same label style) left; right-aligned intro max-width 470px, 17px, line-height 1.6, rgba(255,255,255,0.9): "Brand identities and digital experiences shaped with precision, creativity, and minimalism."
@@ -71,7 +72,7 @@ requestAnimationFrame(loop);
   2. UI/UX Design [ 02 ] — desc: "We design interfaces that feel effortless — clear structure, calm surfaces, and interactions that guide without noise." — tags: Web Design, Mobile Apps, Prototyping — images: https://cdn.sceneai.art/Image%20for%20List%20cards/55b0e516-9b0f-4ceb-bc9c-84fc427942dc.png + https://cdn.sceneai.art/Image%20for%20List%20cards/fe8ef68e-7072-49ed-bab6-daf711292cf4.png
   3. Creative Direction [ 03 ] — desc: "We shape the atmosphere around your brand — art direction, imagery, and tone that hold together across every touchpoint." — tags: Art Direction, Campaigns, Visual Language — images: https://cdn.sceneai.art/Image%20for%20List%20cards/7d859f1a-5418-493c-9ead-443db1354a85.png + https://cdn.sceneai.art/Image%20for%20List%20cards/8bc54bcb-bc72-4a28-b91f-f62e28461397.png
   4. Development [ 04 ] — desc: "We build fast, resilient sites that stay true to the design — pixel-accurate, accessible, and easy to maintain." — tags: Webflow, Frontend, CMS — images: https://cdn.sceneai.art/Image%20for%20List%20cards/507f3045-eaef-40d4-97ce-70a65a69f756.png + https://cdn.sceneai.art/Image%20for%20List%20cards/c8d648b3-4b23-4c8c-9244-46e194a07aed.png
-- RIGHT panel (updates per hovered/selected service): two images side-by-side (flex gap 18px, each flex:1, height 420px, object-fit cover, hover zoom scale(1.05) .9s); below (30px) the description 17px line-height 1.65 rgba(255,255,255,0.9) max-width 660px; below (26px) tag pills — bg rgba(20,20,20,0.55), border rgba(255,255,255,0.25), radius 999px, padding 12px 22px, 15px — plus a 46px circle with 16px arrow-up-right icon.
+- RIGHT panel (updates per hovered/selected service; service 1, Branding & Identity, is active by default on load): two images side-by-side (flex gap 18px, each flex:1, height 420px, object-fit cover, hover zoom scale(1.05) .9s); below (30px) the description 17px line-height 1.65 rgba(255,255,255,0.9) max-width 660px; below (26px) tag pills — bg rgba(20,20,20,0.55), border rgba(255,255,255,0.25), radius 999px, padding 12px 22px, 15px — plus a 46px circle with 16px arrow-up-right icon.
 
 ## 7. BEST PORTFOLIO (padding 130px 70px)
 - Header row: "[ 03 ] BEST PORTFOLIO" label left; right: "20-25°" 13px + a 110×24px vertical-dashes strip (repeating-linear-gradient 90deg, white 2px / gap 4px).
@@ -89,7 +90,7 @@ requestAnimationFrame(loop);
   - https://cdn.sceneai.art/Only%20man%20image/3b7ac3c2-6f35-4ae8-a4c6-0c9c7f9e55b5.png
   - https://cdn.sceneai.art/Only%20man%20image/42b82183-3b58-4a03-8e82-ca8b4bea698e.png
   - Under photo: "HAPPY CUSTOMER" / "2025©" — 11px weight 600, space-between.
-- RIGHT (padding-top 60px): giant Georgia serif orange " (100px, #f14e0c) next to the quote — 31px, weight 500, letter-spacing -0.02em, line-height 1.18, white, in 4 lines: "From the very beginning, they understood our direction. The process was smooth, collaborative, and the final result <br>feels truly lasting."
+- RIGHT (padding-top 60px): giant Georgia serif orange opening curly quote `“` (100px, #f14e0c) next to the quote — 31px, weight 500, letter-spacing -0.02em, line-height 1.18, white, in 4 lines: "From the very beginning, they understood our direction. The process was smooth, collaborative, and the final result <br>feels truly lasting."
 - Attribution (56px below, indented 128px): "— Sophia R." — 26px weight 500 rgba(255,255,255,0.6).
 - Bottom row (70px below, indented 128px, space-between): left = 3 overlapping 34px round avatars (-10px overlap):
   - https://cdn.sceneai.art/Only%20man%20image/42b82183-3b58-4a03-8e82-ca8b4bea698e.png
@@ -139,7 +140,7 @@ html, body { overflow-x: hidden; }
   #heroCard { display: none !important; }
   #marquee { left: 20px !important; right: 20px !important; bottom: 28px !important; }
   #marquee img { height: 26px !important; }
-  #marquee > div { gap: 56px !important; }
+  #marquee > div { gap: 56px !important; padding-right: 56px !important; }
   #about { padding: 18vh 20px !important; }
   #aboutText span { font-size: 24px !important; line-height: 32px !important; }
   #services { padding: 80px 20px !important; }

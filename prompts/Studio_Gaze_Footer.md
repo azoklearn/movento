@@ -111,7 +111,7 @@ Use this complete, literal CloudFront URL. Do not substitute another clip, omit 
 
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260908_073327_03643c0a-db33-417a-ae8f-4a39259c7f9c.mp4
 
-The source is 1920 × 1080, 24 fps, approximately 7.041667 seconds. It shows a fuzzy lavender character holding a pink heart against a very pale lavender background. Its eyes move in circles within the actual recorded video.
+The source is 1920 × 1080, 24 fps, approximately 7.041667 seconds. It is encoded in HEVC, which many browsers cannot play, so the H.264 re-encode below is mandatory, not optional. It shows a fuzzy lavender character holding a pink heart against a very pale lavender background. Its eyes move in circles within the actual recorded video.
 
 Download the source as public/footer-background.mp4. For the exact seek-friendly playback asset used by this page, create public/footer-scrub.mp4 with:
 
@@ -688,10 +688,17 @@ export default function RootLayout({children}: Readonly<{children: React.ReactNo
 }
 ```
 
-File: public/linkedin.svg (find linked in icon)
+File: public/linkedin.svg
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 24 24"><path fill="#080909" fill-rule="evenodd" d="M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm1.2 7.6V18h2.7V9.6H6.2Zm1.35-4.1a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1ZM10.6 9.6V18h2.7v-4.4c0-1.15.4-2.05 1.6-2.05 1.1 0 1.4.85 1.4 2.05V18H19v-4.95c0-2.4-1.1-3.65-3.05-3.65-1.25 0-2.1.6-2.55 1.35V9.6h-2.8Z"/></svg>
 ```
 
-File: public/instagram.svg (find insta icon)
+File: public/instagram.svg
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="#080909" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#080909" stroke="none"/></svg>
+```
 
-
-File: public/tiktok.svg (find simple Tiktok iocn)
+File: public/tiktok.svg
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="35" height="35" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#080909"/><path fill="#fff" d="M13.1 5.6h2.05c.15 1.45 1.05 2.5 2.6 2.65v2.05a4.8 4.8 0 0 1-2.6-.8v4.6a3.75 3.75 0 1 1-3.75-3.75c.2 0 .4.02.6.05v2.1a1.7 1.7 0 1 0 1.1 1.6V5.6Z"/></svg>
+```

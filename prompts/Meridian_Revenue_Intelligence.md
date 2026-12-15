@@ -180,7 +180,7 @@ Base `.headline__accent` is `#6b7378`. Two absolutely stacked copies via `conten
 This is a two-pass wipe: pale blue then brand blue, with a 72px soft leading edge.
 
 **Actions** (flex, gap 12px, margin-top `clamp(28px, 3.4vw, 42px)`):
-1. `.btn.btn--light.wipe` `--d: 0.56s` — `Book Demo` + same arrow icon
+1. `.btn.btn--nav.wipe` `--d: 0.56s` — `Book Demo` + same arrow icon, same blue as the nav button
 2. `.btn.btn--ghost.wipe` `--d: 0.66s` — `See Meridian in Action` (no icon)
 
 `.wipe` = `wipe-left` 0.7s `cubic-bezier(0.16, 1, 0.3, 1)` `backwards`: `clip-path: inset(0 100% 0 0)` → `inset(0 0 0 0)`
@@ -209,7 +209,7 @@ Inner `.lede__rise` `--d: 0.78s` uses `type-rise` 0.9s same easing `backwards`.
 | 0.18s | Badge wipes left→right |
 | 0.26s | Line 1 rises from below mask |
 | 0.40s | Line 2 rises |
-| 0.56s | Light Book Demo wipes in |
+| 0.56s | Hero Book Demo (blue) wipes in |
 | 0.66s | Ghost button wipes in |
 | 0.70s | Pale-blue `#7eb6ee` starts filling “better question.” |
 | 0.78s | Lede rises |
@@ -225,13 +225,16 @@ All entrance animations use `animation-fill-mode: backwards`.
 **≤820px:**
 - `html, body { overflow: auto }`
 - `.page` height auto, `min-height: 100vh / 100dvh`
-- Hide `.nav__links` and desktop `.btn--nav`
+- Hide `.nav__links` and the nav's desktop `.btn--nav` (`.nav > .btn--nav` only — the hero Book Demo stays visible)
 - Nav grid `auto 1fr auto`; logo `justify-self: start`; show burger
 - Show `.mobile-menu` as flex column (still hidden via `[hidden]{display:none}`)
 - Hero margin-top 48px
 - Headline `calc(clamp(2.75rem, 10vw, 3.85rem) + 3px)`
 - Actions wrap
 - Lede width 100%, max 700px, margin-top 64px
+
+**≤560px:**
+- `.headline__line { white-space: normal }` — the second line may wrap; the accent stays on one line (`.headline__accent { white-space: nowrap }`)
 
 **`max-height: 700px` and `min-width: 821px`:**
 - Hero margin-top 36px

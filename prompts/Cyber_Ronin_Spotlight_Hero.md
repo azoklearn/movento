@@ -5,9 +5,10 @@ FONTS
 =====================
 Load two fonts in <head>:
 1. Orbitron-Medium from: https://db.onlinewebfonts.com/c/b1314443e183d1cdd77049077c46facc?family=Orbitron-Medium (stylesheet <link>)
-2. Google Fonts Inter, weights 300;400;500;600, with preconnect links to https://fonts.googleapis.com and https://fonts.gstatic.com (crossorigin).
+2. Google Fonts Inter, weights 400;500 only (wght@400;500), with preconnect links to https://fonts.googleapis.com and https://fonts.gstatic.com (crossorigin).
 - Body font: 'Inter', system-ui, -apple-system, sans-serif.
 - All h1/h2/h3 and .heading-font: 'Orbitron-Medium', 'Arial Narrow', sans-serif; font-weight 400; letter-spacing 0.02em.
+- Reset: h1,h2,h3,p{margin:0}
 
 =====================
 COLORS / CSS VARIABLES
@@ -31,7 +32,7 @@ REVEAL hero image (alternate scene revealed by cursor spotlight):
 https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260831_123709_183f0065-efb2-4bb2-a849-13aaa5af2f3f.png&w=1920&q=85
 
 PRODUCT CARD thumbnail:
-https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260831_121937_3f02b5a0-5b86-43d9-b30e-03c5e46632e7.png&w=1920&q=85
+https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260831_121937_3f02b5a0-5b86-43d9-b30e-03c5e46632e7.png&w=256&q=85
 
 =====================
 STRUCTURE
@@ -71,6 +72,7 @@ C) .specs (grid-column 2, grid-row 3, justify-self end, pointer-events auto, wid
      - Reflex — 144Hz Low-Lag Ops
      - Armor — Lightweight Shadow Shell
    .spec-label: 11px, letter-spacing 0.08em, uppercase, color var(--label). .spec-value: 12.5px, cream, text-align right, white-space nowrap.
+   * Font credit (required: the Orbitron-Medium font from onlinewebfonts is licensed CC BY 4.0 and needs a visible credit): after the four rows, <p class="font-credit">Orbitron-Medium font by onlinewebfonts.com, licensed CC BY 4.0</p> — plain text, margin-top 10px, 9px, letter-spacing 0.04em, color var(--label), text-align right.
 
 =====================
 ANIMATIONS (CSS)
@@ -100,9 +102,9 @@ RESPONSIVE BREAKPOINTS (mobile responsive — implement all)
 
 @media (max-width:768px): .hero-ui becomes single column grid (rows auto 1fr auto) with safe-area padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); .hero-left spans rows 1/3 with gap 24px; .hero-page uses the same safe-area top/right; .specs moves to row 3, justify-self stretch, full width, margin-top 8px; images at 40% center.
 
-@media (max-width:720px): .hero switches to height auto with min-height 100vh/100dvh; .hero-ui becomes position relative flex column (min-height 100vh/100dvh, justify-content flex-start, gap 28px, safe-area padding with 22/18/24/18px minimums); .hero-left unsets grid placement, full width, justify-content flex-start; .hero-copy max-width 100%, padding-right 48px; copy p 12.5px full width; .product-card full width; .specs full width with margin-top auto and padding-top 4px; .spec-value white-space normal; image layers stay absolute, 40% center.
+@media (max-width:720px): .hero switches to height auto with min-height 100vh/100dvh; .hero-ui becomes position relative flex column (min-height 100vh/100dvh, justify-content flex-start, gap 28px, safe-area padding with 22/18/24/18px minimums); .hero-page top max(22px, env(safe-area-inset-top)), right max(18px, env(safe-area-inset-right)); .hero-left unsets grid placement, full width, justify-content flex-start; .hero-copy max-width 100%, padding-right 48px; copy p 12.5px full width; .product-card full width; .specs full width with margin-top auto and padding-top 4px; .spec-value white-space normal; image layers stay absolute, 40% center.
 
-@media (max-width:480px): gap 22px and tighter safe-area padding (18/16/20/16 minimums); .hero-page 12px font; h1 clamp(1.1rem, 8.5vw, 1.65rem); copy p 12px margin-top 14px; icon-row margin-top 16px gap 8px; icon-btn 34x34; hero-left gap 22px; product-card 72px 1fr columns, gap 8px 12px, padding 10px, radius 14px; product-thumb 72px/min-height 72px/radius 10px; product h2 10px, p 11px; cart-btn padding 6px 14px font 11px; specs h3 10px margin-bottom 10px; spec-row padding 6px 0 gap 10px; spec label/value 11px.
+@media (max-width:480px): gap 22px and tighter safe-area padding (18/16/20/16 minimums); .hero-page top max(18px, env(safe-area-inset-top)), right max(16px, env(safe-area-inset-right)), 12px font; h1 clamp(1.1rem, 8.5vw, 1.65rem); copy p 12px margin-top 14px; icon-row margin-top 16px gap 8px; icon-btn 34x34; hero-left gap 22px; product-card 72px 1fr columns, gap 8px 12px, padding 10px, radius 14px; product-thumb 72px/min-height 72px/radius 10px; product h2 10px, p 11px; cart-btn padding 6px 14px font 11px; specs h3 10px margin-bottom 10px; spec-row padding 6px 0 gap 10px; spec label/value 11px.
 
 @media (max-width:360px): h1 1rem; product-card columns 64px 1fr; product-thumb 64px/min-height 64px.
 

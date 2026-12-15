@@ -1,16 +1,15 @@
 ## Prompt
 
-Create a single full-page section with a solid `#FF0000` red background using React 19, TypeScript, Vite, Tailwind CSS v4 (`@tailwindcss/vite`), and `motion` (from `motion/react`).
+Create a single full-page section with a solid `#FF0000` red background using React 19, TypeScript, Vite, and Tailwind CSS v4 (`@tailwindcss/vite`). Nothing is animated.
 
 ### Fonts (index.css)
 
 ```css
-@import url('https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@400;600&family=Marck+Script&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600&family=Marck+Script&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-manrope: "Manrope", sans-serif;
-  --font-italiana: "Italiana", serif;
   --font-marck: "Marck Script", cursive;
 }
 ```
@@ -18,7 +17,7 @@ Create a single full-page section with a solid `#FF0000` red background using Re
 ### Section Container
 
 ```
-<section className="relative min-h-screen w-full bg-[#FF0000] flex flex-col z-10">
+<section className="relative min-h-screen w-full bg-[#FF0000] flex flex-col z-10 font-manrope">
 ```
 
 ---
@@ -28,7 +27,7 @@ Create a single full-page section with a solid `#FF0000` red background using Re
 **Outer wrapper:**
 
 ```
-<div className="flex-1 flex flex-col items-center w-full pt-[100px] md:pt-[400px]">
+<div className="flex-1 flex flex-col items-center w-full pt-[100px]">
 ```
 
 **Inner container:**
@@ -48,7 +47,7 @@ Create a single full-page section with a solid `#FF0000` red background using Re
 **b) Mission statement:**
 
 ```tsx
-<p className="text-white text-[16px] h-[100px] w-full max-w-[400px] leading-[1.6] mb-[40px] uppercase tracking-wider mx-auto">
+<p className="text-white text-[16px] min-h-[100px] w-full max-w-[400px] leading-[1.6] mb-[40px] uppercase tracking-wider mx-auto">
   We built this platform with a single purpose to eliminate operational chaos and restore balance to your daily business routine
 </p>
 ```

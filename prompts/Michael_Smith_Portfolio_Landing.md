@@ -83,7 +83,7 @@ Inner pill: `inline-flex items-center rounded-full backdrop-blur-md border borde
 Contents (left to right):
 1. Logo: 9×9 circle with accent gradient border (reverses direction on hover). Inner `bg-bg` circle with "JA" in `font-display italic text-[13px]`. Scales 110% on hover.
 2. Divider: `w-px h-5 bg-stroke mx-1` (hidden on mobile)
-3. Nav links: `["Home", "Work", "Resume"]` — `text-xs sm:text-sm rounded-full px-3 sm:px-4 py-1.5 sm:py-2`. Active: `text-text-primary bg-stroke/50`. Inactive: `text-muted hover:text-text-primary hover:bg-stroke/50`.
+3. Nav links: `["Home", "Work", "Resume"]` (scroll to the hero, Selected Works and Stats sections; "Resume" targets the Stats section, `id="resume"`) — `text-xs sm:text-sm rounded-full px-3 sm:px-4 py-1.5 sm:py-2`. Active: `text-text-primary bg-stroke/50`. Inactive: `text-muted hover:text-text-primary hover:bg-stroke/50`.
 4. Divider
 5. "Say hi" button: Same size as nav links. On hover, shows accent gradient border behind (using absolute span with `inset: -2px`). Inner content wrapped in `bg-surface rounded-full backdrop-blur-md`. Includes "↗" arrow.
 
@@ -123,7 +123,7 @@ Framer Motion `whileInView` — opacity 0→1, y 30→0, duration 1s, ease [0.25
 
 4 project cards with titles: Automotive Motion, Urban Architecture, Human Perspective, Brand Identity.
 
-Each card: `bg-surface border border-stroke rounded-3xl` with aspect ratios. Contains:
+Each card: `bg-surface border border-stroke rounded-3xl` with aspect ratios (7-column cards `aspect-[11/8]`, 5-column cards `aspect-[29/30]`; `aspect-[4/3]` on mobile single column). Contains:
 - Background image with `object-cover group-hover:scale-105`
 - Halftone overlay: `radial-gradient(circle, #000 1px, transparent 1px)` at 4×4px, `opacity-20 mix-blend-multiply`
 - Hover: `bg-bg/70` opacity-0→1 + `backdrop-blur-lg`
@@ -133,9 +133,15 @@ Each card: `bg-surface border border-stroke rounded-3xl` with aspect ratios. Con
 
 ## Section 4: Journal
 
-`bg-bg py-16 md:py-24`. Same header pattern (eyebrow + "Recent *thoughts*" + subtext + "View all" button).
+`bg-bg py-16 md:py-24`. Same header pattern (eyebrow + "Recent *thoughts*" + subtext "A collection of shared insights and digital field notes." + "View all" button).
 
-4 journal entries displayed as horizontal pills (`rounded-[40px] sm:rounded-full`) with titles, images, read times, and dates.
+4 journal entries displayed as horizontal pills (`rounded-[40px] sm:rounded-full`) with titles, images, read times, and dates:
+1. "The Future of Generative Art in 2026" · 6 min read · Feb 13, 2026
+2. "Designing for the Next Billion Users" · 5 min read · Feb 06, 2026
+3. "The Psychology of Minimalist Motion" · 6 min read · Feb 03, 2026
+4. "The Importance of Mobile-First Design" · 5 min read · Jan 31, 2026
+
+The round thumbnails reuse the Explorations images, in order: planet, cubes, asteroids, smoke.
 
 Each entry: `flex items-center gap-6 p-4 bg-surface/30 hover:bg-surface border border-stroke`.
 
@@ -149,12 +155,13 @@ Each entry: `flex items-center gap-6 p-4 bg-surface/30 hover:bg-surface border b
 `h-screen` div pinned with `GSAP ScrollTrigger.create({ pin: contentRef, pinSpacing: false })`.
 - Eyebrow: "Explorations"
 - Heading: "Visual *playground*"
-- Subtext + Dribbble button
+- Subtext: "A space for creative experiments, motion studies, and visual explorations." + Dribbble button
 
 ### Layer 2: Parallax Columns (z-20, absolute)
 `grid grid-cols-2 gap-12 md:gap-40` inside `max-w-[1400px]`.
 
-6 items split into 2 columns with GSAP scroll-driven parallax movement.
+6 items split into 2 columns with GSAP scroll-driven parallax movement (`scrub: true`, trigger = the section, `start: "top bottom"`, `end: "bottom top"`, `ease: "none"`): left column y `0vh → -60vh`, right column y `20vh → -90vh`.
+Left column: planet (rotate -4°), smoke (3°), glass wave (-3°). Right column: asteroids (5°), green cylinders (4°), glass cubes (-2°). Rotations range from -4° to 5°; on hover a card goes back to 0° and scales 1.03.
 Cards: `aspect-square max-w-[320px]`, with rotation and lightbox on click.
 
 ---
@@ -173,7 +180,7 @@ Cards: `aspect-square max-w-[320px]`, with rotation and lightbox on click.
 Same HLS source as hero, but flipped vertically (`scale-y-[-1]`). Heavier overlay: `bg-black/60`.
 
 ### GSAP Marquee
-"BUILDING THE FUTURE • " repeated 10×. GSAP `xPercent: -50`, duration 40, ease "none", repeat -1.
+"BUILDING THE FUTURE • " repeated 10×, then that whole run duplicated once (20 copies = two identical halves) so `xPercent: -50` loops without a jump. GSAP `xPercent: -50`, duration 40, ease "none", repeat -1.
 
 ### CTA
 Email button: `mailto:hello@michaelsmith.com` with gradient hover border ring.
@@ -187,5 +194,9 @@ Social links [Twitter, LinkedIn, Dribbble, GitHub] + Green pulsing dot + "Availa
 `gsap`, `framer-motion`, `hls.js`, `react-router-dom`, `tailwindcss-animate`
 
 Add smooth scroll nav and page transitions.
+
+## Extras (visible in the preview)
+- Cursor follower (fine pointers only, `(hover: hover) and (pointer: fine)`): a 12px white dot that follows the pointer (GSAP `quickTo`, 0.35s, power3); over project cards and exploration cards it grows to a 64px white circle showing "VIEW" (9px, weight 600, `tracking-[0.15em]`, uppercase, `#0a0a0a`).
+- Back-to-top button: fixed bottom-right (`right/bottom 20px`, `28px` from md), 40px white circle with a dark chevron-up icon; fades in once scrolled past 60% of the viewport height and smooth-scrolls to the top.
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

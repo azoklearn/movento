@@ -41,7 +41,7 @@ Google Fonts equivalents (the standalone file embeds the same faces as base64 wo
 https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62.5..125,100..900&family=Inter:wght@100..900&family=Newsreader:opsz,wght@6..72,600&display=swap
 ```
 
-- **"Archivo X"** is the variable Archivo font, with weight 700–900 and width 100–125% (`font-stretch`):
+- **"Archivo X"** is the variable Archivo font, with weight 700–900 and width 100–125% (`font-stretch`). "Archivo X" is not a Google family name: declare it yourself with the same variable Archivo woff2 the Google CSS above serves, `@font-face{font-family:"Archivo X";src:url(<that woff2>) format("woff2");font-weight:100 900;font-stretch:62.5% 125%}`, with `Archivo` as fallback:
   - pill tag: weight 760, `font-stretch:115%`;
   - headline: weight 900, `font-stretch:112%`, uppercase.
 - **Inter** (variable weight 100–900) is used for the body copy, nav links, buttons, the Cart pill and the badge. Page default: `font-family: Inter, system-ui, sans-serif` with `-webkit-font-smoothing: antialiased`.
@@ -57,7 +57,7 @@ All images load through the Higgs image proxy:
 
 Result base: `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/`
 
-| Slide | Plate (final scene, 2048×1360 PNG, `w=2048`) | "Before" still (start frame, 2048×1360 PNG, `w=1920`) | Entrance clip (MAGI-2 MP4, 1920×1080, 25 fps, 130 frames, 5.2 s, no audio) |
+| Slide | Plate (final scene, 2048×1360 PNG, `w=2048`) | "Before" still (start frame, 2048×1360 PNG, served as webp 1920×1275 with `w=1920`) | Entrance clip (MAGI-2 MP4, 1920×1080, 25 fps, 130 frames, 5.2 s, no audio) |
 |---|---|---|---|
 | 1 Night Brew | `hf_20261207_100911_51b2fc42-b0ba-407a-9eeb-28b15bf816d4.png` | `hf_20261207_170409_496bb6ca-6c0d-4197-951a-e70c7912f5d8.png` | `hf_20261207_171126_15e61ce1-6cae-42cf-b9b6-e20890026358.mp4` |
 | 2 Cold Cream | `hf_20261207_100950_60a756f6-7fc8-4ccd-9cbd-0de684c1e8c1.png` | `hf_20261207_170412_91af67a7-5b84-4fc2-9424-430922c7bcd8.png` | `hf_20261207_171129_335a7aa6-dc67-4871-bf0c-3f650ed4e3ef.mp4` |
@@ -123,7 +123,7 @@ Page: `html, body { height:100%; overflow:hidden; background:#04070e }`. The `.h
   1. `<img>` of the plate: full width, 16:10 top crop as above.
   2. `i.mir.l` and `i.mir.r`: horizontally mirrored copies of the plate, `background: var(--img) 50% 0/100% auto; transform:scaleX(-1)`.
      - They sit just outside the left and right edges (`right:100%` and `left:100%`, full width and height).
-     - They fill the screen sides on ultra-wide windows and during the sideways switch.
+     - They fill the gap during the sideways switch (`.art` clips them, so they are only seen inside its 1440u × 900u box).
   3. `div.vid`: the clip box.
      - `position:absolute; left:0; top:0; width:100%; height:90%` (the 16:9 part of the 16:10 frame).
      - `transform: translateY(var(--vy)) scale(var(--vs)); transform-origin:50% 0`, with per-clip alignment measured against the plate:
@@ -258,7 +258,7 @@ All positions are in design px × `u`, applied as `translate3d(x,0,0)`. At `t = 
   - **9 text copies:** deep clones of `.copy`, marked inert and aria-hidden, with alt text cleared.
 - Each frame, spread the main layer and its copies evenly over `L`: offset `(j/(n−1) − 0.5)·L`.
   - **Plates:** opacities 1, 1/2, 1/3, 1/4, an exact average of opaque images.
-  - **Text:** every copy gets `w = 1 − 0.75·min(1, L/20)`.
+  - **Text:** for both the outgoing and the incoming slide, every copy gets `w = 1 − 0.75·min(1, L/20)`, and the main text layer also gets `w`.
 - When `L < 1.5`, every copy sits on the main transform at opacity 0.001.
 
 **Interrupting a switch.** A new switch during the settle starts from where the slide currently is: its `carry` is the last `d·ix`, so nothing snaps. The new switch first ends the running one, then hides every slide except the old and new ones.

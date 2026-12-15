@@ -3,8 +3,8 @@
 You are an expert creative front-end developer. Produce a **single self-contained `index.html`**
 that reproduces the project below **exactly** — same layout, visuals, motion, and interaction. Pure
 HTML/CSS/JS in one file: no build step, no framework, no bundler. Use plain DOM and vanilla JS; the
-only external dependency is the Google font (via a `<link>`) and the Lenis smooth-scroll library
-(via a CDN ES-module import). Hardcode every value given here as a fixed constant. Rebuild each
+only external dependency is the Lenis smooth-scroll library (via a CDN ES-module import); the font
+is the system Helvetica. Hardcode every value given here as a fixed constant. Rebuild each
 component described below as a block of the one file.
 
 ## What it is
@@ -17,14 +17,14 @@ mouse/touch also stirs the fluid. A soft radial scrim darkens the centre for tex
 it sits a centred column — a glass badge pill, a large heading revealed **word-by-word**, a
 word-by-word sub-line, and a glass email "join waitlist" bar — plus a top nav (brand + glass link
 pill + solid-white CTA pill) and a footer line. Everything **staggers in** on load with soft spring
-reveals. The base is near-black `#04050c`; text is bright fog-white. Type is **Onest**.
+reveals. The base is near-black `#04050c`; text is bright fog-white. Type is **Helvetica** (system font).
 
 There is only **one section** (the hero) and it fills `100lvh`. Smooth scrolling is wired via Lenis,
 but the page is a single screen — scroll is effectively inert; keep Lenis for parity.
 
 ## Page shell & libraries
 
-- **Font:** Onest from Google Fonts — `<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500&display=swap" rel="stylesheet">`. Apply `font-family: "Onest", sans-serif` to the body. Weights used: 400 (body) and 500 (medium — brand, heading, buttons, badge).
+- **Font:** system Helvetica, no web font (the preview renders in Helvetica). Apply `font-family: Helvetica, Arial, sans-serif` to the body. Weights used: 400 (body) and 500 (medium — brand, heading, buttons, badge).
 - **Smooth scroll:** Lenis 1.3.x via importmap, e.g.
   ```html
   <script type="importmap">{ "imports": { "lenis": "https://unpkg.com/lenis@1.3.19/dist/lenis.mjs" } }</script>
@@ -1388,11 +1388,11 @@ The canvas must have real pixel size — give it `width:100%;height:100%` via CS
   Heading word stagger 85ms / dur 720ms / from y+26px; sub-line word stagger 22ms / dur 600ms /
   from y+14px; block reveals ~700ms `cubic-bezier(0.2,0,0,1)`.
 - **Breakpoints:** sm = 640px, plus the ≥1024px and ≥1440px/1920px root-font-size steps above.
-- **Type:** Onest, weights 400 / 500.
+- **Type:** Helvetica, Arial, sans-serif (system), weights 400 / 500.
 
 ## Assets
 
-None. (Fonts load from Google Fonts; the dithering texture is generated procedurally in-engine; no
+None. (The font is the system Helvetica; the dithering texture is generated procedurally in-engine; no
 models, images, or video.)
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

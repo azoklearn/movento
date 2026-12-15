@@ -31,7 +31,7 @@ Global reset: `* { box-sizing: border-box; }`, body uses `var(--font-body)`, `va
 
 ### Background
 
-Full-viewport looping background video, absolutely positioned, covering the entire page with `object-cover`. URL:
+Full-viewport looping background video, absolutely positioned, covering the entire page with `object-cover`. The whole page (video, navbar, hero) sits in a wrapper `<div class="relative min-h-screen overflow-hidden">` that the video fills. URL:
 
 ```
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260606_131516_eca35265-ea66-4fbd-8d52-22aae6e1a503.mp4
@@ -59,8 +59,8 @@ M 64 128 L 64.5 128 L 32 95 L 0 64 L 0 0 L 64 0 L 128 64 L 128 64.5 L 161 32 L 1
 - **Left:** Logo component.
 - **Center (desktop, hidden on mobile `md:flex`):** 5 nav links -- "Vault", "Plans", "Install", "News", "Help". Each is `text-sm font-medium`, color `var(--color-text)`, `transition-opacity hover:opacity-70`, gap-8.
 - **Right (desktop, hidden on mobile `md:flex`):** Two pill buttons with `gap-3`:
-  - "Start For Free": background `#7342E2`, white text, `text-sm font-semibold px-5 py-2.5 rounded-full`, hover shadow, active scale-95.
-  - "Sign In": background `#F2F2EE`, text `var(--color-text)`, same sizing/rounding.
+  - "Start For Free": background `#7342E2`, white text, `text-sm font-semibold px-5 py-2.5 rounded-full`, hover `shadow-lg`, active scale-95.
+  - "Sign In": background `#F2F2EE`, text `var(--color-text)`, same sizing/rounding and `shadow-lg` hover.
 - **Mobile (`md:hidden`):** Hamburger button using Lucide `Menu` icon (24px). Toggles to `X` icon when open.
 
 ---
@@ -77,24 +77,24 @@ Uses Framer Motion `AnimatePresence`. Two layers:
    - **Header:** Logo + circular close button (40x40, background `rgba(25,40,55,0.1)`, X icon 20px), with `whileTap={{ scale: 0.9 }}`.
    - **Divider:** 1px line, `rgba(25,40,55,0.12)`, margin `0 24px`.
    - **Nav links:** Each link staggers in from right (x: 24 to 0, delay `0.18 + i * 0.07`, duration 0.4s). Font size `1.1rem`, rounded-xl, hover `bg-black/10`.
-   - **CTA buttons:** Same "Start For Free" (`#7342E2`) and "Sign In" (`#F2F2EE`) as desktop, full-width, `py-3.5 rounded-full`, font size `0.95rem`.
+   - **CTA buttons:** Same "Start For Free" (`#7342E2`) and "Sign In" (`#F2F2EE`) as desktop, full-width, `py-3.5 rounded-full`, font size `0.95rem`. They sit at the bottom of the sheet (sheet is a flex column; the button group has `margin-top: auto`, `flex flex-col gap-3 p-6`).
 
 ---
 
 ### Hero Content
 
 - Centered container, max-width `1280px`, `relative z-10`.
-- Padding top: `clamp(40px, 8vw, 72px)`, bottom `48px`.
+- Padding top: `clamp(40px, 8vw, 72px)`, bottom `48px`, sides `20px`.
 - Inner content wrapper: max-width `660px`, centered.
 
 **Heading (`<h1>`):**
 - Font: `var(--font-heading)`.
-- Size: `clamp(1.65rem, 5vw, 3rem)`.
+- Size: `clamp(1.65rem, 5vw, 3rem)`; below 640px: `min(1.65rem, calc((100vw - 40px) / 15.2))` so the nowrap first line never overflows narrow phones, with the inline icons sized `0.82em`.
 - Line-height: `1.05`, letter-spacing: `-0.01em`.
 - Color: `var(--color-text)`.
 - Text-align: center.
 - Two lines:
-  - Line 1 (nowrap): `Lock` [Zap icon 24px] `Down Your` [LockKeyhole icon 24px] `Passwords`
+  - Line 1 (nowrap): `Lock{' '}<Zap/>{' '}Down Your{' '}<LockKeyhole/>{' '}Passwords` (Zap and LockKeyhole 24px, explicit spaces around both icons)
   - Line 2: `with Ironclad Security` [Fingerprint icon 24px]
 - All inline icons: color `#192837`, `display: inline`, `verticalAlign: middle`, `position: relative`, `top: -2px`, margin `0 4px` (Fingerprint has `marginLeft: 6px` only).
 - Animates: fade-up from `y: 28`, `opacity: 0`, duration 0.6s, ease `[0.22, 1, 0.36, 1]`, delay `0 * 0.15`.
@@ -102,12 +102,14 @@ Uses Framer Motion `AnimatePresence`. Two layers:
 **Subtext (`<p>`):**
 - Font: `var(--font-body)`.
 - Size: `clamp(0.9rem, 2.5vw, 1.1rem)`.
-- Color: `var(--color-text)` at `opacity: 0.8`.
+- Color: `rgba(25,40,55,0.8)` (the text color at 80%, set in the color itself — not `opacity: 0.8`, which the fade-up would overwrite by animating opacity to 1).
+- Margin-top: `20px` below the heading.
 - Max-width: `560px`, line-height `1.65`, text-align center.
 - Copy: "Zero stress, total control. Unbreakable storage, one-tap access, and pro-grade tools for your non-stop world."
 - Animates: same fade-up, delay `1 * 0.15`.
 
 **CTA Button:**
+- Margin-top: `32px` below the subtext.
 - Pill button (`borderRadius: 50px`), background `#7342E2`, white text.
 - Size: `clamp(0.9rem, 2vw, 1rem)`, padding `17px 24px`, min-width `210px`.
 - Box-shadow: `0 4px 24px rgba(115,66,226,0.28)`.

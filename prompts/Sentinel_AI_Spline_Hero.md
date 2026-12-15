@@ -1,6 +1,6 @@
 # SENTINEL AI — Spline 3D Security Hero
 
-Create a full-screen dark hero landing page for a security company called "SENTINEL AI" using React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and an embedded Spline 3D scene as the background. The tech stack uses `@splinetool/react-spline` and `@splinetool/runtime` for the 3D embed. Here is every detail:
+Create a full-screen dark hero landing page for a security company called "SENTINEL AI" using React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and an embedded Spline 3D scene as the background. The tech stack uses `@splinetool/react-spline` and `@splinetool/runtime` (pinned to an exact version, scene created with `renderer: 'webgl'` and a self-hosted `wasmPath`) for the 3D embed. Here is every detail:
 
 ## FONT
 
@@ -54,15 +54,15 @@ Map these in Tailwind config using the `hsl(var(--variable))` pattern. Add custo
 
 - `fixed top-0 left-0 right-0 z-50`, horizontal flex, `justify-between`, padding `px-8 lg:px-16 py-5`
 - Left: Logo text "SENTINEL" — `text-foreground text-xl font-semibold tracking-tight`
-- Center: Nav links array: `["Services", "About Us", "Projects", "Team", "Contacts"]` — each is `text-sm text-muted-foreground hover:text-foreground transition-colors uppercase tracking-widest`. Links use `href={#section-name}`. Hidden on mobile (`hidden md:flex`), with `gap-8`.
-- Right: "Get Quote" button using shadcn Button with a custom `navCta` variant: `text-foreground bg-nav-button hover:bg-nav-button/80 active:scale-[0.97] transition-all`. Size lg, with classes `hidden md:inline-flex rounded-lg uppercase text-xs tracking-widest px-6`.
+- Center: Nav links array: `["Services", "About Us", "Projects", "Team", "Contacts"]` — each is `text-sm text-muted-foreground hover:text-foreground transition-colors uppercase tracking-widest`. Links use `href={#section-name}`. Each link is `whitespace-nowrap`. Hidden on mobile (`hidden md:flex`), with `gap-5 lg:gap-8` (so "ABOUT US" never wraps between 768 and ~1000px).
+- Right: "Get Quote" button using shadcn Button with a custom `navCta` variant: `text-foreground bg-nav-button hover:bg-nav-button/80 active:scale-[0.97] transition-all`. Size lg (`h-11`), with classes `hidden md:inline-flex rounded-lg uppercase text-xs tracking-widest px-6 whitespace-nowrap`.
 
 ## HERO SECTION (full-screen, content at bottom-left)
 
 Structure:
 
 - Outer `<section>`: `relative min-h-screen flex items-end bg-hero-bg overflow-hidden`
-- **Spline 3D background** (absolute, full-size): Lazy-loaded via `React.lazy(() => import("@splinetool/react-spline"))` wrapped in `<Suspense>` with a fallback `<div className="absolute inset-0 bg-hero-bg" />`. The Spline component uses `scene="https://prod.spline.design/Slk6b8kz3LRlKiyk/scene.splinecode"` and `className="w-full h-full"`. Placed inside `<div className="absolute inset-0">`.
+- **Spline 3D background** (absolute, full-size): Lazy-loaded via `React.lazy(() => import("@splinetool/react-spline"))` wrapped in `<Suspense>` with a fallback `<div className="absolute inset-0 bg-hero-bg" />`. The Spline component uses `scene="https://prod.spline.design/Slk6b8kz3LRlKiyk/scene.splinecode"` and `className="w-full h-full"`. Pin `@splinetool/runtime` and create the scene with `renderer: 'webgl'` and a self-hosted `wasmPath` (see KEY DEPENDENCIES). Placed inside `<div className="absolute inset-0">`.
 - Dark overlay: `<div className="absolute inset-0 bg-black/30 z-[1] pointer-events-none" />`
 - Content container: `relative z-10 pointer-events-none w-full max-w-[90%] sm:max-w-md lg:max-w-2xl px-6 md:px-10 pb-10 md:pb-10 pt-32`
 
@@ -84,9 +84,9 @@ Simple wrapper: `<div className="bg-hero-bg min-h-screen">` containing `<Navbar 
 
 ## KEY DEPENDENCIES
 
-- `@splinetool/react-spline` and `@splinetool/runtime` for the 3D Spline embed
+- `@splinetool/react-spline` and `@splinetool/runtime` for the 3D Spline embed — pin `@splinetool/runtime` to an exact version (e.g. `2.0.249`, no `^`), create the scene with `renderer: 'webgl'` (the 2.x runtime otherwise picks WebGPU on its own, which throws shader errors in Chromium) and a self-hosted `wasmPath` (serve the runtime's `.wasm` files from your own origin instead of cdn.spline.design)
 - `tailwindcss-animate` plugin
-- shadcn/ui Button component with custom variants (`navCta`, `hero`, `heroOutline`)
+- shadcn/ui Button component with the custom variant `navCta`
 - `class-variance-authority` for button variants
 
 ## IMPORTANT NOTES

@@ -17,6 +17,8 @@ Two families, both **embedded as base64 `data:font/woff2` URIs inside `@font-fac
 | `FreeSans` | 400, 700 (two separate `@font-face` blocks) | `format('woff2')` | Body/UI font |
 | `Eloquia` | variable `200 800` | `format('woff2-variations')` | Display font for headline + card H1 |
 
+Sources: **FreeSans** is free (GNU FreeFont, FreeSans + FreeSansBold) — convert to woff2. **Eloquia is a paid commercial font**: use **Inter** (variable, wght + opsz axes) as its substitute, registered under the family name `Eloquia`, and add `'opsz' 24` to every Eloquia `font-variation-settings` (e.g. `'wght' var(--hl-wght), 'opsz' 24`).
+
 All three declare `font-display:block` (no FOUT — the entrance animation waits on `document.fonts.ready`).
 
 - Body stack: `'FreeSans',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif`
@@ -184,7 +186,7 @@ var HERO_W=681, HERO_H=219;             // hero block extents, reference px
 var REF_CARD_ASPECT=692/855;
 var RAMP_HI=1280, RAMP_LO=1000, PHOTO_MIN=0.42;
 var RAMP_LO2=820, PHOTO_MIN2=0.36;
-var TP={"pad":0.1076,"h1Top":0.08656,"h1Fs":0.06839,"subTop":0.17368,"subFs":0.0309,"emTop":0.25435,"emH":0.10257,"emR":0.0202,"ephFs":0.02702,"ephPad":0.0332,"pwTop":0.36851,"pwH":0.10839,"btnTop":0.50435,"btnH":0.10981,"btnFs":0.0275,"arrow":0.026,"btnGap":0.02,"divTop":0.68222,"orFs":0.02245,"orPad":0.051,"divH":0.0026,"gTop":0.76445,"gH":0.09966,"gIcon":0.032,"gtFs":0.03205,"gGap":0.026,"btTop":0.89668,"btFs":0.1058,"badgeH":0.0742,"heroLh":1.1246,"heroBot":0.06493,"heroGap":-0.30423,"heroSide":0.0525};
+var TP={"pad":0.1076,"h1Top":0.08656,"h1Fs":0.06839,"subTop":0.17368,"subFs":0.0309,"emTop":0.25435,"emH":0.10257,"emR":0.0202,"ephFs":0.02702,"ephPad":0.0332,"pwTop":0.36851,"pwH":0.10839,"btnTop":0.50435,"btnH":0.10981,"btnFs":0.0275,"arrow":0.026,"btnGap":0.02,"divTop":0.68222,"orFs":0.02245,"orPad":0.051,"divH":0.0026,"gTop":0.76445,"gH":0.09966,"gIcon":0.032,"gtFs":0.03205,"gGap":0.026,"btTop":0.89668,"btFs":0.02876,"heroFs":0.1058,"badgeH":0.0742,"heroLh":1.1246,"heroBot":0.06493,"heroGap":0.0306,"heroSide":0.0525};
 ```
 
 (`btFs` is `0.02876` and `heroFs` is `0.1058` — keep both keys.)
@@ -208,10 +210,11 @@ The two-column split has nowhere to go, so the photo becomes a **masthead band**
 
 - band = `round(vh*0.425)`; side margin = `round(vw*0.0525)`; footer = `round(vh*0.0297)`.
 - Photo becomes `width:100%;height:var(--band-h)`, and swaps to the `--wide` video with `object-position:50% 50%`.
-- Hero becomes a static flex column anchored to the band's bottom, with `--tp-hero-b`, `--tp-hero-gap` (note: **negative**, −0.30423 × band) and a scaled badge via `--badge-k = band*0.0742/37`.
+- Hero becomes a static flex column anchored to the band's bottom (`left/right: --tp-hero-side`, `bottom:0`), with `padding-bottom: --tp-hero-b`, `gap: --tp-hero-gap` = `round(band*0.0306)px` (the desktop 29px badge-to-headline spacing scaled to the band — a negative value is invalid in `gap`) and a scaled badge via `--badge-k = band*0.0742/37`.
+- Card position: `.pane{left:0;right:0;top:var(--band-h);bottom:0}`; `.card{left:var(--tp-side);right:var(--tp-side);top:var(--tp-foot);bottom:var(--tp-foot);width:auto;height:auto}` where `--tp-side` = the side margin and `--tp-foot` = the footer value above.
 - The headline goes inline-wrapping inside `.hl-wrap`; its measure is set to `round(headlineMeasure()*0.61)px` so the line can only break after "to". `headlineMeasure()` clones a hidden span with the computed font-family/size/weight/letter-spacing/word-spacing/variation-settings, measures "Find Signal to Action Instantly", and removes it.
 - The card interior goes **fluid, not scaled**: `card-in` becomes `inset:0`, `transform:none`. Every interior value is written as a CSS var derived from the card's own measure — vertical keys off `cardH`, `pad`/`orPad` off `cardW`, hero/badge keys off the band, everything else off `S = Math.min(cardH, cardW*REF_CARD_ASPECT)`. Camel-case TP keys convert to `--tp-kebab-case`.
-- Tablet CSS re-derives tracking proportionally, e.g. `letter-spacing:calc(var(--h1-ls)/var(--h1-fs)*var(--tp-h1-fs))`.
+- Tablet CSS re-derives tracking proportionally **in em** (token px ÷ token font-size; never divide px by px in `calc()`, Safari and Firefox reject it): card title `#h1{letter-spacing:-0.06em}`, `#sub` and inputs/Google/footer text `-0.012em`, OR label `0.0696em`, headline `-0.028em`.
 
 ### Mode C — `phone` (<700px) — `body.stacked`
 
