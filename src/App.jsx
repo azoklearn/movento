@@ -2334,7 +2334,7 @@ function WinbackOffer({ claim: explicit = "" }) {
 }
 
 // The welcome wheel: one spin, drawn on the server (api/collect-lead.js), up
-// to 10 € off lifetime or the month, kept for 48 hours with an email. Each
+// to 10 € off lifetime or the month, kept for 5 minutes with an email. Each
 // slice's share of the wheel is its real chance (WHEEL_SLICES), and the odds
 // are written under it. The point is the address: given before the payment,
 // it rides on it (api/mollie-checkout.js), so a buyer whose card is refused
@@ -2571,7 +2571,7 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
                 </h2>
                 <p className="mx-auto mt-2 max-w-[22rem] text-[14px] leading-6 text-white/58">
                   {phase === "won"
-                    ? t(`Enter your email to keep it for 48 hours: lifetime access at ${eur(life)}, or ${eur(month)} a month.`, `Entre ton email pour la garder 48 h : l'accès à vie à ${eur(life)}, ou ${eur(month)} par mois.`)
+                    ? t(`Enter your email to use it within 5 minutes: lifetime access at ${eur(life)}, or ${eur(month)} a month.`, `Entre ton email pour l'utiliser dans les 5 minutes : l'accès à vie à ${eur(life)}, ou ${eur(month)} par mois.`)
                     : t(`Up to −${wheelBest} € on your access. One free spin.`, `Jusqu'à −${wheelBest} € sur ton accès. Un tour, gratuit.`)}
                 </p>
                 <div className="mt-7"><WheelDisc rotation={rotation} spinning={phase !== "intro"} still={still} /></div>
@@ -2594,14 +2594,14 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
                 <p className="mt-3.5 text-[11px] leading-5 text-white/38">
                   {phase === "won"
                     ? t("Your email is used for your access and a few offers. No spam, unsubscribe in one click.", "Ton email sert à ton accès et à quelques offres. Pas de spam, désinscription en un clic.")
-                    : t(`Real odds: ${wheelOdds}. One spin per person, valid 48 h on lifetime or the month.`, `Chances réelles : ${wheelOdds}. Un tour par personne, valable 48 h sur l'accès à vie ou le mensuel.`)}
+                    : t(`Real odds: ${wheelOdds}. One spin per person, valid 5 minutes on lifetime or the month.`, `Chances réelles : ${wheelOdds}. Un tour par personne, valable 5 minutes sur l'accès à vie ou le mensuel.`)}
                 </p>
               </div>
             ) : (
               <div className="relative py-2">
                 <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="tick" className="h-5 w-5" /></span>
                 <h2 id="wheel-title" className="mt-4 text-[clamp(2rem,6vw,3rem)] font-[400] leading-[1.02] tracking-[-0.045em] text-white">{t(`Your −${off} € is on`, `Tes −${off} € sont activés`)}</h2>
-                <p className="mt-3 text-[14.5px] leading-6 text-white/60">{t(`Lifetime access at ${eur(life)}, or ${eur(month)} a month, until ${dealUntilLabel(deal.until)}.`, `L'accès à vie à ${eur(life)}, ou ${eur(month)} par mois, jusqu'au ${dealUntilLabel(deal.until)}.`)}</p>
+                <p className="mt-3 text-[14.5px] leading-6 text-white/60">{t(`Lifetime access at ${eur(life)}, or ${eur(month)} a month. It ends in`, `L'accès à vie à ${eur(life)}, ou ${eur(month)} par mois. Il expire dans`)} <DealCountdown until={deal.until} className="font-semibold text-white" />.</p>
                 <button type="button" onClick={() => { setOpen(false); track("wheel_cta"); if (onDone) onDone(); else window.location.assign("/pricing"); }} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90">
                   {t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" />
                 </button>
@@ -4058,7 +4058,7 @@ function getStoredLeadEmail() {
 }
 
 // The email-for-a-discount ticket (EmailDealPopup, api/collect-lead.js): kept
-// in this browser for its 48 hours. The reduction is the server's (DOWNSELL
+// in this browser for its 5 minutes. The reduction is the server's (DOWNSELL
 // in api/_shared.js); these figures only label it.
 const EMAIL_DEAL_KEY = "movento_email_deal";
 const EMAIL_DEAL_PLANS = new Set(["m1", "lifetime"]);
@@ -4080,12 +4080,21 @@ function useEmailDeal() {
   useEffect(() => {
     emailDealListeners.add(setDeal);
     // Drops it the moment it runs out, so no card keeps quoting an ended price.
-    const id = setInterval(() => setDeal((d) => (d && Number(d.until) <= Date.now() ? null : d)), 30000);
+    // Returns the same object otherwise, so nothing re-renders in between.
+    const id = setInterval(() => setDeal((d) => (d && Number(d.until) <= Date.now() ? null : d)), 1000);
     return () => { emailDealListeners.delete(setDeal); clearInterval(id); };
   }, []);
   return deal && Number(deal.until) > Date.now() ? deal : null;
 }
 const emailDealOff = (planId, deal) => (deal && EMAIL_DEAL_PLANS.has(planId) ? Number(deal.off) || 0 : 0);
+// The minutes left on the prize, ticking on its own so the page around it
+// does not re-render every second.
+function DealCountdown({ until, className = "" }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(id); }, []);
+  const left = Math.max(0, Math.ceil((Number(until) - now) / 1000));
+  return <span className={`tabular-nums ${className}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>;
+}
 const dealUntilLabel = (until) => new Intl.DateTimeFormat(t("en-GB", "fr-FR"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(Number(until)));
 const openEmailDeal = (source) => window.dispatchEvent(new CustomEvent("movento:emaildeal", { detail: { source } }));
 
@@ -8230,7 +8239,7 @@ function CgvPage() {
         <ul>
           <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées. {LIFETIME_RISES ? <>Ce prix est une offre de Noël valable jusqu'au 25 décembre 2026 inclus ; à partir du 26 décembre 2026, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li>
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
-          <li><strong className="text-white/75">Roue de bienvenue</strong> : un tour gratuit par personne, sans obligation d'achat. Le gain est tiré au hasard sur nos serveurs, et la part de chaque case sur la roue correspond à sa probabilité réelle ({wheelOdds}). Le gain s'applique à l'accès à vie ou au mensuel (pour le mensuel, à chaque échéance) s'il est utilisé dans les 48 heures avec l'adresse email donnée sur la roue.</li>
+          <li><strong className="text-white/75">Roue de bienvenue</strong> : un tour gratuit par personne, sans obligation d'achat. Le gain est tiré au hasard sur nos serveurs, et la part de chaque case sur la roue correspond à sa probabilité réelle ({wheelOdds}). Le gain s'applique à l'accès à vie ou au mensuel (pour le mensuel, à chaque échéance) s'il est utilisé dans les 5 minutes qui suivent la saisie de l'adresse email sur la roue, avec cette adresse ; il n'est pas renouvelé.</li>
           <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements mensuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
           <li>L'abonnement annuel ({eur(termOf("m12").price)} par an, copies illimitées) n'est plus proposé à l'achat depuis le 14 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
@@ -9055,7 +9064,7 @@ function PricingPage() {
           {emailDeal && (
             <div id="wheel-prize" className="mx-auto mb-4 flex w-fit max-w-full scroll-mt-32 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-emerald-400/10 px-4 py-2 text-center text-[13.5px] font-medium text-emerald-200 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)] sm:mb-5">
               <Icon name="gift" className="h-4 w-4" />
-              {t(`You won −${eur(emailDeal.off)} on the wheel: it is applied below, until ${dealUntilLabel(emailDeal.until)}.`, `Tu as gagné −${eur(emailDeal.off)} à la roue : c'est appliqué ci-dessous, jusqu'au ${dealUntilLabel(emailDeal.until)}.`)}
+              {t(`You won −${eur(emailDeal.off)} on the wheel: it is applied below. It ends in`, `Tu as gagné −${eur(emailDeal.off)} à la roue : c'est appliqué ci-dessous. Il expire dans`)} <DealCountdown until={emailDeal.until} className="font-semibold text-white" />
             </div>
           )}
           {/* The wheel, for whoever closed it. */}
@@ -9070,7 +9079,7 @@ function PricingPage() {
           )}
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), originalPrice: eur(planBasePrice(plan)), saveNote: t(`Wheel prize applied: −${eur(emailDealOff(plan.id, emailDeal))} · until ${dealUntilLabel(emailDeal.until)}`, `Gain de la roue appliqué : −${eur(emailDealOff(plan.id, emailDeal))} · jusqu'au ${dealUntilLabel(emailDeal.until)}`), ...(plan.id === "lifetime" ? { billedNote: t(`With your wheel prize you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton gain, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), originalPrice: eur(planBasePrice(plan)), saveNote: <>{t(`Wheel prize applied: −${eur(emailDealOff(plan.id, emailDeal))} · ends in`, `Gain de la roue appliqué : −${eur(emailDeal.off)} · expire dans`)} <DealCountdown until={emailDeal.until} /></>, ...(plan.id === "lifetime" ? { billedNote: t(`With your wheel prize you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton gain, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one

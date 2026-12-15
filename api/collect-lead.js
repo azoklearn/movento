@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { EMAIL_DEAL_HOURS, MOLLIE_PRICES, methodNotAllowed, normalizeEmail, notifyTelegram } from "./_shared.js";
+import { EMAIL_DEAL_MINUTES, MOLLIE_PRICES, methodNotAllowed, normalizeEmail, notifyTelegram } from "./_shared.js";
 import { WHEEL_SLICES } from "../shared/prompt-pricing.js";
 
 export default async function handler(req, res) {
@@ -37,10 +37,10 @@ export default async function handler(req, res) {
     const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.slice(0, 120) : null;
     const ref = typeof req.body?.ref === "string" ? req.body.ref.slice(0, 60) : null;
     // The email for a discount (src/App.jsx EmailDealPopup): a ticket good for
-    // EMAIL_DEAL_HOURS on the month and lifetime, at the DOWNSELL reduction.
+    // EMAIL_DEAL_MINUTES on the month and lifetime.
     // api/mollie-checkout.js reads it back, with this email, at the payment.
     // The wheel's prize, claimed with the email: one prize per email (a second
-    // spin keeps the first prize), good for EMAIL_DEAL_HOURS on the month and
+    // spin keeps the first prize), good for EMAIL_DEAL_MINUTES on the month and
     // lifetime. api/mollie-checkout.js reads the ticket back at the payment.
     const discount = req.body?.source === "discount";
     let deal = null;
@@ -49,11 +49,16 @@ export default async function handler(req, res) {
       const before = await redis.get(`wheel:email:${email}`);
       const off = Number(before?.off) || Number(won?.off) || 0;
       if (!off) return res.status(409).json({ error: "Lance d'abord la roue.", errorEn: "Spin the wheel first." });
-      if (!before) await redis.set(`wheel:email:${email}`, { off, at: Date.now() });
+      // The minutes run from the first claim of this email: claiming again
+      // does not start them over.
+      const first = Number(before?.at) || Date.now();
+      if (Date.now() >= first + EMAIL_DEAL_MINUTES * 60 * 1000) return res.status(409).json({ error: "Ton gain de la roue a expiré.", errorEn: "Your wheel prize has expired.", expired: true });
+      if (!before) await redis.set(`wheel:email:${email}`, { off, at: first });
       if (won) await redis.del(`wheel:spin:${req.body.spin}`);
       const token = randomBytes(24).toString("base64url");
-      const until = Date.now() + EMAIL_DEAL_HOURS * 3600 * 1000;
-      await redis.set(`mollie:emaildeal:${token}`, { email, until, off }, { ex: EMAIL_DEAL_HOURS * 3600 });
+      const until = first + EMAIL_DEAL_MINUTES * 60 * 1000;
+      // Kept a little past its end, for a checkout started in the last seconds.
+      await redis.set(`mollie:emaildeal:${token}`, { email, until, off }, { ex: EMAIL_DEAL_MINUTES * 60 + 120 });
       const prices = Object.fromEntries(["m1", "lifetime"].map((p) => [p, Number((Number(MOLLIE_PRICES[p]) - off).toFixed(2))]));
       deal = { token, until, email, off, prices, kept: Boolean(before) };
     }
