@@ -515,6 +515,7 @@ video::-webkit-media-controls-start-playback-button {
   mask-composite: exclude;
   pointer-events: none;
 }
+.mv-wheel-screen { background: #050505; }
 .mv-wheel-tick { transform-origin: 50% 20%; animation: mv-wheel-tick .16s ease-in-out 22 alternate; }
 @keyframes mv-wheel-tick { from { transform: translateX(-50%) rotate(-9deg); } to { transform: translateX(-50%) rotate(7deg); } }
 
