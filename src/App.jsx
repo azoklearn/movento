@@ -10230,6 +10230,27 @@ function AdminLeadsPage() {
     setFresh(new Set());
   }
 
+  // Everyone known without a paid access today (api/leads.js ?export=prospects),
+  // for a follow-up mailing: leads, onboarding accounts, Studio users.
+  const [prospectBusy, setProspectBusy] = useState(false);
+  async function exportProspects() {
+    setProspectBusy(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/leads?export=prospects&format=csv`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error(response.status === 401 ? "Token refusé." : "Export impossible.");
+      const url = URL.createObjectURL(await response.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `movento-emails-sans-acces-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      window.alert(error.message);
+    } finally {
+      setProspectBusy(false);
+    }
+  }
+
   function exportCsv() {
     const rows = [["email", "date", "prompt", "ref", "source", "dernier paiement"]].concat(
       state.leads.map((l) => [l.email, l.registeredAt || "", l.prompt || "", l.ref || "", l.source || "", l.lastAttempt ? `${l.lastAttempt.status} ${l.lastAttempt.plan} ${l.lastAttempt.amount}` : ""]),
@@ -10293,6 +10314,7 @@ function AdminLeadsPage() {
               {live ? "En direct" : "En pause"}
             </button>
             <button onClick={exportCsv} className="rounded-full border border-white/10 bg-[#121214] px-3.5 py-2 text-xs font-semibold text-white/60 transition hover:text-[#FAFAFA]">CSV</button>
+            <button onClick={exportProspects} disabled={prospectBusy} title="Tous les emails connus sans accès payant : prompts gratuits, roue, paiements non aboutis, questionnaire, Studio" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy ? "…" : "Emails sans accès (CSV)"}</button>
             <button onClick={forget} className="rounded-full border border-white/10 bg-[#121214] px-3.5 py-2 text-xs font-semibold text-white/40 transition hover:text-[#FAFAFA]">Quitter</button>
           </div>
         </div>

@@ -1227,7 +1227,7 @@ export async function redisClearAccess(normalizedEmail) {
 // One sorted set rather than a key per email: the check is a single ZSCORE, and
 // the admin list wants them ordered by when they were blocked.
 // ---------------------------------------------------------------------------
-const BLOCKED_KEY = "blocked";
+export const BLOCKED_KEY = "blocked";
 
 export async function redisIsBlocked(email) {
   const normalizedEmail = normalizeEmail(email);
