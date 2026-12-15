@@ -5470,7 +5470,7 @@ function CustomOrderForm() {
         <ol className="mt-8 grid gap-3">
           {steps.map(([title, text], i) => (
             <li key={title} className="flex gap-4 rounded-2xl bg-white/[0.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
-              <span className="mv-chrome grid h-8 w-8 flex-none place-items-center rounded-full text-[13px] font-bold"><span className="relative z-[1]">{i + 1}</span></span>
+              <span className="mv-chrome mv-chrome-still grid h-8 w-8 flex-none place-items-center rounded-full text-[13px] font-bold"><span className="relative z-[1]">{i + 1}</span></span>
               <span><span className="block text-[15px] font-medium text-white">{title}</span><span className="mt-0.5 block text-[13.5px] leading-6 text-white/50">{text}</span></span>
             </li>
           ))}
@@ -9097,7 +9097,7 @@ function PricingPage() {
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}
           <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-4 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)] sm:flex-row sm:items-center sm:p-6 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth}`}>
-            <span className="mv-chrome grid h-11 w-11 flex-none place-items-center rounded-2xl"><Icon name="sparkles" className="relative z-[1] h-5 w-5" /></span>
+            <span className="mv-chrome mv-chrome-still grid h-11 w-11 flex-none place-items-center rounded-2xl"><Icon name="sparkles" className="relative z-[1] h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
               <span className="mt-1 block text-[13.5px] leading-6 text-white/50">{t("A site that inspires you, or your own brand with your logo: send text and pictures, your prompt is delivered within 48 h.", "Un site qui t'inspire, ou ta marque avec ton logo : envoie du texte et des images, ton prompt est livré en 48 h.")}</span>
