@@ -2355,6 +2355,12 @@ const WHEEL_ARCS = (() => {
   let a = 0;
   return WHEEL_SLICES.map((w) => { const arc = [a, a + w.share * 360]; a += w.share * 360; return arc; });
 })();
+// At rest the best slice sits under the pointer, its label upright; every
+// label reads upright when its slice comes to the top.
+const WHEEL_REST = (() => {
+  const i = WHEEL_SLICES.findIndex((w) => w.off === Math.max(...WHEEL_SLICES.map((x) => x.off)));
+  return -(WHEEL_ARCS[i][0] + WHEEL_ARCS[i][1]) / 2;
+})();
 function wheelPath(r, a0, a1) {
   const p = (a) => [r + r * Math.sin((a * Math.PI) / 180), r - r * Math.cos((a * Math.PI) / 180)];
   const [x0, y0] = p(a0);
@@ -2364,7 +2370,7 @@ function wheelPath(r, a0, a1) {
 function WheelDisc({ rotation, spinning, still }) {
   const R = 150;
   return (
-    <div className="relative mx-auto aspect-square w-[min(72vw,280px)]">
+    <div className="relative mx-auto aspect-square w-[min(76vw,42vh,380px)] min-w-[220px]">
       {/* The chrome rim: the same turning metal as the hero's button. */}
       <div className="mv-chrome-wrap absolute inset-0 rounded-full p-[5px] shadow-[0_30px_80px_-30px_rgba(194,91,245,.7)]">
         <span aria-hidden="true" className="mv-chrome-spin" />
@@ -2391,7 +2397,7 @@ function WheelDisc({ rotation, spinning, still }) {
               return (
                 <g key={i}>
                   <path d={wheelPath(R, a0, a1)} fill={big ? "url(#wheel-chrome)" : i % 2 ? "#17181d" : "#23252c"} stroke="rgba(255,255,255,.18)" strokeWidth="1" />
-                  <text x={R} y={big ? 64 : 30} dominantBaseline="middle" transform={`rotate(${mid} ${R} ${R})${mid > 90 && mid < 270 ? ` rotate(180 ${R} ${big ? 64 : 30})` : ""}`} textAnchor="middle" fill={big ? "#0b0b0d" : "rgba(255,255,255,.82)"} style={{ font: big ? "600 34px var(--font-sans, sans-serif)" : "600 12.5px var(--font-sans, sans-serif)", letterSpacing: big ? "-0.03em" : "0" }}>−{w.off} €</text>
+                  <text x={R} y={big ? 64 : 30} dominantBaseline="middle" transform={`rotate(${mid} ${R} ${R})`} textAnchor="middle" fill={big ? "#0b0b0d" : "rgba(255,255,255,.82)"} style={{ font: big ? "600 34px var(--font-sans, sans-serif)" : "600 12.5px var(--font-sans, sans-serif)", letterSpacing: big ? "-0.03em" : "0" }}>−{w.off} €</text>
                 </g>
               );
             })}
@@ -2436,7 +2442,7 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState("intro"); // intro → spinning → won → done
   const [prize, setPrize] = useState(null); // { spin, slice, off }
-  const [rotation, setRotation] = useState(0);
+  const [rotation, setRotation] = useState(WHEEL_REST);
   const [email, setEmail] = useState(() => getStoredLeadEmail() || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -2479,6 +2485,13 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open, phase]);
+  // The page behind stays put while the wheel is up.
+  useEffect(() => {
+    if (!open) return undefined;
+    const before = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => { document.documentElement.style.overflow = before; };
+  }, [open]);
   useEffect(() => {
     if (phase === "won") { const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 80); return () => window.clearTimeout(id); }
     return undefined;
@@ -2543,15 +2556,17 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="wheel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center sm:p-4" onClick={close}>
-          <motion.div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="wheel-title" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="mv-wheel-card relative max-h-[94dvh] w-full max-w-[440px] overflow-y-auto overflow-x-hidden rounded-[28px] p-6 pb-6 text-center sm:p-8">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_80%)]" />
-            <button type="button" onClick={close} disabled={phase === "spinning"} aria-label={t("Close", "Fermer")} className="absolute right-3.5 top-3.5 z-[2] grid h-9 w-9 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white disabled:opacity-30"><Icon name="close" className="h-4 w-4" /></button>
+        <motion.div key="wheel" ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="wheel-title" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="mv-wheel-screen fixed inset-0 z-[75] isolate overflow-y-auto overflow-x-hidden overscroll-contain">
+          {/* Full screen: the hero's chrome ribbons behind, dimmed at the centre. */}
+          <ChromeRibbons />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-[1] bg-[radial-gradient(60%_65%_at_50%_50%,rgba(5,5,6,.9),rgba(5,5,6,.62)_55%,rgba(5,5,6,.25)_90%)]" />
+          <button type="button" onClick={close} disabled={phase === "spinning"} aria-label={t("Close", "Fermer")} className="fixed right-4 top-4 z-[2] grid h-11 w-11 place-items-center rounded-full bg-white/[0.06] text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] backdrop-blur-md transition hover:bg-white/[0.12] hover:text-white disabled:opacity-30 sm:right-6 sm:top-6"><Icon name="close" className="h-4 w-4" /></button>
+          <motion.div initial={{ opacity: 0, y: 28, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }} className="relative mx-auto flex min-h-full w-full max-w-[520px] flex-col justify-center px-5 py-16 text-center">
 
             {phase !== "done" ? (
               <div className="relative">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name="gift" className="h-3.5 w-3.5" />{t("Welcome wheel", "Roue de bienvenue")}</span>
-                <h2 id="wheel-title" className="mt-3.5 text-[28px] font-[420] leading-[1.05] tracking-[-0.04em] text-white sm:text-[32px]">
+                <h2 id="wheel-title" className="mt-4 text-[clamp(2rem,7vw,3.4rem)] font-[400] leading-[1.02] tracking-[-0.045em] text-white">
                   {phase === "won" ? (off === wheelBest ? t(`You won −${off} €!`, `Tu as gagné −${off} € !`) : t(`You won −${off} €`, `Tu as gagné −${off} €`)) : t("Try your luck", "Tente ta chance")}
                 </h2>
                 <p className="mx-auto mt-2 max-w-[22rem] text-[14px] leading-6 text-white/58">
@@ -2559,7 +2574,7 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
                     ? t(`Enter your email to keep it for 48 hours: lifetime access at ${eur(life)}, or ${eur(month)} a month.`, `Entre ton email pour la garder 48 h : l'accès à vie à ${eur(life)}, ou ${eur(month)} par mois.`)
                     : t(`Up to −${wheelBest} € on your access. One free spin.`, `Jusqu'à −${wheelBest} € sur ton accès. Un tour, gratuit.`)}
                 </p>
-                <div className="mt-6"><WheelDisc rotation={rotation} spinning={phase !== "intro"} still={still} /></div>
+                <div className="mt-7"><WheelDisc rotation={rotation} spinning={phase !== "intro"} still={still} /></div>
                 {phase === "won" ? (
                   <form onSubmit={claim} className="mt-6" noValidate>
                     <label className="sr-only" htmlFor="wheel-email">Email</label>
@@ -2585,7 +2600,7 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
             ) : (
               <div className="relative py-2">
                 <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="tick" className="h-5 w-5" /></span>
-                <h2 id="wheel-title" className="mt-4 text-[28px] font-[420] leading-[1.05] tracking-[-0.04em] text-white">{t(`Your −${off} € is on`, `Tes −${off} € sont activés`)}</h2>
+                <h2 id="wheel-title" className="mt-4 text-[clamp(2rem,6vw,3rem)] font-[400] leading-[1.02] tracking-[-0.045em] text-white">{t(`Your −${off} € is on`, `Tes −${off} € sont activés`)}</h2>
                 <p className="mt-3 text-[14.5px] leading-6 text-white/60">{t(`Lifetime access at ${eur(life)}, or ${eur(month)} a month, until ${dealUntilLabel(deal.until)}.`, `L'accès à vie à ${eur(life)}, ou ${eur(month)} par mois, jusqu'au ${dealUntilLabel(deal.until)}.`)}</p>
                 <button type="button" onClick={() => { setOpen(false); track("wheel_cta"); if (onDone) onDone(); else window.location.assign("/pricing"); }} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90">
                   {t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" />
@@ -5050,7 +5065,6 @@ function MoventoPages() {
       </section>
 
       {!hasPremiumAccess && <StickyOffer hidden={Boolean(previewItem)} />}
-      <EmailDealPopup active={!hasPremiumAccess && !previewItem} delay={30000} />
       <SiteFooter className="pb-24" />
     </main>
   );
@@ -8946,9 +8960,10 @@ function PricingPage() {
   return (
     <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <WinbackOffer />
-      {/* The email for a discount, in place of the exit offer: the same
-          reduction, but it brings the address with it. */}
-      <EmailDealPopup delay={12000} backButton blocked={Boolean(checkoutPlan)} onDone={scrollToPlans} />
+      {/* The welcome wheel, full screen, as the pricing page opens (once a
+          visit, until this browser has a prize). It replaces the exit offer:
+          the same kind of reduction, but it brings the address with it. */}
+      <EmailDealPopup delay={700} blocked={Boolean(checkoutPlan)} onDone={() => window.setTimeout(() => (document.getElementById("wheel-prize") || document.getElementById("plans"))?.scrollIntoView({ behavior: "smooth", block: "start" }), 120)} />
       <AnimatePresence>
         {checkoutPlan && (
           <CheckoutOverlay
@@ -9036,7 +9051,14 @@ function PricingPage() {
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision. */}
         <div className={fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
-          {/* The email discount, for whoever closed its popup. */}
+          {/* The wheel's prize, said once above the cards that apply it. */}
+          {emailDeal && (
+            <div id="wheel-prize" className="mx-auto mb-4 flex w-fit max-w-full scroll-mt-32 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full bg-emerald-400/10 px-4 py-2 text-center text-[13.5px] font-medium text-emerald-200 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.3)] sm:mb-5">
+              <Icon name="gift" className="h-4 w-4" />
+              {t(`You won −${eur(emailDeal.off)} on the wheel: it is applied below, until ${dealUntilLabel(emailDeal.until)}.`, `Tu as gagné −${eur(emailDeal.off)} à la roue : c'est appliqué ci-dessous, jusqu'au ${dealUntilLabel(emailDeal.until)}.`)}
+            </div>
+          )}
+          {/* The wheel, for whoever closed it. */}
           {!emailDeal && (
             <div className="mb-4 flex justify-center sm:mb-5">
               <button type="button" onClick={() => openEmailDeal("pricing_link")} className="inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:bg-white/[0.08] hover:text-white">
@@ -9048,7 +9070,7 @@ function PricingPage() {
           )}
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), saveNote: t(`Wheel prize −${eur(emailDealOff(plan.id, emailDeal))} · until ${dealUntilLabel(emailDeal.until)}`, `Gain de la roue −${eur(emailDealOff(plan.id, emailDeal))} · jusqu'au ${dealUntilLabel(emailDeal.until)}`), ...(plan.id === "lifetime" ? { billedNote: t(`With your wheel prize you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton gain, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), originalPrice: eur(planBasePrice(plan)), saveNote: t(`Wheel prize applied: −${eur(emailDealOff(plan.id, emailDeal))} · until ${dealUntilLabel(emailDeal.until)}`, `Gain de la roue appliqué : −${eur(emailDealOff(plan.id, emailDeal))} · jusqu'au ${dealUntilLabel(emailDeal.until)}`), ...(plan.id === "lifetime" ? { billedNote: t(`With your wheel prize you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton gain, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one

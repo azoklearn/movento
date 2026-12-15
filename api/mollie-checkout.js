@@ -339,7 +339,7 @@ export default async function handler(req, res) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : (emailDeal ? "Movento — Accès à vie · roue de bienvenue" : lifetimeDescription(base, offer || downsell))) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailDeal ? " · offre spéciale" : ""}${addonText}`,
+        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : (emailDeal ? lifetimeDescription(base, true).replace("offre spéciale", "gain de la roue") : lifetimeDescription(base, offer || downsell))) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${emailDeal ? ` · gain de la roue −${emailDeal}€` : offer || downsell ? " · offre spéciale" : ""}${addonText}`,
         customerId,
         // "first" stores the card as a mandate: for a subscription (the
         // month, the year) the charges that follow; for lifetime, the options
