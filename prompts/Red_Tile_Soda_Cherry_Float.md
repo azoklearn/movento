@@ -10,8 +10,8 @@ Build a single-page scroll story for a fictional soda bar, **Red Tile Soda**, wh
 |---|---|---|
 | Build clip, original (Seedance 2.5, upscaled, 1080×1920, 24 fps, 361 frames, 15.04 s) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261211_150315_39226edb-0050-43ce-8e18-5664045f3339.mp4` | Source A of the spliced build clip |
 | Soda-step clip (Seedance 2.5, upscaled, 1080×1920, 24 fps, 97 frames, 4.04 s) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261211_184302_9ba11d5a-ed37-4ff5-a21d-db8b1d7336fc.mp4` | Source B: replaces the original soda step |
-| Empty-glass still (1080×1920 PNG, the clip's first frame) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261211_090451_b2391564-aa45-40cf-8781-f70f9da2b319.png` | Shown until the first clip frames are ready, and for reduced motion |
-| Finished-drink still (1080×1920 PNG) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261211_100115_3e8b073c-0b4a-4dca-a752-dfcd54eff77f.png` | Reduced motion, last 0.3 s of the timeline |
+| Empty-glass still (1520×2688 PNG, an approximation of the clip's first frame: the glass is drawn slightly differently) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261211_090451_b2391564-aa45-40cf-8781-f70f9da2b319.png` | Shown until the first clip frames are ready, and for reduced motion |
+| Finished-drink still (1520×2688 PNG) | `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261211_100115_3e8b073c-0b4a-4dca-a752-dfcd54eff77f.png` | Reduced motion, last 0.3 s of the timeline |
 
 Load both stills through the image proxy, 1080 px wide, with `crossOrigin = 'anonymous'`:
 `https://images.higgs.ai/?default=1&output=webp&url=<encodeURIComponent(url)>&w=1080&q=85`
@@ -71,7 +71,7 @@ Fallbacks: `'Newsreader', Georgia, serif`, `'Instrument Sans', system-ui, sans-s
 
 The design is drawn on a 1440×900 canvas. One design pixel is `--u: min(100vw / 1440, 100vh / 900)`, so the layout scales with whichever side is tighter. All sizes below are in `--u` unless marked px.
 
-Global: `box-sizing: border-box`, no margins, `-webkit-font-smoothing: antialiased`, `overflow-x: hidden`, background `--page` on html and body.
+Global: `box-sizing: border-box`, no margins, `-webkit-font-smoothing: antialiased`, background `--page` on html and body, and `overflow-x: clip` on body only (`overflow-x: hidden` on html or body would break the sticky `.pin` blocks).
 
 ---
 
@@ -99,7 +99,7 @@ Heights: `#s1` 100vh, `#s2` 130vh, `#s3` 130vh, `#s4` 160vh (total 520vh).
 Shared text styles:
 - **.step** number: left 56, top 178, Instrument Sans 500, max(13px, 24), `--accent`, letter-spacing 0.02em.
 - **.copy**: left 46, bottom 300, Instrument Sans max(14px, 23), line-height 1.42, ink, max-width 420.
-- **.head**: left 40, bottom 118, Newsreader 540, `opsz 72`, size 118, line-height 0.9, letter-spacing −0.028em, ink, no wrap. The text is inside `.line > span`; `.line` is `display: block; overflow: hidden; padding: .22em 0 .14em; margin: -.22em 0 -.14em` so the reveal mask never clips the tall glyph tops. **Fit:** on desktop, after layout and again when fonts load, any headline whose natural width would pass `glass centre − 0.5 × glass width − 28 px` gets its font-size scaled down by `room / width` so it ends before the glass (only "Fizz in the middle" is affected on 16:9 screens).
+- **.head**: left 40, bottom 118, Newsreader 540, `opsz 72`, size 118, line-height 0.9, letter-spacing −0.028em, ink, no wrap. The text is inside `.line > span`; `.line` is `display: block; overflow: hidden; padding: .22em 0 .14em; margin: -.22em 0 -.14em` so the reveal mask never clips the tall glyph tops. **Fit:** on desktop, after layout and again when fonts load, any headline whose natural width would pass `glass centre − 0.5 × glass width − 28 px` gets its font-size scaled down by `room / width` (room = that limit − the headline's left edge) so it ends before the glass (only "Fizz in the middle" is affected on 16:9 screens).
 
 Content, exactly:
 
@@ -152,7 +152,7 @@ Erode the matte about one texel: sample the matte at ±1 texel in x and y, take 
 
 Blend the two frames **premultiplied**: `k = mix(vec4(A.rgb·A.a, A.a), vec4(B.rgb·B.a, B.a), uMix)`. Mixing unpremultiplied colours leaks the keyed-out green of one frame into the other as a grey ghost.
 
-Edge fade multiplier: `smoothstep(0, fadeL, u) · (fadeR > 0 ? smoothstep(1, 1 − fadeR, u) : 1) · smoothstep(0, fadeTop, v) · smoothstep(1, .99, v)`, with fadeL = 0.01 when the frame's left edge is on screen (else 0.002), fadeR = 0 when the right edge is extended (else 0.002), fadeTop = 0.002 (0.08 only if the frame top were below the screen top). Output `o = k · edge`. Blend mode `ONE, ONE_MINUS_SRC_ALPHA`, clear to transparent.
+Edge fade multiplier: `smoothstep(0, fadeL, u) · (fadeR > 0 ? 1.0 − smoothstep(1 − fadeR, 1.0, u) : 1) · smoothstep(0, fadeTop, v) · (1.0 − smoothstep(.99, 1.0, v))` (never write smoothstep with edge0 > edge1: it is undefined in GLSL), with fadeL = 0.01 when the frame's left edge is on screen (else 0.002), fadeR = 0 when the right edge is extended (else 0.002), fadeTop = 0.002 (0.08 only if the frame top were below the screen top). Output `o = k · edge`. Blend mode `ONE, ONE_MINUS_SRC_ALPHA`, clear to transparent.
 
 Upload textures with `texImage2D(RGBA, RGBA, UNSIGNED_BYTE, ImageBitmap)` only when the bitmap changes (RGB uploads from GPU bitmaps force a slow readback). Skip the whole draw when the frame pair and the mix (rounded to 1/16) are unchanged.
 
@@ -161,9 +161,9 @@ Upload textures with `texImage2D(RGBA, RGBA, UNSIGNED_BYTE, ImageBitmap)` only w
 ## 7. Frame cache (why: a `<video>` cannot seek smoothly frame by frame)
 
 A blob Web Worker loads everything off the main thread:
-1. `importScripts('https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js')`.
+1. `importScripts('https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js')`. A blob worker cannot resolve relative paths: every URL it uses (script and clips) must be absolute; if you self-host, build it on the page with `new URL(path, location.href).href` and pass it in.
 2. Fetch both clips as ArrayBuffers, demux with MP4Box (extract all samples, read `avcC` into the decoder description).
-3. Decode both clips at the same time with WebCodecs `VideoDecoder`. Back-pressure: wait while more than 16 frames are out at the encoders or the decode queue is over 6.
+3. Decode both clips at the same time with WebCodecs `VideoDecoder`. Back-pressure: wait while more than 16 frames are out at the encoders or the decode queue is over 6. Both decode loops can be waiting at the same time, so keep a list of waiting resolvers (wake them all) rather than one shared promise slot, or one loop blocks forever.
 4. Each decoded frame → `createImageBitmap` → routed by the splice rules above → one of **4 nested encoder workers**, which draw it into an `OffscreenCanvas` of the cache size (with the clip B transform, and for the 3 blend frames the clip A frame underneath and the B frame at 1/4, 2/4, 3/4 opacity) and `convertToBlob({ type: 'image/jpeg', quality: .9 })`.
 5. Post `{ total: 355 }` first, then `{ i, blob }` per frame as they finish (any order), then `{ done }`.
 

@@ -26,7 +26,7 @@ One family: **Inter**, loaded as a variable font with optical sizing in `index.h
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet" />
 ```
 
 The rest of the `<head>`: `<meta charset="UTF-8" />`, the standard viewport meta, `<title>Bingchiling — AI Image Generation</title>`, and this meta description:
@@ -148,7 +148,7 @@ html, body {
 .btn-glass:hover { transform: translateY(-1px); }
 .btn-glass:active { transform: translateY(0); }
 .btn-ghost {
-  transition: opacity var(--duration-base) var(--ease-out-quad), gap var(--duration-base) var(--ease-out-quad);
+  transition: color var(--duration-base) var(--ease-out-quad);
 }
 .logo-item {
   transition: opacity var(--duration-base) var(--ease-out-quad);
@@ -160,12 +160,12 @@ html, body {
 
 ## LAYER 5 — BACKGROUND ASSET
 
-One looping video fills the hero, served from the CDN — do not swap it for a stock or placeholder URL:
+One looping video fills the hero. Download `https://cdn.5sdesign.art/projects/bingchiling/hero.mp4` into `public/hero.mp4` and serve it locally — do not hotlink the CDN, and do not swap it for a stock or placeholder file:
 
 ```jsx
 <video
   className="fade absolute inset-0 h-full w-full object-cover"
-  src="https://cdn.5sdesign.art/projects/bingchiling/hero.mp4"
+  src="/hero.mp4"
   autoPlay
   muted
   loop
@@ -262,7 +262,7 @@ Wrapper: `<div className="flex flex-1 flex-col items-center justify-center pt-16
 - **Subheadline**: `<p className="rise d-4 mt-6 max-w-2xl text-balance text-base leading-relaxed text-white/70 sm:text-lg">From a single line of text to gallery-ready art, Bingchiling gives you the speed, control, and quality to create visuals that used to take a studio.</p>`
 - **CTA row**: `<div className="rise d-5 mt-10 flex flex-wrap items-center justify-center gap-4">`
   - Primary: `<a href="#" className="btn-glass rounded-full border border-white/25 bg-white/10 px-7 py-3 text-sm font-medium text-white backdrop-blur-md hover:bg-white/20">Start Creating Free</a>`
-  - Secondary (ghost): `<a href="#" className="btn-ghost group flex items-center gap-2 px-2 py-3 text-sm font-medium text-white/85 hover:opacity-100">See It in Action</a>` followed by the ghost-CTA chevron from Layer 6, which nudges `translate-x-0.5` on group hover.
+  - Secondary (ghost): `<a href="#" className="btn-ghost group flex items-center gap-2 px-2 py-3 text-sm font-medium text-white/85 hover:text-white">See It in Action <svg …/></a>` — the ghost-CTA chevron `<svg>` from Layer 6 sits INSIDE the link, after the text "See It in Action", so it nudges `translate-x-0.5` on group hover.
 
 ### Element 3 — Trust strip
 
@@ -348,7 +348,7 @@ Reproduce exactly. Do not:
 - Replace the CSS keyframe entrances with an animation library, scroll reveals, or JS-gated opacity.
 - Skip or renumber the delays — 0.08 / 0.18 / 0.3 / 0.42 / 0.56s on `--ease-out-quart`, video fade first at 0s.
 - Rename or redraw the five trust-strip logos — the names and paths are the asset.
-- Swap the CDN video URL for a stock or placeholder file.
+- Hotlink the CDN video, or swap it for a stock or placeholder file — download it into `public/hero.mp4`.
 - Add an outer frame, rounded page corners, or padding around the section — the hero is full-bleed.
 
 If a constraint conflicts with a framework limit, clamp to the nearest valid value and leave a comment — do not silently change.
@@ -387,7 +387,7 @@ export default defineConfig({
 - [ ] Vite 6 + React 19 scaffold, JSX only; `npm i -D tailwindcss@4 @tailwindcss/vite @vitejs/plugin-react`.
 - [ ] `src/index.css` pasted verbatim from Layer 4, starting with `@import "tailwindcss";`.
 - [ ] `index.html` loads the Inter optical-sizing axis string, title `Bingchiling — AI Image Generation`.
-- [ ] Video src is `https://cdn.5sdesign.art/projects/bingchiling/hero.mp4` with `autoPlay muted loop playsInline` and the `fade` class; both overlays stacked above it.
+- [ ] Video downloaded to `public/hero.mp4` (from `https://cdn.5sdesign.art/projects/bingchiling/hero.mp4`), src `/hero.mp4`, with `autoPlay muted loop playsInline` and the `fade` class; both overlays stacked above it.
 - [ ] Nav pill: `max-w-3xl`, `rounded-xl`, `bg-black/25`, `backdrop-blur-md`, asymmetric `pl-4 pr-2`; gradient logo mark + `Bingchiling` wordmark; five links (first active white); `Try for free` glass CTA.
 - [ ] Badge: gold `New` chip (`#3a2a0e` text) + `Introducing Our Most Advanced Image Model Yet` + chevron.
 - [ ] Headline / subheadline / CTA row with exact classes and copy; ghost CTA chevron nudges on hover.

@@ -48,7 +48,7 @@ Stack: `"Inter", "Segoe UI", system-ui, sans-serif`
 Family name exactly: `"BubbledotICG-FinePos"`
 
 **3. Geist Pixel Circle** (fallback display only) local `@font-face`:
-- `fonts/GeistPixel-Circle.woff2`
+- `fonts/GeistPixel-Circle.woff2` — download it from `https://cdn.jsdelivr.net/npm/geist@1.10.0/dist/fonts/geist-pixel/GeistPixel-Circle.woff2`
 - weight 400, `font-display: swap`
 - Display stack: `"BubbledotICG-FinePos", "Geist Pixel Circle", monospace`
 
@@ -132,9 +132,8 @@ Column, text-center, max-width `900px`.
 - Margin-bottom `clamp(16px, 2.5vh, 26px)`
 - Stagger delay `--d: 0.05s`
 
-**Three overlapping avatar rings** (not full solid white disks):
-- Outer ring: size `--trust-size`, bg `#28282a`, border `1px solid rgba(255,255,255,0.4)`, **padding `5px`**
-- Inner white circle fills the padded area (`border-radius: 50%`, bg `#fff`)
+**Three overlapping avatars — solid white disks of 42px** (size `--trust-size`):
+- `border-radius: 50%`, bg `#fff`, **no** dark ring, no padding, no border
 - Icons (black `#111`) via Font Awesome brands, font-size `calc(var(--trust-size) * 0.34)`:
   1. `fa-brands fa-microsoft`
   2. `fa-brands fa-amazon`
@@ -143,7 +142,7 @@ Column, text-center, max-width `900px`.
 - Hover lift: a1 `-2px`, a2 `-4px`, a3 `-2px` (0.35s)
 
 **Trust pill** (overlaps last avatar):
-- Same height as avatars, bg `#28282a`, border same as avatars, radius 999
+- Same height as avatars, bg `#28282a`, no light border (at most `1px solid rgba(255,255,255,0.06)`), radius 999
 - Left margin `-0.42 * trust-size`; left padding `0.58 * trust-size` so text clears overlap
 - Text: `Trusted by 2000+ Enterprises` — Inter 500, `#c4c2c3`, size `clamp(12px, 1.4vw, 13.5px)` (12px on mobile)
 
@@ -157,7 +156,7 @@ Designed To Evolve
 
 - Font: **BubbledotICG-FinePos** (retro dot-matrix) / Geist Pixel Circle fallback
 - Solid **white** (NO gradient, NO shimmer/LED scan)
-- Size desktop: `clamp(28px, 6.2vw, 80px)`
+- Size desktop: `clamp(28px, 6.2vw, 80px)`; ≤720px: `clamp(28px, 8.6vw, 62px)`; ≤420px: `clamp(28px, 9.4vw, 40px)`
 - Letter-spacing: **`-0.04em`** desktop; **`-0.08em`** ≤720px; **`-0.09em`** ≤420px
 - Line-height 1.12 (1.05 / 1.04 on smaller breakpoints)
 - `white-space: nowrap`, overflow hidden
@@ -185,7 +184,11 @@ AI platform designed for production.
 - Soft white glow:
   `0 0 0 1px rgba(255,255,255,0.15), 0 0 22px rgba(255,255,255,0.32), 0 0 44px rgba(255,255,255,0.12)`
 - Hover: `translateY(-2px) scale(1.02)` + stronger glow
-- Entrance uses `revealPulse` (not plain reveal); delay `--d: 0.4s`
+- Entrance uses `revealPulse` (not plain reveal), 1.4s `cubic-bezier(0.22, 1, 0.36, 1)` forwards; delay `--d: 0.4s`. Keyframes:
+  `0% { opacity: 0; transform: translateY(22px) scale(0.98); filter: blur(6px) }` (hidden, same as `.anim` start) ·
+  `55% { opacity: 1; transform: translateY(0) scale(1.03); filter: blur(0) }` ·
+  `75% { transform: scale(0.995) }` ·
+  `100% { opacity: 1; transform: none; filter: blur(0) }` (at rest)
 
 ---
 
@@ -239,7 +242,7 @@ Also: ≤420px headline/trust tweaks; ≤700px height tighten hero spacing.
 - **No cards** in hero; one composition; brand logo is a real circular mark, not text-only
 - **No gradient animation** on headline — solid white only
 - Display type is **BubbledotICG-FinePos** from OnlineWebFonts (retro dot-matrix), **not** local Bubbledot.woff/ttf
-- Trust logos are **small white inner circles** inside dark padded rings (same size language as the old inner gradient dots), **not** full-bleed white outer circles
+- Trust logos are **solid white disks** (42px on desktop), with **no** dark padded ring and no border
 - Soft nav/logo shadow only: `0 4px 14px rgba(0,0,0,0.16)` (not heavy)
 - Page must work on desktop and mobile; first viewport = header + trust + headline + subhead + CTA + stats over the looping CloudFront video
 

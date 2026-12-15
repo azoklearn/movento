@@ -43,7 +43,7 @@ Direct files if needed:
 ## Asset — character image (exact URL used in code)
 
 ```
-https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260801_104316_80b428ea-dc99-4399-afb3-8ccb7b34b2d0.png&w=1280&q=85
+https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260801_104316_80b428ea-dc99-4399-afb3-8ccb7b34b2d0.png&w=2560&q=85
 ```
 
 Original PNG source behind the proxy:
@@ -60,20 +60,20 @@ Subject: 3D bust of a young Black man, electric-blue braids with silver beads, b
 ## SECTION 1 — Hero
 
 ### Structure & layout
-- `<section>` height **`120vh`**, `backgroundColor: #EC612C`, `relative w-full overflow-hidden`.
+- `<section>` height **`120vh`**, `backgroundColor: #EC612C`, `relative w-full overflow-clip` (not `overflow-hidden`, which stops the sticky layer from sticking).
 - Two layers:
 
 **A. Character (z-index 10)** — absolute `inset-0`, `pointer-events-none`:
 - `<img>` `absolute bottom-0 left-1/2 -translate-x-1/2`
 - `w-auto max-w-none block`
-- inline style: `height: 115%`, `maxHeight: 115%`, `minHeight: 80%`
+- height: `h-[115%] max-h-[115%] min-h-[80%]` (`height: 115%`, `maxHeight: 115%`, `minHeight: 80%`), plus `max-md:h-[80%]` on `<768px` (see Responsive). Use classes, not an inline style, so the mobile rule can win.
 - Sits in front of the title (covers center of “BEYOND”).
 
-**B. Sticky text overlay (z-index 5)** — `sticky top-0 h-screen w-full`:
+**B. Sticky text overlay (z-index 5)** — `sticky top-0 h-screen w-full` (works only because the section uses `overflow-clip`, not `overflow-hidden`):
 
 ### “BEYOND” stacked title
 - Top-centered: `absolute inset-0 flex items-start justify-center pt-[2vh] md:pt-[3vh]`
-- Four absolutely stacked `<h1>` layers (except front layer `position: relative`), all text `BEYOND`, same box, `leading-[0.85] tracking-tight select-none`
+- Four absolutely stacked `<h1>` layers (except front layer `position: relative`), all text `BEYOND`, same box, `leading-[0.85] select-none` (letter-spacing `0.02em` from the heading helper class). The three back layers (0–2) get `aria-hidden="true"`; only the front layer is read.
 - Font: `"Bamboly Demo", sans-serif`
 - Size: `clamp(7.5rem, 30vw, 28rem)`
 - Stack order (render back→front), each with `transform: translateY(offset)`:
@@ -120,14 +120,14 @@ Desktop start offsets by index: ±60, ±100, ±140, ±180 px. Mobile half of tha
 opacity = 0.35 + progress * 0.65   // 0.35 → 1.0
 ```
 
-Listeners: `scroll` (passive) + `resize`. Sticky text stays pinned for the ~20vh scroll range while the tall section scrolls underneath.
+Listeners: `scroll` (passive) + `resize`. Sticky text stays pinned (this needs the section's `overflow-clip`; `overflow-hidden` breaks `sticky`) for the ~20vh scroll range while the tall section scrolls underneath.
 
 ---
 
 ## SECTION 2 — Marquee
 
 - Full-width white band: `w-full bg-white overflow-hidden py-6 md:py-8`
-- Track class `marquee-track`: `display flex`, `whitespace-nowrap`
+- Track class `marquee-track`: `display flex`, `w-max` (`width: max-content`, so `-50%` is half the content, not half the screen), `whitespace-nowrap`
 - CSS animation:
 
 ```css
@@ -158,7 +158,7 @@ SPARK · RENDER · IGNITE · UNFOLD · GENESIS · EVOLVE · PURPOSE · BEYOND ·
 4. White marquee strip below hero, infinite horizontal scroll of brand words in Bamboly orange  
 
 ## Responsive breakpoints
-- Mobile `<768px`: half scroll offsets, half BEYOND layer offsets, tighter padding (`px-[3vw]`, `pt-[2vh]`, smaller marquee py).
+- Mobile `<768px`: half scroll offsets, half BEYOND layer offsets, tighter padding (`px-[3vw]`, `pt-[2vh]`, smaller marquee py). Character image drops to `max-md:h-[80%]` (height 80% instead of 115%) so it does not hide the side words.
 - Desktop: full offsets, `px-[6vw]`, `pt-[3vh]`.
 
 ## Do not add

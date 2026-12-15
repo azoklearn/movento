@@ -28,23 +28,21 @@ background:
 ```
 
 ## Fonts (exact)
-Embed / use these two variable fonts (not Inter/Roboto/system UI):
+Load these two variable fonts from Google Fonts:
 
-1. **Reference Sans** — `font-weight: 100 900` — default UI / body / nav / buttons  
-2. **Reference Display** — `font-weight: 400 900` — **headline only**
+1. **Inter** — `font-weight: 100 900` — default UI / body / nav / buttons  
+2. **Playfair Display** — weight **500** — **headline only**
 
-`:root { font-family: "Reference Sans", Arial, sans-serif; }`
+`:root { font-family: Inter, Arial, sans-serif; }`
 
 **Headline (`.hero-title`)**:
-- `font-family: "Reference Display", "Reference Sans", Arial, sans-serif`
+- `font-family: "Playfair Display", Inter, Arial, sans-serif`
 - **`font-weight: 500` (medium)** — not bold, not semibold
 - `font-optical-sizing: auto`
 - `letter-spacing: -2.1px`
 - `-webkit-text-stroke: .12px currentColor`
 - `white-space: nowrap`
 - `text-shadow: 0 2px 2px rgba(0,0,0,.44)`
-
-Do **not** use Playfair Display.
 
 ## Exact copy (preserve wording, including grammar)
 Headline (two lines):
@@ -113,6 +111,8 @@ Absolute: `inset: var(--header-top) var(--gutter-end) auto var(--gutter-start); 
 
 4. **Sign Up** — white pill button `109×42`, `border-radius: 7px`, `background: #fff`, `color: #101010`, `font-weight: 460`, `letter-spacing: -.34px`, shadows `inset 0 1px 0 rgba(255,255,255,.72)` + `0 1px 5px rgba(0,0,0,.34)`, `margin-left: clamp(20px, 1.95vw, 29px)`.
 
+**Header scale:** on desktop the top-bar chrome (logo, nav text and underline, time panel size and text, Sign Up size and text) follows the screen height: multiply those px values by `--hz`, which a head script sets (and updates on resize) to `clamp(1, min(innerHeight / 900, innerWidth / 1200), 1.25)` — ×1 at 900px tall, ×1.2 at 1080px. The vw/clamp gaps are not multiplied.
+
 5. **Menu toggle** — `display: none` on desktop; shown only in tablet/mobile breakpoints. Two-line hamburger SVG; morphs to X when `.header.menu-open`.
 
 ### Hero (bottom-left)
@@ -143,7 +143,7 @@ Inside:
 - `.demo-visual` square thumbnail area using `cqw` units (`left/top 3.5/4 cqw`, `92.5×92 cqw`, `border-radius: 4cqw`, bg `#101a1e`)
 - Image: abstract red/blue smoke thumbnail (`alt="Abstract red and blue smoke"`), filter `brightness(.89) saturate(.93) contrast(1.03)` — use local `assets/watch-demo-thumbnail.png` or equivalent embedded asset
 - Circular glass play button centered: `29cqw`, `border: 1px solid rgba(255,255,255,.34)`, `background: rgba(3,5,7,.47)`, `backdrop-filter: blur(4px)`, white play triangle SVG
-- `.watch-button` full-width under visual: glass gradient `linear-gradient(145deg, rgba(26,34,36,.86), rgba(16,29,33,.9))`, border `rgba(255,255,255,.21)`, `font-weight: 430`, label `Watch Demo`
+- `.watch-button` full-width under visual: `position: absolute; left: 3.5cqw; top: 102.5cqw; width: 92.5cqw; height: 24cqw; border-radius: 3cqw`; glass gradient `linear-gradient(145deg, rgba(26,34,36,.86), rgba(16,29,33,.9))`, border `rgba(255,255,255,.21)`, `font-weight: 430`, label `Watch Demo`
 
 ## Glass language (reuse consistently)
 Dark translucent panels with:
@@ -185,7 +185,11 @@ On load (unless `prefers-reduced-motion: reduce`):
 - JS: toggle `aria-expanded`, set `inert` on nav when closed (when toggle visible), Escape / outside pointer / link click closes; focus first link on open.
 
 ### Mobile
-`@media (max-width: 619px)`: similar hamburger glass menu (`min(340px, …)`), hero bottom-anchored with `--mobile-gutter` / safe-area insets, tighter title scales (`scaleX(.78)` / `.55`), hide `<br>` in copy (`display:none`), demo card moves to upper-right (`top: clamp(176px, 32svh, 300px)`). Additional short-height and landscape-mobile overrides as in source.
+`@media (max-width: 619px)`: similar hamburger glass menu (`min(340px, …)`), hero bottom-anchored with `--mobile-gutter` / safe-area insets, tighter title (`.hero-title { letter-spacing: -1.4px }`, `.line-one { transform: scaleX(.78) }`, `.line-two { transform: scaleX(.793) }`), hide `<br>` in copy (`display:none`), demo card moves to upper-right (`top: clamp(176px, 32svh, 300px); bottom: auto`). Mobile variables on `.screen`: `--mobile-gutter: 20px; --gutter-start/end: calc(var(--mobile-gutter) + env(safe-area-inset-left/right)); --header-top: calc(16px + env(safe-area-inset-top)); --hero-bottom: calc(28px + env(safe-area-inset-bottom)); --display-size: clamp(36px, 11.2vw, 60px); --display-leading: clamp(42px, 13vw, 70px); --copy-size: 15px; --copy-leading: 21px; --title-copy-gap: 14px; --copy-cta-gap: 24px; --cta-width: 150px; --cta-height: 44px; --primary-control-font-size: 17px; --action-control-font-size: clamp(14px, 4.1vw, 17px); --card-width: clamp(118px, 34vw, 150px)`. `.hero-content { right: var(--gutter-end) }`; `.hero-copy { width: auto; max-width: 420px }`.
+
+Short phones — `@media (max-width: 619px) and (max-height: 700px) and (orientation: portrait)`: `--card-width: clamp(104px, 28vw, 130px)`; `.demo-card { top: clamp(84px, 15svh, 140px) }`.
+
+Landscape phones — `@media (max-height: 520px) and (orientation: landscape)`: `--header-top: calc(12px + env(safe-area-inset-top)); --hero-bottom: calc(18px + env(safe-area-inset-bottom)); --display-size: clamp(34px, 10vh, 48px); --display-leading: clamp(38px, 11.4vh, 54px); --copy-size: 13px; --copy-leading: 18px; --title-copy-gap: 8px; --copy-cta-gap: 14px; --cta-width: 136px; --cta-height: 38px; --primary-control-font-size: 15px; --action-control-font-size: 13px; --card-width: clamp(96px, 26vh, 130px)`; `.hero-copy { width: min(400px, 52vw) }`, `<br>` hidden; `.demo-card { top: auto; bottom: var(--hero-bottom) }`.
 
 ## DOM skeleton (exact hierarchy)
 
@@ -212,11 +216,11 @@ main.viewport
 
 ## Non-negotiables
 - Use the **exact CloudFront MP4 URL** above for the background video.
-- Headline font = **Reference Display at weight 500**.
-- UI font = **Reference Sans** with the fractional weights listed (430/420/440/460/450/350 etc.).
+- Headline font = **Playfair Display at weight 500**.
+- UI font = **Inter** (variable) with the fractional weights listed (430/420/440/460/450/350 etc.).
 - Glass demo card bottom-right; white primary CTA bottom-left under copy.
 - One-shot entrance timeline with the delays/easings above.
-- No scroll, no extra sections, no purple gradients, no Inter.
+- No scroll, no extra sections, no purple gradients.
 - Preserve static timezone string and the copy typo “Vantage bring”.
 
 Implement as a polished production-ready single HTML file that looks identical to this Vantage landing page.

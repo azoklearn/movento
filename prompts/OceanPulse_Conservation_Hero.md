@@ -126,7 +126,9 @@ context — that is what lets the burger button (z-index:70) rise above the fixe
      Hover: .cta:hover .cta__icon { background:var(--ink); color:#fff; transform:translateX(4px) }.
 
   Mobile social row: <div class="socials socials--mobile"> with Facebook, X, LinkedIn links
-  (inline SVGs, aria-labels). Hidden by default via .socials--mobile{display:none}; only
+  (inline SVGs, aria-labels; same paths as the social pill in section 5). Hidden by default via
+  .socials--mobile{display:none}, declared AFTER the .socials pill rules (section 5): at equal
+  specificity the later .socials{display:flex} would otherwise win and show the row on desktop. Only
   shown in the <=768px block.
 
 =====================================================================
@@ -172,6 +174,10 @@ Facebook, X and LinkedIn inline SVG links.
   a: color:var(--ink); display:grid; place-items:center;
      transition:opacity .2s ease,transform .2s ease; hover opacity:.65 + translateY(-2px).
   svg: width/height clamp(20px,1.5vw,26px).
+  Icon SVGs (both rows): <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"> with one path each:
+    Facebook: M13.5 21v-7.5h2.53l.38-2.94H13.5V8.69c0-.85.24-1.43 1.46-1.43h1.56V4.63c-.27-.04-1.2-.12-2.27-.12-2.25 0-3.79 1.37-3.79 3.9v2.16H7.92v2.94h2.54V21h3.04z
+    X: M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.19L2 3h6.33l4.37 5.77L17.75 3zm-1.08 16.18h1.7L7.4 4.73H5.58l11.09 14.45z
+    LinkedIn: M5.34 7.43a1.95 1.95 0 1 1 0-3.9 1.95 1.95 0 0 1 0 3.9zM3.66 20.5V9.06h3.37V20.5H3.66zM9.13 9.06h3.23v1.56h.05c.45-.85 1.55-1.75 3.19-1.75 3.41 0 4.04 2.24 4.04 5.16v6.47h-3.37v-5.74c0-1.37-.02-3.13-1.91-3.13-1.91 0-2.2 1.49-2.2 3.03v5.84H9.13V9.06z
 
 =====================================================================
 6. SLIDE-IN NAV SHEET (sibling of .hero, direct child of <body>)

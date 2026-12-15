@@ -4,7 +4,7 @@ You are an expert creative front-end developer. Produce a **single self-containe
 
 ## What it is
 
-A full-viewport, single-screen "footer hero" landing moment on a pure black background. A looping flower video fills the bottom 90% of the screen, with a soft black radial gradient bleeding in from the top to fade the video into the page. Centered near the top is a serif headline and a pill "Book a demo" button with a pulsing neon-green status dot. A fixed footer block sits centered at the vertical middle of the screen ("Stay in Touch" / "Think. Build. Repeat." over a thin divider, with social icons, nav links, and a copyright). A massive "Loopstack" wordmark is pinned across the very bottom. On load: the headline reveals word-by-word (slide up + un-blur from a mask) and the giant wordmark reveals letter-by-letter (slide in from the left + un-blur). A custom cursor follows the pointer — an outlined ring that tracks instantly plus a lagging glassmorphism pill reading "SAY HELLO!"; hovering the button hides the pill and expands the ring. The page does not scroll (it is one fixed screen). Everything is white text on black with a single neon-green accent `#39FF14`.
+A full-viewport, single-screen "footer hero" landing moment on a pure black background. A looping flower video fills the bottom 90% of the screen, with a soft black radial gradient bleeding in from the top to fade the video into the page. Centered near the top is a serif headline and a pill "Book a demo" button with a pulsing neon-green status dot. A fixed footer block sits centered at the vertical middle of the screen ("Stay in Touch" / "Think. Build. Repeat." over a thin divider, with social icons, nav links, and a copyright). A massive "Loopstack" wordmark is pinned across the very bottom. On load: the headline reveals word-by-word (slide up + un-blur from a mask) and the giant wordmark reveals letter-by-letter (slide in from the left + un-blur). A custom cursor follows the pointer — an outlined ring that tracks instantly plus a lagging glassmorphism pill reading "SAY HELLO!"; hovering the button hides the pill and the ring. The page does not scroll (it is one fixed screen). Everything is white text on black with a single neon-green accent `#39FF14`.
 
 ## Page shell & libraries
 
@@ -12,8 +12,8 @@ A full-viewport, single-screen "footer hero" landing moment on a pure black back
 - `<html lang="ru">`, `<head>` with `<meta charset="UTF-8">` and `<meta name="viewport" content="width=device-width, initial-scale=1.0">`, `<title>Loopstack</title>`.
 - Fonts, loaded via two `@import` rules at the very top of the CSS:
   ```css
-  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap');
-  @import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&family=Playfair+Display:wght@400&display=swap');
+  @import url('https://api.fontshare.com/v2/css?f[]=general-sans@400,500&display=swap');
   ```
   Three families are used: **Playfair Display** (serif headline), **Outfit** (button, links, copyright), **General Sans** (footer titles, big wordmark, cursor pill).
 - Global reset and page model:
@@ -344,7 +344,7 @@ Text verbatim: `Loopstack` (9 letters).
 
 ```html
 <div class="video-container">
-    <video autoplay muted playsinline id="bg-video">
+    <video autoplay muted loop playsinline id="bg-video">
         <source src="ASSET_BASE_URL/flower.mp4" type="video/mp4">
         Ваш браузер не поддерживает видео.
     </video>
@@ -481,7 +481,7 @@ Each word is wrapped in a mask (`overflow: hidden`) and an inner span that start
 
 ### Big wordmark — letter-by-letter slide-in-from-left reveal
 
-Each letter is wrapped in a mask and an inner span that starts pushed left (`translateX(-105%)`) and blurred, then slides right into place and un-blurs. Spaces become ` `. Stagger: `0.09s` per letter (with 9 letters, the last letter finishes at `0.72s` delay + `1.2s` animation = `1.92s`).
+Each letter is wrapped in a mask and an inner span that starts pushed left (`translateX(-105%)`) and blurred, then slides right into place and un-blurs. Spaces become a non-breaking space (`' '`). Stagger: `0.09s` per letter (with 9 letters, the last letter finishes at `0.72s` delay + `1.2s` animation = `1.92s`).
 
 ```css
 .footer-logo-text .letter-wrapper {
@@ -522,7 +522,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Внутренний span содержит букву и анимируется слева направо
             const inner = document.createElement('span');
-            inner.textContent = char === ' ' ? ' ' : char; // Обрабатываем пробелы
+            inner.textContent = char === ' ' ? ' ' : char; // Обрабатываем пробелы (неразрывный пробел)
             inner.className = 'letter-inner';
 
             // Задаем задержку анимации для каждой буквы:
@@ -682,7 +682,7 @@ document.addEventListener('DOMContentLoaded', () => {
 - Wordmark: `21.9vw`, `letter-spacing: -0.03em`, `line-height: 0.8`, `translateX(-20px)`, `opacity: 0.95`, pinned `bottom: 20px`, `white-space: nowrap`.
 - Button: `border-radius: 9999px`, `padding: 1.3rem 2.5rem`, `gap: 0.9rem`, hover inverts to white bg/black text and lifts `translateY(-2px)`.
 - Blinking dot: `10px`, `pulse-glow` and `wave-expand` both `2s infinite ease-in-out`; outer wave color `rgba(57,255,20,0.45)` scaling `0.6 → 2.3`.
-- Cursor ring: `48px`, `1.5px solid rgba(255,255,255,0.45)`, tracks pointer instantly; expands to `1.6×` on button hover (`expanded` fades border to `rgba(255,255,255,0.15)`).
+- Cursor ring: `48px`, `1.5px solid rgba(255,255,255,0.45)`, tracks pointer instantly; hovering the button hides both the pill and the ring (the shared `scale` eases to 0, so the `1.6 * scale` of the `expanded` state also reaches 0; `expanded` fades the border to `rgba(255,255,255,0.15)`).
 - Glass pill: lags pointer with LERP `0.08`; scale interpolates toward target with LERP `0.15`; hidden (`scale 0`) while hovering the button, shown (`scale 1`) otherwise; `backdrop-filter: blur(12px)`.
 - Reveal easing `cubic-bezier(0.05, 0.9, 0.1, 1)`; both reveals start at `blur(20px)`. Headline words: `1.3s`, stagger `0.1s`, slide up `translateY(105%)→0`. Wordmark letters: `1.2s`, stagger `0.09s`, slide right `translateX(-105%)→0`.
 
@@ -698,3 +698,45 @@ ASSET_BASE_URL = https://api.getlayers.ai/storage/v1/object/public/public/assets
 - `black_gradient.svg` → `https://api.getlayers.ai/storage/v1/object/public/public/assets/loopstack-f8c64439bf/black_gradient.svg` (the `#top-gradient` `<img src>`).
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.
+
+### Phone, tablet & touch rules (add at the end of the CSS)
+
+```css
+@media (max-width: 1024px) {
+    .footer-links { gap: 1.8rem; }
+}
+
+@media (max-width: 768px) {
+    .hero-content { padding-top: 7vh; }
+    .hero-title { font-size: clamp(1.9rem, 7.6vw, 2.8rem); margin-bottom: 1.6rem; }
+    .hero-btn { font-size: 1rem; padding: 1.05rem 2rem; }
+
+    .footer-container { left: 16px; right: 16px; width: calc(100vw - 32px); }
+    .footer-title { font-size: clamp(1rem, 4.4vw, 1.4rem); }
+    .footer-divider { margin: 1.1rem 0; }
+    /* links on their own row, socials + copyright below */
+    .footer-bottom {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "links links"
+            "socials copy";
+        row-gap: 1.1rem;
+    }
+    .footer-links { grid-area: links; justify-content: space-between; gap: 0.5rem; }
+    .footer-socials { grid-area: socials; }
+    .footer-copyright { grid-area: copy; font-size: 0.85rem; }
+    .footer-link { font-size: 0.9rem; }
+
+    /* tall narrow screens: widen the black blob so its fade still reaches the top of the video */
+    #top-gradient { top: -14vh; left: -60vw; width: 220vw; }
+
+    .footer-logo-wrap { bottom: 14px; padding: 0 12px; }
+    .footer-logo-text { transform: translateX(-12px); }
+}
+
+/* touch screens: no pointer to follow, so the custom cursor is hidden */
+@media (hover: none) {
+    .glass-cursor-card, .cursor-ring-outline { display: none; }
+}
+```

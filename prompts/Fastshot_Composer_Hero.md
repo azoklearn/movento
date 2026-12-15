@@ -109,10 +109,9 @@ Frame 1560 × 1008. 1 unit (--u) = 1 reference px.
   --inset-top: 41; --inset-bottom: 106;
 }
 @supports (height:100dvh) {
-  --u: min(0.06410256vw, 0.12400794dvh);
-  --vu: 0.09920635dvh;
+  :root { --u: min(0.06410256vw, 0.12400794dvh); --vu: 0.09920635dvh; }
 }
-@media (min-width:1561px) { --inset-top:27; --inset-bottom:74; }
+@media (min-width:1561px) { :root { --inset-top:27; --inset-bottom:74; } }
 The composition scales as one block and is never clipped. Video always covers the viewport (no letterboxing).
 
 CSS VARIABLES (copy exactly)
@@ -207,7 +206,13 @@ label span translateY(2u)
 Chip 1 "Attach Screens"  style="--cw:107;--pl:12;--ig:3.7"   icon width 15.06u
 Chip 2 "Attach a Figma"  style="--cw:108;--pl:16;--ig:3.9"   icon width 11.8u
 Chip 3 "Today's Theme"   style="--cw:107;--pl:15.8;--ig:2.9" icon width 12.13u
-Icons are FILLED currentColor blob paths (not outline/stroke icons).
+Icons are FILLED currentColor blob paths (not outline/stroke icons). Exact paths (fill="currentColor" fill-rule="evenodd"):
+  Chip 1 (image) viewBox="0 0 15 15":
+    M3.6 1.2h7.8a2.4 2.4 0 0 1 2.4 2.4v7.8a2.4 2.4 0 0 1-2.4 2.4H3.6a2.4 2.4 0 0 1-2.4-2.4V3.6a2.4 2.4 0 0 1 2.4-2.4Zm0 1.3a1.1 1.1 0 0 0-1.1 1.1v6.3l2.6-2.6a1 1 0 0 1 1.4 0l1.2 1.2 2.4-2.4a1 1 0 0 1 1.4 0l1 1V3.6a1.1 1.1 0 0 0-1.1-1.1Zm1.6 1.4a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z
+  Chip 2 (pin) viewBox="0 0 12 15":
+    M6 .8a5.2 5.2 0 0 1 5.2 5.2c0 2.3-1.5 3.9-2.7 5.2-.8.9-1.4 1.6-1.6 2.6a.9.9 0 0 1-1.8 0c-.2-1-.8-1.7-1.6-2.6C2.3 9.9.8 8.3.8 6A5.2 5.2 0 0 1 6 .8Zm0 1.4A3.8 3.8 0 0 0 2.2 6c0 1.7 1.1 2.9 2.3 4.2.6.6 1.1 1.2 1.5 1.9.4-.7.9-1.3 1.5-1.9C8.7 8.9 9.8 7.7 9.8 6A3.8 3.8 0 0 0 6 2.2Zm0 1.9a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 0 1 0-3.8Z
+  Chip 3 (clock) viewBox="0 0 12 12":
+    M6 .2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 6 .2Zm0 1.3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm-.1 1.2c.4 0 .7.3.7.7v2.3l1.6 1a.7.7 0 1 1-.7 1.2L5.5 6.8a.7.7 0 0 1-.3-.6V3.4c0-.4.3-.7.7-.7Z
 
 SEND STYLING
 background: linear-gradient(163deg, #FBBC94 0%, #F49D70 46%, #E88654 100%)
@@ -222,7 +227,15 @@ Inter, 14.01u, weight 480, letter-spacing 0.0065em, color rgba(255,255,255,.95),
 text-shadow: 0 1u 12u rgba(0,0,0,.35)
 Three white wordmark SVGs, gap 62u, drop-shadow 0 1u 10u rgba(0,0,0,.30)
 Google 96.84u · Cisco 67.29u · Adobe 88.68u
-Filled currentColor wordmarks (white on the photo).
+Filled currentColor wordmarks (white on the photo). Exact markup (each svg: class="logo", width calc(var(--lw)*var(--u)), height auto, overflow visible; svg text letter-spacing -.02em; role="img" + aria-label):
+  Google  viewBox="0 0 97 33":
+    <text x="0" y="25.5" font-size="31" font-weight="500" textLength="97" lengthAdjust="spacingAndGlyphs" fill="currentColor">Google</text>
+  Cisco   viewBox="0 0 67 30", <g fill="currentColor">: nine bars, each width 2.3, rx 1.15, at
+    x / y / height = 6.6/8/4 · 12.2/4/8 · 17.8/0/12 · 23.4/4/8 · 29/8/4 · 34.6/4/8 · 40.2/0/12 · 45.8/4/8 · 51.4/8/4
+    then <text x="33.5" y="28.6" font-size="17" font-weight="600" text-anchor="middle" textLength="50" lengthAdjust="spacingAndGlyphs">cisco</text>
+  Adobe   viewBox="0 0 89 24", <g fill="currentColor">:
+    <path d="M0 1.6h9.4L0 23.2Z"/> <path d="M15.9 1.6h9.4v21.6Z"/> <path d="M12.65 9.6l5.9 13.6h-3.9l-1.76-4.36H8.5Z"/>
+    <text x="29.5" y="21.6" font-size="22" font-weight="600" textLength="59" lengthAdjust="spacingAndGlyphs">Adobe</text>
 
 FOCUS
 :focus-visible { outline: 2px solid #F8B285; outline-offset: 3px; border-radius: 4px; }
@@ -236,6 +249,9 @@ CSS-only: hidden checkbox #menu + label.burger
 .sheet: grid-template-rows 0fr → 1fr, 0.32s cubic-bezier(.4,0,.2,1)
 Panel: rgba(24,24,27,.86), blur 20px, radius 16, border rgba(255,255,255,.09)
 Links 15px; Get Started height 40, radius 11, font 15
+The sheet OVERLAYS the page (it does not push it down): position:absolute; z-index:5;
+  left/right = the compact side padding, max(clamp(18px,5.2vw,40px), env(safe-area-inset-left/right));
+  top: calc(max(18px, env(safe-area-inset-top)) + 48px)
 
 RESPONSIVE — implement all three architectures
 
@@ -252,6 +268,9 @@ Nav stays horizontal with all four links + Get Started visible.
   display:flex; flex-direction:column; gap: clamp(20px,3.2vh,44px)
 .ph: position:static; white-space:normal; clamp(11px,1.35vw,14px); line-height 1.4
 .tools: position:static; height:auto; display:flex; flex-direction:row; flex-wrap:wrap; gap: clamp(10px,1.4vw,18px)
+.links: gap clamp(18px,3.4vw,50px); .links a: font-size clamp(15px,1.84vw,21.69px)
+.nav .cta: width clamp(112px,11.9vw,140px); height clamp(38px,3.7vw,43px); font-size clamp(14px,1.33vw,15.7px)
+  (without these three rules the links overlap the logo and the button between 600 and 800px)
 .chips: nowrap; gap clamp(6px,0.85vw,10px)
 .chip: width:auto; height clamp(29px,3.4vh,34px); padding 0 clamp(7px,1vw,13px); font clamp(9.6px,1.12vw,12.5px)
 .model: clamp(9.8px,1.12vw,12.5px)
@@ -268,6 +287,8 @@ Hide .links and header .cta. Show burger. Brand 30px mark.
 .h1: width 100%; max-width:15ch; clamp(29px,7.6vw,50px); line-height 1.14; letter-spacing -.012em
 .card: width 100%; max-width 600px; height auto; column; gap clamp(16px,4.6vh,34px); padding clamp(13px,3.4vw,18px)
 .ph: nowrap ellipsis; clamp(9.4px,2.95vw,14px)
+.chips: flex-wrap:wrap; gap 6px
+.chip: width:auto; height 30px; padding:0 11px; font-size:10.5px
 Extra short: @media (max-width:1180px) and (max-height:560px) { .hero gap 16px; .h1 clamp(24px,5.4vh,34px); .proof gap 10px; padding-top 10px }
 
 ENTRANCE (once on first paint; never loops; not scroll-bound)

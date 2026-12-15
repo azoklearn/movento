@@ -100,7 +100,7 @@ gap: var(--masthead-gap); align-items:start; z-index:2; flex:0 0 auto.
 
 H1.headline
 Two lines via .headline__line (flex, nowrap, align center):
-  Line 1: “Built for ” then <span class="dot-word" data-dots="Intelligent" aria-label="Intelligent"></span>
+  Line 1: “Built for” (no trailing space; .dot-word's margin-left makes the gap) then <span class="dot-word" data-dots="Intelligent" aria-label="Intelligent"></span>
   Line 2: “Performance”
 margin:0; max-width:100%; color:#202020;
 font-size: clamp(24px, min(3.1vw, 5.9vh), 47px);
@@ -261,11 +261,86 @@ Middle:
   ML: x=-24 y=177 w=108 h=174 fill tMLf + tMLx + sheen h=52
   MC: x=88 y=177 w=247 h=174 fill tMCf
   MR: x=344 y=175 w=113 h=176 fill tMRf (#e858b8.52 → #e6459c.46 → #de74ba.16) + mrLShade
-Deep band: rect x=-24 y=384 w=480 h=170 fill deepX (maroon→coral→pink→blue) under mask deepM
+Deep band: rect x=-24 y=384 w=480 h=170 fill deepX (maroon→coral→pink→blue: #6e2441.5 → #d9786e.34 @.38 → #e9a2c0.3 @.7 → #a9b4e6.3) under mask deepM
 Grout: v-rect 81,30 8×150 gV1; v-rect 338,30 8×322 gV2; h-rect 0,167 429×12 gH1; extra plum/magenta blobs
 Ellipses: hazeTR 352,86 140×108; jxLight 75,150 82×54; mlDim 8,334 76×58; mlViolet 56,215 56×62
 Noise layers: wallNoiseF opacity .34 soft-light masked; deepNoiseF .22 at y=400; wallNoiseF2 .3 on left/right middle tiles
-Keep all gradient IDs, masks (wallM, tileRowsM, noiseM, tTCshadeM, tB3m, deepM), and filter seeds as specified in the source (seeds 71,57,29,13).
+Keep all gradient IDs, masks (wallM, tileRowsM, noiseM, tTCshadeM, tB3m, deepM), and filter seeds as specified in the source (seeds 71,57,29; seed 13 is #panelNoiseF in the window grain). The source, complete:
+```html
+<svg class="context-backdrop" viewBox="0 0 429 554" preserveAspectRatio="none">
+  <defs>
+    <filter id="tileSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.4"/></filter>
+    <filter id="groutSoft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6.5"/></filter>
+    <filter id="hazeSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="wallNoiseF" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" seed="71" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <filter id="deepNoiseF" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".66" numOctaves="2" seed="57" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <filter id="wallNoiseF2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="29" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+
+    <linearGradient id="tTLf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4b0ee" stop-opacity=".05"/><stop offset="1" stop-color="#c6bbff" stop-opacity=".18"/></linearGradient>
+    <linearGradient id="tTCf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d5c2ff" stop-opacity=".22"/><stop offset=".4" stop-color="#e0bdff" stop-opacity=".26"/><stop offset=".75" stop-color="#f2a0ee" stop-opacity=".32"/><stop offset="1" stop-color="#ff96da" stop-opacity=".34"/></linearGradient>
+    <linearGradient id="tTCshade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="tTRf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe8da" stop-opacity=".56"/><stop offset=".55" stop-color="#f9c6d0" stop-opacity=".26"/><stop offset="1" stop-color="#eba4bf" stop-opacity=".08"/></linearGradient>
+    <linearGradient id="tSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="tMLf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c7a3ec" stop-opacity=".2"/><stop offset="1" stop-color="#9c5ab0" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="tMLx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b2c8c" stop-opacity=".16"/><stop offset="1" stop-color="#6b2c8c" stop-opacity="0"/></linearGradient>
+    <linearGradient id="tMCf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7c6ff" stop-opacity=".12"/><stop offset="1" stop-color="#f4a5dc" stop-opacity=".14"/></linearGradient>
+    <linearGradient id="tMRf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e858b8" stop-opacity=".52"/><stop offset=".55" stop-color="#e6459c" stop-opacity=".46"/><stop offset="1" stop-color="#de74ba" stop-opacity=".16"/></linearGradient>
+    <linearGradient id="mrLShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a1e62" stop-opacity=".26"/><stop offset=".3" stop-color="#7a1e62" stop-opacity="0"/></linearGradient>
+    <linearGradient id="deepX" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6e2441" stop-opacity=".5"/><stop offset=".38" stop-color="#d9786e" stop-opacity=".34"/><stop offset=".7" stop-color="#e9a2c0" stop-opacity=".3"/><stop offset="1" stop-color="#a9b4e6" stop-opacity=".3"/></linearGradient>
+    <linearGradient id="deepMg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="gV1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e2273" stop-opacity=".3"/><stop offset="1" stop-color="#5e2273" stop-opacity=".08"/></linearGradient>
+    <linearGradient id="gV2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b2470" stop-opacity=".3"/><stop offset="1" stop-color="#8a2360" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="gH1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a2a7a" stop-opacity=".22"/><stop offset=".5" stop-color="#6d2c85" stop-opacity=".12"/><stop offset="1" stop-color="#8c2a6c" stop-opacity=".24"/></linearGradient>
+    <radialGradient id="hazeTR"><stop offset="0" stop-color="#ffe3ec" stop-opacity=".34"/><stop offset="1" stop-color="#ffe3ec" stop-opacity="0"/></radialGradient>
+    <radialGradient id="jxLight"><stop offset="0" stop-color="#f2dcff" stop-opacity=".3"/><stop offset="1" stop-color="#f2dcff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mlDim"><stop offset="0" stop-color="#4c1650" stop-opacity=".3"/><stop offset="1" stop-color="#4c1650" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mlViolet"><stop offset="0" stop-color="#8b4fd6" stop-opacity=".36"/><stop offset="1" stop-color="#8b4fd6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="noiseMg"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></radialGradient>
+
+    <mask id="wallM" maskUnits="userSpaceOnUse" x="0" y="0" width="429" height="554"><rect width="429" height="554" fill="url(#deepMg)" transform="rotate(180 214.5 277)"/></mask>
+    <mask id="tileRowsM" maskUnits="userSpaceOnUse" x="0" y="0" width="429" height="554"><rect x="-24" y="22" width="481" height="330" rx="15" fill="#fff"/></mask>
+    <mask id="noiseM" maskUnits="userSpaceOnUse" x="0" y="0" width="429" height="554"><rect width="429" height="400" fill="url(#noiseMg)"/></mask>
+    <mask id="tTCshadeM" maskUnits="userSpaceOnUse" x="0" y="0" width="429" height="554"><rect x="88" y="22" width="247" height="150" rx="15" fill="url(#tTCshade)"/></mask>
+    <mask id="tB3m" maskUnits="userSpaceOnUse" x="0" y="0" width="429" height="554"><rect x="0" y="352" width="429" height="40" fill="url(#deepMg)"/></mask>
+    <mask id="deepM" maskUnits="userSpaceOnUse" x="0" y="0" width="429" height="554"><rect x="-24" y="384" width="480" height="170" fill="url(#deepMg)"/></mask>
+  </defs>
+
+  <g mask="url(#wallM)">
+    <g mask="url(#tileRowsM)" filter="url(#tileSoft)">
+      <rect x="-24" y="22" width="106" height="149" rx="15" fill="url(#tTLf)"/>
+      <g mask="url(#tTCshadeM)"><rect x="88" y="22" width="247" height="150" rx="15" fill="url(#tTCf)"/></g>
+      <rect x="88" y="22" width="247" height="46" rx="15" fill="url(#tSheen)"/>
+      <rect x="346" y="22" width="111" height="147" rx="15" fill="url(#tTRf)"/>
+      <rect x="346" y="22" width="111" height="46" rx="15" fill="url(#tSheen)"/>
+      <rect x="-24" y="177" width="108" height="174" rx="15" fill="url(#tMLf)"/>
+      <rect x="-24" y="177" width="108" height="174" rx="15" fill="url(#tMLx)"/>
+      <rect x="-24" y="177" width="108" height="52" rx="15" fill="url(#tSheen)"/>
+      <rect x="88" y="177" width="247" height="174" rx="15" fill="url(#tMCf)"/>
+      <rect x="344" y="175" width="113" height="176" rx="15" fill="url(#tMRf)"/>
+      <rect x="344" y="175" width="113" height="176" rx="15" fill="url(#mrLShade)"/>
+    </g>
+    <g filter="url(#groutSoft)">
+      <rect x="81" y="30" width="8" height="150" fill="url(#gV1)"/>
+      <rect x="338" y="30" width="8" height="322" fill="url(#gV2)"/>
+      <rect x="0" y="167" width="429" height="12" fill="url(#gH1)"/>
+      <ellipse cx="84" cy="172" rx="16" ry="12" fill="#5b1f6e" opacity=".22"/>
+      <ellipse cx="342" cy="172" rx="16" ry="12" fill="#a0287a" opacity=".22"/>
+    </g>
+    <ellipse cx="352" cy="86" rx="140" ry="108" fill="url(#hazeTR)" filter="url(#hazeSoft)"/>
+    <ellipse cx="75" cy="150" rx="82" ry="54" fill="url(#jxLight)"/>
+    <ellipse cx="8" cy="334" rx="76" ry="58" fill="url(#mlDim)"/>
+    <ellipse cx="56" cy="215" rx="56" ry="62" fill="url(#mlViolet)"/>
+    <g mask="url(#tB3m)"><rect x="0" y="352" width="429" height="40" fill="#8a3a66" opacity=".18"/></g>
+    <g mask="url(#noiseM)"><rect width="429" height="352" filter="url(#wallNoiseF)" opacity=".34" style="mix-blend-mode:soft-light"/></g>
+    <rect x="-24" y="177" width="108" height="174" filter="url(#wallNoiseF2)" opacity=".3" style="mix-blend-mode:soft-light"/>
+    <rect x="344" y="175" width="113" height="176" filter="url(#wallNoiseF2)" opacity=".3" style="mix-blend-mode:soft-light"/>
+  </g>
+  <g mask="url(#deepM)">
+    <rect x="-24" y="384" width="480" height="170" fill="url(#deepX)"/>
+  </g>
+  <rect x="0" y="400" width="429" height="154" filter="url(#deepNoiseF)" opacity=".22" style="mix-blend-mode:soft-light"/>
+</svg>
+```
 
 .context-window  z-index 3; top:32.4%; left:20.4%; width:59%; height:30.1%; overflow:hidden; border:none;
 border-radius: calc(10 * var(--u));
@@ -280,7 +355,7 @@ grain svg viewBox 0 0 252 166 filter #panelNoiseF opacity .24 mix-blend-mode sof
 .window-lines: top 9% left 6.7% width 87% height 24%
   span1: h=6u r=2.5u bg rgba(255,255,255,.72) width 29% mb 3u
   span2: width 100% h=22u r=6u linear-gradient(90deg, rgba(255,240,253,.72), rgba(255,170,242,.75) 42%, rgba(255,108,235,.78))
-  span3: width 86% mt 3u opacity .64
+  span3: same style as span1 (h=6u r=2.5u bg rgba(255,255,255,.72)), width 86% mt 3u opacity .64
 
 .metric--context top 48.0%; transform translateX(2.1cqw); .dot-number width 30.5%;
 .dot-svg translate(-1u, -.5u) scale(.96, 1.02) origin center; dotRadius 2.32
@@ -415,8 +490,9 @@ LED DOT TYPE (vanilla JS, required)
 ==================================================
 Replace every [data-dots] with an SVG of filled circles using 7-row bitmap glyphs.
 pitchX = 4 for .dot-word else 5; pitchY=4; gap=1
-dotRadius = 1.8 for .dot-word; 2.32 if closest .metric--context; else 1.55
+dotRadius = 1.8 for .dot-word; 2.32 if closest .metric--context; 2.05 if closest .metric--speed; else 1.55
 circle positions: x + col*pitchX + 1.55, y*pitchY + 1.55
+advance after each glyph: x += cols*pitchX + gap (gap is one unit, not one pitch)
 viewBox `0 0 ${x} 28`; class dot-svg; fill currentColor
 
 Glyphs (strings of 0/1, 7 rows):

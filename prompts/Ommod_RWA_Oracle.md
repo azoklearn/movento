@@ -15,7 +15,7 @@ Use the following **pinned** tech stack (do not substitute):
 
 The aesthetic is OMMOD's own **dark instrument panel** — a clean, restrained, product-grade dark UI. A near-black **onyx** (`#08090a`) canvas, cool-gray monochrome text, and **one rationed line color**: every border, divider, grid seam, and motif stroke is the *same* 1px graphite (`#282c33`). The signature layout move is a **bleed-hairline grid** — content cells sit on a `--bg` background with a 1px gap between them, and the gap reveals the graphite line beneath, so the whole page reads as one continuous ruled grid. Sections are full-viewport, separated by hairlines; the header is a floating bordered bar that snaps flush against the grid (overlapping by 1px so the seam reads as a single line). Type is **Inter** at light weight (300) with negative tracking for display, regular (400) for body, and **JetBrains Mono** for labels, terminal, and metadata.
 
-Two accents, both heavily rationed: **acid lime** (`#e4f222`) appears only in the favicon check, the `::selection` highlight, and (in dark) the scrollbar of nothing-much — and **indigo** (`#5e6ad2`) is decorative only (the wormhole throat ring, the terminal `<step>` tags, the active globe node, focus rings). **The primary CTA is NOT lime — it is a white (snow) fill with black text.**
+Two accents, both heavily rationed: **acid lime** (`#e4f222`) appears only in the favicon check and the `::selection` highlight — and **indigo** (`#5e6ad2`) is decorative only (the wormhole throat ring, the terminal `<step>` tags, the active globe node, focus rings). **The primary CTA is NOT lime — it is a white (snow) fill with black text.**
 
 **Do not:** introduce a second hairline color (there is exactly one, `--line`), add gradients to section backgrounds, use a colored CTA, add card elevation beyond the one inset hairline + soft shadow, use any font weight above 590, add emoji, or credit any third-party design system / template by name. The whole thing is monochrome with two micro-accents.
 
@@ -28,7 +28,7 @@ Load two families from Google Fonts in `index.html` `<head>` (preconnect first):
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 ```
 
 Role mapping (CSS custom properties in Layer 3):
@@ -519,7 +519,7 @@ function globe(host) {
 
 ### LOADER
 
-A fixed full-screen `var(--bg)` overlay with a 48px SVG ring: a static track circle (`stroke: var(--border)`, `stroke-width: 2`, `r: 22`) under a spinning arc (`stroke: var(--line)`, `stroke-dasharray: 34 110`, `stroke-linecap: round`, 1.1s linear spin). Fades out (`opacity 0`, `.5s`) ~250ms after `window.load`, hard-removed at 600ms; 3s safety timeout. CSS: `.loader { position:fixed; inset:0; z-index:var(--z-loader); display:grid; place-items:center; background:var(--bg); transition:opacity .5s var(--ease-out); }` `.loader.is-done { opacity:0; pointer-events:none; }`.
+A fixed full-screen `var(--bg)` overlay with a 48px SVG ring: a static track circle (`stroke: var(--border)`, `stroke-width: 2`, `r: 22`) under a spinning arc (`stroke: var(--muted)` — not `--line`, which is the same colour as the `--border` track and would make the spinner invisible — `stroke-dasharray: 34 110`, `stroke-linecap: round`, 1.1s linear spin). Fades out (`opacity 0`, `.5s`) ~250ms after `window.load`, hard-removed at 600ms; 3s safety timeout. CSS: `.loader { position:fixed; inset:0; z-index:var(--z-loader); display:grid; place-items:center; background:var(--bg); transition:opacity .5s var(--ease-out); }` `.loader.is-done { opacity:0; pointer-events:none; }`.
 
 ### HEADER (`.site-header`) — floating bordered bar
 
@@ -533,7 +533,7 @@ A fixed full-screen `var(--bg)` overlay with a 48px SVG ring: a static track cir
 
 ### MOBILE NAV OVERLAY (`#navOverlay`)
 
-Full-screen `var(--bg)` overlay, opened via `clip-path: inset(0 0 100% 0)` → `inset(0 0 0% 0)` over `.55s var(--ease-inout)`. Top bar: wordmark **`OMMOD`** + close X. Links (big, `font-display` w300, `clamp(2rem,1.4rem+5vw,3.25rem)`), each with a mono index and indent-on-hover:
+Full-screen `var(--bg)` overlay (`position: fixed; inset: 0; z-index: calc(var(--z-header) + 1)` — above the header, not `--z-overlay`, which sits under it), opened via `clip-path: inset(0 0 100% 0)` → `inset(0 0 0% 0)` over `.55s var(--ease-inout)`. Top bar: wordmark **`OMMOD`** + close X. Links (big, `font-display` w300, `clamp(2rem,1.4rem+5vw,3.25rem)`), each with a mono index and indent-on-hover:
 `01 Why OMMOD` (`#why`) · `02 Architecture` (`#solution`) · `03 Use Cases` (`#usecases`) · `04 Contact` (`#contact`).
 Footer row (mono, `--muted`): `hello@ommod.xyz` · `·` · `@ommod`.
 
@@ -543,7 +543,7 @@ Two stacked blocks: a 3D **stage** on top, a split **band** below.
 
 - **`.hero__stage`** (`flex: 1`, `min-height: clamp(280px,40vh,440px)`, `place-items: center`): a faint 64px square **grid background** (two `repeating-linear-gradient`s in `color-mix(--line 60%, transparent)`) masked by a radial fade. Inside, `.hero__motif` holds `<canvas id="hero-canvas">` (the Three.js wormhole, Layer 6) and a hidden `<img class="hero__fallback" src="https://cdn.5sdesign.art/projects/ommod/image/image-02.png" decoding="async" hidden>`.
 - **`.hero__band`** (bleed-hairline grid, `1fr 1fr` ≥768px; headline spans both rows on the left, copy + CTA on the right):
-  - **Headline cell** (`.cell.headline`): eyebrow **`RWA Oracle Module`** (`.eyebrow.reveal`), then `<h1 class="display">` with two `.hero__line` spans:
+  - **Headline cell** (`.cell.headline`): eyebrow **`RWA Oracle Module`** (`.eyebrow.reveal`), then `<h1 class="display">` with two `.hero__line` spans (`.hero .display { max-width: 8em; }`, so it breaks as `Real-world value, / verifiable on- / chain.` like the preview):
     - `Real-world value,`
     - `verifiable on-chain.`
   - **Copy cell** (`.cell.copy`): `<p class="lead reveal">` — verbatim:
@@ -554,7 +554,7 @@ Two stacked blocks: a 3D **stage** on top, a split **band** below.
 
 ### SECTION 2 — THE PROBLEM (`#problem`)
 
-- A `.split.reverse` (`1fr 1fr` ≥768px; media on the left via `order: 2` on first cell at desktop):
+- A `.split.reverse` (`1fr 1fr` ≥768px; media on the right — it is first in the HTML and gets `order: 2` from 768px):
   - **Media cell** (`.pane--media`): `https://cdn.5sdesign.art/projects/ommod/image/image-01.png`, `object-fit: contain`, static (no parallax).
   - **Text cell** (`.pane`): eyebrow **`The Problem`**, `<h2 class="h1">` **`Real-world data`** `<br>` **`lives off-chain.`**, body — verbatim:
     `Tokenized treasuries, credit, and commodities depend on prices, NAV, and reserves that sit in off-chain systems. Pushing that data on-chain through trusted relayers makes it the weak link — opaque, stale, and impossible to verify.` (`Pushing that data on-chain through trusted relayers makes it the weak link` in `<strong>`.)
@@ -618,7 +618,7 @@ A `.features__split` (`1fr 1fr` ≥768px):
     11  for any protocol to consume.
     12  ────────────────────────  verified ▸
     ```
-    (Render `<01>`/`<02>`/`<03>` as `&lt;01&gt;` etc. in `.st` indigo; `attest`/`prove`/`publish` in `.tk` snow.)
+    (Render `<01>`/`<02>`/`<03>` as `&lt;01&gt;` etc. in `.st` indigo; `attest`/`prove`/`publish` in `.tk` snow. Line 12's content — the rule and `verified ▸` — is indigo too.)
 
 ### SECTION 8 — ECOSYSTEM (`#ecosystem`, `.auto-h`)
 

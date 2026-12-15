@@ -10,7 +10,7 @@ Set the document title to "Heritage Grove — Footer".
 === BACKGROUND VIDEO (use these exact URLs verbatim, do not download or substitute) ===
 Video (MP4):
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260901_122529_931c22c8-8d2d-47c0-ad51-b97f56a91e42.mp4
-Poster / reduced-motion still (PNG):
+Poster / reduced-motion still (WebP served under a .png URL, 1920x1086):
 https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/4f690bd1-881a-4192-82f2-d714d34c8fb9.png
 
 The clip is a 10s, 1080p, 16:9 loop of a hand-drawn teal ink landscape — misty layered
@@ -73,11 +73,24 @@ Column 4 heading "The Letter":
     containing a right-arrow SVG.
 Bottom bar left: Facebook, Twitter, Instagram, LinkedIn links (aria-labels, href="#")
 Bottom bar right: Privacy Notice / Terms & Policies / Cookie Notice
+Elements: the wordmark is <p class="brand-name"> (inside .brand-lockup with the SVG);
+each column heading, including "The Letter", is <h2 class="col-title">.
+The form is <form class="subscribe" action="#" method="post"> with no script (the page
+has no JS): submitting it simply reloads the page. This is intended for the demo.
 All headings are written in title case in the HTML and uppercased via CSS text-transform.
 
 === ICONS — inline SVG only, no icon fonts, no images ===
 Contact + social + arrow icons: 24x24 viewBox, fill="currentColor" (arrow is
 fill="none" stroke="currentColor" stroke-width="1.8", round caps/joins, path "M4 12h15M13 6l6 6-6 6").
+Exact paths (one <path> each, viewBox="0 0 24 24"):
+  envelope:  M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2.3V17h16V7.3l-7.4 5.6a1 1 0 0 1-1.2 0L4 7.3ZM5.7 7l6.3 4.8L18.3 7H5.7Z
+  phone:     M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8Z
+  map-pin:   M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z
+  Facebook:  M12 2a10 10 0 0 0-1.56 19.88v-7H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v7A10 10 0 0 0 12 2Z
+  Twitter (the bird, as in the preview — not the X logo):
+             M22 5.9a8.2 8.2 0 0 1-2.36.65 4.12 4.12 0 0 0 1.8-2.27 8.2 8.2 0 0 1-2.6 1 4.1 4.1 0 0 0-7 3.74A11.65 11.65 0 0 1 3.4 4.74a4.1 4.1 0 0 0 1.27 5.48 4.1 4.1 0 0 1-1.86-.51v.05a4.1 4.1 0 0 0 3.3 4.02 4.1 4.1 0 0 1-1.86.07 4.1 4.1 0 0 0 3.83 2.85A8.23 8.23 0 0 1 2 18.4a11.6 11.6 0 0 0 6.29 1.84c7.55 0 11.67-6.25 11.67-11.67l-.01-.53A8.3 8.3 0 0 0 22 5.9Z
+  Instagram: M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2Zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6Zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z
+  LinkedIn:  M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14Zm-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79ZM6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68Zm1.39 9.94v-8.37H5.5v8.37h2.77Z
 Brand mark: class="brand-mark", viewBox="0 0 96 120", fill="none",
 stroke="currentColor", stroke-width="2" — an upright oval frame containing a small
 sprig/seedling. Exact paths:
@@ -133,6 +146,8 @@ sprig/seedling. Exact paths:
 .legal: flex row, gap clamp(1.15rem,2.6vw,3rem), flex-wrap wrap; links underline on hover
 .sr-only: absolute 1px/1px clip-rect visually-hidden helper
 Also: *,*::before,*::after{box-sizing:border-box} and html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Poppins,"Helvetica Neue",Arial,sans-serif;font-size:var(--fs-nav);
+  font-weight:400;line-height:1.5;color:var(--ink);background:var(--cream)}
 
 === RESPONSIVE — 5 breakpoints, in this order ===
 @media (max-width:1100px)

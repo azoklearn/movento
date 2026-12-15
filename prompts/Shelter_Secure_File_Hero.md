@@ -9,7 +9,7 @@ Use the following **pinned** tech stack (do not substitute):
 - **React 19 + Vite 6** (JavaScript, `.jsx` — no TypeScript)
 - **Tailwind CSS 4** via the `@tailwindcss/vite` plugin (CSS-first — no `tailwind.config.js`)
 - **GSAP 3** with **`@gsap/react`** (`useGSAP` scoped to the root container) for the entrance timeline
-- **Lenis** for smooth scrolling (initialized once, even though this page fits one viewport)
+- **Lenis** for smooth scrolling (initialized once, even though this page fits one viewport and never scrolls: it is there for future sections added below the hero)
 - No icon library — the only icon is a custom inline SVG logo mark (defined in Layer 7)
 
 The aesthetic is **dark cinematic: a full-screen looping background video under three oversized lowercase display words staggered across the viewport, with a minimal top nav and small stat counters pinned to the corners**. `#000000` is the global background. Default text color is `#ffffff`. **Do not use any accent color anywhere — the entire page is black, white, and white-at-reduced-opacity only.**
@@ -157,16 +157,20 @@ Looping background video, full-bleed behind everything:
 ### `DisplayWord` — masked slide-up wrapper
 
 ```jsx
-function DisplayWord({ children, className = '' }) {
+function DisplayWord({ children, className = '', heading = false }) {
   return (
     <div className={`absolute overflow-hidden ${className}`}>
-      <h1 className="display-word word-inner lowercase">{children}</h1>
+      {heading ? (
+        <h1 className="display-word word-inner lowercase">{children}</h1>
+      ) : (
+        <p aria-hidden="true" className="display-word word-inner lowercase">{children}</p>
+      )}
     </div>
   )
 }
 ```
 
-The outer div clips; GSAP animates the inner `.word-inner` from `yPercent: 112` to rest.
+The outer div clips; GSAP animates the inner `.word-inner` from `yPercent: 112` to rest. Only word 1 ("shelter") passes `heading`, so the page has a single `<h1>`; words 2 and 3 render as `<p aria-hidden="true">`.
 
 ### `Stat` — corner counter
 
@@ -241,15 +245,15 @@ The whole entrance timeline is registered inside `gsap.matchMedia()` under `(pre
 
 > **Display word 1 — "shelter"**
 > - Position: `left-[3vw] top-[13vh]`
-> - Structure: `DisplayWord` from Layer 6
+> - Structure: `DisplayWord` from Layer 6 with `heading` (the page's only `<h1>`)
 
 > **Display word 2 — "user"**
 > - Position: `right-[3vw] top-[37vh]`
-> - Same structure, text `user`
+> - Same structure, text `user` (rendered as the `<p aria-hidden="true">` variant)
 
 > **Display word 3 — "info"**
 > - Position: `left-[24vw] top-[61vh]`
-> - Same structure, text `info`
+> - Same structure, text `info` (rendered as the `<p aria-hidden="true">` variant)
 
 > **Paragraph**
 > - Position: `absolute left-[3vw] top-[46vh]`

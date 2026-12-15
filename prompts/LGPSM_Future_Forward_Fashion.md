@@ -9,14 +9,13 @@ Build a pure-white, minimal, futuristic fashion landing page titled **"LGPSM —
 Load via Google Fonts:
 
 ```
-https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Michroma&family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap
+https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap
 ```
 
 Usage:
 
 - **Orbitron** (600/700/800/900): logo `LGPSM`, main headline `FUTURE FORWARD FASHION`, drawer titles, collection titles
 - **Plus Jakarta Sans** (400/500/600/700): body UI, nav links, taglines, buttons, drawer content (default page font)
-- Michroma and Chakra Petch may be loaded but are unused on the main UI
 
 CSS utilities:
 
@@ -92,7 +91,7 @@ Component: `ImageRevealBackground`. Desktop only: `hidden lg:block fixed inset-0
 
 ### Spotlight / mask algorithm (exact)
 
-- Track raw mouse (`mousemove` on `window`) into `mouseRef`
+- Track raw mouse (`mousemove` on `window`) into `mouseRef`. Both `mouseRef` and `smoothRef` start off-screen at (−9999, −9999), so nothing is revealed before the first mousemove (starting at (0,0) would sweep the spotlight in from the top-left corner)
 - Every animation frame, ease `smoothRef` toward mouse with factor **0.1**:
   - `smooth.x += (mouse.x - smooth.x) * 0.1`
   - `smooth.y += (mouse.y - smooth.y) * 0.1`
@@ -130,9 +129,9 @@ Root: `min-h-screen bg-white text-black font-jakarta flex flex-col justify-betwe
 
 Padding: `paddingInline: var(--pad-x)`, `paddingTop: var(--header-pt)`, `paddingBottom: var(--section-gap)`. Flex space-between.
 
-**Logo (left):** Orbitron black/900, letter-spacing `0.15em`, size `var(--logo)`. Text: `LGPSM` + small degree symbol `˚` (size `var(--logo-deg)`, slightly raised `-mt-0.5 ml-0.5`). Clicking closes any open drawer. Hover opacity 80%.
+**Logo (left):** Orbitron black/900, letter-spacing `0.15em`, size `var(--logo)`. Text: `LGPSM` + small degree symbol `˚` (size `var(--logo-deg)`, slightly raised `-mt-0.5 ml-0.5`). Hover opacity 80%. (It cannot close a drawer: the drawer's dimmed backdrop covers the header. Drawers close with the X or a backdrop click.)
 
-**Nav (right):** Plus Jakarta Sans, medium, uppercase, tracking `0.2em`, size `var(--nav)`, gap `var(--gap-nav)`. Links (buttons): `SHOP` | `COLLECTIONS` | `JOURNAL` then gray `|` divider then lucide `ShoppingBag` icon (stroke 1.5, size `var(--icon)`). Hover: opacity 50%. Cart shows black circular badge with item count when cart has items.
+**Nav (right):** Plus Jakarta Sans, medium, uppercase, tracking `0.2em`, size `var(--nav)`, gap `var(--gap-nav)`. Links (buttons): `SHOP` | `COLLECTIONS` | `JOURNAL` then gray `|` divider then lucide `ShoppingBag` icon (stroke 1.5, size `var(--icon)`). Hover: opacity 50%. Cart shows black circular badge with item count when cart has items. Below 480px the nav does not fit beside the logo: the header wraps (`flex-wrap`) and the nav moves under the logo.
 
 ### 2. Main hero (flex-1)
 
@@ -144,7 +143,7 @@ Padding: `paddingInline: var(--pad-x)`, `paddingBlock: var(--main-py)`. Layout: 
 2. Headline — Orbitron extrabold, uppercase, tracking `0.08em`, leading `1.05`, size `var(--headline)`, three lines:
    - `FUTURE`
    - `FORWARD`
-   - `FASHION` + inline **checkerboard grid SVG** (viewBox `0 0 36 18`, 4 rows of 3.8×3.8 black squares; even rows shifted by 2.25; size `var(--checker-w)` × `var(--checker-h)`, slightly translated down 2px)
+   - `FASHION` + inline **checkerboard grid SVG** (viewBox `0 0 36 18`, 4 rows of 3.8×3.8 black squares on a 4.5 step; rows at y = 0.35 / 4.85 / 9.35 / 13.85; rows 1 and 3 have 8 squares at x = 0, 4.5 … 31.5; rows 2 and 4 are shifted by 2.25 and have 7 squares (x = 2.25 … 29.25); size `var(--checker-w)` × `var(--checker-h)`, slightly translated down 2px)
 3. Bottom-left L-corner bracket
 4. CTA button: border `border-gray-400`, rounded-md, uppercase `SHOP NOW` + lucide `ArrowUpRight`. Tracking `0.18em`, size `var(--body)`, padding `var(--btn-px)` / `var(--btn-py)`. Hover: fill black, text white, border black; icon nudges up-right.
 
@@ -152,7 +151,7 @@ Padding: `paddingInline: var(--pad-x)`, `paddingBlock: var(--main-py)`. Layout: 
 
 Framed box with four corner bracket SVGs (TL/TR/BL/BR) at absolute corners — no filled card background. Inside:
 
-- Wireframe globe SVG (viewBox `0 0 64 64`, stroke 1.2: outer circle r=28, equator line, 2 horizontal ellipses, meridian line, 2 vertical ellipses), size `var(--globe)`
+- Wireframe globe SVG (viewBox `0 0 64 64`, centered at 32,32, stroke 1.2: outer circle r=28, equator line, 2 horizontal ellipses `rx=28 ry=10` and `rx=28 ry=19`, meridian line, 2 vertical ellipses `rx=10 ry=28` and `rx=19 ry=28`), size `var(--globe)`
 - Tagline in Plus Jakarta Sans semibold uppercase tracking `0.18em`, size `var(--body)`:
   - `BEYOND TRENDS.`
   - `BUILT FOR TOMORROW.`
@@ -161,7 +160,7 @@ min-width `var(--feature-min)`, padding `var(--feature-pad)`.
 
 ### 3. Side drawers (exact)
 
-Clicking SHOP / COLLECTIONS / JOURNAL / cart opens a right-side white drawer over dimmed backdrop (`bg-black/20 backdrop-blur-xs`). Max width `var(--drawer-max)`, padding `var(--drawer-pad)`, border-left gray. Header: Orbitron bold uppercase title + lucide `X` close. Click backdrop to close.
+Clicking SHOP / COLLECTIONS / JOURNAL / cart opens a right-side white drawer over dimmed backdrop (`bg-black/20 backdrop-blur-xs`). The drawer slides in from the right (`translateX(100%)` → `0`) over 0.4s; the backdrop fades in. Max width `var(--drawer-max)`, padding `var(--drawer-pad)`, border-left gray. Header: Orbitron bold uppercase title + lucide `X` close. Click backdrop to close.
 
 **SHOP → title `Catalog`**
 

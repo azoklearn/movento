@@ -54,7 +54,7 @@ Applied via a .liquid-glass class. This is used on the navbar, social icon butto
 
 TEXTURE OVERLAY
 
-A full-screen fixed texture overlay sits on top of everything (z-50, pointer-events-none). It uses a /texture.png image with mix-blend-mode: lighten at opacity: 0.6, covering the entire viewport with background-size: cover.
+A full-screen fixed texture overlay sits on top of everything (z-50, pointer-events-none). It uses a grain PNG (a seamless film-grain / noise texture, light speckles on black) with mix-blend-mode: lighten at opacity: 0.6, covering the entire viewport with background-size: cover.
 
 SECTION 1: HERO (Full viewport)
 
@@ -70,7 +70,7 @@ Header:
 
 Left: "Orbis.Nft" logo text in Anton, 16px, uppercase
 
-Center: Navigation bar with liquid-glass effect, rounded-[28px], px-[52px] py-[24px]. Contains 5 links: Homepage, Gallery, Buy NFT, FAQ, Contact. Each link is Anton 13px uppercase. Links have hover:text-neon transition. Nav is hidden on mobile (hidden lg:block).
+Right: Navigation bar (the header is justify-between: logo left, nav right) with liquid-glass effect, rounded-[28px], px-[52px] py-[24px]. Contains 5 links: Homepage, Gallery, Buy NFT, FAQ, Contact. Each link is Anton 13px uppercase. Links have hover:text-neon transition. Nav is hidden on mobile (hidden lg:block).
 
 Hero Content:
 
@@ -86,7 +86,7 @@ Overlaid cursive accent text "Nft collection" in Condiment font (24px-48px respo
 
 Social Icons (Desktop):
 
-3 square buttons (56x56px) stacked vertically in top-right corner, each with liquid-glass and rounded-[1rem]. Icons: Mail, Twitter, Github from lucide-react (20x20px). hover:bg-white/10 transition.
+3 square buttons (56x56px) stacked vertically in the top-right corner: absolute, right edge aligned with the right edge of the nav, ~112px from the top of the section, 8px gap between buttons. Each with liquid-glass and rounded-[1rem]. Icons: Mail, Twitter, Github from lucide-react (20x20px). hover:bg-white/10 transition.
 
 Social Icons (Mobile):
 
@@ -150,7 +150,7 @@ https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_2026033
 
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260331_055427_ac7035b5-9f3b-4289-86fc-941b2432317d.mp4 (Score: 8.2/10)
 
-Each card has an overlay bar at the bottom: a liquid-glass bar with rounded-[20px], px-5 py-4, showing "RARITY SCORE:" label (11px, cream/70% opacity) and score value (16px). On the right side of the bar is a circular purple gradient button (48x48px, bg-gradient-to-br from-[#b724ff] to-[#7c3aed]) with a right-arrow chevron SVG inside, with shadow-lg shadow-purple-500/50 and hover:scale-110 transition.
+Each card has an overlay bar at the bottom: a liquid-glass bar with rounded-[20px], px-5 py-4, showing "RARITY SCORE:" label (11px, cream/70% opacity) and score value (16px), both in Anton. On the right side of the bar is a circular purple gradient button (48x48px, bg-gradient-to-br from-[#b724ff] to-[#7c3aed]) with a right-arrow chevron SVG inside, with shadow-lg shadow-purple-500/50 and hover:scale-110 transition.
 
 SECTION 4: CTA / FINAL SECTION
 
@@ -160,7 +160,7 @@ Video URL: https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P
 
 Text Content (positioned absolute over the video):
 
-Right-aligned block, offset with lg:pr-[20%] lg:pl-[15%]
+Right-aligned block (text-right), vertically centered over the video, offset with lg:pr-[20%] lg:pl-[15%]
 
 Small "Go beyond" text in Condiment cursive, neon green, mix-blend-exclusion, positioned absolute at top-left of the heading block. Sizes: 17px-68px responsive.
 
@@ -180,7 +180,7 @@ Positioned at left-[8%], bottom-[12%] to bottom-[20%] with responsive breakpoint
 
 A vertical liquid-glass container with rounded-[0.5rem] to rounded-[1.25rem] responsive, containing 3 stacked icon buttons (Mail, Twitter, Github).
 
-Buttons have responsive widths using viewport units and rem values (e.g., w-[14vw] sm:w-[14.375rem] md:w-[10.78125rem] lg:w-[16.77rem]) and similar responsive heights.
+Buttons have responsive widths using viewport units and rem values (e.g., w-[14vw] sm:w-[14.375rem] md:w-[10.78125rem] lg:w-[16.77rem]) and heights h-[9vw] sm:h-[4.5rem] lg:h-[5.25rem].
 
 Buttons are separated by border-b border-white/10 dividers (except the last one).
 

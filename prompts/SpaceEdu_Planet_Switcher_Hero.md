@@ -19,7 +19,7 @@ two. Earth is featured on load. The rotation is fully reversible.
 ════════════════════════════════════════════════════════════════════════
 2. ASSETS — use these exact URLs
 ════════════════════════════════════════════════════════════════════════
-Background clips (10s, 16:9, 1276x720, silent, loop):
+Background clips (10s, 16:9, 1276x720, loop; the files carry an audio track, so always play them muted):
   EARTH https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260827_202422_3ffb4889-c520-432d-8458-038009eb40df.mp4
   VENUS https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260827_202422_b211cd74-013b-4dd3-bfd0-64491d8696fa.mp4
   MARS  https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260827_202422_51eae59a-2459-4c84-907c-cc5edfe5fea7.mp4
@@ -84,7 +84,8 @@ so the optical centre sits at x=664, not 676.
 ════════════════════════════════════════════════════════════════════════
 5. MARKUP
 ════════════════════════════════════════════════════════════════════════
-<div class="stage">                     position:fixed; inset:0; overflow:hidden;
+<div class="stage">                     position:fixed; inset:0; overflow:hidden; overflow:clip;
+                                        (clip, so focusing/clicking a side planet never scrolls .stage)
                                         isolation:isolate
   <div class="sky">                     absolute; inset:0; z-index:0;
                                         background-image:url(EARTH STILL);

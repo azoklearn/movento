@@ -51,9 +51,11 @@ Meaning:
 - --h grows type slightly on ultra-wide (max +16%), never shrinks below height-locked --u.
 
 Portrait / narrow (max-aspect-ratio: 11/10):
-- Switch to flow layout (flex column), unit --m: min(100vw/430, 1.34px); --u: var(--m)
+- Switch to flow layout (flex column), unit --m: min(100vw/430, 1.34px); --u: var(--m); --h: var(--m) (--h sizes the headline and buttons, so it must be reset too)
+- Phone sizes (m = var(--m)): topbar padding 22m 24m 0, brand 29m × 44.6m, burger 64m × 44m (min 48 × 40px) with 22m bars (min 17px) 1.6px high, gap 6.6m; hero padding 118m 24m 48m; headline 52m / line-height 58m, letter-spacing 0.2m, max-width 380m; sub margin-top 22m, 18.5m / 25m, max-width 360m; actions gap 28m, margin-top 32m; CTA pill 175.6m × 52m, text 19m; ghost link 19m; logos grid 2 columns, gap 26m 18m, padding 24m 24m 34m, each mark + word row 32m high with 7m gap, word 18m; menu padding (safe-top + 128m) 28m (safe-bottom + 40m), eyebrow 13m (min 12px), links padding 16m 0
 - Tablet band (≥600px AND max-aspect-ratio 11/10):
   --m: min(100vw/860, 100vh/760, 1.25px)
+  topbar padding 34m 56m 0; hero padding 200m 56m 60m; headline 80m / 88m (no wrap); sub 22m / 29m; logos padding 30m 56m 52m
 
 ════════════════════════════════════════
 BACKGROUND — CLOUDFRONT VIDEO (MANDATORY URL)
@@ -87,11 +89,10 @@ linear-gradient(to bottom,
   rgba(5,5,5,.905) 91%, rgba(5,5,5,.96) 95%, #050505 100%)
 2) Side letterbox:
 linear-gradient(to right,
-  #050505 calc(50% - 746u),
-  transparent calc(50% - 676u),
-  transparent calc(50% + 676u),
-  #050505 calc(50% + 746u))
-  where u = var(--u)
+  #050505 calc(50% - 746 * var(--u)),
+  transparent calc(50% - 676 * var(--u)),
+  transparent calc(50% + 676 * var(--u)),
+  #050505 calc(50% + 746 * var(--u)))
 
 Portrait overlays (replace desktop):
 - to-right: rgba(5,5,5,.86)→.66@42%→.20@78%→.10@100%
@@ -169,7 +170,7 @@ Ghost link (.ghost):
 - label “View Architecture” (no underline)
 
 Partner strip (.logos):
-- width 741u, left 50%, transform translateX(-50% + 20u)
+- width 741u, left 50%, transform translateX(calc(-50% + 20 * var(--u)))
 - color --strip (#8b8a8a)
 - Four marks, absolute positions:
   lg1: left -0.5u, top 994.7u; mark 30.5×31u; word left 37u top ~5.6u size 18.1u “logoipsum”
@@ -198,7 +199,39 @@ PARTNER ICON SVGs (currentColor = --strip)
 3) viewBox 0 0 28 28 — circle stroke r12.35 sw 3.1 + two curved stroke paths (swirls)
 4) viewBox 0 0 28 25.5 — filled wavy “mound” path + two stroked wave lines beneath (sw ~3.05)
 
-(Use the exact path data from the source page if available; otherwise match these logoipsum silhouettes precisely.)
+Exact markup (marks only; each mask id must stay unique on the page):
+```html
+<svg class="mk" viewBox="0 0 30 31" aria-hidden="true">
+  <defs>
+    <mask id="m1">
+      <rect width="30" height="31" fill="#fff"/>
+      <rect x="5.4" y="9.8" width="15.4" height="16" fill="#000"/>
+      <circle cx="19.5" cy="10.5" r="9.6" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="0" y="4.4" width="26" height="26.6" fill="currentColor" mask="url(#m1)"/>
+  <path fill="currentColor" fill-rule="evenodd" d="M19.5 0.2a10.3 10.3 0 1 1 0 20.6a10.3 10.3 0 1 1 0-20.6Zm0 5.2a5.1 5.1 0 1 0 0 10.2a5.1 5.1 0 1 0 0-10.2Z"/>
+</svg>
+<svg class="mk" viewBox="0 0 25 30" aria-hidden="true">
+  <defs>
+    <mask id="m2">
+      <rect width="25" height="30" fill="#fff"/>
+      <path d="M12.6 4.6a10.4 10.4 0 0 0 0 20.8Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="0" y="0" width="12.6" height="30" fill="currentColor" mask="url(#m2)"/>
+  <path d="M12.6 4.6a10.4 10.4 0 0 1 0 20.8Z" fill="currentColor"/>
+<svg class="mk" viewBox="0 0 28 28" aria-hidden="true">
+  <circle cx="14" cy="14" r="12.35" fill="none" stroke="currentColor" stroke-width="3.1"/>
+  <path d="M5.6 20.4C8.2 12.6 12.8 7.6 20.6 5.2" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/>
+  <path d="M9.6 23.6C12.2 16.6 16.4 12 23.4 9.6" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/>
+</svg>
+<svg class="mk" viewBox="0 0 28 25.5" aria-hidden="true">
+  <path d="M0.6 11.6C0.6 4.6 6.6 0 14 0s13.4 4.6 13.4 11.6c-2.1 0-3.2-1.3-4.3-1.3s-2.2 1.3-4.3 1.3s-3.2-1.3-4.3-1.3s-2.2 1.3-4.3 1.3s-3.2-1.3-4.3-1.3s-2.2 1.3-4.3 1.3Z" fill="currentColor"/>
+  <path d="M1.5 16.2c2.1 0 3.2-1.6 4.2-1.6s2.1 1.6 4.2 1.6s3.2-1.6 4.2-1.6s2.1 1.6 4.2 1.6s3.2-1.6 4.2-1.6s2.1 1.6 4.2 1.6" fill="none" stroke="currentColor" stroke-width="3.05" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M1.5 22.4c2.1 0 3.2-1.6 4.2-1.6s2.1 1.6 4.2 1.6s3.2-1.6 4.2-1.6s2.1 1.6 4.2 1.6s3.2-1.6 4.2-1.6s2.1 1.6 4.2 1.6" fill="none" stroke="currentColor" stroke-width="3.05" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+```
 
 ════════════════════════════════════════
 ANIMATIONS (prefers-reduced-motion: no-preference ONLY)
@@ -206,11 +239,11 @@ ANIMATIONS (prefers-reduced-motion: no-preference ONLY)
 Easing: cubic-bezier(.22, 1, .36, 1)
 
 @keyframes rise:
-  from { opacity:0; transform: translateY(14u) }
+  from { opacity:0; transform: translateY(calc(14 * var(--u))) }
 
 @keyframes riseNav: (for centered nav — preserve translate(-50%,-50%) end state)
-  from { opacity:0; transform: translate(-50% + 0u, -50% + 14u) }
-  to   { opacity:1; transform: translate(-50% + 0u, -50%) }
+  from { opacity:0; transform: translate(-50%, calc(-50% + 14 * var(--u))) }
+  to   { opacity:1; transform: translate(-50%, -50%) }
 
 @keyframes fade:
   from { opacity:0 }

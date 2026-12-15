@@ -23,6 +23,8 @@ Page title: `Terranova — Signals from the Deep Green` (em dash).
 
 ### Reset
 ```css
+* { margin: 0; padding: 0; box-sizing: border-box; }
+h1, h2, h3, p { font-size: inherit; font-weight: inherit; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #c2ccd3; color: #000; overflow-x: hidden; }
 ```
 `#c2ccd3` is only a pre-load fallback behind the video. The page never scrolls.
@@ -255,13 +257,13 @@ Keep the `<br />` after "Signals from" and the curly apostrophe in "planet's".
 ```css
 .lede { max-width: 24rem; }
 .lede__title { font-size: 1.25rem; font-weight: 300; line-height: 1.25; letter-spacing: -0.025em; color: #000; }
-.lede__body  { margin-top: 0.75rem; max-width: 280px; font-size: 0.75rem; line-height: 1.625; color: rgba(0, 0, 0, 0.6); }
+.lede__body  { margin-top: 0.75rem; max-width: 280px; font-size: 0.75rem; line-height: 1.625; color: #000; }
 
 @media (min-width: 640px)  { .lede__title { font-size: 1.5rem; }   .lede__body { font-size: 0.875rem; } }
 @media (min-width: 768px)  { .lede__title { font-size: 1.875rem; } .lede__body { margin-top: 1rem; } }
 @media (min-width: 1024px) { .lede__title { font-size: 2.25rem; } }
 ```
-Title `#000` and body `rgba(0,0,0,0.6)` at **all** widths — mobile included. Only sizes change across breakpoints.
+Title and body both `#000` at **all** widths — mobile included. Only sizes change across breakpoints.
 
 ---
 
@@ -390,7 +392,7 @@ Three stacking layers inside the card: refracted duplicate at `z-index: 0`, fros
 .card__index { font-size: 0.75rem; color: rgba(0, 0, 0, 0.4); }
 .card__body { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
 .finding__title { font-size: 0.875rem; font-weight: 600; letter-spacing: -0.025em; }
-.finding__text { margin-top: 0.25rem; font-size: 0.75rem; line-height: 1.625; color: rgba(0, 0, 0, 0.5); }
+.finding__text { margin-top: 0.25rem; font-size: 0.75rem; line-height: 1.625; color: #000; }
 .card__wave { display: block; width: 100%; height: auto; margin-top: 1.25rem; }
 
 @media (min-width: 640px) { .card__title { font-size: 1.125rem; } }
@@ -412,7 +414,7 @@ This is the load-bearing trick. **The card is a window onto a refracted duplicat
 
 Each animation frame:
 1. Measure the card with `getBoundingClientRect()`; bail if it has no size, or if `video.videoWidth/videoHeight` are still 0.
-2. Position `#dup-video-container` at `left: -rect.left`, `top: -rect.top`, sized to `document.documentElement.clientWidth/clientHeight`. Because it is absolutely positioned inside the card, that negative offset lands it exactly over the viewport origin — its pixels line up 1:1 with the real video behind the card. The card's `overflow: hidden` + `border-radius: 48px` do all the clipping.
+2. Position `#dup-video-container` at `left: -(rect.left + card.clientLeft)`, `top: -(rect.top + card.clientTop)` (the card's 1px border would otherwise shift it by 1px), sized to `document.documentElement.clientWidth/clientHeight`. Because it is absolutely positioned inside the card, that negative offset lands it exactly over the viewport origin — its pixels line up 1:1 with the real video behind the card. The card's `overflow: hidden` + `border-radius: 48px` do all the clipping.
 3. Resize `#dup-image` to viewport size at `DUP_PIXEL_RATIO = 1` (only when it actually changed).
 4. Draw the current video frame into it, reproducing `object-fit: cover`:
    ```js

@@ -43,6 +43,8 @@ CRITICAL:
 - .hero__bg { position:absolute; inset:0; z-index:0 }
 - .hero__bg video { position:absolute; inset:0; width:100%; height:100%; object-fit: fill }
   Use object-fit: FILL, not cover — the entire frame must span the section with no crop and no zoom.
+  Only exception: @media (max-width:900px){ .hero__bg video{ object-fit:cover } } — on narrow
+  portrait screens fill would squash the 16:9 clip about 3.4×.
 - There must be NO gradient, tint, scrim, or overlay element of any kind on top of the video.
   Content sits directly on it. Do not add a .hero__wash or similar.
 
@@ -268,6 +270,7 @@ The panel contains the <ul class="nav__links"> followed by
 11. PHONE — @media (max-width: 640px)
 ═══════════════════════════════════════
 .hero { min-height:560px }
+:root { --muted:#3a3a3a }                   /* darker subcopy so it stays readable over the leaves (still no overlay) */
 .nav__cta { display:none }                  /* bar gets crowded; CTA moves into the menu */
 .nav .menu__cta { display:inline-flex; width:100%; max-width:340px; padding:15px 22px;
   font-size:15px; border-radius:11px }
@@ -287,7 +290,7 @@ The panel contains the <ul class="nav__links"> followed by
 12. LANDSCAPE PHONES
 ═══════════════════════════════════════
 @media (max-height: 560px) and (orientation: landscape) {
-  .hero { height:auto; min-height:100svh }
+  .hero { height:auto; min-height:100svh }   /* the page scrolls here on purpose: the content is taller than a landscape phone */
   .stage { padding-block:34px }
   .prompt__input { min-height:48px }
 }
