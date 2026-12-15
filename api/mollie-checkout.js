@@ -262,7 +262,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Cette offre n'est pas disponible au paiement." });
   }
   // Optional: used when known, never required.
-  let knownEmail = looksLikeEmail(email) ? email : "";
+  const knownEmail = looksLikeEmail(email) ? email : "";
 
   // The win-back price, only on the plan the buyer left and only while that
   // payment still earns it (api/_shared.js).
@@ -298,20 +298,6 @@ export default async function handler(req, res) {
       downsell = true;
     } catch { return res.status(503).json({ error: "Impossible de vérifier l'offre. Réessaie." }); }
   }
-  // The email-for-a-discount ticket (api/collect-lead.js): the reduction, and
-  // the email it was given with, so a payment that fails still has an address.
-  let emailDeal = false;
-  if (req.body?.deal) {
-    const token = String(req.body.deal);
-    if (!["m1", "lifetime"].includes(plan) || !/^[A-Za-z0-9_-]{32}$/.test(token)) return res.status(409).json({ error: "Cette réduction n'est pas valable pour cette offre.", errorEn: "This discount is not valid for this plan.", offerEnded: true });
-    try {
-      const record = await Redis.fromEnv().get(`mollie:emaildeal:${token}`);
-      if (!record || Date.now() >= Number(record.until) + 30 * 1000) return res.status(409).json({ error: "Ta réduction a expiré. Les offres restent disponibles au prix affiché.", errorEn: "Your discount has expired. The plans are still available at the price shown.", offerEnded: true });
-      // Tickets from before the wheel carry no amount: they had the downsell's.
-      emailDeal = Number(record.off) > 0 ? Number(record.off) : DOWNSELL[plan];
-      if (!knownEmail && looksLikeEmail(record.email)) knownEmail = record.email;
-    } catch { return res.status(503).json({ error: "Impossible de vérifier la réduction. Réessaie." }); }
-  }
   let testCode = false;
   if (req.body?.code) {
     if (plan !== TEST_CODE.plan || Date.now() > TEST_CODE.until || !testCodeMatches(req.body.code)) return res.status(409).json({ error: "Ce code n'est pas valable pour cette offre.", errorEn: "This code is not valid for this offer." });
@@ -321,7 +307,7 @@ export default async function handler(req, res) {
     } catch { return res.status(503).json({ error: "Impossible de vérifier le code. Réessaie." }); }
     testCode = true;
   }
-  const base = testCode ? TEST_CODE.price : emailDeal ? Math.max(1, Number((Number(MOLLIE_PRICES[plan]) - emailDeal).toFixed(2))) : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
+  const base = testCode ? TEST_CODE.price : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
   // Add-ons ticked on the card: on the month only, at the server's prices,
   // paid once with the first month. Lifetime + options carries them all; the
   // prompts-only lifetime none.
@@ -339,7 +325,7 @@ export default async function handler(req, res) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : (emailDeal ? lifetimeDescription(base, true).replace("offre spéciale", "gain de la roue") : lifetimeDescription(base, offer || downsell))) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${emailDeal ? ` · gain de la roue −${emailDeal}€` : offer || downsell ? " · offre spéciale" : ""}${addonText}`,
+        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : lifetimeDescription(base, offer || downsell)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
         customerId,
         // "first" stores the card as a mandate: for a subscription (the
         // month, the year) the charges that follow; for lifetime, the options
@@ -356,7 +342,7 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(emailDeal ? { offer: "email" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(plan === "m1" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.

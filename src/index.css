@@ -515,7 +515,6 @@ video::-webkit-media-controls-start-playback-button {
   mask-composite: exclude;
   pointer-events: none;
 }
-.mv-wheel-screen { background: #050505; }
 /* The Movento loader's glow (src/brand.jsx MoventoLoader). */
 .mv-loader { overflow: visible; animation: mv-loader-breathe 1.5s ease-in-out infinite; }
 @keyframes mv-loader-breathe {
@@ -523,8 +522,6 @@ video::-webkit-media-controls-start-playback-button {
   50% { filter: drop-shadow(0 0 22px rgba(194,91,245,.42)) drop-shadow(0 8px 18px rgba(0,0,0,.6)); }
 }
 @media (prefers-reduced-motion: reduce) { .mv-loader { animation: none; } }
-.mv-wheel-tick { transform-origin: 50% 20%; animation: mv-wheel-tick .16s ease-in-out 22 alternate; }
-@keyframes mv-wheel-tick { from { transform: translateX(-50%) rotate(-9deg); } to { transform: translateX(-50%) rotate(7deg); } }
 
 /* ---- Premium layer (Dec 2026) --------------------------------------------
    A faint film grain over the whole background, the eyebrow pill above the
