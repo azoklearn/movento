@@ -45,6 +45,7 @@ export default async function handler(req, res) {
         prompt: record.prompt || null,
         ref: record.ref || null,
         lastAttempt: record.lastAttempt || null,
+        wheelOff: record.wheelOff || null,
       };
     });
 

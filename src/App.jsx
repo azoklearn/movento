@@ -7,7 +7,7 @@ import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, WHEEL_SLICES } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -2333,24 +2333,119 @@ function WinbackOffer({ claim: explicit = "" }) {
   );
 }
 
-// The email for a discount: −10 € on lifetime, −5 € on the month, for 48 hours
-// (api/collect-lead.js, source "discount"). The point is the address: given
-// before the payment, it rides on it (api/mollie-checkout.js), so a buyer
-// whose card is refused can still be written to. It shows once a visit, after
-// `delay` ms or when the visitor heads out of the window (the phone's back
-// button on /pricing), never to a member, never over a checkout or another
-// offer, and never again once an email has been given. openEmailDeal() opens
-// it on demand (the link above the plans).
+// The welcome wheel: one spin, drawn on the server (api/collect-lead.js), up
+// to 10 € off lifetime or the month, kept for 48 hours with an email. Each
+// slice's share of the wheel is its real chance (WHEEL_SLICES), and the odds
+// are written under it. The point is the address: given before the payment,
+// it rides on it (api/mollie-checkout.js), so a buyer whose card is refused
+// can still be written to. It shows once a visit, after `delay` ms or when
+// the visitor heads out of the window (the phone's back button on /pricing),
+// never to a member, never over a checkout or another offer, and never again
+// once this browser has a prize. openEmailDeal() opens it on demand.
 const EMAIL_DEAL_SEEN = "movento_email_deal_seen";
+const WHEEL_SPIN_MS = 5600;
+const wheelBest = Math.max(...WHEEL_SLICES.map((w) => w.off));
+const wheelOdds = (() => {
+  const by = {};
+  WHEEL_SLICES.forEach((w) => { by[w.off] = (by[w.off] || 0) + w.share; });
+  return Object.entries(by).sort((a, b) => b[0] - a[0]).map(([off, share]) => `−${off} € ${Math.round(share * 100)} %`).join(" · ");
+})();
+// Each slice as [start, end] in degrees, clockwise from the top.
+const WHEEL_ARCS = (() => {
+  let a = 0;
+  return WHEEL_SLICES.map((w) => { const arc = [a, a + w.share * 360]; a += w.share * 360; return arc; });
+})();
+function wheelPath(r, a0, a1) {
+  const p = (a) => [r + r * Math.sin((a * Math.PI) / 180), r - r * Math.cos((a * Math.PI) / 180)];
+  const [x0, y0] = p(a0);
+  const [x1, y1] = p(a1);
+  return `M${r} ${r} L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+}
+function WheelDisc({ rotation, spinning, still }) {
+  const R = 150;
+  return (
+    <div className="relative mx-auto aspect-square w-[min(72vw,280px)]">
+      {/* The chrome rim: the same turning metal as the hero's button. */}
+      <div className="mv-chrome-wrap absolute inset-0 rounded-full p-[5px] shadow-[0_30px_80px_-30px_rgba(194,91,245,.7)]">
+        <span aria-hidden="true" className="mv-chrome-spin" />
+        <div className="relative h-full w-full overflow-hidden rounded-full bg-[#0b0b0d]">
+          <svg viewBox={`0 0 ${2 * R} ${2 * R}`} className="h-full w-full" style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? `transform ${still ? 800 : WHEEL_SPIN_MS}ms cubic-bezier(.12,.62,.06,1)` : "none" }} aria-hidden="true">
+            <defs>
+              <linearGradient id="wheel-chrome" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#ffffff" />
+                <stop offset=".22" stopColor="#c9ccd6" />
+                <stop offset=".45" stopColor="#8f94a3" />
+                <stop offset=".55" stopColor="#f1e9ff" />
+                <stop offset=".72" stopColor="#b9a4f0" />
+                <stop offset="1" stopColor="#eef0f4" />
+              </linearGradient>
+              <radialGradient id="wheel-shade" cx=".5" cy=".5" r=".5">
+                <stop offset=".55" stopColor="#000" stopOpacity="0" />
+                <stop offset="1" stopColor="#000" stopOpacity=".45" />
+              </radialGradient>
+            </defs>
+            {WHEEL_SLICES.map((w, i) => {
+              const [a0, a1] = WHEEL_ARCS[i];
+              const mid = (a0 + a1) / 2;
+              const big = w.off === wheelBest;
+              return (
+                <g key={i}>
+                  <path d={wheelPath(R, a0, a1)} fill={big ? "url(#wheel-chrome)" : i % 2 ? "#17181d" : "#23252c"} stroke="rgba(255,255,255,.18)" strokeWidth="1" />
+                  <text x={R} y={big ? 64 : 30} dominantBaseline="middle" transform={`rotate(${mid} ${R} ${R})${mid > 90 && mid < 270 ? ` rotate(180 ${R} ${big ? 64 : 30})` : ""}`} textAnchor="middle" fill={big ? "#0b0b0d" : "rgba(255,255,255,.82)"} style={{ font: big ? "600 34px var(--font-sans, sans-serif)" : "600 12.5px var(--font-sans, sans-serif)", letterSpacing: big ? "-0.03em" : "0" }}>−{w.off} €</text>
+                </g>
+              );
+            })}
+            <circle cx={R} cy={R} r={R} fill="url(#wheel-shade)" />
+          </svg>
+          {/* The hub. */}
+          <div className="mv-chrome absolute left-1/2 top-1/2 grid h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[11px] font-bold tracking-[-0.02em]">
+            <span className="relative z-[1]">M</span>
+          </div>
+        </div>
+      </div>
+      {/* The pointer, at the top. */}
+      <svg viewBox="0 0 28 34" className={`absolute left-1/2 top-[-12px] h-[34px] w-[28px] -translate-x-1/2 drop-shadow-[0_4px_8px_rgba(0,0,0,.6)] ${spinning && !still ? "mv-wheel-tick" : ""}`} aria-hidden="true">
+        <defs><linearGradient id="wheel-pin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" /><stop offset=".5" stopColor="#a9aeb8" /><stop offset="1" stopColor="#f4f5f7" /></linearGradient></defs>
+        <path d="M14 33 L2 6 Q14 -2 26 6 Z" fill="url(#wheel-pin)" stroke="rgba(0,0,0,.35)" strokeWidth="1" />
+      </svg>
+    </div>
+  );
+}
+// A short burst of chrome and violet confetti from the wheel.
+function wheelConfetti(host, big) {
+  if (!host || typeof host.animate !== "function") return;
+  const colors = ["#ffffff", "#d6d9e0", "#C25BF5", "#7C8CFF", "#f1e9ff", "#9ee4c4"];
+  const n = big ? 70 : 24;
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement("i");
+    const size = 4 + Math.random() * 6;
+    el.style.cssText = `position:absolute;left:50%;top:42%;width:${size}px;height:${size * (Math.random() < 0.5 ? 1 : 2.2)}px;background:${colors[i % colors.length]};border-radius:${Math.random() < 0.4 ? "50%" : "2px"};pointer-events:none;z-index:5`;
+    host.appendChild(el);
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 120 + Math.random() * (big ? 220 : 120);
+    const dx = Math.cos(ang) * dist;
+    const dy = Math.sin(ang) * dist - 60;
+    el.animate(
+      [{ transform: "translate(-50%,-50%) rotate(0deg)", opacity: 1 }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 160}px)) rotate(${Math.random() * 720 - 360}deg)`, opacity: 0 }],
+      { duration: 1300 + Math.random() * 900, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" },
+    ).onfinish = () => el.remove();
+  }
+}
+
 function EmailDealPopup({ active = true, delay = 30000, backButton = false, blocked = false, onDone }) {
   const [open, setOpen] = useState(false);
+  const [phase, setPhase] = useState("intro"); // intro → spinning → won → done
+  const [prize, setPrize] = useState(null); // { spin, slice, off }
+  const [rotation, setRotation] = useState(0);
   const [email, setEmail] = useState(() => getStoredLeadEmail() || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [deal, setDeal] = useState(null);
   const inputRef = useRef(null);
+  const boxRef = useRef(null);
   const live = useRef({ active, blocked });
   live.current = { active, blocked };
+  const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -2359,8 +2454,10 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
         if (!live.current.active || live.current.blocked || readEmailDeal(true) || document.querySelector("[data-winback]")) return;
         try { if (window.sessionStorage.getItem(EMAIL_DEAL_SEEN)) return; window.sessionStorage.setItem(EMAIL_DEAL_SEEN, "1"); } catch {}
       }
+      const had = readEmailDeal();
+      if (had) { setDeal(had); setPhase("done"); }
       setOpen(true);
-      track("email_deal_shown", { source });
+      track("wheel_shown", { source });
     };
     const timer = window.setTimeout(() => show("timer"), delay);
     const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 0) show("exit"); };
@@ -2378,31 +2475,40 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
 
   useEffect(() => {
     if (!open) return undefined;
-    const previous = document.activeElement;
-    const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
-    const key = (e) => { if (e.key === "Escape") close(); };
+    const key = (e) => { if (e.key === "Escape" && phase !== "spinning") close(); };
     window.addEventListener("keydown", key);
-    return () => { window.clearTimeout(id); window.removeEventListener("keydown", key); previous?.focus?.(); };
-  }, [open]);
+    return () => window.removeEventListener("keydown", key);
+  }, [open, phase]);
+  useEffect(() => {
+    if (phase === "won") { const id = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 80); return () => window.clearTimeout(id); }
+    return undefined;
+  }, [phase]);
 
   function close() {
+    if (phase === "spinning") return;
     setOpen(false);
-    if (!deal) track("email_deal_dismissed");
+    track(phase === "done" ? "wheel_closed_after_claim" : phase === "won" ? "wheel_closed_before_email" : "wheel_dismissed");
   }
 
-  async function submit(event) {
-    event.preventDefault();
-    const address = cleanEmail(email);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) { setError(t("Enter a valid email.", "Entre un email valide.")); return; }
+  async function spin() {
+    if (busy || phase !== "intro") return;
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/collect-lead`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: address, source: "discount", ref: getRef() || null }) });
+      const r = await fetch(`${API_BASE_URL}/api/collect-lead`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "spin" }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.deal?.token) throw new Error(t("Something went wrong. Try again.", "Un souci est survenu. Réessaie."));
-      saveEmailDeal(d.deal);
-      setDeal(d.deal);
-      track("email_deal_claimed", { ...refProps() });
+      if (!r.ok || !d.spin || !Number.isInteger(d.slice) || !WHEEL_ARCS[d.slice]) throw new Error(apiError(d, t("The wheel is unavailable right now.", "La roue est indisponible pour le moment.")));
+      const [a0, a1] = WHEEL_ARCS[d.slice];
+      // Somewhere inside the slice, never on its edge, brought under the pointer.
+      const target = a0 + (a1 - a0) * (0.22 + Math.random() * 0.56);
+      setPrize({ spin: d.spin, slice: d.slice, off: Number(d.off) });
+      setPhase("spinning");
+      setRotation((still ? 360 : 360 * 7) - target);
+      track("wheel_spun", { off: Number(d.off) });
+      window.setTimeout(() => {
+        setPhase("won");
+        wheelConfetti(boxRef.current, Number(d.off) === wheelBest);
+      }, still ? 850 : WHEEL_SPIN_MS + 150);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -2410,36 +2516,78 @@ function EmailDealPopup({ active = true, delay = 30000, backButton = false, bloc
     }
   }
 
-  const life = PRICE_LIFETIME;
-  const month = termOf("m1").price;
+  async function claim(event) {
+    event.preventDefault();
+    const address = cleanEmail(email);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) { setError(t("Enter a valid email.", "Entre un email valide.")); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/collect-lead`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: address, source: "discount", spin: prize?.spin, ref: getRef() || null }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.deal?.token) throw new Error(apiError(d, t("Something went wrong. Try again.", "Un souci est survenu. Réessaie.")));
+      saveEmailDeal(d.deal);
+      setDeal(d.deal);
+      setPhase("done");
+      track("wheel_claimed", { off: Number(d.deal.off), kept: Boolean(d.deal.kept), ...refProps() });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const off = Number(deal?.off || prize?.off || 0);
+  const life = PRICE_LIFETIME - off;
+  const month = termOf("m1").price - off;
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="email-deal" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:p-4" onClick={close}>
-          <motion.div role="dialog" aria-modal="true" aria-labelledby="email-deal-title" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[440px] overflow-hidden rounded-[26px] bg-[#0b0b0d] p-6 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_40px_120px_-30px_rgba(0,0,0,1)] sm:p-8">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(194,91,245,0.22),rgba(124,140,255,0.08)_55%,transparent_80%)]" />
-            <button type="button" onClick={close} aria-label={t("Close", "Fermer")} className="absolute right-3.5 top-3.5 grid h-9 w-9 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
-            {!deal ? (
-              <form onSubmit={submit} className="relative" noValidate>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name="gift" className="h-3.5 w-3.5" />{t("Welcome offer", "Offre de bienvenue")}</span>
-                <h2 id="email-deal-title" className="mt-4 text-[30px] font-[420] leading-[1.05] tracking-[-0.04em] text-white sm:text-[34px]">{t(`${eur(EMAIL_DEAL_OFF.lifetime)} off your access`, `${eur(EMAIL_DEAL_OFF.lifetime)} offerts sur ton accès`)}</h2>
-                <p className="mt-3 text-[14.5px] leading-6 text-white/60">
-                  {t(`Leave your email: lifetime access goes to ${eur(life - EMAIL_DEAL_OFF.lifetime)} instead of ${eur(life)}, or the month to ${eur(month - EMAIL_DEAL_OFF.m1)} instead of ${eur(month)}. Valid 48 hours.`, `Laisse ton email : l'accès à vie passe à ${eur(life - EMAIL_DEAL_OFF.lifetime)} au lieu de ${eur(life)}, ou le mois à ${eur(month - EMAIL_DEAL_OFF.m1)} au lieu de ${eur(month)}. Valable 48 h.`)}
-                </p>
-                <label className="sr-only" htmlFor="email-deal-input">Email</label>
-                <input id="email-deal-input" ref={inputRef} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("you@email.com", "ton@email.com")} className="mt-5 h-12 w-full rounded-full bg-white/[0.06] px-5 text-[15px] text-white outline-none ring-1 ring-white/12 transition placeholder:text-white/35 focus:ring-white/35" />
-                <button type="submit" disabled={busy} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">
-                  {busy ? t("One second…", "Un instant…") : t("Unlock my discount", "Débloquer ma réduction")}
-                </button>
-                {error && <p role="alert" className="mt-2.5 text-[13px] text-red-300">{error}</p>}
-                <p className="mt-3.5 text-[11.5px] leading-5 text-white/40">{t("Your email is used for your access and a few offers. No spam, unsubscribe in one click.", "Ton email sert à ton accès et à quelques offres. Pas de spam, désinscription en un clic.")}</p>
-              </form>
-            ) : (
+        <motion.div key="wheel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center sm:p-4" onClick={close}>
+          <motion.div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="wheel-title" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="mv-wheel-card relative max-h-[94dvh] w-full max-w-[440px] overflow-y-auto overflow-x-hidden rounded-[28px] p-6 pb-6 text-center sm:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_80%)]" />
+            <button type="button" onClick={close} disabled={phase === "spinning"} aria-label={t("Close", "Fermer")} className="absolute right-3.5 top-3.5 z-[2] grid h-9 w-9 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-white disabled:opacity-30"><Icon name="close" className="h-4 w-4" /></button>
+
+            {phase !== "done" ? (
               <div className="relative">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-medium text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name="gift" className="h-3.5 w-3.5" />{t("Welcome wheel", "Roue de bienvenue")}</span>
+                <h2 id="wheel-title" className="mt-3.5 text-[28px] font-[420] leading-[1.05] tracking-[-0.04em] text-white sm:text-[32px]">
+                  {phase === "won" ? (off === wheelBest ? t(`You won −${off} €!`, `Tu as gagné −${off} € !`) : t(`You won −${off} €`, `Tu as gagné −${off} €`)) : t("Try your luck", "Tente ta chance")}
+                </h2>
+                <p className="mx-auto mt-2 max-w-[22rem] text-[14px] leading-6 text-white/58">
+                  {phase === "won"
+                    ? t(`Enter your email to keep it for 48 hours: lifetime access at ${eur(life)}, or ${eur(month)} a month.`, `Entre ton email pour la garder 48 h : l'accès à vie à ${eur(life)}, ou ${eur(month)} par mois.`)
+                    : t(`Up to −${wheelBest} € on your access. One free spin.`, `Jusqu'à −${wheelBest} € sur ton accès. Un tour, gratuit.`)}
+                </p>
+                <div className="mt-6"><WheelDisc rotation={rotation} spinning={phase !== "intro"} still={still} /></div>
+                {phase === "won" ? (
+                  <form onSubmit={claim} className="mt-6" noValidate>
+                    <label className="sr-only" htmlFor="wheel-email">Email</label>
+                    <input id="wheel-email" ref={inputRef} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("you@email.com", "ton@email.com")} className="h-12 w-full rounded-full bg-white/[0.06] px-5 text-[15px] text-white outline-none ring-1 ring-white/12 transition placeholder:text-white/35 focus:ring-white/35" />
+                    <button type="submit" disabled={busy} className="mv-chrome-wrap group relative mt-3 flex w-full rounded-full p-[1.5px] transition active:scale-[0.98] disabled:opacity-60">
+                      <span aria-hidden="true" className="mv-chrome-spin" />
+                      <span className="mv-chrome relative flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{busy ? t("One second…", "Un instant…") : t(`Keep my −${off} €`, `Garder mes −${off} €`)}</span></span>
+                    </button>
+                  </form>
+                ) : (
+                  <button type="button" onClick={spin} disabled={busy || phase === "spinning"} className="mv-chrome-wrap group relative mt-6 flex w-full rounded-full p-[1.5px] transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-70">
+                    <span aria-hidden="true" className="mv-chrome-spin" />
+                    <span className="mv-chrome relative flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{phase === "spinning" ? t("Spinning…", "Ça tourne…") : busy ? t("One second…", "Un instant…") : t("Spin the wheel", "Lancer la roue")}</span></span>
+                  </button>
+                )}
+                {error && <p role="alert" className="mt-2.5 text-[13px] text-red-300">{error}</p>}
+                <p className="mt-3.5 text-[11px] leading-5 text-white/38">
+                  {phase === "won"
+                    ? t("Your email is used for your access and a few offers. No spam, unsubscribe in one click.", "Ton email sert à ton accès et à quelques offres. Pas de spam, désinscription en un clic.")
+                    : t(`Real odds: ${wheelOdds}. One spin per person, valid 48 h on lifetime or the month.`, `Chances réelles : ${wheelOdds}. Un tour par personne, valable 48 h sur l'accès à vie ou le mensuel.`)}
+                </p>
+              </div>
+            ) : (
+              <div className="relative py-2">
                 <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="tick" className="h-5 w-5" /></span>
-                <h2 id="email-deal-title" className="mt-4 text-[28px] font-[420] leading-[1.05] tracking-[-0.04em] text-white">{t("Your discount is on", "Ta réduction est activée")}</h2>
-                <p className="mt-3 text-[14.5px] leading-6 text-white/60">{t(`Lifetime access at ${eur(life - EMAIL_DEAL_OFF.lifetime)}, or ${eur(month - EMAIL_DEAL_OFF.m1)} a month, until ${dealUntilLabel(deal.until)}.`, `L'accès à vie à ${eur(life - EMAIL_DEAL_OFF.lifetime)}, ou ${eur(month - EMAIL_DEAL_OFF.m1)} par mois, jusqu'au ${dealUntilLabel(deal.until)}.`)}</p>
-                <button type="button" onClick={() => { setOpen(false); track("email_deal_cta"); if (onDone) onDone(); else window.location.assign("/pricing"); }} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90">
+                <h2 id="wheel-title" className="mt-4 text-[28px] font-[420] leading-[1.05] tracking-[-0.04em] text-white">{t(`Your −${off} € is on`, `Tes −${off} € sont activés`)}</h2>
+                <p className="mt-3 text-[14.5px] leading-6 text-white/60">{t(`Lifetime access at ${eur(life)}, or ${eur(month)} a month, until ${dealUntilLabel(deal.until)}.`, `L'accès à vie à ${eur(life)}, ou ${eur(month)} par mois, jusqu'au ${dealUntilLabel(deal.until)}.`)}</p>
+                <button type="button" onClick={() => { setOpen(false); track("wheel_cta"); if (onDone) onDone(); else window.location.assign("/pricing"); }} className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-black transition hover:bg-white/90">
                   {t("See the plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" />
                 </button>
               </div>
@@ -3898,7 +4046,7 @@ function getStoredLeadEmail() {
 // in this browser for its 48 hours. The reduction is the server's (DOWNSELL
 // in api/_shared.js); these figures only label it.
 const EMAIL_DEAL_KEY = "movento_email_deal";
-const EMAIL_DEAL_OFF = { m1: 5, lifetime: 10 };
+const EMAIL_DEAL_PLANS = new Set(["m1", "lifetime"]);
 const emailDealListeners = new Set();
 function readEmailDeal(includeExpired = false) {
   if (typeof window === "undefined") return null;
@@ -3922,7 +4070,7 @@ function useEmailDeal() {
   }, []);
   return deal && Number(deal.until) > Date.now() ? deal : null;
 }
-const emailDealOff = (planId, deal) => (deal && EMAIL_DEAL_OFF[planId] ? EMAIL_DEAL_OFF[planId] : 0);
+const emailDealOff = (planId, deal) => (deal && EMAIL_DEAL_PLANS.has(planId) ? Number(deal.off) || 0 : 0);
 const dealUntilLabel = (until) => new Intl.DateTimeFormat(t("en-GB", "fr-FR"), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(Number(until)));
 const openEmailDeal = (source) => window.dispatchEvent(new CustomEvent("movento:emaildeal", { detail: { source } }));
 
@@ -3974,8 +4122,9 @@ function runSelfTests() {
   console.assert(validatePlanId("lifetime") && validatePlanId("m1") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "the month and lifetime are on sale");
   console.assert(["m3", "m12", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-  console.assert(termOf("m1").price === 39, "the month is 39 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 89 : 399) && termOf("m1").price === 39 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 89 € until Christmas, then 399 €; the month 39 €");
+  console.assert(termOf("m1").price === 49, "the month is 49 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 399) && termOf("m1").price === 49 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 99 € until Christmas, then 399 €; the month 49 €");
+  console.assert(Math.abs(WHEEL_SLICES.reduce((sum, w) => sum + w.share, 0) - 1) < 1e-9, "the wheel's shares are its odds and must add up to 1");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -8067,6 +8216,7 @@ function CgvPage() {
         <ul>
           <li><strong className="text-white/75">À vie : {eur(PRICE_LIFETIME)}</strong>, en un seul paiement, sans abonnement, copies illimitées. {LIFETIME_RISES ? <>Ce prix est une offre de Noël valable jusqu'au 25 décembre 2026 inclus ; à partir du 26 décembre 2026, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li>
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
+          <li><strong className="text-white/75">Roue de bienvenue</strong> : un tour gratuit par personne, sans obligation d'achat. Le gain est tiré au hasard sur nos serveurs, et la part de chaque case sur la roue correspond à sa probabilité réelle ({wheelOdds}). Le gain s'applique à l'accès à vie ou au mensuel (pour le mensuel, à chaque échéance) s'il est utilisé dans les 48 heures avec l'adresse email donnée sur la roue.</li>
           <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements mensuels souscrits avant le 7 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
           <li>L'abonnement annuel ({eur(termOf("m12").price)} par an, copies illimitées) n'est plus proposé à l'achat depuis le 14 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
@@ -8891,14 +9041,14 @@ function PricingPage() {
             <div className="mb-4 flex justify-center sm:mb-5">
               <button type="button" onClick={() => openEmailDeal("pricing_link")} className="inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:bg-white/[0.08] hover:text-white">
                 <Icon name="gift" className="h-3.5 w-3.5 text-emerald-300" />
-                {t(`${eur(EMAIL_DEAL_OFF.lifetime)} off with your email`, `${eur(EMAIL_DEAL_OFF.lifetime)} offerts avec ton email`)}
+                {t(`Spin the wheel: up to −${wheelBest} €`, `Tente ta chance : jusqu'à −${wheelBest} €`)}
                 <Icon name="arrow" className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${visiblePlans.length === 1 ? "" : planGridLg}`}>
             {visiblePlans.map((plan) => (
-              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), saveNote: t(`−${eur(emailDealOff(plan.id, emailDeal))} with your email · until ${dealUntilLabel(emailDeal.until)}`, `−${eur(emailDealOff(plan.id, emailDeal))} avec ton email · jusqu'au ${dealUntilLabel(emailDeal.until)}`), ...(plan.id === "lifetime" ? { billedNote: t(`With your email you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton email, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(emailDealOff(plan.id, emailDeal) ? { price: eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal)), saveNote: t(`Wheel prize −${eur(emailDealOff(plan.id, emailDeal))} · until ${dealUntilLabel(emailDeal.until)}`, `Gain de la roue −${eur(emailDealOff(plan.id, emailDeal))} · jusqu'au ${dealUntilLabel(emailDeal.until)}`), ...(plan.id === "lifetime" ? { billedNote: t(`With your wheel prize you pay ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} once and keep access for life, nothing more to pay.`, `Avec ton gain, tu paies ${eur(planBasePrice(plan) - emailDealOff(plan.id, emailDeal))} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`) } : {}) } : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Only when the visitor arrived from a specific prompt. Without one

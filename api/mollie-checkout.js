@@ -307,7 +307,8 @@ export default async function handler(req, res) {
     try {
       const record = await Redis.fromEnv().get(`mollie:emaildeal:${token}`);
       if (!record || Date.now() >= Number(record.until)) return res.status(409).json({ error: "Ta réduction a expiré. Les offres restent disponibles au prix affiché.", errorEn: "Your discount has expired. The plans are still available at the price shown.", offerEnded: true });
-      emailDeal = true;
+      // Tickets from before the wheel carry no amount: they had the downsell's.
+      emailDeal = Number(record.off) > 0 ? Number(record.off) : DOWNSELL[plan];
       if (!knownEmail && looksLikeEmail(record.email)) knownEmail = record.email;
     } catch { return res.status(503).json({ error: "Impossible de vérifier la réduction. Réessaie." }); }
   }
@@ -320,7 +321,7 @@ export default async function handler(req, res) {
     } catch { return res.status(503).json({ error: "Impossible de vérifier le code. Réessaie." }); }
     testCode = true;
   }
-  const base = testCode ? TEST_CODE.price : downsell || emailDeal ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
+  const base = testCode ? TEST_CODE.price : emailDeal ? Math.max(1, Number((Number(MOLLIE_PRICES[plan]) - emailDeal).toFixed(2))) : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
   // Add-ons ticked on the card: on the month only, at the server's prices,
   // paid once with the first month. Lifetime + options carries them all; the
   // prompts-only lifetime none.
@@ -338,7 +339,7 @@ export default async function handler(req, res) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : (emailDeal ? "Movento — Accès à vie · réduction de bienvenue" : lifetimeDescription(base, offer || downsell))) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailDeal ? " · offre spéciale" : ""}${addonText}`,
+        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : (emailDeal ? "Movento — Accès à vie · roue de bienvenue" : lifetimeDescription(base, offer || downsell))) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailDeal ? " · offre spéciale" : ""}${addonText}`,
         customerId,
         // "first" stores the card as a mandate: for a subscription (the
         // month, the year) the charges that follow; for lifetime, the options
