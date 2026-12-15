@@ -38,10 +38,10 @@ async function fairUseRefusal(email, file) {
     if ((await redis.scard(key)) >= FAIR_USE_DAILY_COPIES) {
       return {
         error: monthly
-          ? `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre mensuelle). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`
+          ? `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre ${record?.kind === "m12" ? "annuelle" : "mensuelle"}). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`
           : `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre 3 mois). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`,
         errorEn: monthly
-          ? `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (monthly plan). Come back tomorrow, or move to lifetime access for unlimited copies.`
+          ? `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (${record?.kind === "m12" ? "yearly" : "monthly"} plan). Come back tomorrow, or move to lifetime access for unlimited copies.`
           : `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (3-month plan). Come back tomorrow, or move to lifetime access for unlimited copies.`,
         fairUse: true,
       };
