@@ -1053,13 +1053,13 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // subscribers keep renewing. Mirror any change in RETIRED_PLANS
 // (api/_shared.js).
 const PLAN_TERMS = [
-  // On sale: the month at 39 € with 3 prompt copies a day (MONTHLY_DAILY_COPIES,
-  // enforced by api/prompt.js), beside lifetime at 99 €, which the page pushes.
+  // On sale: the month at 29 € and the year at 79 €, 3 prompt copies a day (MONTHLY_DAILY_COPIES,
+  // enforced by api/prompt.js), beside lifetime at 129 €, which the page pushes.
   // 3 months and the year are off sale; their subscribers keep renewing on the
   // terms they took (the month taken at 29 € stays unlimited).
   // From 14 Dec 2026: the month at 39 € and lifetime at 89 €. The year is off
   // sale (RETIRED_PLANS), its subscribers keep renewing.
-  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: true, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
+  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: false, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // Anchors: the same span bought quarter by quarter at the 3-month price.
   { id: "m3", price: 109, anchor: 109, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
   // The year: 79 € unlimited, no anchor above its own price (nothing struck).
@@ -1306,7 +1306,10 @@ const plans = [
     // retires a term, and nothing on the page can disagree with it.
     hidden: Boolean(termOf("m12").retired),
     name: t("Yearly access", "Accès annuel"),
-    // From 15 Dec 2026, 69 € a year with FAIR_USE_DAILY_COPIES prompts a day
+    // Right of lifetime on desktop: the month, lifetime in the middle (the
+    // offer put forward), then the year. On the phone lifetime comes first.
+    orderClass: "lg:order-last",
+    // From 15 Dec 2026, 79 € a year with FAIR_USE_DAILY_COPIES prompts a day
     // (fairUse on the record, api/prompt.js): the unlimited copies are what
     // lifetime sells on.
     subtitle: FEATURE_FAIR_USE,
@@ -1379,7 +1382,9 @@ const plans = [
     // the one worth steering a buyer to, and "best value" is arithmetic anyone
     // can check against the card beside it — unlike "most chosen", which would
     // be a claim about other buyers that nothing here measures.
-    badge: CHRISTMAS_PROMO ? t("Christmas offer", "Promo de Noël") : BLACK_FRIDAY ? "Black Friday" : t("Best value", "Le plus avantageux"),
+    // During Christmas the gold "Offre de Noël" is on the card already; this
+    // pill says it is the one we recommend.
+    badge: CHRISTMAS_PROMO ? t("Recommended", "Recommandé") : BLACK_FRIDAY ? "Black Friday" : t("Best value", "Le plus avantageux"),
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows.
@@ -1573,7 +1578,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   return (
     // The site's own card: a near-black panel with a hairline. The plan the
     // page puts forward is lit from the top in the accent colours.
-    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${festive ? "pt-12 sm:pt-12 bg-[linear-gradient(165deg,#1e3d2e_0%,#132a20_42%,#2a1216_100%)] shadow-[inset_0_0_0_1px_rgba(237,207,134,0.45),0_50px_130px_-60px_rgba(231,190,96,0.55)]" : pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${festive ? (highlight ? "order-first sm:order-none" : "") : highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] sm:order-none" : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""}`}>
+    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${festive ? "pt-12 sm:pt-12 bg-[linear-gradient(165deg,#1e3d2e_0%,#132a20_42%,#2a1216_100%)] shadow-[inset_0_0_0_1px_rgba(237,207,134,0.45),0_50px_130px_-60px_rgba(231,190,96,0.55)]" : pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${festive ? (highlight ? "order-first lg:order-none lg:z-10 lg:scale-[1.04]" : "") : highlight ? "order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] lg:order-none lg:z-10 lg:scale-[1.04]" : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""} ${plan.orderClass || ""}`}>
       {festive ? <>
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(231,190,96,0.22),rgba(33,114,75,0.12)_55%,transparent_78%)]" />
         <ChristmasDecor />
@@ -2344,7 +2349,7 @@ function WinbackOffer({ claim: explicit = "" }) {
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
   { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
-  { id: "m12", name: ["Yearly", "Annuel"], per: ["a year", "par an"], what: ["Unlimited, cancel anytime", "Illimité, résiliable"] },
+  { id: "m12", name: ["Yearly", "Annuel"], per: ["a year", "par an"], what: [`${MONTHLY_DAILY_COPIES} prompts a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts par jour, résiliable`] },
   { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: [`${MONTHLY_DAILY_COPIES} prompts a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts par jour, résiliable`] },
 ];
 function ExitOffer({ blocked = false }) {
@@ -2790,27 +2795,32 @@ function DiscoverySurvey({ className = "", onDone }) {
   );
 }
 
-// The same question as a pop-up, on /success once the upsell is settled.
-function DiscoveryModal({ open, onClose }) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const key = (e) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", key);
-    track("discovery_modal_shown");
-    return () => window.removeEventListener("keydown", key);
-  }, [open, onClose]);
+// The same question inside the /success email form, asked at the moment the
+// buyer types the address their access goes to. Nothing is sent from here:
+// the answer rides with the claim (api/mollie-claim.js, which records it), or
+// is kept for the session (DISCOVERY_PENDING_KEY) and sent once the buyer is
+// signed in. Optional: the access never waits on it.
+const DISCOVERY_PENDING_KEY = "movento_discovery_pending";
+function DiscoveryChoice({ value, onChange }) {
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div data-discovery-modal initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={onClose}>
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
-          <motion.div role="dialog" aria-modal="true" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 16 }} transition={{ type: "spring", stiffness: 280, damping: 26 }} onClick={(e) => e.stopPropagation()} className="relative w-full max-w-[440px]">
-            <button type="button" onClick={onClose} aria-label={t("Close", "Fermer")} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-white/60 hover:text-white"><Icon name="close" className="h-3.5 w-3.5" /></button>
-            <DiscoverySurvey onDone={() => setTimeout(onClose, 1400)} />
-          </motion.div>
-        </motion.div>
+    <div data-discovery-choice className="mt-5">
+      <p className="text-sm font-semibold text-[#FAFAFA]">{t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}</p>
+      <div role="radiogroup" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")} className="mt-2.5 flex flex-wrap gap-2">
+        {DISCOVERY.map((o) => {
+          const on = value.source === o.id;
+          return (
+            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange({ source: on ? "" : o.id, other: o.id === "other" ? value.other : "" })}
+              className={`inline-flex h-9 items-center rounded-full px-3.5 text-[13.5px] font-medium transition ${on ? "bg-white text-black" : "bg-white/[0.07] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.12]"}`}>
+              {Array.isArray(o.label) ? t(...o.label) : o.label}
+            </button>
+          );
+        })}
+      </div>
+      {value.source === "other" && (
+        <input value={value.other} onChange={(e) => onChange({ source: "other", other: e.target.value })} maxLength={80} placeholder={t("Google, a friend, YouTube…", "Google, un ami, YouTube…")} aria-label={t("Where?", "Où ?")}
+          className="mt-2.5 h-10 w-full rounded-2xl border border-white/10 bg-[#121214] px-4 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35" />
       )}
-    </AnimatePresence>
+    </div>
   );
 }
 
@@ -3860,11 +3870,11 @@ async function copyTextToClipboard(text) {
 
 function runSelfTests() {
   // One offer, lifetime, mirroring RETIRED_PLANS in api/_shared.js.
-  console.assert(validatePlanId("lifetime") && validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "the year and lifetime are on sale");
-  console.assert(["m1", "m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
+  console.assert(validatePlanId("lifetime") && validatePlanId("m12") && validatePlanId("m1") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 4 : 3), "the month, the year and lifetime are on sale");
+  console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-  console.assert(termOf("m1").price === 19, "the month is 19 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 399) && termOf("m12").price === 69 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 99 € until Christmas, then 399 €; the year 69 €");
+  console.assert(termOf("m1").price === 29, "the month is 29 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 129 : 399) && termOf("m12").price === 79 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 129 € until Christmas, then 399 €; the year 79 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -7341,14 +7351,17 @@ function SuccessPage() {
     return () => { alive = false; };
   }, []);
   const [status, setStatus] = useState({ loading: false, ok: false, error: "" });
-  const [discoveryOpen, setDiscoveryOpen] = useState(false);
-  const discoveryAsked = useRef(false);
-  const askDiscoveryAfter = useCallback((ms) => {
-    if (discoveryAsked.current) return;
-    try { if (window.localStorage.getItem(DISCOVERY_KEY)) return; } catch { /* asked anyway */ }
-    discoveryAsked.current = true;
-    setTimeout(() => setDiscoveryOpen(true), ms);
-  }, []);
+  // "Où as-tu découvert Movento ?", answered in the email form
+  // (DiscoveryChoice). Kept for the session so the answer survives the
+  // password step's reload.
+  const [disc, setDiscState] = useState(() => {
+    try { return JSON.parse(window.sessionStorage.getItem(DISCOVERY_PENDING_KEY)) || { source: "", other: "" }; } catch { return { source: "", other: "" }; }
+  });
+  const setDisc = (next) => {
+    setDiscState(next);
+    try { window.sessionStorage.setItem(DISCOVERY_PENDING_KEY, JSON.stringify(next)); } catch { /* sent with the claim anyway */ }
+  };
+  const [discAnswered, setDiscAnswered] = useState(() => { try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
   // Which plans the bonus ebook ships with is EBOOK_KINDS' business, not this
   // page's. Unknown plans get it: a paying customer must never be denied by a
   // lookup that merely failed to identify their plan.
@@ -7449,7 +7462,7 @@ function SuccessPage() {
       let claimed = false;
       for (let attempt = 0; attempt < 10 && !claimed; attempt += 1) {
         try {
-          const r = await fetch(`${API_BASE_URL}/api/mollie-claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claim: mollieClaim, email: normalized }) });
+          const r = await fetch(`${API_BASE_URL}/api/mollie-claim`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claim: mollieClaim, email: normalized, ...(disc.source ? { discovery: disc } : {}) }) });
           const d = await r.json().catch(() => ({}));
           if (r.status === 202) { await new Promise((resolve) => setTimeout(resolve, 3000)); continue; }
           if (!r.ok) { setStatus({ loading: false, ok: false, error: apiError(d, t("Unable to verify right now. Please retry.", "Vérification impossible pour le moment. Réessaie.")) }); return; }
@@ -7507,11 +7520,18 @@ function SuccessPage() {
     }
   }
 
-  // Nothing left to offer after the purchase (both options already held):
-  // the question comes once the access shows.
+  // The access is open, so the buyer is signed in: the answer given in the
+  // email form is recorded (again, harmlessly, when the claim carried it).
   useEffect(() => {
-    if (status.ok && UPSELL.every((o) => addons.includes(o.id))) askDiscoveryAfter(2500);
-  }, [status.ok, addons, askDiscoveryAfter]);
+    if (!status.ok || discAnswered || !disc.source) return;
+    fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "discovery", source: disc.source, other: disc.other }) })
+      .then((r) => {
+        if (!r.ok) return;
+        track("discovery_answer", { source: disc.source, where: "email_form" });
+        try { window.localStorage.setItem(DISCOVERY_KEY, disc.source); window.sessionStorage.removeItem(DISCOVERY_PENDING_KEY); } catch {}
+        setDiscAnswered(true);
+      }).catch(() => {});
+  }, [status.ok, discAnswered, disc.source, disc.other]);
 
   return (
     <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
@@ -7577,6 +7597,7 @@ function SuccessPage() {
             </div>
           ) : (
             <>
+              {!discAnswered && <DiscoveryChoice value={disc} onChange={setDisc} />}
               <form onSubmit={unlock} className="mt-5 flex flex-col gap-3 sm:flex-row">
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
                 <button type="submit" disabled={status.loading} className="rounded-2xl bg-[#08080A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60">{status.loading ? t("Checking...", "Vérification...") : t("Unlock", "Débloquer")}</button>
@@ -7588,11 +7609,12 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" onSettled={(how) => askDiscoveryAfter(how === "added" ? 1800 : 500)} />}
+        {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" />}
 
-        {/* After the purchase and its upsell (taken or declined, or none left
-            to offer): how they found us, in a pop-up of its own. */}
-        <DiscoveryModal open={discoveryOpen} onClose={() => setDiscoveryOpen(false)} />
+        {/* Opened without the form (back from the payment with the email, or
+            after the password step) and not answered there: the same question,
+            right under the access. */}
+        {status.ok && !discAnswered && !disc.source && <DiscoverySurvey className="mt-4" onDone={() => setDiscAnswered(true)} />}
 
         {/* Bonus ebook — on the plans EBOOK_KINDS grants it to */}
         {status.ok && ebookEarned && <EbookCard className="mt-4" />}
@@ -8277,7 +8299,7 @@ function CgvPage() {
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
           <li><strong className="text-white/75">Prompt sur mesure : {eur(CUSTOM_ORDER_PRICE)}</strong>, en un seul paiement, sans abonnement ni accès au catalogue. Tu décris un site qui t'inspire ou ton propre site (texte et images) ; nous rédigeons son prompt à la main et le mettons à ta disposition sur un lien privé dans les {CUSTOM_ORDER_HOURS} heures qui suivent le paiement. Une demande que nous ne pouvons pas réaliser (page inaccessible, contenu illicite…) est remboursée. Le prompt étant réalisé selon tes spécifications, le droit de rétractation ne s'applique pas une fois sa réalisation commencée (art. L221-28 du Code de la consommation). Tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques que tu fournis ou du site d'origine.</li>
           <li><strong className="text-white/75">Annuel : {eur(termOf("m12").price)} par an</strong>, renouvelé chaque année et résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour (un prompt déjà copié dans la journée peut l'être à nouveau). Les abonnements annuels souscrits avant le 15 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
-          <li>L'abonnement mensuel n'est plus proposé à l'achat depuis le 15 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
+          <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, renouvelé chaque mois et résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour. Les abonnements mensuels souscrits avant le 15 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
           <li>L'abonnement de 3 mois, ainsi que les packs de prompts, ne sont plus proposés à l'achat. Ceux déjà souscrits restent valables aux conditions de leur souscription : les abonnements se renouvellent jusqu'à résiliation, et les prompts d'un pack restent accessibles sans limite de durée.</li>
         </ul>

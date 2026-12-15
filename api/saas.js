@@ -64,7 +64,7 @@ import { randomBytes } from "node:crypto";
 import { LEAD_COUNTRIES, LEADS_MAX, cityKey, findPlace, searchLeads } from "./_leads.js";
 import { isAccount, sessionEmail } from "./_auth.js";
 import { deviceOf, note, noteOnce } from "./_journey.js";
-import { customerAccessLevel, methodNotAllowed, normalizeEmail } from "./_shared.js";
+import { notifyTelegramOnce, customerAccessLevel, methodNotAllowed, normalizeEmail } from "./_shared.js";
 import { consumeQuota, createSaasAccount, effectivePlan, getSaasAccount, getUsage, parisMonth, refundQuota } from "./_saas.js";
 import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, studioCheckoutStatus } from "./_saas-billing.js";
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
@@ -149,7 +149,14 @@ export default async function handler(req, res) {
     // "Où as-tu découvert Movento ?" on /success: a signed-in buyer, once.
     if (action === "discovery") {
       if (!email || !(await isAccount(email))) return res.status(401).json({ error: "Connecte-toi d'abord.", errorEn: "Sign in first." });
-      const ok = await recordDiscovery(email, String(body.source || ""), body.other);
+      const source = String(body.source || "");
+      const ok = await recordDiscovery(email, source, body.other);
+      // Said on Telegram too, once per buyer, beside the sale it belongs to.
+      if (ok) {
+        const label = { instagram: "Instagram", tiktok: "TikTok", twitter: "X (Twitter)", linkedin: "LinkedIn", other: "Autre" }[source];
+        const other = source === "other" ? String(body.other || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 80) : "";
+        await notifyTelegramOnce(`disc:${email}`, `📣 ${email} a découvert Movento via : ${label}${other ? ` (${other})` : ""}`).catch(() => {});
+      }
       return ok ? res.json({ ok: true }) : res.status(400).json({ error: "Réponse inconnue.", errorEn: "Unknown answer." });
     }
 
