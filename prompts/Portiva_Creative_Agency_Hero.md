@@ -8,9 +8,10 @@ Set the full-page background to use this specific video URL: https://cdn.sceneai
 Ensure the background video is autoplaying, looping, muted, playsinline, covers the entire viewport, and stays fixed behind all content without blocking interactions.
 Header / Navigation
 Logo (Left): Display only the text "Portiva" in solid white, medium weight, 2xl size. Do NOT use any logo icons.
-Nav Links (Center): Include links for "About", "Brands", "Careers", and "Partners". The text for these links must be solid white. Do NOT include "Home", "Product", or a "Timezone" display.
+Nav Links (Center): Include links for "About", "Brands", "Careers", and "Partners". The text for these links must be solid white. Do NOT include "Home", "Product", or a "Timezone" display. On mobile, wrap the four links onto a second row under the logo (they stay visible — no hamburger).
 Action (Right): Display a sleek, pill-shaped "Chat with us" button with a solid white background and black text. Do NOT include a "Menu" hamburger button.
 Hero Section (Left-Aligned Content)
+Layout container (header and hero share it): max-w-7xl mx-auto px-16 (reduce the side padding on small screens).
 Vertically center the entire text block between the header and the bottom of the screen.
 Top Label: Small white text reading "| Creative Agency".
 Main Heading:
@@ -21,8 +22,9 @@ Line 1: "Less complexity,"
 Line 2: "more impact in"
 Line 3: "every project."
 Social Proof: Add five star icons (use color #c25e2e) next to the text "3000+ Customers" (text must be solid white).
+Spacing: top label → heading 26px; heading → stars row 36px; stars row → buttons 44px.
 Call to Action Buttons (Small size, horizontal row):
-Button 1: "Chat With Us" (solid white background, black text, pill-shaped, with a small right-pointing arrow inside a black circular background on the right side of the text).
+Button 1: "Chat With Us" (solid white background, black text, pill-shaped, with a small chevron (›) inside a black circular background on the right side of the text — a chevron, not an arrow).
 Button 2: "Our Works" (glassmorphism/transparent style with a very light white/gray border and solid white text).
 Animations (JavaScript)
 Create a smooth load sequence without using external animation libraries.

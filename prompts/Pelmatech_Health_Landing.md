@@ -41,10 +41,12 @@ GLOBAL SETUP
 - Tailwind v4 via `@import "tailwindcss" source(none);` and `@source "../src";` in src/styles.css. Also `@import "tw-animate-css";`.
 - Google fonts are loaded in `__root.tsx` `head()` via a `<link rel="stylesheet">` to:
   https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&display=swap
+  (Inter / Inter Tight are loaded but no style uses them; this link can be omitted.)
 - Page font stack defaults to "Helvetica Neue", Helvetica, Arial, sans-serif (set on body via the `--font-sans` token).
 - Headings (h1..h4) use the same `--font-display` stack with `letter-spacing: -0.025em`.
 - A second font stack named "TT Hoves" is used in the TeamSection and TeamCarousel via inline style:
   `fontFamily: '"TT Hoves", "Helvetica Neue", Helvetica, Arial, sans-serif'`
+  TT Hoves is a commercial font and is not loaded; the intended rendering is the Helvetica Neue fallback.
 - Background of `<body>`: `var(--background)`.
 - `html { scroll-behavior: smooth; }`
 - All borders inherit `var(--color-border)` via `* { border-color: var(--color-border); }`.
@@ -68,7 +70,7 @@ Design tokens (in `:root`, defined in oklch):
 ==========================================================
 RESPONSIVE ZOOM (CRITICAL)
 ==========================================================
-The whole document is uniformly downscaled below 1728px using CSS `zoom`. From 1728px–1980px (and above) zoom is 1 — leave the layout at its native pixel sizes.
+The whole document is uniformly downscaled between 1024px and 1728px using CSS `zoom`. From 1728px–1980px (and above) zoom is 1 — leave the layout at its native pixel sizes. Below 1024px zoom is also 1 (a phone would otherwise get ~0.226×): use the stacked tablet/phone layout described in the sections below instead.
 
 Implementation in `src/routes/__root.tsx`:
 - Inline `<script>` injected in shellComponent head:
@@ -76,8 +78,9 @@ Implementation in `src/routes/__root.tsx`:
     (function(){
       function u(){
         var w = document.documentElement.clientWidth;
-        var z = w < 1728 ? w / 1728 : 1;
+        var z = w >= 1024 && w < 1728 ? w / 1728 : 1;
         document.documentElement.style.zoom = String(z);
+        document.documentElement.style.setProperty('--zoom', String(z));
       }
       u();
       window.addEventListener('resize', u);
@@ -85,7 +88,7 @@ Implementation in `src/routes/__root.tsx`:
 ```
 - The same logic is duplicated inside a `useEffect` in RootComponent so it re-applies after hydration.
 
-Because of this zoom, all pixel values below are written at the 1728px reference width.
+Because of this zoom, all pixel values below are written at the 1728px reference width. Define `--zoom: 1` in `:root` as the default.
 
 ==========================================================
 LAYER / DOM HIERARCHY (top-level)
@@ -128,7 +131,7 @@ LAYER / DOM HIERARCHY (top-level)
 ==========================================================
 2) HERO SECTION  (Hero in src/routes/index.tsx)
 ==========================================================
-- `<section>` relative, h-screen, min-h-[780px], w-full, overflow-hidden.
+- `<section>` relative, min-h-[780px], w-full, overflow-hidden, height `calc(100svh / var(--zoom))` (not `h-screen`: under CSS zoom, vh units shrink with the zoom, so divide by it to keep the hero filling the viewport).
 - Background image: `<img src={doctor-computer.png} alt="Doctor working at computer" />` absolute inset-0 w-full h-full object-cover.
 - Two stacked dark overlays:
   1. `absolute inset-0 bg-black/25`
@@ -176,7 +179,7 @@ LAYER / DOM HIERARCHY (top-level)
 3) TEAM SECTION  (TeamSection in src/routes/index.tsx + TeamCarousel)
 ==========================================================
 - `<section>` py-32, px-8 md:px-12, fontFamily TT Hoves stack.
-- Heading block is left-padded by exactly `paddingLeft: "335.26px"` so it aligns with the left edge of the first doctor card in the carousel below.
+- Heading block is left-padded by exactly `paddingLeft: "335.26px"` so it aligns with the left edge of the first doctor card in the carousel below. Below lg (1024px) this indent is 0.
 - Eyebrow row (mb-16): flex gap-24, tracking-[0.2em] uppercase, color text-muted-foreground, style `{ fontSize: "11.26px", fontFamily: TT Hoves }`
     children: `<span>Pelmatech</span><span>Our Team</span>`
 - AnimatedHeading "font-medium leading-[1.05]":
@@ -207,12 +210,12 @@ TeamCarousel (src/components/TeamCarousel.tsx)
 ```
     INTRO_WIDTH = 324  (the left intro text column; ~270px text + ~54px right gap; this also forces the first card to start at x=335.26 to match the heading)
     GAP = 11.26 (pixel gap between intro and cards AND between cards)
-    visible = 3.25  (3 full cards + a sliver of the 4th visible to the right)
+    visible = 3.25  (3 full cards + a sliver of the 4th visible to the right); below lg (1024px) visible = 2.25, below md (768px) visible = 1.25
     maxIndex = Math.max(0, Math.ceil(team.length - visible))
 ```
 - Outer wrapper: relative; onMouseEnter/Leave toggle `hovered`.
 - Inner row: flex, style `{ gap: 11.26px }`.
-- Intro column: shrink-0, width 324px, renders the `intro` node.
+- Intro column: shrink-0, width 324px, renders the `intro` node. Below lg (1024px) the row becomes a column: the intro sits above the cards (width auto, max-width ~420px) and the cards take the full width.
 - Viewport: relative overflow-hidden flex-1 min-w-0.
 - Track: `<motion.div>` className "flex" with
 ```
@@ -236,6 +239,7 @@ TeamCarousel (src/components/TeamCarousel.tsx)
   containing two `<button>`s with className "flex items-center justify-center text-white disabled:opacity-30 transition cursor-pointer":
     - prev: ArrowLeft (w-7 h-7), disabled when index===0, onClick: `setIndex(i=>Math.max(0,i-1))`
     - next: ArrowRight (w-7 h-7), disabled when index>=maxIndex, onClick: `setIndex(i=>Math.min(maxIndex,i+1))`
+  On touch screens (`@media (hover: none)`) there is no hover: always render the arrow control (opacity 1, scale 1), regardless of `hovered`.
 
 ==========================================================
 4) BENEFITS SECTION  (BenefitsSection in src/routes/index.tsx)
@@ -312,7 +316,7 @@ All animations use motion/react.
 ```
   motion.div wrapping <img className="w-full h-full object-cover" />
   initial: { clipPath: "inset(100% 0 0 0)" }       /* fully clipped from the top */
-  whileInView: { clipPath: "inset(0% 0 0 0)" }     /* reveal downward, unmasking from bottom to top */
+  whileInView: { clipPath: "inset(0% 0 0 0)" }     /* reveals bottom-up: the clip edge moves from the bottom to the top */
   viewport: { once: true, margin: "-80px" }
   transition: { duration: 1.1, delay, ease: [0.22, 1, 0.36, 1] }
 ```
@@ -356,6 +360,6 @@ ASSETS BUNDLE
 ```
 Drop them into `src/assets/` and import with `@/assets/<filename>`.
 
-FOR EVERY ASSET USE THIS URL: `qclay.design/lovable/pelmatech/`
+FOR EVERY ASSET USE THIS URL: `https://qclay.design/lovable/pelmatech/<filename>`
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

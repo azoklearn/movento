@@ -14,8 +14,8 @@ Follow these strict requirements exactly:
 **2. Navigation Bar**
 - Layout: Max-width 7xl, mx-auto, px-6 py-6. Fade it in on load.
 - Top Left Logo: Use the exact Logo 1 SVG code provided below. Assign it classes `h-6 w-auto`. The main shape fill must be `#22c55e`.
-- Desktop Links: "Home" (text-gray-900), "About Us", "Features", "Pricing" (text-gray-700 hover:text-gray-900). Text size exactly `14px` (`text-[14px]`), `font-normal`.
-- Right Actions: "Pages" button with a small chevron (`text-gray-500`), and a "Get Started" link. Text size exactly `14px`, `font-normal`. "Get Started" padding should be `px-5 py-2 border border-gray-400 rounded-full text-gray-900 hover:bg-gray-100`.
+- Desktop Links (`flex items-center gap-8`): "Home" (text-gray-900), "About Us", "Features", "Pricing" (text-gray-700 hover:text-gray-900). Text size exactly `14px` (`text-[14px]`), `font-normal`.
+- Right Actions (`flex items-center gap-6`): "Pages" button with a small chevron (`text-gray-500`), and a "Get Started" link. Text size exactly `14px`, `font-normal`. "Get Started" padding should be `px-5 py-2 border border-gray-400 rounded-full text-gray-900 hover:bg-gray-100`.
 - Mobile Menu Button: A hamburger icon and a hidden close 'X' icon for toggling the mobile menu.
 
 **3. Mobile Menu Overlay**
@@ -25,11 +25,11 @@ Follow these strict requirements exactly:
 
 **4. Main Hero Text (Center)**
 - Container: `pt-16 md:pt-28 pb-12 text-center max-w-4xl mx-auto w-full z-20`.
-- Headline: "Think Ahead. Move Fast. Exceed Expectations." Font size exactly `46px` (`text-[46px]`), `font-bold leading-[1.1] tracking-tight`. "Think", "Ahead.", "Move", "Fast." are text-[#1a2e24]. "Exceed Expectations." must be on a new line and colored green (`text-[#22c55e]`). Wrap each word in a `<span class="word-group">` for JS animation.
-- Subheadline: Text size exactly `15px` (`text-[15px]`), `font-normal text-gray-700 max-w-[42rem] mx-auto leading-relaxed`. It MUST break into exactly two lines using a `<br>` tag:
+- Headline: "Think Ahead. Move Fast. Exceed Expectations." Font size exactly `46px` (`text-[46px]`), `font-bold leading-[1.1] tracking-tight`. "Think", "Ahead.", "Move", "Fast." are text-[#1a2e24]. "Exceed Expectations." must be on a new line (after a `<br>`) and colored green (`text-[#22c55e]`). Wrap each word in a `<span class="word-group">` for JS animation.
+- Subheadline: `mt-6`, text size exactly `15px` (`text-[15px]`), `font-normal text-gray-700 max-w-[42rem] mx-auto leading-relaxed`. It MUST break into exactly two lines using a `<br>` tag:
   - Line 1: "All-in-one project management software built for modern teams. Track progress,"
   - Line 2: "collaborate seamlessly, and hit every deadline with confidence."
-- Hero CTA Buttons: "Try for Free" (`bg-[#22c55e] hover:bg-[#16a34a] text-white`) and "See Pricing" (`border border-gray-400 text-gray-800 hover:bg-gray-100/50`). Both buttons must have classes: `px-6 py-2.5 rounded-full font-medium text-[14px]`.
+- Hero CTA Buttons (row `mt-10 flex flex-wrap items-center justify-center gap-4`): "Try for Free" (`bg-[#22c55e] hover:bg-[#16a34a] text-white`) and "See Pricing" (`border border-gray-400 text-gray-800 hover:bg-gray-100/50`). Both buttons must have classes: `px-6 py-2.5 rounded-full font-medium text-[14px]`.
 
 **5. Bottom Logos**
 - Container: Use `mt-auto pt-32 pb-8 flex items-end justify-center` to push the logos to the bottom of the screen. Inside, max-width 7xl, flex wrap, justify-between items-center.
@@ -61,6 +61,53 @@ Main Top Left Logo (Logo 1):
     </g>
 </svg>
 
-The five bottom logos (Logos 2 through 6) are the standard grayscale client wordmarks supplied with this asset; reuse the same five SVGs in order, applying `hidden md:block` to the fourth and `hidden lg:block` to the fifth.
+Bottom Logos (Logos 2 through 6): five white client wordmarks (icon + wordmark, `fill`/`stroke` = `currentColor`, so `text-white` colors them). Use them in this order, with `hidden md:block` on the fourth and `hidden lg:block` on the fifth:
+
+<!-- Logo 2: Alt+Shift -->
+<svg class="h-5 md:h-6 w-auto text-white opacity-90 hover:opacity-100 transition-opacity" width="116" height="32" viewBox="0 0 116 32" fill="none" role="img" aria-label="Alt+Shift">
+  <defs><clipPath id="ls-c1"><circle cx="16" cy="16" r="12"/></clipPath></defs>
+  <g clip-path="url(#ls-c1)" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none">
+    <path d="M2 7.5c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 12c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 16.5c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 21c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 25.5c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+  </g>
+  <text x="37" y="23" fill="currentColor" font-family="Inter, sans-serif" font-size="19" font-weight="700" letter-spacing="-0.6">Alt+Shift</text>
+</svg>
+<!-- Logo 3: Boltshift -->
+<svg class="h-5 md:h-6 w-auto text-white opacity-90 hover:opacity-100 transition-opacity" width="111" height="32" viewBox="0 0 111 32" fill="none" role="img" aria-label="Boltshift">
+  <defs><mask id="ls-m2"><rect width="32" height="32" fill="#fff"/><path d="M18.6 6.5 9.8 17.4h5.6l-2 8.1 8.8-10.9h-5.6z" fill="#000"/></mask></defs>
+  <circle cx="16" cy="16" r="12" fill="currentColor" mask="url(#ls-m2)"/>
+  <text x="37" y="23" fill="currentColor" font-family="Inter, sans-serif" font-size="19" font-weight="600" letter-spacing="-0.4">Boltshift</text>
+</svg>
+<!-- Logo 4: Chromatools -->
+<svg class="h-5 md:h-6 w-auto text-white opacity-90 hover:opacity-100 transition-opacity" width="150" height="32" viewBox="0 0 150 32" fill="none" role="img" aria-label="Chromatools">
+  <defs>
+    <mask id="ls-m3"><rect width="32" height="32" fill="#fff"/>
+      <g stroke="#000" stroke-width="1.7"><path d="M2 9.5 30 4.5"/><path d="M2 14.5 30 9.5"/><path d="M2 19.5 30 14.5"/><path d="M2 24.5 30 19.5"/></g>
+    </mask>
+  </defs>
+  <g transform="rotate(25 16 16)"><circle cx="16" cy="16" r="12" fill="currentColor" mask="url(#ls-m3)"/></g>
+  <text x="37" y="23" fill="currentColor" font-family="Inter, sans-serif" font-size="19" font-weight="600" letter-spacing="-0.5">Chromatools</text>
+</svg>
+<!-- Logo 5: ContrastAI -->
+<svg class="hidden md:block h-5 md:h-6 w-auto text-white opacity-90 hover:opacity-100 transition-opacity" width="131" height="32" viewBox="0 0 131 32" fill="none" role="img" aria-label="ContrastAI">
+  <circle cx="16" cy="16" r="11" stroke="currentColor" stroke-width="2"/>
+  <path d="M16 5a11 11 0 0 0 0 22z" fill="currentColor"/>
+  <text x="37" y="23" fill="currentColor" font-family="Inter, sans-serif" font-size="19" font-weight="500" letter-spacing="-0.4">ContrastAI</text>
+</svg>
+<!-- Logo 6: Alt+Shift (repeat) -->
+<svg class="hidden lg:block h-5 md:h-6 w-auto text-white opacity-90 hover:opacity-100 transition-opacity" width="116" height="32" viewBox="0 0 116 32" fill="none" role="img" aria-label="Alt+Shift">
+  <defs><clipPath id="ls-c6"><circle cx="16" cy="16" r="12"/></clipPath></defs>
+  <g clip-path="url(#ls-c6)" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" fill="none">
+    <path d="M2 7.5c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 12c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 16.5c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 21c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+    <path d="M2 25.5c4 -2.2 8 2.2 14 0s9 -2.2 14 0"/>
+  </g>
+  <text x="37" y="23" fill="currentColor" font-family="Inter, sans-serif" font-size="19" font-weight="700" letter-spacing="-0.6">Alt+Shift</text>
+</svg>
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

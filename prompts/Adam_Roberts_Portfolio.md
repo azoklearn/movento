@@ -7,8 +7,8 @@ TECH / STACK
 ═══════════════════════════════════════
 - React + TypeScript + Tailwind CSS + Vite
 - Icons: lucide-react (`Play`, `Menu`, `X`)
-- Single full-screen page: `h-screen w-full overflow-hidden`
-- Root: `relative h-screen w-full overflow-hidden bg-black text-white`
+- Single full-screen page: `min-h-[100dvh] w-full lg:h-screen lg:overflow-hidden` (locked viewport from `lg` up; below `lg` it may grow so the bottom is never cut on short phones)
+- Root: `relative min-h-[100dvh] w-full lg:h-screen lg:overflow-hidden bg-black text-white`
 
 ═══════════════════════════════════════
 FONTS (exact)
@@ -185,7 +185,7 @@ ANIMATIONS / INTERACTIONS SUMMARY
 5. Mobile menu overlay: 500ms cubic-bezier(0.16,1,0.3,1) fade
 6. Mobile menu links: staggered fade+slide-up (60ms steps, start 100ms)
 7. Hamburger / close icon hover: opacity 70%
-8. NO scroll (overflow-hidden, h-screen) — single locked viewport composition
+8. NO scroll from `lg` up (`lg:h-screen lg:overflow-hidden`) — single locked viewport composition; below `lg`, `min-h-[100dvh]` so short phones can scroll to the bottom
 9. NO page load entrance animation on desktop content (static on paint)
 10. Video scales to 1.2× at lg breakpoint
 

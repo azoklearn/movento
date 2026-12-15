@@ -43,8 +43,6 @@ body {
 }
 ```
 
-**Note for builders:** Inter Tight italic weight 600 is required for the italicized headline word. If unavailable, clamp to italic 500 and note the substitution as a comment — do not silently change.
-
 ---
 
 ## LAYER 3 — COLOR SYSTEM
@@ -84,7 +82,7 @@ Looping background video. Download it and serve locally — do not hotlink:
   src="/labs-video.mp4" />
 ```
 
-- Content: abstract neon green light streaks (lime `#8FE821`-range highlights) curving across a pure black void, slow drift, seamless loop.
+- Content: abstract neon green light streaks (lime `#8FE821`-range highlights) curving across a pure black void, slow drift, seamless loop. A second, dimmer strip of the same green glow runs along the bottom edge of the frame.
 - Fade-in on load: render at `opacity: 0`, and on the video's `loadeddata` event transition to `opacity: 1` over `1500ms ease` (inline style + React state, exactly as above).
 - No overlay layer. Content stacks directly above: video `z-0` → nav and hero content `z-10`.
 
@@ -95,7 +93,7 @@ Looping background video. Download it and serve locally — do not hotlink:
 Three small components in the single file: `BackgroundVideo` (Layer 5), `Navbar`, `Hero` — composed in:
 
 ```jsx
-<main className="relative h-screen overflow-hidden bg-black font-sans">
+<main className="relative h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden bg-black font-sans">
 ```
 
 Exactly one viewport tall. Nothing scrolls.

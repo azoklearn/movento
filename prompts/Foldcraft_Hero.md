@@ -15,25 +15,25 @@ Create a fullscreen hero landing page for a creative studio called "Foldcraft" u
 - Body CSS: `-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale`
 
 **Root Container:**
-- `relative h-screen w-full overflow-hidden bg-black font-geist`
+- `relative h-[100dvh] w-full overflow-hidden bg-black font-geist`
 
 **Navbar (z-30):**
 - Flex, space-between, padding: `px-6 py-5 md:px-12 lg:px-16`
-- Left side: Logo text "Foldcraft" (`text-lg font-semibold tracking-tight text-white sm:text-xl`) followed by desktop nav links (hidden on mobile, flex on md+)
-- Nav links: Home, Projects, Studio, Reach Us (`text-sm text-white/80 hover:text-white transition-colors`)
+- Left side: Logo text "Foldcraft" (`text-lg font-semibold tracking-tight text-white sm:text-xl`) followed by desktop nav links (hidden on mobile, flex on md+). The left group is `flex items-center gap-8`
+- Nav links (`gap-6` between them): Home, Projects, Studio, Reach Us (`text-sm text-white/80 hover:text-white transition-colors`)
 - Right side (desktop): "Let's Talk" button (`rounded-lg bg-white px-5 py-2 text-sm font-medium text-black hover:scale-105 transition-transform`)
 - Right side (mobile): hamburger toggle button (40x40, z-50) with animated Menu/X icons from lucide-react. Menu rotates 90deg out and X rotates in with opacity and scale transitions (duration-300). Button has `active:scale-90`.
 
 **Mobile Menu (z-20):**
-- Absolute, `inset-x-0 top-0`, full-screen overlay with `bg-black/98 backdrop-blur-xl`
+- Absolute, `inset-x-0 top-0`, full-screen overlay with `bg-black/[0.98] backdrop-blur-xl`
 - Transition: `duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]` toggling between `h-screen opacity-100` and `h-0 opacity-0 pointer-events-none`
-- Inner content: centered vertically (`flex h-full flex-col justify-center px-8`), with a delayed fade + translate animation (delay-100, translate-y-8)
+- Inner content: centered vertically (`flex h-full flex-col justify-center gap-6 px-8`), with a delayed fade + translate animation (delay-100, translate-y-8)
 - Links: Home, Projects, Studio, Reach Us (`text-3xl font-medium text-white/90 hover:text-white`)
 - Button: "Let's Talk" (`mt-6 rounded-full bg-white px-8 py-3.5 text-base font-medium text-black hover:scale-105`)
 - All links/button call `setMobileMenuOpen(false)` on click
 
 **Hero Content (z-10):**
-- Flex column, justify-between, fills remaining height: `h-[calc(100vh-80px)]`
+- Flex column, justify-between, fills remaining height: `h-[calc(100dvh-80px)]`
 - Padding: `px-6 pb-10 pt-12 sm:pb-12 sm:pt-16 md:px-12 md:pb-16 md:pt-20 lg:px-16`
 
 **Top Section (max-w-3xl):**

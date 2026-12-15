@@ -9,16 +9,16 @@ Create a fullscreen hero section for a SaaS product called "flowpath" using Reac
 **Font:**
 - Use "Helvetica Now Text" as the primary font, loaded from: `https://db.onlinewebfonts.com/c/08e020de1811ec4489f82d1247a42c09?family=Helvetica+Now+Text`
 - Fallback stack: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`
-- Applied globally via `* { font-family: ... }` in CSS
+- Applied globally via `* { font-family: ... }` in CSS, with `font-synthesis: none` (only one weight is loaded; the browser must not fake bold — the preview has no bold text)
 
 **Navigation (top, not fixed/sticky):**
 - Full-width with responsive horizontal padding (`px-5 sm:px-6 md:px-12 lg:px-16`) and vertical padding (`py-4 sm:py-5`)
-- Logo: An inline SVG diamond shape (28x28) with two overlapping diamond paths at 0.9 and 0.5 opacity, followed by the text "flowpath" in white, `text-lg sm:text-xl font-medium tracking-tight`
-- Desktop nav (hidden on mobile): horizontal flex with items "Product" (dropdown: Connections, Workflows, Insights), "Solutions" (dropdown: Guides, Use cases, API reference), "About" (dropdown: Our story, Open roles, Reach us), "Plans" (no dropdown)
+- Logo: An inline SVG diamond shape (28x28, viewBox 0 0 28 28, white fill) with two overlapping diamond paths: `M14 2.5 L25.5 14 L14 25.5 L2.5 14Z` at opacity 0.9 and `M14 6.5 L21.5 14 L14 21.5 L6.5 14Z` at opacity 0.5, followed by the text "flowpath" in white, `text-lg sm:text-xl font-medium tracking-tight`
+- Desktop nav (`hidden md:flex`, items `gap-6 lg:gap-9`): horizontal flex with items "Product" (dropdown: Connections, Workflows, Insights), "Solutions" (dropdown: Guides, Use cases, API reference), "About" (dropdown: Our story, Open roles, Reach us), "Plans" (no dropdown)
 - Nav buttons: `text-white/90 hover:text-white text-sm font-medium`, with a `ChevronDown` icon (3.5x3.5) that rotates 180 degrees when dropdown is open
-- Dropdowns open on hover (onMouseEnter/onMouseLeave), positioned `absolute top-full left-0`, using a custom `.liquid-glass` class, `rounded-xl py-3 px-2 min-w-[160px] shadow-xl`. Dropdown items: `text-white/80 hover:text-white text-sm rounded-lg hover:bg-white/5`
+- Dropdowns open on hover (onMouseEnter/onMouseLeave on a `relative py-2` wrapper around the button and its dropdown — the `py-2` keeps the pointer inside the wrapper while it travels from the button to the dropdown, otherwise the menu closes), positioned `absolute top-full left-0`, using a custom `.liquid-glass` class, `rounded-xl py-3 px-2 min-w-[160px] shadow-xl`. Dropdown items: `text-white/80 hover:text-white text-sm rounded-lg hover:bg-white/5`
 - Desktop CTA: "Log in" link (`text-white/90 hover:text-white text-sm font-medium`) and "Try it free" button using `.liquid-glass rounded-full px-5 py-2 text-white text-sm font-medium`
-- Mobile menu button: animated toggle between `Menu` and `X` icons with rotation/scale/opacity transitions (duration-300)
+- Mobile menu button (`md:hidden`): animated toggle between `Menu` and `X` icons with rotation/scale/opacity transitions (duration-300)
 - Mobile menu: absolutely positioned below nav, slides in with `cubic-bezier(0.16,1,0.3,1)` easing over 400ms. Background: `bg-[#2C221C]/95 backdrop-blur-xl rounded-2xl p-6`. Shows all nav items with sub-items indented, plus a bordered footer with Log in and Try it free
 
 **Hero Content (below nav, top-aligned, not vertically centered):**

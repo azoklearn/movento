@@ -26,8 +26,8 @@ The aesthetic is **dark cinematic with a paused background video that scrubs for
 Load via Google Fonts in `index.html`:
 
 ```html
-<link rel="preconnect" href="http://fonts.googleapis.com" />
-<link rel="preconnect" href="http://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
   href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Poppins:wght@400;600;700;800;900&display=swap"
   rel="stylesheet"
@@ -180,9 +180,11 @@ On every `mousemove` on `window` (not the video element):
 
 On `seeked`: set `isSeeking = false`, then call `tryChainSeek()` again. This chain-seek pattern guarantees no dropped target when the user drags fast.
 
-Wire up listeners inside a `useEffect` and remove them in the cleanup. Listen to `seeked` on the video; listen to `mousemove` on `window`.
+On touch screens, run the same algorithm on `touchmove` on `window` (passive), using `e.touches[0].clientX` in place of `e.clientX`; on `touchstart`, re-seed `prevX = e.touches[0].clientX` so a new drag never jumps.
 
-**Encoding note for downstream tuning (not the prompt's job, but informative):** the video should be re-encoded as **all-intra H.264** (`-g 1 -keyint_min 1 -sc_threshold 0 -tune fastdecode`) at 1024 px width for instant seek response. The CloudFront source is the canonical asset — derive any local copy from it.
+Wire up listeners inside a `useEffect` and remove them in the cleanup. Listen to `seeked` on the video; listen to `mousemove`, `touchstart` and `touchmove` on `window`.
+
+**Encoding note:** the CDN file is already **all-intra H.264** at 1024 px width, so seeks are instant — download it as-is, no re-encode needed.
 
 **Gradient overlay** sits above the video to keep the heading readable when bright frames pass under it:
 
@@ -261,7 +263,7 @@ This page implements only the components below. **Do not import animation librar
 > **Mobile dropdown items**
 > - Each link: `text-gray-800 text-base font-medium py-3 border-b border-gray-100 text-left hover:text-gray-500 transition-colors`
 > - All four `NAV_ITEMS` repeated here (active styling is desktop-only).
-> - After the links, the same "Start a project" button, centered with `mt-4 mx-auto`, otherwise identical to the desktop CTA.
+> - After the links, the same "Start a project" button, centered. Do not reuse the desktop classes (their `hidden md:flex` would hide it on mobile); use: `flex items-center gap-2 bg-gray-900 text-white text-sm font-medium px-5 py-2 rounded-full hover:bg-gray-700 transition-colors mt-4 mx-auto`, same green dot + `Start a project` children.
 
 **Block 5 · Animation**
 - No entry animation.
@@ -372,7 +374,7 @@ const SEEK_THRESHOLD = 0.01       // seconds — minimum |target − current| to
 - X     (lucide-react)  — closes the mobile dropdown; never shown when dropdown is closed
 ```
 
-Both icons render at `size={22}` with class `text-gray-900`. No other lucide icons appear on the page. CTA buttons use a 2×2 px green dot (`w-2 h-2 rounded-full bg-green-400`) instead of an icon for status affordance.
+Both icons render at `size={22}` with class `text-gray-900`. No other lucide icons appear on the page. CTA buttons use an 8×8 px green dot (`w-2 h-2 rounded-full bg-green-400`) instead of an icon for status affordance.
 
 ---
 
@@ -405,7 +407,7 @@ chipmuk/
 ├── vite.config.ts
 ├── public/
 │   ├── logo.png                # chipmunk silhouette (black on transparent)
-│   └── character.mp4           # local re-encode of the CloudFront source (all-intra, 1024px)
+│   └── character.mp4           # CDN file downloaded as-is (already all-intra, 1024px)
 └── src/
     ├── index.css               # @tailwind directives + body resets + .liquid-glass
     ├── main.tsx                # React.StrictMode + createRoot

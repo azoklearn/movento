@@ -149,12 +149,14 @@ html, body {
 
 The background is a **mouse-scrubbed video of a person turning their head**: move the cursor left and the person looks left; move right and they look right; center = facing camera. This is achieved by seeking a fully-buffered, all-keyframe video — not by playing it.
 
-**Assets** — download both and serve locally from `public/`, do not hotlink:
+**Assets** — download both and serve locally from `public/`, do not hotlink; reference them with page-relative paths (`azaka-scrub.mp4`, `poster.jpg`, no leading slash):
 
 - `https://cdn.5sdesign.art/projects/azaka/azaka-scrub.mp4` → save to `public/azaka-scrub.mp4` (all-intra, 24fps, 6.04s — the anchors below match this file)
 - `https://cdn.5sdesign.art/projects/azaka/poster.jpg` → save to `public/poster.jpg`
 
-**If you swap in your own footage** (run once, outside the app): re-encode so every frame is a keyframe, then export a forward-facing poster frame — and retune the four anchors:
+The supplied file is already all-keyframe: download it as-is, no re-encode needed.
+
+**Only if you swap in your own footage** (run once, outside the app): re-encode so every frame is a keyframe, then export a forward-facing poster frame — and retune the four anchors:
 
 ```bash
 ffmpeg -i source.mp4 -c:v libx264 -preset slow -crf 20 -g 1 -keyint_min 1 \
@@ -174,17 +176,18 @@ const RIGHT_MAX= 5.95  // full right profile
 
 **Runtime spec (implement exactly):**
 
-1. `fetch('/azaka-scrub.mp4')` → `blob` → `URL.createObjectURL` → `<video>` src. Seeks are instant because the file is in memory and all-intra.
+1. `fetch('azaka-scrub.mp4')` (page-relative path, no leading slash, so it also works from a sub-folder) → `blob` → `URL.createObjectURL` → `<video>` src. Seeks are instant because the file is in memory and all-intra.
 2. `<video muted playsInline preload="auto">`, `absolute inset-0 h-full w-full object-cover`. Never call `play()`.
 3. On `loadeddata`: set `currentTime = FWD_L`, flag `ready`, cross-fade poster→video over 700ms.
 4. Pose model: `pose ∈ [-1, 1]` (−1 full left, 0 forward, +1 full right).
    - `mousemove`: `targetPose = clamp(-1, 1, (clientX / innerWidth - 0.5) / 0.35)`
+   - `touchmove` (passive): same formula with `e.touches[0].clientX`, so a finger drag turns the head on touch screens.
    - rAF loop: `pose += (targetPose - pose) * 0.09` (snap when |Δ| < 0.001)
    - `poseToTime(p) = p < 0 ? FWD_L + (-p)(LEFT_MAX - FWD_L) : FWD_R + p(RIGHT_MAX - FWD_R)`
    - Seek only when `!video.seeking && |currentTime - t| > 1/48`.
    The two forward anchors are near-identical frames, so crossing pose 0 never visibly jumps.
 5. Above the video, a seat vignette: `pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_50%,transparent_55%,rgba(0,0,0,0.45)_100%)]`.
-6. Poster `<img src="/poster.jpg">` sits underneath and fades out when ready.
+6. Poster `<img src="poster.jpg">` (page-relative path) sits underneath and fades out when ready.
 
 ---
 
@@ -245,7 +248,7 @@ const RIGHT_MAX= 5.95  // full right profile
 > - "Creative" hugs the LEFT edge and sits directly above the intro copy; "Direction" hugs the RIGHT edge at mid-height, crossing the model's shoulder line.
 
 > **Intro copy block**
-> - `absolute top-[44%] left-8 z-20 max-w-[230px] md:left-12`
+> - `absolute top-[44%] left-8 z-20 max-w-[230px] md:left-12 max-sm:top-auto max-sm:bottom-24` (on phones it sits above the footer row instead of overlapping the headline)
 > - Paragraph: `text-[13.5px] leading-[1.55] text-white/75`, `data-fade`
 > - Link below: `link-underline mt-6 inline-block text-[13.5px] font-medium text-white`, text **"Know more"**, `data-fade`
 
@@ -256,7 +259,7 @@ const RIGHT_MAX= 5.95  // full right profile
 **Block 5 · Animation** — exactly the Layer 6 intro timeline. No scroll triggers (page doesn't scroll).
 
 **Block 6 · Responsive notes**
-- Mobile: headline clamps to 56px floor; middle footer labels hidden; custom cursor disabled (coarse pointer); video stays `object-cover` centered.
+- Mobile: headline clamps to 56px floor; intro copy block drops to the bottom (`max-sm:top-auto max-sm:bottom-24`) so it doesn't overlap the headline; middle footer labels hidden; custom cursor disabled (coarse pointer); video stays `object-cover` centered.
 - Desktop: side paddings step `px-8 → md:px-12`.
 
 **Block 7 · Copy (verbatim)**

@@ -22,15 +22,15 @@ https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_2026072
 
 Video content: abstract 3D forms (hanging white cables with glowing gold tips → organic white spherical / brain-like folds with warm orange core), soft blue-grey mist / grain background, floating bokeh particles. 1920×1080.
 
-**Optional local mirrors for reliability:** `/hero.mp4` (same file) and `/hero-poster.jpg` (first-frame still). Prefer CloudFront URL in production code; local copy is fine for offline/dev.
+**Poster:** first frame of the video (generate it — no poster file is supplied). Use the CloudFront URL above for the video.
 
-**Portrait ("Talk with Mitha") — exact URL:**
+**Avatar ("Talk with Mitha") — an abstract sphere render used as the avatar (not a photo portrait) — exact URL:**
 
 ```
 https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260728_050334_5b076e26-0ce7-4898-b432-d764190e448f.png&w=1280&q=85
 ```
 
-Display as `h-24 w-20` (`96×80px`), `rounded-lg`, `object-cover`. Alt: `Mitha, co-founder of NovaAI`.
+Display as `w-20 h-24` (80px wide × 96px tall), `rounded-lg`, `object-cover`. Alt: `Mitha, co-founder of NovaAI`.
 
 ---
 
@@ -96,7 +96,7 @@ Do **not** autoplay as a normal looping background — motion is **scroll-driven
 IntersectionObserver, threshold `0.15`.
 Hidden: `translate-y-8 opacity-0`
 Visible: `translate-y-0 opacity-100`
-Transition: `all 700ms ease-out`, `will-change-transform`
+Transition: `opacity` and `transform` 700ms ease-out with the per-element delay; `color` / `background-color` 300ms (no delay, so hovers stay instant); `will-change-transform`
 Per-element `transition-delay` in ms as specified below.
 
 ---
@@ -120,6 +120,7 @@ Reuse these consistently:
 ## Navbar (fixed, z-50)
 
 - Full width, `border-b border-white/15`
+- Inner row padding: `px-5 sm:px-8 md:px-12 py-4`
 - Row: logo left | center nav (md+) | CTA right
 - Logo: Hexagon + `novaai` (`text-lg sm:text-xl font-medium tracking-tight`)
 - Links (hidden below md): `Projects` with superscript `6` (`font-mono text-[10px] text-white/60`), `About`, `Blog`, `Contact` — `text-sm text-white/85`, hover `text-white`, gap `gap-8 lg:gap-10`
@@ -164,7 +165,7 @@ Automated.
 
 **Right — glass contact card** (delay 420):
 - Container: `flex items-center gap-4 rounded-xl bg-white/15 p-3 backdrop-blur-md`
-- Image: portrait URL above, `h-24 w-20 rounded-lg object-cover`
+- Image: avatar URL above, `w-20 h-24 rounded-lg object-cover`
 - Text column (`gap-1.5 pr-2`):
   - `Talk with Mitha` — `text-sm font-medium text-white`
   - `Co-founder of NovaAI` — mono `text-[10px] uppercase tracking-[0.15em] text-white/60`

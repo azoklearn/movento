@@ -22,13 +22,13 @@ Use this **exact** CloudFront video URL:
 https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260715_112512_f3b7a972-83dd-4401-9c4b-f08d3733f5ca.mp4
 ```
 
-The video is positioned **absolutely** behind the hero using `top: '50%'`, `transform: 'translateY(-50%)'` and CSS filter `brightness(1) contrast(1.2)`. It uses `object-contain`, is muted, `playsInline`, `preload="auto"`. It plays once on load and pauses when ended (no looping, no boomerang reversal — just plays forward once and stops).
+The page root is `relative min-h-screen overflow-hidden bg-white`. The video is positioned **absolutely** inside that root, behind the hero, `left-0 w-full h-auto`, using `top: '50%'`, `transform: 'translateY(-50%)'` and CSS filter `brightness(1) contrast(1.2)`. It uses `object-contain`, is muted, `playsInline`, `preload="auto"`. It plays once on load and pauses when ended (no looping, no boomerang reversal — just plays forward once and stops).
 
 ### Navbar
 
 - `relative z-20`, max-width `max-w-7xl`, centered, `px-8 py-6`, flex between.
 - **Logo (left):** Text "Aethera" with a superscript registered mark — `font-serif text-3xl tracking-tight text-[#000000]` with `<sup className="text-xs align-super">®</sup>`
-- **Navigation links (center, hidden on mobile `hidden md:flex`):** "Home" (active, `text-[#000000]`), "Studio", "About", "Journal", "Reach Us" (inactive, `text-[#6F6F6F]`). Each is `text-sm` with hover to black.
+- **Navigation links (center, hidden on mobile `hidden md:flex`, `items-center gap-8`):** "Home" (active, `text-[#000000]`), "Studio", "About", "Journal", "Reach Us" (inactive, `text-[#6F6F6F]`). Each is `text-sm` with hover to black.
 - **CTA button (right):** "Begin Journey" — `rounded-full px-6 py-2.5 text-sm bg-[#000000] text-white` with `hover:scale-[1.03] transition-transform duration-200`.
 
 ### Hero Section
@@ -52,7 +52,7 @@ The video is positioned **absolutely** behind the hero using `top: '50%'`, `tran
 **Divider:** `mt-6 sm:mt-8 md:mt-10 h-px bg-gray-200 w-full`
 
 **Row 2** (three feature pills, `grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3`, `mt-6 sm:mt-8 md:mt-10`):
-- Each pill: `group flex items-center justify-between bg-[#F4F3F3] px-4 sm:px-6 py-3.5 sm:py-4 hover:bg-[#eaeaea] transition-all duration-200 cursor-pointer`
+- Each pill: `group flex items-center justify-between bg-[#F4F3F3] text-base px-4 sm:px-6 py-3.5 sm:py-4 hover:bg-[#eaeaea] transition-all duration-200 cursor-pointer`
 - Content: Number (`text-[#191919]/40`) + separator (`/` in `text-[#191919]/30 mx-2`) + label (`font-medium`)
 - Items: "01 / Multichannel", "02 / Integrated", "03 / Auditable"
 - Right icon: `ArrowRight` from lucide-react, `w-4 h-4 text-gray-400` with `group-hover:text-gray-700 group-hover:translate-x-0.5 transition-all duration-200`

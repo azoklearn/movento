@@ -34,17 +34,17 @@ Create one main `App.tsx` file containing 4 components: `TypingMessages`, `Navba
 ### 3. Navbar Component
 
 - Container: Fixed to the top `top-6`, centered horizontally `left-1/2 -translate-x-1/2`, width 95% `w-[95%] max-w-5xl`. `z-50`, `pointer-events-none`.
-- Nav Tag: `pointer-events-auto`, backdrop blur, rounded full pill shape, transparent background with `border border-black/10`. Flex between items.
+- Nav Tag: `pointer-events-auto`, backdrop blur, rounded full pill shape, transparent background with `border border-black/10`, padding `pl-8 pr-2 py-2`. Flex between items.
 - Logo: Text "dot." using `font-instrument text-[28px] tracking-tight text-[#1a1a1a]`.
 - Links: "Philosophy", "Trust", "Access", "Tribe". Hidden on mobile, flex on desktop (`gap-10`). `font-sans text-[14px] text-[#1a1a1a]` with hover opacity fading.
 - CTA Button ("Link up"):
-  - Background `#0871E7`, rounded full, white text `font-sans text-[14px]`.
+  - Background `#0871E7`, rounded full, padding `px-6 py-2.5`, white text `font-sans text-[14px]`.
   - Shadow: `shadow-[inset_0_-4px_4px_rgba(255,255,255,0.39)] outline-1 outline-[#0871E7] -outline-offset-1`.
   - Add a subtle top glint effect using an absolutely positioned rectangle inside the button: `w-[80%] h-4 left-[10%] top-[1px] bg-gradient-to-b from-[#DEF0FC] to-transparent rounded-[12px]`. Make it scale wider on group hover (`group-hover:scale-x-105`).
 
 ### 4. Hero Component
 
-- Container: `min-h-screen bg-[#F3F4ED] pt-24 md:pt-32` flex column centered.
+- Container: a `<section>` with `relative overflow-hidden min-h-screen bg-[#F3F4ED] pt-24 md:pt-32 flex flex-col items-center`.
 - Video Background: Absolute positioning `inset-0 z-0`. Use an HTML5 `<video>` set to `autoplay, loop, muted, playsInline`, scaling with `object-cover`.
 - Video Source: EXACTLY `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260427_054418_a6d194f0-ac86-4df9-abe5-ded73e596d7c.mp4`. Add an overlaid empty div with `bg-white/5` for a slight tint.
 - Hero Text Container: Relative `z-20`, `pointer-events-none`, text-centered layout.
@@ -54,15 +54,15 @@ Create one main `App.tsx` file containing 4 components: `TypingMessages`, `Navba
   - Sub-headline: "Linked with a single anonymous peer. One message every day. A quiet rhythm in the digital noise."
     - Animate using `motion.div` (from `opacity: 0, y: 20` to `opacity: 1, y: 0` over 1.2s, `delay: 0.3`, ease `[0.16, 1, 0.3, 1]`).
     - Style: `font-sans text-[16px] md:text-[18px] text-[#1a1a1a]/70 leading-relaxed font-normal max-w-xl mx-auto`.
-  - Include the `TypingMessages` component inside the hero to overlap on the phone screen in the video.
+  - Render the `TypingMessages` component as a sibling of the text container, directly inside the hero `<section>` (not inside the text container), so its absolute position is relative to the hero and it overlaps the phone screen in the video.
 
 ### 5. TypingMessages Component
 
 - Logic: Cycle through an array of messages: `["Are you here?", "Yes, I am.", "Speak soon."]`.
 - Typing speed: 100ms. Deleting speed: 50ms. Pause before deleting: 2000ms.
 - Positioning: Absolute position it to sit perfectly on the phone screen inside the video:
-  `absolute left-[48.5%] md:left-[47.5%] lg:left-[48.5%] -translate-x-1/2 bottom-[32%] z-30 w-[110px] sm:w-[130px] flex justify-start text-left`.
+  `absolute left-[44%] md:left-[47.5%] lg:left-[48.5%] -translate-x-1/2 bottom-[32%] z-30 w-[110px] sm:w-[130px] flex justify-start text-left`.
 - Text Style: `font-nokia text-[#2A3616] text-[10px] sm:text-[14px] leading-tight break-words min-h-[1.5em]`.
-- Cursor: Add a blinking Framer Motion cursor `motion.span` (`w-1.5 h-3 bg-[#2A3616] ml-1 align-middle`) animating opacity from 0 to 1 to 0 over 0.8s, repeating infinitely, linearly.
+- Cursor: Add a blinking Framer Motion cursor `motion.span` (`inline-block w-1.5 h-3 bg-[#2A3616] ml-1 align-middle` — it must be `inline-block`, an inline span ignores width/height) animating opacity from 0 to 1 to 0 over 0.8s, repeating infinitely, linearly.
 
 RESPONSIVE (required): the site must be fully responsive — it has to display and work correctly on mobile, tablet and desktop, with no horizontal scrolling at any screen width.

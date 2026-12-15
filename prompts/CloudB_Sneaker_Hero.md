@@ -174,7 +174,8 @@ No overlay on top of the video. The `.slot` green gradient on the canvas acts on
    - Text: **"CLOUD"**, split into 5 individual `<span data-hero-letter className="inline-block">` letters (for the staggered entrance).
 3. **CTA (bottom center)** — wrapped in a positioning div so GSAP transforms never break the centering:
    - Wrapper: `<div className="absolute bottom-6 left-1/2 z-30 -translate-x-1/2 sm:bottom-8">`
-   - Link: `<a data-hero-cta href="#" className="group flex items-center gap-3 rounded-full bg-ink py-2.5 pl-6 pr-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-white shadow-[0_18px_40px_-14px_rgba(10,10,10,0.6)] transition-all duration-500 ease-[var(--ease-fluid)] hover:shadow-[0_24px_52px_-14px_rgba(10,10,10,0.75)] active:scale-[0.97]">`
+   - Animation target inside the wrapper: `<div data-hero-cta>` — GSAP animates this div, never the link itself (the link has `transition-all`, which would fight the `.from()` tween and leave it stuck at opacity 0).
+   - Link (inside `[data-hero-cta]`, no data attribute of its own): `<a href="#" className="group flex items-center gap-3 rounded-full bg-ink py-2.5 pl-6 pr-2.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-white shadow-[0_18px_40px_-14px_rgba(10,10,10,0.6)] transition-all duration-500 ease-[var(--ease-fluid)] hover:shadow-[0_24px_52px_-14px_rgba(10,10,10,0.75)] active:scale-[0.97]">`
    - Text: **"Explore Now"**
    - Trailing icon nested in its own circle: `<span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-[1px] group-hover:translate-x-1 group-hover:scale-105">` containing a 13×13 arrow-up-right SVG (`d="M7 17 17 7M9 7h8v8"`, stroke 1.6, round caps).
 

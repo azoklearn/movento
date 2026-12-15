@@ -140,7 +140,7 @@ No other shared components. The whole hero lives in a single `src/App.jsx`.
 - z-stacking: video (base) → header/aside `z-10`
 
 **Block 3 · Layout primitive**
-- Three absolutely-positioned UI clusters over the video: top bar (header), right-edge floor selector (aside)
+- Two absolutely-positioned UI clusters over the video: top bar (header) and right-edge floor selector (aside)
 
 **Block 4 · Elements**
 
@@ -175,7 +175,8 @@ There is **no** headline, no CTA, no footer, and no bottom-corner button. The vi
 **Block 5 · Animation** — see Layer 8.
 
 **Block 6 · Responsive notes**
-- Mobile (`<768px`): nav links hidden (`hidden md:flex`); wordmark drops to 26px; paddings drop to `px-7 pt-7` / `right-7`
+- Below 640px (`sm`): wordmark drops to 26px; paddings drop to `px-7 pt-7` / `right-7`
+- Below 768px (`md`): nav links hidden (`hidden md:flex`)
 - Desktop (`sm:` and up): paddings `px-10 pt-8` / `right-10`; wordmark 30px
 - Height uses `h-dvh` (not `h-screen`) so mobile browser chrome never clips the layout
 
