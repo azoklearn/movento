@@ -1,6 +1,39 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Copperline_Gym_Fly_Through.md",
+    "title": "Copperline Gym — 3D Gym Fly-Through",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/gym-flythrough.mp4",
+    "tags": [
+      "Scroll Camera Flight",
+      "Frame-Exact Scrub",
+      "Glass Plan Cards"
+    ]
+  },
+  {
+    "file": "Ovra_Pendant_Lamp_Section_Snap.md",
+    "title": "Ovra — Pendant Lamp Section Snap",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pendant-lamp.mp4",
+    "tags": [
+      "Section Snap",
+      "Strip-Masked Words",
+      "Lamp Drop Intro"
+    ]
+  },
+  {
+    "file": "Harlow_Sons_Barbershop_Walk_In.md",
+    "title": "Harlow & Sons — Barbershop Walk-In",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/barbershop-walk-in.mp4",
+    "tags": [
+      "Scroll Walk-In Film",
+      "Seamless Idle Loop",
+      "Printing Receipts"
+    ]
+  },
+  {
     "file": "Seoul_Street_Drop_Build_Menu.md",
     "title": "Seoul Street — Drop Build Menu",
     "category": "Landing Page",

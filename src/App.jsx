@@ -139,6 +139,9 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Copperline Gym — 3D Gym Fly-Through", category: "Landing Page", type: "Hero", file: "Copperline_Gym_Fly_Through.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/gym-flythrough.mp4", tags: ["Scroll Camera Flight", "Frame-Exact Scrub", "Glass Plan Cards"], gradient: "from-[#E8B48A] via-[#774424] to-[#150B04]" },
+  { title: "Ovra — Pendant Lamp Section Snap", category: "E-commerce", type: "Landing", file: "Ovra_Pendant_Lamp_Section_Snap.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pendant-lamp.mp4", tags: ["Section Snap", "Strip-Masked Words", "Lamp Drop Intro"], gradient: "from-[#F2A688] via-[#F6F1EC] to-[#584838]" },
+  { title: "Harlow & Sons — Barbershop Walk-In", category: "Landing Page", type: "Landing", file: "Harlow_Sons_Barbershop_Walk_In.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/barbershop-walk-in.mp4", tags: ["Scroll Walk-In Film", "Seamless Idle Loop", "Printing Receipts"], gradient: "from-[#D2A65A] via-[#433A2D] to-[#0F141E]" },
   { title: "Seoul Street — Drop Build Menu", category: "Landing Page", type: "Landing", file: "Seoul_Street_Drop_Build_Menu.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/seoul-street-menu.mp4", tags: ["Dish Build Videos", "Section Stepper", "Sliding Tabs"], gradient: "from-[#b9803a] via-[#2e2c2b] to-[#0c0b0b]" },
   { title: "Red Tile Soda — Cherry Float Build", category: "E-commerce", type: "Landing", file: "Red_Tile_Soda_Cherry_Float.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/cherry-float-build.mp4", tags: ["WebGL Chroma Key", "Scroll-Scrubbed Film", "Handwritten Notes"], gradient: "from-[#ecebec] via-[#8f5a54] to-[#612420]" },
   { title: "Nocturne — Cold Brew Can Slider", category: "E-commerce", type: "Hero", file: "Nocturne_Cold_Brew_Can_Slider.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/nocturne-brew-slider.mp4", tags: ["Motion-Smear Slider", "Entrance Clips", "Fly-to-Cart"], gradient: "from-[#cf9e61] via-[#0a0500] to-[#04070e]" },
@@ -524,6 +527,9 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Copperline_Gym_Fly_Through.md",
+  "Ovra_Pendant_Lamp_Section_Snap.md",
+  "Harlow_Sons_Barbershop_Walk_In.md",
   "Seoul_Street_Drop_Build_Menu.md",
   "Red_Tile_Soda_Cherry_Float.md",
   "Nocturne_Cold_Brew_Can_Slider.md",
