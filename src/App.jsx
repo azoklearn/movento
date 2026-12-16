@@ -1060,12 +1060,12 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // (api/_shared.js).
 const PLAN_TERMS = [
   // On sale: the month at 29 € and the year at 79 €, 3 prompt copies a day (MONTHLY_DAILY_COPIES,
-  // enforced by api/prompt.js), beside lifetime at 89 € (389 € after Christmas), which the page pushes.
+  // enforced by api/prompt.js), beside lifetime at 39,99 € (189 € after Christmas), which the page pushes.
   // 3 months and the year are off sale; their subscribers keep renewing on the
   // terms they took (the month taken at 29 € stays unlimited).
   // From 14 Dec 2026: the month at 39 € and lifetime at 89 €. The year is off
   // sale (RETIRED_PLANS), its subscribers keep renewing.
-  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: false, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
+  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: true, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // Anchors: the same span bought quarter by quarter at the 3-month price.
   { id: "m3", price: 109, anchor: 109, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
   // The year: 79 € unlimited, no anchor above its own price (nothing struck).
@@ -1595,7 +1595,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
         {festive && <span className="inline-flex items-center gap-1 rounded-full bg-[linear-gradient(100deg,#f7e1a3,#e2b860)] px-2.5 py-1 text-[11px] font-bold text-[#1d2a1f]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
         {/* On the Christmas card the gold badge says it; only a personal one
             ("Recommandé pour toi") is added beside it. */}
-        {(festive ? plan.badge && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
+        {(festive ? plan.badge && !isSinglePlan && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
       {(plan.subtitle || plan.description) && <p className={`mt-2 text-sm leading-6 ${festive ? "text-[#f3e4bd]/75" : "text-white/55"}`}>{plan.subtitle || plan.description}</p>}
 
@@ -3876,11 +3876,11 @@ async function copyTextToClipboard(text) {
 
 function runSelfTests() {
   // One offer, lifetime, mirroring RETIRED_PLANS in api/_shared.js.
-  console.assert(validatePlanId("lifetime") && validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "the month and lifetime are on sale, the year is not");
+  console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "lifetime alone is on sale");
   console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-  console.assert(termOf("m1").price === 29, "the month is 29 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 89 : 389) && termOf("m1").price === 29 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 89 € until Christmas, then 389 €; the month 29 €");
+  console.assert(eur(PRICE_LIFETIME) === (CHRISTMAS_PROMO ? t("39.99€", "39,99€") : t("189€", "189€")), "lifetime is written with its cents");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 39.99 : 189) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 39,99 € until Christmas, then 189 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -8305,7 +8305,7 @@ function CgvPage() {
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
           <li><strong className="text-white/75">Prompt sur mesure : {eur(CUSTOM_ORDER_PRICE)}</strong>, en un seul paiement, sans abonnement ni accès au catalogue. Tu décris un site qui t'inspire ou ton propre site (texte et images) ; nous rédigeons son prompt à la main et le mettons à ta disposition sur un lien privé dans les {CUSTOM_ORDER_HOURS} heures qui suivent le paiement. Une demande que nous ne pouvons pas réaliser (page inaccessible, contenu illicite…) est remboursée. Le prompt étant réalisé selon tes spécifications, le droit de rétractation ne s'applique pas une fois sa réalisation commencée (art. L221-28 du Code de la consommation). Tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques que tu fournis ou du site d'origine.</li>
           <li>L'abonnement annuel n'est plus proposé à l'achat depuis le 16 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
-          <li><strong className="text-white/75">Mensuel : {eur(termOf("m1").price)} par mois</strong>, renouvelé chaque mois et résiliable à tout moment, avec {FAIR_USE_DAILY_COPIES} copies de prompts différents par jour. Les abonnements mensuels souscrits avant le 15 décembre 2026 continuent de se renouveler au prix et aux conditions de leur souscription.</li>
+          <li>L'abonnement mensuel n'est plus proposé à l'achat depuis le 16 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
           <li>L'abonnement de 3 mois, ainsi que les packs de prompts, ne sont plus proposés à l'achat. Ceux déjà souscrits restent valables aux conditions de leur souscription : les abonnements se renouvellent jusqu'à résiliation, et les prompts d'un pack restent accessibles sans limite de durée.</li>
         </ul>
@@ -9064,6 +9064,8 @@ function PricingPage() {
               ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/40">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)} <span className="text-white/40">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></span></>
               : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
+              : termOf("m1").retired
+              ? <><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("lifetime access, paid once", "l'accès à vie, payé une fois")}</>
               : <><span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")} <span className="text-white/40">·</span> {t("or", "ou")} <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for life", "à vie")}</>}
           </span>
           )}
