@@ -9,7 +9,8 @@
 //     public, and sales figures are not for whoever finds it.
 // Anything else gets a silent 200, so Telegram does not keep retrying it.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { formatMinorAmount, methodNotAllowed, mollieApi, paddleApi, paddlePlanOfItems, paddlePriceIds } from "./_shared.js";
+import { Redis } from "@upstash/redis";
+import { formatMinorAmount, methodNotAllowed, MOLLIE_PLAN_LABELS, mollieApi, normalizeEmail, paddleApi, paddlePlanOfItems, paddlePriceIds } from "./_shared.js";
 
 export function telegramWebhookSecret(botToken = process.env.TELEGRAM_BOT_TOKEN) {
   if (!botToken) return "";
@@ -194,16 +195,114 @@ export function subscribersReport(subs) {
   ].join("\n");
 }
 
+// /client <email>: what one buyer paid, read from Mollie (and Paddle when it
+// is configured), with their access and where they said they found Movento.
+// Mollie has no search by email: the buyer's Mollie customers are the ones
+// Redis tied to the address (mollie:customer:<email>, the access record),
+// and their payments are listed from each.
+const parseJson = (v) => { if (!v || typeof v !== "string") return v || null; try { return JSON.parse(v); } catch { return null; } };
+const euros = (value, currency = "EUR") => `${Number(value || 0).toFixed(2).replace(".", ",")} ${currency === "EUR" ? "€" : currency}`;
+const atParis = (iso) => new Date(iso).toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+const MOLLIE_STATUS = { paid: "payé", failed: "refusé", canceled: "annulé", expired: "expiré", open: "en attente", pending: "en attente", authorized: "autorisé" };
+const ACCESS_STATUS = { completed: "payé", active: "actif", canceled: "résilié", past_due: "en retard de paiement", trialing: "essai" };
+const DISC_LABELS = { instagram: "Instagram", tiktok: "TikTok", twitter: "X (Twitter)", linkedin: "LinkedIn", other: "Autre" };
+
+export function clientReport({ email, access, discovery, payments = [], subscriptions = [], paddle = [] }) {
+  const lines = [`👤 ${email}`];
+  if (access) {
+    const kind = access.kind || String(access.plan || "").replace(/^mollie_/, "");
+    const until = access.accessUntil ? ` · jusqu'au ${new Date(access.accessUntil).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" })}` : "";
+    lines.push(`Accès : ${MOLLIE_PLAN_LABELS[kind] || PLAN_NAMES[kind] || access.plan || "?"} (${access.provider || access.source || "?"}${access.status ? `, ${ACCESS_STATUS[access.status] || access.status}` : ""})${until}`);
+  } else {
+    lines.push("Accès : aucun");
+  }
+  const sorted = [...payments].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+  const paid = sorted.filter((p) => p.status === "paid");
+  const others = sorted.filter((p) => p.status !== "paid");
+  let total = 0;
+  let refunded = 0;
+  if (paid.length || paddle.length) {
+    lines.push("", "💳 Paiements");
+    for (const p of paid) {
+      const amount = Number(p.amount?.value || 0);
+      const back = Number(p.amountRefunded?.value || 0);
+      total += amount;
+      refunded += back;
+      const plan = MOLLIE_PLAN_LABELS[p.metadata?.plan] || (p.subscriptionId ? "Renouvellement" : p.metadata?.plan || p.description || "?");
+      lines.push(`• ${atParis(p.paidAt || p.createdAt)} · ${plan}${p.sequenceType === "recurring" ? " 🔁" : ""} · ${euros(amount, p.amount?.currency)}${back ? ` · remboursé ${euros(back, p.amount?.currency)}` : ""}`);
+    }
+    for (const t of paddle) {
+      total += t.paid / 100;
+      lines.push(`• ${atParis(t.at)} · ${PLAN_NAMES[t.kind] || t.kind}${t.renewal ? " 🔁" : ""} · ${formatMinorAmount(t.paid, t.currency)} (Paddle)`);
+    }
+    lines.push(`Total payé : ${euros(total)}${refunded ? ` · remboursé ${euros(refunded)} · net ${euros(total - refunded)}` : ""}`);
+  } else {
+    lines.push("", "💳 Aucun paiement réussi trouvé.");
+  }
+  if (others.length) lines.push(`(${others.length} tentative${others.length > 1 ? "s" : ""} sans paiement : ${[...new Set(others.map((p) => MOLLIE_STATUS[p.status] || p.status))].join(", ")})`);
+  for (const sub of subscriptions.filter((x) => x.status === "active" || x.status === "suspended")) {
+    const plan = MOLLIE_PLAN_LABELS[sub.metadata?.plan] || sub.description || "Abonnement";
+    lines.push("", `🔁 Abonnement ${plan} · ${euros(sub.amount?.value, sub.amount?.currency)} · ${sub.status === "active" ? `prochain prélèvement le ${sub.nextPaymentDate ? sub.nextPaymentDate.split("-").reverse().join("/") : "?"}` : "suspendu (prélèvements en échec)"}`);
+  }
+  if (discovery?.source) lines.push("", `📣 Découvert via : ${DISC_LABELS[discovery.source] || discovery.source}${discovery.other ? ` (${discovery.other})` : ""}`);
+  const out = lines.join("\n");
+  return out.length > 4000 ? `${out.slice(0, 3990)}\n…` : out;
+}
+
+async function clientLookup(arg) {
+  const email = normalizeEmail(arg);
+  if (!email || !email.includes("@")) return "Écris l'email après la commande : /client prenom@exemple.com";
+  const redis = Redis.fromEnv();
+  const [access, discovery, customer] = await Promise.all([
+    redis.get(`access:${email}`).then(parseJson).catch(() => null),
+    redis.get(`disc:${email}`).then(parseJson).catch(() => null),
+    redis.get(`mollie:customer:${email}`).catch(() => null),
+  ]);
+  const payments = [];
+  const subscriptions = [];
+  if (process.env.MOLLIE_API_KEY) {
+    const customers = [...new Set([customer, access?.customerId].filter((c) => typeof c === "string" && c.startsWith("cst_")))];
+    for (const id of customers) {
+      const [p, sub] = await Promise.all([mollieList(`/customers/${encodeURIComponent(id)}/payments?limit=250`, null, 4).catch(() => []), mollieList(`/customers/${encodeURIComponent(id)}/subscriptions?limit=250`, null, 2).catch(() => [])]);
+      payments.push(...p);
+      subscriptions.push(...sub);
+    }
+    // A payment made without a Mollie customer (one-off checkout): the one
+    // the access record names.
+    const known = new Set(payments.map((p) => p.id));
+    const recordPayment = access?.transactionId;
+    if (typeof recordPayment === "string" && recordPayment.startsWith("tr_") && !known.has(recordPayment)) {
+      const p = await mollieApi(`/payments/${encodeURIComponent(recordPayment)}`).catch(() => null);
+      if (p?.id) payments.push(p);
+    }
+  }
+  let paddle = [];
+  if (process.env.PADDLE_API_KEY) {
+    try {
+      const customers = await paddleList(`/customers?email=${encodeURIComponent(email)}`, 1);
+      if (customers.length) {
+        const txns = await paddleList(`/transactions?status=completed&customer_id=${customers.map((c) => c.id).join(",")}&per_page=30`, 3);
+        paddle = txns.map(saleOf).filter(Boolean);
+      }
+    } catch (error) {
+      console.error("Paddle client lookup failed:", error?.message || error);
+    }
+  }
+  return clientReport({ email, access, discovery, payments, subscriptions, paddle });
+}
+
 const HELP = [
   "Commandes Movento :",
   "/ventes — ventes du jour, de la semaine et du mois",
   "/derniers — les derniers paiements",
   "/abonnes — abonnés actifs et résiliations",
+  "/client email — ce qu'un client a payé, son accès et d'où il vient",
   "",
   "Tu reçois aussi une notification à chaque paiement.",
 ].join("\n");
 
-async function answer(command) {
+async function answer(command, arg = "") {
+  if (command === "/client") return clientLookup(arg);
   // Whoever sells reports: Mollie when the site sells through it.
   if (String(process.env.CHECKOUT_PROVIDER || "").trim().toLowerCase() === "mollie") {
     if (!process.env.MOLLIE_API_KEY) return "MOLLIE_API_KEY n'est pas configurée : impossible de lire Mollie.";
@@ -264,13 +363,15 @@ export default async function handler(req, res) {
   }
 
   // "/ventes@MonBot argument" → "/ventes"
-  const command = message.text.trim().split(/\s+/)[0].split("@")[0].toLowerCase();
+  const [first, ...rest] = message.text.trim().split(/\s+/);
+  const command = first.split("@")[0].toLowerCase();
+  const arg = rest.join(" ");
   let text;
   try {
-    text = await answer(command);
+    text = await answer(command, arg);
   } catch (error) {
     console.error("Telegram command failed:", command, error);
-    text = "Impossible de lire Paddle pour le moment. Réessaie dans un instant.";
+    text = "Impossible de lire les paiements pour le moment. Réessaie dans un instant.";
   }
   try {
     await reply(chatId, text);
