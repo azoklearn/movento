@@ -1,7 +1,6 @@
-// The prompt library, from 17 Dec 2026: the month at 29,99 € (MONTHLY_DAILY_COPIES
-// prompts a day) and lifetime (unlimited, paid once), the offer the page puts
-// forward. The year is off sale. Subscribers keep renewing at the price they
-// took.
+// The prompt library, from 17 Dec 2026: lifetime (unlimited, paid once) and
+// the prompt packs (api/_shared.js MOLLIE_PACK_SIZES). The month and the year
+// are off sale; subscribers keep renewing at the price they took.
 // Lifetime is a Christmas offer at 99 € until 25 December 2026 included, then
 // 189 €: a real rise, announced on the page (lifetimePriceRises).
 export const LIFETIME_ON_SALE = true;
