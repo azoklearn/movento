@@ -139,6 +139,13 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Nordhaven — Demolition to Tower Build", category: "Landing Page", type: "Landing", file: "Nordhaven_Demolition_To_Tower_Build.md", preview: "https://movento.dev/prompt-assets/nordhaven/preview.mp4", tags: ["Scroll-Scrubbed Build Film", "Word Behind the Tower", "Truck Brick Delivery"], gradient: "from-[#ebdfd0] via-[#5d6270] to-[#1a1f2b]" },
+  { title: "Choux Choux — Sourdough Bake Film", category: "E-commerce", type: "Landing", file: "Choux_Choux_Sourdough_Bake_Film.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sourdough-loaf.mp4", tags: ["Scroll-Scrubbed Bake Film", "Floating Dough", "Wood-Fired Oven Finale"], gradient: "from-[#efe9e2] via-[#b98a4e] to-[#2a211c]" },
+  { title: "Studioworks — Digital Archive Painted Sky", category: "Portfolio", type: "Landing", file: "Studioworks_Digital_Archive_Painted_Sky.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(13).webp", tags: ["Baroque Painted Sky", "Flying Dove Sprites", "Rising Cloud Bank"], gradient: "from-[#f6ead9] via-[#8a2a1a] to-[#2a0605]" },
+  { title: "Kumo Studio — Painted Anime Film", category: "Agency", type: "Landing", file: "Kumo_Studio_Painted_Anime_Film.md", preview: "https://storage.getlayers.ai/templates/kumo-0d94304971.mp4", tags: ["Typewriter Sky Loader", "Scroll-Scrubbed Anime Film", "Film Reel Works"], gradient: "from-[#a9bde6] via-[#e9e2d4] to-[#b8862f]" },
+  { title: "Maison Ardent — Curved 3D Lookbook", category: "E-commerce", type: "Landing", file: "Maison_Ardent_Curved_Lookbook.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/maison-lookbook-tunnel.mp4", tags: ["WebGL Ring Wall", "Camera Tunnel Flight", "Striped Card Wipes"], gradient: "from-[#f2eee7] via-[#1c1915] to-[#060505]" },
+  { title: "Halden — Altitude Home Photo / Wireframe", category: "Landing Page", type: "Hero", file: "Halden_Altitude_Home_Photo_Wireframe.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/alpine-home.mp4", tags: ["Photo-to-Wireframe Swap", "Dual Frame Scrub", "Alpine Ridge House"], gradient: "from-[#e9e9e7] via-[#3a4048] to-[#101215]" },
+  { title: "Heronfield — Home Builder Build Film", category: "Landing Page", type: "Landing", file: "Heronfield_Home_Builder_Build_Film.md", preview: "https://movento.dev/prompt-assets/heronfield/preview.mp4", tags: ["Scroll-Scrubbed Build Film", "Stage Captions", "Waterfront Reservation"], gradient: "from-[#e6dac4] via-[#5d6459] to-[#121813]" },
   { title: "Copperline Gym — 3D Gym Fly-Through", category: "Landing Page", type: "Hero", file: "Copperline_Gym_Fly_Through.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/gym-flythrough.mp4", tags: ["Scroll Camera Flight", "Frame-Exact Scrub", "Glass Plan Cards"], gradient: "from-[#E8B48A] via-[#774424] to-[#150B04]" },
   { title: "Ovra — Pendant Lamp Section Snap", category: "E-commerce", type: "Landing", file: "Ovra_Pendant_Lamp_Section_Snap.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/pendant-lamp.mp4", tags: ["Section Snap", "Strip-Masked Words", "Lamp Drop Intro"], gradient: "from-[#F2A688] via-[#F6F1EC] to-[#584838]" },
   { title: "Harlow & Sons — Barbershop Walk-In", category: "Landing Page", type: "Landing", file: "Harlow_Sons_Barbershop_Walk_In.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/barbershop-walk-in.mp4", tags: ["Scroll Walk-In Film", "Seamless Idle Loop", "Printing Receipts"], gradient: "from-[#D2A65A] via-[#433A2D] to-[#0F141E]" },
@@ -527,6 +534,13 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Nordhaven_Demolition_To_Tower_Build.md",
+  "Choux_Choux_Sourdough_Bake_Film.md",
+  "Studioworks_Digital_Archive_Painted_Sky.md",
+  "Kumo_Studio_Painted_Anime_Film.md",
+  "Maison_Ardent_Curved_Lookbook.md",
+  "Halden_Altitude_Home_Photo_Wireframe.md",
+  "Heronfield_Home_Builder_Build_Film.md",
   "Copperline_Gym_Fly_Through.md",
   "Ovra_Pendant_Lamp_Section_Snap.md",
   "Harlow_Sons_Barbershop_Walk_In.md",
