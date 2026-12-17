@@ -1395,11 +1395,11 @@ const plans = [
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows.
     features: CATALOGUE_FEATURES,
-    extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts", "Accès anticipé aux nouveautés")],
+    extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts before everyone else", "Accès anticipé aux nouveaux prompts avant tout le monde")],
     // Stated plainly rather than buried in the list above. The descriptions the
     // card used to carry are gone: they were most of its height, and beside
     // three shorter cards that read as a mistake rather than as generosity.
-    perk: t("Direct support included", "Support direct inclus"),
+    perk: t("Priority support", "Support prioritaire"),
     bonus: t("Free bonus ebook included", "Ebook offert inclus"),
   },
   {
