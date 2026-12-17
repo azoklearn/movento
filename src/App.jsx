@@ -9211,7 +9211,7 @@ function PricingPage() {
               <span className="block text-[16px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
               <span className="mt-1 block text-[13.5px] leading-6 text-white/50">{t("A site that inspires you, or your own brand with your logo: send text and pictures, your prompt is delivered within 48 h.", "Un site qui t'inspire, ou ta marque avec ton logo : envoie du texte et des images, ton prompt est livré en 48 h.")}</span>
             </span>
-            <span className="inline-flex h-11 flex-none items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-black transition group-hover:bg-white/90">{eur(49)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+            <span className="inline-flex h-11 flex-none items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-black transition group-hover:bg-white/90">{eur(CUSTOM_ORDER_PRICE)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
           {/* Only when the visitor arrived from a specific prompt. Without one
               there is nothing to buy on its own, and a price with no prompt
