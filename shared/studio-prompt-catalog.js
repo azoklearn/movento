@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Salterne_Filled_Chocolate_Bar_Build.md",
+    "title": "Salterne — Filled Chocolate Bar Build",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/salterne/preview.mp4",
+    "tags": [
+      "Layered Bar Build",
+      "Caramel Pour Scrub",
+      "Snap on a Salt Slab"
+    ]
+  },
+  {
     "file": "Envoi_Letters_Written_In_Flowers.md",
     "title": "envoi — Letters Written in Flowers",
     "category": "E-commerce",

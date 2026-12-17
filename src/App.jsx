@@ -140,6 +140,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Salterne — Filled Chocolate Bar Build", category: "E-commerce", type: "Landing", file: "Salterne_Filled_Chocolate_Bar_Build.md", preview: "https://movento.dev/prompt-assets/salterne/preview.mp4", tags: ["Layered Bar Build", "Caramel Pour Scrub", "Snap on a Salt Slab"], gradient: "from-[#ece4d6] via-[#2d3f49] to-[#12181f]" },
   { title: "envoi — Letters Written in Flowers", category: "E-commerce", type: "Landing", file: "Envoi_Letters_Written_In_Flowers.md", preview: "https://movento.dev/prompt-assets/envoi/preview.mp4", tags: ["WebGL Petal Transitions", "Shake-to-Scatter Bouquet", "Six-Letter Slider"], gradient: "from-[#f3ede4] via-[#c0263a] to-[#1d2a5c]" },
   { title: "Tourist House — Island Villa Descent", category: "Landing Page", type: "Landing", file: "Tourist_House_Island_Villa_Descent.md", preview: "https://movento.dev/prompt-assets/tourist-house/preview.mp4", tags: ["Scroll-Scrubbed Villa Descent", "Walk-Through Great Room", "Range Calendar Booking"], gradient: "from-[#e9e4d6] via-[#2f4a45] to-[#0b0b0a]" },
   { title: "Long Pull — Ramen Bowl Builder", category: "E-commerce", type: "Landing", file: "Long_Pull_Ramen_Bowl_Builder.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ramen-bar.mp4", tags: ["Scroll-Scrubbed Noodle Pull", "Live Bowl Builder", "Night Trike Delivery"], gradient: "from-[#f2ece1] via-[#e9693b] to-[#070418]" },
@@ -541,6 +542,7 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Salterne_Filled_Chocolate_Bar_Build.md",
   "Envoi_Letters_Written_In_Flowers.md",
   "Tourist_House_Island_Villa_Descent.md",
   "Keel_Chrome_Pear_Scroll_Film.md",
