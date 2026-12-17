@@ -910,8 +910,9 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: the month (29,99 €) and lifetime (99 € until Christmas, then 189 €)
-// while LIFETIME_ON_SALE (shared/prompt-pricing.js). The year is off sale.
+// On sale: lifetime (99 € until Christmas, then 189 €) and the prompt packs
+// (MOLLIE_PACK_SIZES: 2, 5 or 10 prompts, paid once). The month and the year are
+// off sale; their subscribers keep renewing.
 // Lifetime + options, 3 months, the year and
 // the prompt packs are off sale; their subscribers keep their access and
 // their renewals.
@@ -919,7 +920,7 @@ export function bestCheckoutUrl(plan) {
 // offered after the lifetime payment instead; its buyers keep them.
 // From 14 Dec 2026 the month (39 €) and lifetime (89 €) are on sale; the year
 // is off sale too. Its subscribers keep their access and their renewals.
-export const RETIRED_PLANS = new Set(["m3", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus", "m12", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+export const RETIRED_PLANS = new Set(["m1", "m3", "monthly", "yearly", "lifetime_plus", "m12", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a

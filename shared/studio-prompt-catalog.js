@@ -1,6 +1,28 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Tidewake_Riviera_Night_Yacht_Dive.md",
+    "title": "Tidewake — Riviera Night Yacht Dive",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/yacht-charter.mp4",
+    "tags": [
+      "Scroll-Scrubbed Aerial Dive",
+      "Altitude Readout",
+      "Night Riviera Film"
+    ]
+  },
+  {
+    "file": "Maison_Stack_Smash_Burger_Build.md",
+    "title": "Maison Stack — Smash Burger Build",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/smash-burger.mp4",
+    "tags": [
+      "Scroll-Scrubbed Burger Film",
+      "Pop-In Price Tags",
+      "Live Cart Count"
+    ]
+  },
+  {
     "file": "Nordhaven_Demolition_To_Tower_Build.md",
     "title": "Nordhaven — Demolition to Tower Build",
     "category": "Landing Page",
