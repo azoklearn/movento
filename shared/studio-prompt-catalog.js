@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Envoi_Letters_Written_In_Flowers.md",
+    "title": "envoi — Letters Written in Flowers",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/envoi/preview.mp4",
+    "tags": [
+      "WebGL Petal Transitions",
+      "Shake-to-Scatter Bouquet",
+      "Six-Letter Slider"
+    ]
+  },
+  {
     "file": "Tourist_House_Island_Villa_Descent.md",
     "title": "Tourist House — Island Villa Descent",
     "category": "Landing Page",
