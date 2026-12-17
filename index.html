@@ -110,10 +110,11 @@
     <script>!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");whop.setScope("biz_2CQPz7bDNhG3va");whop.track("page");</script>
   </head>
   <body>
-    <div id="root">
+    <div id="root"></div>
+    <div id="mv-boot" aria-live="polite">
       <!-- Instant boot splash: shows before the app JS downloads so mobile users
            never stare at a blank page. React replaces #root on first render. -->
-      <div role="status" aria-label="Chargement" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0A0A0B">
+      <div role="status" aria-label="Chargement de Movento" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0A0A0B">
         <!-- The Movento loader (src/brand.jsx MoventoLoader): the mark in chrome with a light sweeping across it. -->
         <svg viewBox="4 2 435 295" width="76" height="52" aria-hidden="true" style="overflow:visible;animation:mv-boot-glow 1.5s ease-in-out infinite">
           <defs>
@@ -125,6 +126,30 @@
         </svg>
       </div>
     </div>
+    <script>
+      (function () {
+        var root = document.getElementById("root");
+        var splash = document.getElementById("mv-boot");
+        var started = Date.now(), done = false;
+        function removeSplash() {
+          if (done) return;
+          done = true;
+          observer.disconnect();
+          var delay = Math.max(0, 650 - (Date.now() - started));
+          setTimeout(function () {
+            splash.style.transition = "opacity 300ms ease";
+            splash.style.opacity = "0";
+            splash.style.pointerEvents = "none";
+            setTimeout(function () { splash.remove(); }, 320);
+          }, delay);
+        }
+        var observer = new MutationObserver(function () {
+          if (root.childNodes.length) requestAnimationFrame(removeSplash);
+        });
+        observer.observe(root, { childList: true });
+        setTimeout(removeSplash, 8000);
+      })();
+    </script>
     <!-- In-app browsers (TikTok, Instagram, Facebook, Snapchat) break the
          site: video autoplay, the clipboard and the payment redirect all
          misbehave there. Detected from the user agent and answered BEFORE the
