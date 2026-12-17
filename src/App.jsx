@@ -1059,8 +1059,8 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // subscribers keep renewing. Mirror any change in RETIRED_PLANS
 // (api/_shared.js).
 const PLAN_TERMS = [
-  // On sale: the month at 29 € and the year at 79 €, 3 prompt copies a day (MONTHLY_DAILY_COPIES,
-  // enforced by api/prompt.js), beside lifetime at 89 € (189 € after Christmas), which the page pushes.
+  // On sale: the month at 39 €, 3 prompt copies a day (MONTHLY_DAILY_COPIES,
+  // enforced by api/prompt.js), beside lifetime at 99 € (189 € after Christmas), which the page pushes.
   // 3 months and the year are off sale; their subscribers keep renewing on the
   // terms they took (the month taken at 29 € stays unlimited).
   // From 14 Dec 2026: the month at 39 € and lifetime at 89 €. The year is off
@@ -3879,8 +3879,8 @@ function runSelfTests() {
   console.assert(validatePlanId("lifetime") && validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 3 : 2), "the month and lifetime are on sale, the year is not");
   console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-  console.assert(termOf("m1").price === 29, "the month is 29 €");
-  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 89 : 189) && termOf("m1").price === 29 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 89 € until Christmas, then 189 €; the month 29 €");
+  console.assert(termOf("m1").price === 39, "the month is 39 €");
+  console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 189) && termOf("m1").price === 39 && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 99 € until Christmas, then 189 €; the month 39 €");
   console.assert(visiblePlans.some((plan) => plan.id === "lifetime") && visiblePlans.filter((plan) => plan.featured).length === 1, "lifetime is on sale, and exactly one card is featured");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
