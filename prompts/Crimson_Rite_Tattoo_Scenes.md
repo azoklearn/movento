@@ -4,7 +4,7 @@ Plain HTML, CSS and vanilla JS, no libraries: one `requestAnimationFrame` loop t
 
 ## 1. Assets (hosted, use these URLs as they are)
 
-Base: `https://res.cloudinary.com/ce2yatay/image/upload/crimson-rite/`
+Base: `https://movento.dev/prompt-assets/crimson-rite/assets/`
 
 | File | Size | What it is |
 |---|---|---|

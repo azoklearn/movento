@@ -4,21 +4,20 @@ Plain HTML, CSS and vanilla JS, no libraries: one `requestAnimationFrame` loop, 
 
 ## 1. Assets (hosted, use these URLs as they are)
 
-**The film.** One 8-second, 1080p video (1932 × 1080) on Cloudinary, which serves any moment of it as a still. The page never plays it: it loads 97 stills (12 per second) and draws them on a canvas. Every frame `i` (0 to 96) exists in a light version for scrubbing and a sharp one for when the film stops:
+**The film.** One 8-second, 1080p video (1932 × 1080) cut into 97 stills (12 per second), hosted as numbered JPEG files. The page never plays it: it loads the stills and draws them on a canvas. Every frame `i` (0 to 96) exists in a light version for scrubbing and a sharp one for when the film stops:
 
 ```
-light:  https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,w_<W>,q_40/rastro/film.webp
-sharp:  https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,w_<S>,q_80/rastro/film.webp
+light:  https://movento.dev/prompt-assets/rastro/assets/frames/s/<NNN>.jpg
+sharp:  https://movento.dev/prompt-assets/rastro/assets/frames/l/<NNN>.jpg
 ```
 
-- `<T>` = `Math.max(0, (i - 0.5) / 12).toFixed(3)` (frame 0 is `so_0.000`, frame 96 is `so_7.958`).
-- `<W>` = `960`, or `640` when `innerWidth < 760`. `<S>` = `1920`, or `1280` when `innerWidth < 760` or `Math.max(innerWidth, innerHeight * 16 / 9) * Math.min(devicePixelRatio, 2) < 1300`.
-- Only these four combinations are cached; keep the URLs exactly in this form with three decimals.
-- The light film weighs about 2 MB (23 KB a frame); sharp frames about 120 KB each, fetched one at a time.
+- `<NNN>` = the frame number `i` padded to three digits (`String(i).padStart(3, '0')`): `000.jpg` to `096.jpg`, exactly 97 files in each set.
+- Light (`s/`): 960 × 536 JPEG, about 42 KB a frame, about 4 MB for the whole film; the only version preloaded, on every screen size.
+- Sharp (`l/`): 1920 × 1074 JPEG, about 170 KB a frame, fetched one at a time.
 
 What is in it: a dark sports car with a big rear wing, seen from behind, pulls out of a wet hairpin (a valley of lights on the left at first), and drives away down a forest road into fog; black and white except its red tail-light bar and the red streaks it leaves on the wet road. The car starts right of centre and ends small in the centre.
 
-**Stills.** Base `https://res.cloudinary.com/ce2yatay/image/upload/rastro/`
+**Stills.** Base `https://movento.dev/prompt-assets/rastro/assets/`
 
 | File | Size | What it is |
 |---|---|---|

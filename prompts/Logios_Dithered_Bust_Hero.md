@@ -7,7 +7,7 @@ Plain HTML, CSS and vanilla JS with a raw WebGL canvas. No framework, no build s
 The bust is not a 3D model. It is a 360° turntable of a marble bust, packed into one sprite atlas and dithered in a shader. The atlas is already hosted; use this URL directly as the texture, do not download, regenerate or re-encode it:
 
 ```
-https://res.cloudinary.com/ce2yatay/image/upload/logios/bust-atlas.webp
+https://movento.dev/prompt-assets/logios/assets/bust-atlas.webp
 ```
 
 - 3456 × 3456 WebP, under 1 MB, greyscale: white marble on pure black.

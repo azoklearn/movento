@@ -4,20 +4,18 @@ Plain HTML, CSS and vanilla JS, no libraries: one `requestAnimationFrame` loop, 
 
 ## 1. Assets (hosted, use these URLs as they are)
 
-**The film.** One 15-second, 1080p video (1932 × 1080) is hosted on Cloudinary, which serves any moment of it as a still image. The page never plays the video: it loads 181 stills (12 per second of film) and draws them on a canvas. Every frame `i` (0 to 180) exists in two versions: a light one for scrubbing, and a full-quality one shown when the film stops.
+**The film.** One 15-second, 1080p video (1932 × 1080) has been cut into 181 stills (12 per second of film), hosted as numbered JPEG files. The page never plays the video: it loads the stills and draws them on a canvas. Every frame `i` (0 to 180) exists in two versions: a light one for scrubbing, and a full-quality one shown when the film stops.
 
 ```
-light:  https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,w_<W>,q_40/keel/film.webp
-sharp:  https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,w_<S>,q_80/keel/film.webp
+light:  https://movento.dev/prompt-assets/keel/assets/frames/s/<NNN>.jpg
+sharp:  https://movento.dev/prompt-assets/keel/assets/frames/l/<NNN>.jpg
 ```
 
-- `<T>` is the offset in seconds: `Math.max(0, (i - 0.5) / 12).toFixed(3)`. (The offset returns the first frame at or after it, so aim half a frame early.) Frame 0 is `so_0.000`, frame 1 is `so_0.042`, frame 180 is `so_14.958`.
-- `<W>` (light) is `960`, or `640` when `innerWidth < 760`.
-- `<S>` (sharp) is `1920`, or `1280` when `innerWidth < 760` or when `Math.max(innerWidth, innerHeight * 16 / 9) * Math.min(devicePixelRatio, 2) < 1300`.
-- Only these four combinations (`w_640,q_40`, `w_960,q_40`, `w_1280,q_80`, `w_1920,q_80`) are already cached. Keep the URL exactly in this form, with three decimals; anything else makes Cloudinary render new images on the fly and the first load is slow.
-- Weight: the whole film is preloaded in the light version only, about 10 MB at 960 (55 KB a frame) or 5 MB at 640. Sharp frames are fetched one at a time, only for the frame the film rests on (about 255 KB at 1920, 140 KB at 1280).
+- `<NNN>` is the frame number `i` padded to three digits (`String(i).padStart(3, '0')`): `000.jpg` is the first frame, `180.jpg` the last. There are exactly 181 files in each set.
+- Light (`s/`): 960 × 536 JPEG, about 90 KB a frame, about 16 MB for the whole film. It is the only version preloaded, on every screen size.
+- Sharp (`l/`): 1920 × 1074 JPEG, about 340 KB a frame. Sharp frames are fetched one at a time, only for the frame the film rests on.
 
-The same film as a plain video, for reference only: `https://res.cloudinary.com/ce2yatay/video/upload/keel/film.mp4`
+The same film as a plain video, for reference only: `https://movento.dev/prompt-assets/keel/assets/film.mp4`
 
 What is in it, in film progress `f` (0 = first frame, 1 = last):
 
@@ -32,7 +30,7 @@ What is in it, in film progress `f` (0 = first frame, 1 = last):
 | 0.66 – 0.82 | A chrome statue of a curly-haired young man (right) holds the pear and slices it with a small knife |
 | 0.82 – 1 | Two chrome hands, from left and right, hold the two halves side by side in the centre: chrome skin, real creamy flesh and seeds; a chrome leaf falls, a white cloud below |
 
-**The cloud.** `https://res.cloudinary.com/ce2yatay/image/upload/keel/cloud.webp` (875 × 481, transparent): one puffy cloud made of mirror chrome. It is reused six times at different sizes, some mirrored.
+**The cloud.** `https://movento.dev/prompt-assets/keel/assets/cloud.webp` (875 × 481, transparent): one puffy cloud made of mirror chrome. It is reused six times at different sizes, some mirrored.
 
 ## 2. Look
 
@@ -65,7 +63,7 @@ Layout of both: type starts 8.4vw from the left. A third hairline crosses the st
 
 - Progress: each frame, `target = clamp(−track.getBoundingClientRect().top / (track.height − innerHeight), 0, 1)`, eased `shown += (target − shown) × (1 − exp(−dt × 7))`, `dt` capped at 0.05s.
 - Loading: light frame 0 first, then the last frame, then the rest coarse to fine (every 32nd, 16th, 8th, 4th, 2nd, then all), eight downloads at a time. Never block the page.
-- Painting while moving: the canvas is as large as the sharp frame (1920 × 1073, or 1280 × 716). Film position is `f × 180`; if the two light frames around it are loaded, draw the lower one then the upper one with `globalAlpha` equal to the fraction (so 12 frames a second reads as smooth); otherwise draw the nearest loaded frame and keep trying.
+- Painting while moving: the canvas is as large as the sharp frame (1920 × 1074). Film position is `f × 180`; if the two light frames around it are loaded, draw the lower one then the upper one with `globalAlpha` equal to the fraction (so 12 frames a second reads as smooth); otherwise draw the nearest loaded frame and keep trying.
 - At rest (`|target − shown| < 0.0003`): snap to the nearest whole frame; after 140ms on it, request that frame's sharp version, and fade it in over 0.3s on top of the light one. Keep the last 24 sharp frames in memory.
 - **Dissolve** (`d` from 0 to 1): draw the last frame (sharp if available) and erase square cells from it with `clearRect`, so the sky gradient behind the canvas shows through. Cells are 1/150 of the canvas width. Each cell has a fixed vanishing moment `0.62 × distance + 0.38 × random`, where distance is measured from a point just above the picture's centre (0 at the centre, 1 at the far edges, stretched so the picture clears as a wide oval): the picture opens between the two pear halves and the hole grows outward. A cell is gone when `1.12 × d` exceeds its moment. For a short while after a cell goes (the first 0.07), about half of them leave a smaller square of debris (white, pale blue or deep navy) that is pushed outward from the centre. By `d ≈ 0.9` nothing is left.
 - **First cloud**: centred at 43% of the stage height, 30vw wide, behind the copy. Its opacity is `smoothstep(0.4, 0.85, d)` and it grows from 0.78 to 1: it condenses out of the dissolving picture and is alone on the sky when the track ends.
@@ -101,7 +99,7 @@ Sky gradient `#5a88d6 → #76a3e2`, so it continues the stage seamlessly.
 
 - At rest at the top: the statue and its rings of light, headline at the left, black button, the paragraph row under the low hairline.
 - Scroll slowly: the film moves smoothly in both directions; "We excel at what it takes." appears as the hand closes on the pear and leaves after the knife; the index label changes to "THE STANDARD", then "THE SHARE".
-- Stop anywhere: within about half a second the picture sharpens, and one `w_1920,q_80` (or `w_1280,q_80`) request appears for that frame.
+- Stop anywhere: within about half a second the picture sharpens, and one request for that frame's sharp file (`frames/l/<NNN>.jpg`) appears.
 - At the end of the film the two pear halves break into pixels from the middle outward, the sky shows through, and one chrome cloud is left in the centre.
 - Then the list scrolls in beside the ruler, the percentage climbs, clouds drift, and the label reads "THE WORK".
 - No horizontal scroll at any width; no console errors; no frame request returns anything but 200.

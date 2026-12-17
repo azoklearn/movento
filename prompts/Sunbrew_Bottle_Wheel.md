@@ -9,10 +9,10 @@ Use these URLs directly in the page; do not download, regenerate or re-encode an
 **Four bottle cut-outs**, transparent WebP, 600 × 1396 each, identical framing: a stubby amber swing-top bottle seen straight on, filling the image edge to edge (so the image's box is the bottle's box).
 
 ```
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/bottles/lemon.webp
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/bottles/hibiscus.webp
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/bottles/orange.webp
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/bottles/ginger.webp
+https://movento.dev/prompt-assets/sunbrew/assets/bottles/lemon.webp
+https://movento.dev/prompt-assets/sunbrew/assets/bottles/hibiscus.webp
+https://movento.dev/prompt-assets/sunbrew/assets/bottles/orange.webp
+https://movento.dev/prompt-assets/sunbrew/assets/bottles/ginger.webp
 ```
 
 Lemon has a yellow label, hibiscus a pink label and a ruby drink, orange an orange label, ginger a sage green label.
@@ -20,10 +20,10 @@ Lemon has a yellow label, hibiscus a pink label and a ruby drink, orange an oran
 **Four lifestyle photographs**, WebP, 1168 × 834 (1.4:1), for the product page gallery, in this order:
 
 ```
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/scenes/hibiscus.webp      (hibiscus bottle, flowers, terracotta wall)
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/scenes/orange.webp        (orange bottle in an orange grove)
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/scenes/lemon-ginger.webp  (lemon and ginger bottles, iced glass, sunset)
-https://res.cloudinary.com/ce2yatay/image/upload/sunbrew/scenes/all.webp           (all four on a wooden table in an orchard)
+https://movento.dev/prompt-assets/sunbrew/assets/scenes/hibiscus.webp      (hibiscus bottle, flowers, terracotta wall)
+https://movento.dev/prompt-assets/sunbrew/assets/scenes/orange.webp        (orange bottle in an orange grove)
+https://movento.dev/prompt-assets/sunbrew/assets/scenes/lemon-ginger.webp  (lemon and ginger bottles, iced glass, sunset)
+https://movento.dev/prompt-assets/sunbrew/assets/scenes/all.webp           (all four on a wooden table in an orchard)
 ```
 
 Everything else (logo, sun, ring lettering, card decorations) is drawn in SVG by you.

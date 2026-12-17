@@ -4,7 +4,7 @@ Plain HTML, CSS and vanilla JS, no libraries. Files: `index.html`, `css/style.cs
 
 ## 1. Assets (hosted, use these URLs as they are)
 
-Base: `https://res.cloudinary.com/ce2yatay/image/upload/pente-fino/`
+Base: `https://movento.dev/prompt-assets/pente-fino/assets/`
 
 | File | Size | What it is |
 |---|---|---|

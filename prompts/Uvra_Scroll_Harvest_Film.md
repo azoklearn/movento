@@ -4,20 +4,18 @@ Plain HTML, CSS and vanilla JS, no libraries: one `requestAnimationFrame` loop t
 
 ## 1. The film (hosted, nothing to generate)
 
-One 33.4-second, 16:9 video is hosted on Cloudinary, which serves any moment of it as a still image. The page never plays the video: it loads 334 stills (10 per second of film) and draws them on a canvas. Use these URLs as they are; do not download, regenerate or re-encode anything.
+One 33.4-second, 16:9 video has been cut into 334 stills (10 per second of film), hosted as numbered JPEG files. The page never plays the video: it loads the stills and draws them on a canvas. Use these URLs as they are; do not download, regenerate or re-encode anything.
 
 Frame `i` (0 to 333):
 
 ```
-https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,w_<W>,q_50/uvra/harvest-film.webp
+https://movento.dev/prompt-assets/uvra/assets/frames/s/<NNN>.jpg
 ```
 
-- `<T>` is the offset in seconds: `Math.max(0, (i - 0.5) / 10).toFixed(3)`. (The offset returns the first frame at or after it, so aim half a frame early.) Frame 0 is `so_0.000`, frame 1 is `so_0.050`, frame 333 is `so_33.250`.
-- `<W>` is `960`, or `640` on small screens: use 640 when `Math.min(innerWidth, innerHeight * 16 / 9) * Math.min(devicePixelRatio, 2) < 900`.
-- Only these two widths with `q_50` are already cached. Keep the URL exactly in this form, with three decimals; anything else makes Cloudinary render new images on the fly and the first load is slow.
-- Weight: about 11 MB for all 960 frames (33 KB each), 6 MB at 640.
+- `<NNN>` is the frame number `i` padded to three digits (`String(i).padStart(3, '0')`): `000.jpg` is the first frame, `333.jpg` the last. There are exactly 334 files.
+- Each frame is a 960 × 540 JPEG, about 60 KB; about 20 MB for the whole film. The same files are used on every screen size.
 
-The same film as a plain video, for reference only: `https://res.cloudinary.com/ce2yatay/video/upload/uvra/harvest-film.mp4`
+The same film as a plain video, for reference only: `https://movento.dev/prompt-assets/uvra/assets/harvest-film.mp4`
 
 What is in it, in film progress `p` (0 = first frame, 1 = last):
 
@@ -98,7 +96,7 @@ Night background, two columns aligned to the bottom. Left: the logo, then "High-
 ## 8. Details that matter
 
 - `prefers-reduced-motion`: no easing (the film follows the scroll directly), no blur or travel on the copy (opacity only), no rise animation, instant chapter jumps.
-- Preconnect to `https://res.cloudinary.com` and the Google Fonts hosts.
+- Preconnect to `https://movento.dev` and the Google Fonts hosts.
 - The canvas is decorative (`aria-hidden`); the copy is real text in the DOM with one `h1`. Visible focus rings (1.5px blush outline).
 - No horizontal scroll at any width.
 

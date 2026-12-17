@@ -6,8 +6,8 @@ Plain HTML, CSS and vanilla JS, no libraries and no WebGL: CSS 3D transforms for
 
 | URL | Size | What it is |
 |---|---|---|
-| `https://res.cloudinary.com/ce2yatay/image/upload/vaultline/crystal.webp` | 640 × 1494, transparent | The crystal, cut out: a tall marquise shape pointed at both ends, matte black on top, a translucent smoky tip at the bottom that catches the light |
-| `https://res.cloudinary.com/ce2yatay/image/upload/vaultline/caustics.webp` | 1920 × 1074, black background | White water caustics (a net of bright wavering lines), brightest at the top centre and fading to black on the sides and at the bottom. Always used with `mix-blend-mode: screen` |
+| `https://movento.dev/prompt-assets/vaultline/assets/crystal.webp` | 640 × 1494, transparent | The crystal, cut out: a tall marquise shape pointed at both ends, matte black on top, a translucent smoky tip at the bottom that catches the light |
+| `https://movento.dev/prompt-assets/vaultline/assets/caustics.webp` | 1920 × 1074, black background | White water caustics (a net of bright wavering lines), brightest at the top centre and fading to black on the sides and at the bottom. Always used with `mix-blend-mode: screen` |
 
 Preload both.
 
