@@ -140,6 +140,8 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Tidewake — Riviera Night Yacht Dive", category: "Landing Page", type: "Hero", file: "Tidewake_Riviera_Night_Yacht_Dive.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/yacht-charter.mp4", tags: ["Scroll-Scrubbed Aerial Dive", "Altitude Readout", "Night Riviera Film"], gradient: "from-[#f2ede4] via-[#1c2c4a] to-[#060b16]" },
+  { title: "Maison Stack — Smash Burger Build", category: "E-commerce", type: "Landing", file: "Maison_Stack_Smash_Burger_Build.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/smash-burger.mp4", tags: ["Scroll-Scrubbed Burger Film", "Pop-In Price Tags", "Live Cart Count"], gradient: "from-[#f2c230] via-[#6b3a1c] to-[#120b07]" },
   { title: "Nordhaven — Demolition to Tower Build", category: "Landing Page", type: "Landing", file: "Nordhaven_Demolition_To_Tower_Build.md", preview: "https://movento.dev/prompt-assets/nordhaven/preview.mp4", tags: ["Scroll-Scrubbed Build Film", "Word Behind the Tower", "Truck Brick Delivery"], gradient: "from-[#ebdfd0] via-[#5d6270] to-[#1a1f2b]" },
   { title: "Choux Choux — Sourdough Bake Film", category: "E-commerce", type: "Landing", file: "Choux_Choux_Sourdough_Bake_Film.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sourdough-loaf.mp4", tags: ["Scroll-Scrubbed Bake Film", "Floating Dough", "Wood-Fired Oven Finale"], gradient: "from-[#efe9e2] via-[#b98a4e] to-[#2a211c]" },
   { title: "Studioworks — Digital Archive Painted Sky", category: "Portfolio", type: "Landing", file: "Studioworks_Digital_Archive_Painted_Sky.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(13).webp", tags: ["Baroque Painted Sky", "Flying Dove Sprites", "Rising Cloud Bank"], gradient: "from-[#f6ead9] via-[#8a2a1a] to-[#2a0605]" },
@@ -535,6 +537,8 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Tidewake_Riviera_Night_Yacht_Dive.md",
+  "Maison_Stack_Smash_Burger_Build.md",
   "Nordhaven_Demolition_To_Tower_Build.md",
   "Choux_Choux_Sourdough_Bake_Film.md",
   "Studioworks_Digital_Archive_Painted_Sky.md",
