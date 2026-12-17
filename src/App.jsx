@@ -4201,8 +4201,9 @@ function MoventoPages() {
   const [galleryFilter, setGalleryFilter] = useState("all");
   // How the cards are ordered, separate from what they are filtered on:
   // "featured" is the catalogue's own order (pinned, moving, newest first),
-  // "recent" is purely by the date each prompt was added.
-  const [galleryOrder, setGalleryOrder] = useState("featured");
+  // "recent" is purely by the date each prompt was added: the default, so the
+  // latest prompts are always the first thing a visitor sees.
+  const [galleryOrder, setGalleryOrder] = useState("recent");
   const chipsRef = useRef(null);
   // How many masonry columns to deal the cards into. JS has to know the number
   // because the cards are distributed in JS, not by CSS.
@@ -4678,7 +4679,7 @@ function MoventoPages() {
         </div>
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-none items-center gap-1 self-start rounded-full bg-white/[0.02] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-            {[["featured", t("Featured", "À la une")], ["recent", t("Recent", "Récents")]].map(([key, label]) => (
+            {[["recent", t("Recent", "Récents")], ["featured", t("Featured", "À la une")]].map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => { setGalleryOrder(key); track("gallery_order", { order: key }); }}
