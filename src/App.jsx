@@ -8,7 +8,7 @@ import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, LIFETIME_ON_SALE, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -2940,9 +2940,9 @@ const money = (n) => Math.round(n * 100) / 100;
 // RETIRED_PLANS and MOLLIE_PACK_SIZES in api/_shared.js.
 const PROMPT_PACKS_ON_SALE = true;
 const PROMPT_PACKS = [
-  { id: "pack2", size: 2, price: 49 },
-  { id: "pack5", size: 5, price: 99 },
-  { id: "pack10", size: 10, price: 149 },
+  { id: "pack2", size: 2, price: PACK_PRICES.pack2 },
+  { id: "pack5", size: 5, price: PACK_PRICES.pack5 },
+  { id: "pack10", size: 10, price: PACK_PRICES.pack10 },
 ];
 
 function PromptPacks() {
@@ -3912,7 +3912,7 @@ function runSelfTests() {
     console.assert(FEATURED_TERM?.id === "m1" && FEATURED_OFFER.price === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the bar quotes the month, and no Christmas offer is shown");
   } else {
     console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "lifetime is the one plan on sale, beside the prompt packs");
-    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => p.size).join() === "2,5,10", "the packs of 2, 5 and 10 prompts are on sale");
+    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:19,5:39,10:59" && PROMPT_PACKS.every((p) => p.price < PRICE_LIFETIME), "the packs of 2, 5 and 10 prompts at 19, 39 and 59 €, each under lifetime");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
     console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 189) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 99 € until Christmas, then 189 €");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
