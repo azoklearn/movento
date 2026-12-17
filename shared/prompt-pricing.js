@@ -13,7 +13,7 @@ export const PRICE_YEARLY = 149.99;
 // PROMPT_PACKS) and at the checkout (api/_shared.js MOLLIE_PRICES), so the price
 // shown is the price charged. Well under lifetime: 10 prompts cost less than
 // the whole library.
-export const PACK_PRICES = { pack2: 19, pack5: 39, pack10: 59 };
+export const PACK_PRICES = { pack2: 29, pack5: 49, pack10: 69 };
 export const MONTHLY_DAILY_COPIES = 3;
 export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
 export const lifetimePriceRises = (now = Date.now()) => christmasPromoActive(now) && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;
