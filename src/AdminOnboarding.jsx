@@ -95,6 +95,37 @@ export default function AdminOnboarding({ token, base = "" }) {
             </div>
           )}
 
+          {data.ab && (
+            <div className="mt-5">
+              <p className="text-[13px] font-semibold text-white/75">Test A/B du pricing {data.ab.active ? `(en cours depuis le ${data.ab.started})` : "(arrêté)"}</p>
+              <p className="mt-1 text-[12px] text-white/45">A : à vie + mensuel (prix normaux) · B : mensuel seul à 29,99 €. Visiteurs tirés au hasard, 50/50.</p>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full min-w-[600px] text-left text-[13px]">
+                  <thead className="text-white/45"><tr><th className="py-1.5 pr-3 font-medium">Version</th><th className="pr-3 font-medium">Ont vu les offres</th><th className="pr-3 font-medium">Paiements commencés</th><th className="pr-3 font-medium">Ventes</th><th className="pr-3 font-medium">Conversion</th><th className="pr-3 font-medium">CA</th><th className="font-medium">CA / visiteur</th></tr></thead>
+                  <tbody>
+                    {["A", "B"].map((v) => {
+                      const r = data.ab.variants?.[v] || {};
+                      const pct = r.views ? `${(Math.round((r.sales / r.views) * 1000) / 10).toString().replace(".", ",")} %` : "—";
+                      const per = r.views ? `${(r.revenue / r.views).toFixed(2).replace(".", ",")} €` : "—";
+                      const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${k === "lifetime" ? "à vie" : k === "m1" ? "mensuel" : k}`).join(", ");
+                      return (
+                        <tr key={v} className="border-t border-white/[0.06] align-top text-white/75">
+                          <td className="py-2 pr-3 font-semibold text-white">{v}</td>
+                          <td className="pr-3">{fmt(r.views || 0)}</td>
+                          <td className="pr-3">{fmt(r.starts || 0)}</td>
+                          <td className="pr-3">{fmt(r.sales || 0)}{plans ? <span className="block text-[12px] text-white/45">{plans}</span> : null}</td>
+                          <td className="pr-3">{pct}</td>
+                          <td className="pr-3">{(r.revenue || 0).toFixed(2).replace(".", ",")} €</td>
+                          <td>{per}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           <div className="mt-5">
             <p className="text-[13px] font-semibold text-white/75">Liens trackés (movento.dev/?ref=…)</p>
             {!data.refs?.length ? (

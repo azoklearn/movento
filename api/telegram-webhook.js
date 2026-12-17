@@ -10,6 +10,7 @@
 // Anything else gets a silent 200, so Telegram does not keep retrying it.
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { abReport } from "./_onboarding-track.js";
 import { formatMinorAmount, methodNotAllowed, MOLLIE_PLAN_LABELS, mollieApi, normalizeEmail, paddleApi, paddlePlanOfItems, paddlePriceIds } from "./_shared.js";
 
 export function telegramWebhookSecret(botToken = process.env.TELEGRAM_BOT_TOKEN) {
@@ -291,18 +292,36 @@ async function clientLookup(arg) {
   return clientReport({ email, access, discovery, payments, subscriptions, paddle });
 }
 
+// /abtest: the pricing A/B test (shared/pricing-test.js), variant by variant.
+// Revenue per visitor is what decides it: B sells a cheaper month, so it can
+// win on conversion and still lose on what each visitor brings in.
+export function abText(ab) {
+  if (!ab) return "Aucun test A/B en cours.";
+  const pct = (n, d) => (d ? `${(Math.round((n / d) * 1000) / 10).toString().replace(".", ",")} %` : "—");
+  const eur = (v) => `${Number(v || 0).toFixed(2).replace(".", ",")} €`;
+  const lines = [`🧪 Test A/B pricing ${ab.active ? `(depuis le ${ab.started})` : "(arrêté)"}`, "A : à vie + mensuel · B : mensuel seul 29,99 €"];
+  for (const v of ["A", "B"]) {
+    const r = ab.variants?.[v] || {};
+    const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${k === "lifetime" ? "à vie" : k === "m1" ? "mensuel" : k}`).join(", ");
+    lines.push("", `${v} · ${r.views || 0} visiteurs · ${r.starts || 0} paiements commencés`, `${r.sales || 0} ventes${plans ? ` (${plans})` : ""} · conversion ${pct(r.sales || 0, r.views || 0)}`, `CA ${eur(r.revenue)} · ${r.views ? eur(r.revenue / r.views) : "—"} par visiteur`);
+  }
+  return lines.join("\n");
+}
+
 const HELP = [
   "Commandes Movento :",
   "/ventes — ventes du jour, de la semaine et du mois",
   "/derniers — les derniers paiements",
   "/abonnes — abonnés actifs et résiliations",
   "/client email — ce qu'un client a payé, son accès et d'où il vient",
+  "/abtest — résultats du test A/B du pricing",
   "",
   "Tu reçois aussi une notification à chaque paiement.",
 ].join("\n");
 
 async function answer(command, arg = "") {
   if (command === "/client") return clientLookup(arg);
+  if (command === "/abtest") return abText(await abReport());
   // Whoever sells reports: Mollie when the site sells through it.
   if (String(process.env.CHECKOUT_PROVIDER || "").trim().toLowerCase() === "mollie") {
     if (!process.env.MOLLIE_API_KEY) return "MOLLIE_API_KEY n'est pas configurée : impossible de lire Mollie.";

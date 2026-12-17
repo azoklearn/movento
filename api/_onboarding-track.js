@@ -23,6 +23,7 @@
 //   disc:list           zset email -> answered
 //   disc:counts         hash source -> buyers who said so
 import { Redis } from "@upstash/redis";
+import { PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 
 let client;
 const redis = () => (client ||= Redis.fromEnv());
@@ -210,6 +211,7 @@ export async function onboardingReport({ limit = 200 } = {}) {
     accounts,
     discovery: await discoveryReport(limit),
     refs: await refReport().catch(() => []),
+    ab: await abReport().catch(() => null),
   };
 }
 
@@ -260,6 +262,52 @@ export async function recordRefSale(payment, plan, email) {
   } catch (error) {
     console.error("Ref sale failed:", error?.message || error);
   }
+}
+
+// The pricing A/B test (shared/pricing-test.js), per variant:
+//   ab:<test>:<v>:views   set   visitors who saw the plans
+//   ab:<test>:<v>:starts  set   visitors who started a payment
+//   ab:<test>:<v>         hash  sales, cents, and sales per plan (plan:<id>)
+//   ab:sale:<paymentId>         once per payment
+const AB_VARIANTS = ["A", "B"];
+const abKey = (v) => `ab:${PRICING_TEST.id}:${v}`;
+export async function recordAbView(visitor) {
+  if (!PRICING_TEST.active || !VISITOR_RE.test(String(visitor || ""))) return;
+  await redis().sadd(`${abKey(pricingVariant(visitor))}:views`, String(visitor));
+}
+export async function recordAbStart(variant, plan, visitor) {
+  try {
+    if (!AB_VARIANTS.includes(variant)) return;
+    const who = VISITOR_RE.test(String(visitor || "")) ? String(visitor) : `anon-${Date.now()}`;
+    await redis().sadd(`${abKey(variant)}:starts`, who);
+  } catch (error) {
+    console.error("A/B start failed:", error?.message || error);
+  }
+}
+export async function recordAbSale(payment, plan) {
+  try {
+    const [test, variant] = String(payment?.metadata?.ab || "").split(":");
+    if (test !== PRICING_TEST.id || !AB_VARIANTS.includes(variant) || !payment?.id) return;
+    const first = await redis().set(`ab:sale:${payment.id}`, variant, { nx: true, ex: 400 * 86400 });
+    if (!first) return;
+    const p = redis().pipeline();
+    p.hincrby(abKey(variant), "sales", 1);
+    p.hincrby(abKey(variant), "cents", Math.round((Number(payment?.amount?.value) || 0) * 100));
+    p.hincrby(abKey(variant), `plan:${plan || "?"}`, 1);
+    await p.exec();
+  } catch (error) {
+    console.error("A/B sale failed:", error?.message || error);
+  }
+}
+export async function abReport() {
+  const r = redis();
+  const variants = {};
+  for (const v of AB_VARIANTS) {
+    const [views, starts, stats] = await Promise.all([r.scard(`${abKey(v)}:views`).catch(() => 0), r.scard(`${abKey(v)}:starts`).catch(() => 0), r.hgetall(abKey(v)).catch(() => null)]);
+    const plans = Object.fromEntries(Object.entries(stats || {}).filter(([k]) => k.startsWith("plan:")).map(([k, n]) => [k.slice(5), Number(n) || 0]));
+    variants[v] = { views: Number(views) || 0, starts: Number(starts) || 0, sales: Number(stats?.sales) || 0, revenue: (Number(stats?.cents) || 0) / 100, plans };
+  }
+  return { id: PRICING_TEST.id, active: PRICING_TEST.active, started: PRICING_TEST.started, variants };
 }
 
 export async function refReport() {
