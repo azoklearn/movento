@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PAID_PLANS } from "../../shared/saas-config.js";
-import { lifetimePromptPrice } from "../../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, PRICE_MONTHLY, lifetimePromptPrice } from "../../shared/prompt-pricing.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../../shared/pricing-test.js";
 import { BUSINESSES as BASE_BUSINESSES, HAS_SITE as BASE_HAS_SITE, ONBOARDING_KEY, PAINS as BASE_PAINS, ROLES as BASE_ROLES, TOOLS as BASE_TOOLS, optionOf, picksFor } from "../onboardingProfile.js";
 import { auth } from "./api.js";
@@ -15,7 +15,7 @@ import { MOVENTO_LOGO_PATH } from "../brand.jsx";
 
 // The pricing A/B test (shared/pricing-test.js): variant B is offered the
 // month alone, so the card quotes the month, not lifetime.
-const MONTH_ONLY = typeof window !== "undefined" && pricingVariant(visitorId()) === "B";
+const MONTH_ONLY = !LIFETIME_ON_SALE || (typeof window !== "undefined" && pricingVariant(visitorId()) === "B");
 
 // The onboarding sorts who arrives into Movento's two customers, and a third
 // door for the prompt library:
@@ -445,7 +445,7 @@ function quizConfig(draft, me, who) {
           subtitle: (a) => (a.icp === "prompts" ? `Pour ${labelOf(TOOLS, a.tool) || "ton outil"}` : "Designs premium Movento"),
           stats: [
             { label: (a) => (a.icp === "shop" ? "Ton budget" : a.icp === "pro" ? "Objectif / mois" : "Prompts"), value: (a) => (a.icp === "shop" ? euros(a.budget ?? BUDGET.initial) : a.icp === "pro" ? euros(a.income ?? INCOME.initial) : DESIGNS) },
-            { label: (a) => (a.icp === "shop" ? "Movento" : a.icp === "pro" ? "Designs" : "Accès"), value: (a) => (a.icp === "shop" ? (MONTH_ONLY ? `${String(PRICING_B_MONTHLY).replace(".", ",")} € / mois` : `${fmt(lifetimePromptPrice())} € à vie`) : a.icp === "pro" ? DESIGNS : MONTH_ONLY ? "Au mois" : "À vie") },
+            { label: (a) => (a.icp === "shop" ? "Movento" : a.icp === "pro" ? "Designs" : "Accès"), value: (a) => (a.icp === "shop" ? (MONTH_ONLY ? `${String(LIFETIME_ON_SALE ? PRICING_B_MONTHLY : PRICE_MONTHLY).replace(".", ",")} € / mois` : `${fmt(lifetimePromptPrice())} € à vie`) : a.icp === "pro" ? DESIGNS : MONTH_ONLY ? "Au mois" : "À vie") },
           ],
         },
         // The recap under the card: their profile, the designs picked for them.

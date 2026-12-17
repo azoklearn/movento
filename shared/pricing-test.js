@@ -8,7 +8,8 @@
 // (storage blocked) is A on both sides.
 // Turn the test off with active: false: everyone is A again. Change `id` to
 // start a new test with fresh counts and a fresh draw.
-export const PRICING_TEST = { id: "p1", active: true, started: "2026-12-17" };
+// Stopped on 17 Dec 2026: the month alone (B) became the line-up for everyone.
+export const PRICING_TEST = { id: "p1", active: false, started: "2026-12-17" };
 export const PRICING_B_MONTHLY = 29.99;
 
 export function pricingVariant(visitor) {
