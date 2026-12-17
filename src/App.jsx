@@ -140,6 +140,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Long Pull — Ramen Bowl Builder", category: "E-commerce", type: "Landing", file: "Long_Pull_Ramen_Bowl_Builder.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ramen-bar.mp4", tags: ["Scroll-Scrubbed Noodle Pull", "Live Bowl Builder", "Night Trike Delivery"], gradient: "from-[#f2ece1] via-[#e9693b] to-[#070418]" },
   { title: "Tidewake — Riviera Night Yacht Dive", category: "Landing Page", type: "Hero", file: "Tidewake_Riviera_Night_Yacht_Dive.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/yacht-charter.mp4", tags: ["Scroll-Scrubbed Aerial Dive", "Altitude Readout", "Night Riviera Film"], gradient: "from-[#f2ede4] via-[#1c2c4a] to-[#060b16]" },
   { title: "Maison Stack — Smash Burger Build", category: "E-commerce", type: "Landing", file: "Maison_Stack_Smash_Burger_Build.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/smash-burger.mp4", tags: ["Scroll-Scrubbed Burger Film", "Pop-In Price Tags", "Live Cart Count"], gradient: "from-[#f2c230] via-[#6b3a1c] to-[#120b07]" },
   { title: "Nordhaven — Demolition to Tower Build", category: "Landing Page", type: "Landing", file: "Nordhaven_Demolition_To_Tower_Build.md", preview: "https://movento.dev/prompt-assets/nordhaven/preview.mp4", tags: ["Scroll-Scrubbed Build Film", "Word Behind the Tower", "Truck Brick Delivery"], gradient: "from-[#ebdfd0] via-[#5d6270] to-[#1a1f2b]" },
@@ -537,6 +538,7 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Long_Pull_Ramen_Bowl_Builder.md",
   "Tidewake_Riviera_Night_Yacht_Dive.md",
   "Maison_Stack_Smash_Burger_Build.md",
   "Nordhaven_Demolition_To_Tower_Build.md",

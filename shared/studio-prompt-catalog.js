@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Long_Pull_Ramen_Bowl_Builder.md",
+    "title": "Long Pull — Ramen Bowl Builder",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ramen-bar.mp4",
+    "tags": [
+      "Scroll-Scrubbed Noodle Pull",
+      "Live Bowl Builder",
+      "Night Trike Delivery"
+    ]
+  },
+  {
     "file": "Tidewake_Riviera_Night_Yacht_Dive.md",
     "title": "Tidewake — Riviera Night Yacht Dive",
     "category": "Landing Page",
