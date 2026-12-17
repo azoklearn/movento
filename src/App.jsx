@@ -2945,7 +2945,7 @@ const PROMPT_PACKS = [
   { id: "pack10", size: 10, price: PACK_PRICES.pack10 },
 ];
 
-function PromptPacks() {
+function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 py-20 md:grid-cols-[1fr_minmax(0,22rem)] md:gap-14 lg:px-8" }) {
   const [pick, setPick] = useState(PROMPT_PACKS[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -2967,7 +2967,7 @@ function PromptPacks() {
   };
 
   return (
-    <section id="packs" className="relative z-10 mx-auto grid max-w-4xl scroll-mt-24 items-center gap-10 px-6 py-20 md:grid-cols-[1fr_minmax(0,22rem)] md:gap-14 lg:px-8">
+    <section id="packs" className={`grid scroll-mt-24 items-center ${className}`}>
       <div>
         <h2 className="text-[34px] font-black uppercase leading-[0.98] tracking-[-0.04em] text-white sm:text-[44px]">{t("Need prompts", "Besoin de prompts")}<br />{t("on your terms?", "à la carte ?")}</h2>
         <p className="mt-4 max-w-sm text-[15px] leading-7 text-white/55">{t("Buy a pack for a one-off project: pick your prompts, keep them for good, no subscription.", "Prends un pack pour un projet ponctuel : tu choisis tes prompts, tu les gardes pour toujours, sans abonnement.")}</p>
@@ -3912,7 +3912,7 @@ function runSelfTests() {
     console.assert(FEATURED_TERM?.id === "m1" && FEATURED_OFFER.price === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the bar quotes the month, and no Christmas offer is shown");
   } else {
     console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "lifetime is the one plan on sale, beside the prompt packs");
-    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:19,5:39,10:59" && PROMPT_PACKS.every((p) => p.price < PRICE_LIFETIME), "the packs of 2, 5 and 10 prompts at 19, 39 and 59 €, each under lifetime");
+    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:29,5:49,10:69" && PROMPT_PACKS.every((p) => p.price < PRICE_LIFETIME), "the packs of 2, 5 and 10 prompts at 29, 49 and 69 €, each under lifetime");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
     console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 99 : 189) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 99 € until Christmas, then 189 €");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
@@ -5401,10 +5401,10 @@ function CustomContent({ email }) {
 
 // /prompt-sur-mesure — a prompt made to order, bought on its own by anyone:
 // a site that inspires them, or their own brand, described in words and
-// pictures; 49 € on Mollie; written by hand and delivered on a private link
+// pictures; 79 € on Mollie; written by hand and delivered on a private link
 // (?order=&k=) within CUSTOM_ORDER_HOURS (api/custom-order.js). The orders
 // land in /admin with the requests made with the option.
-const CUSTOM_ORDER_PRICE = 49;
+const CUSTOM_ORDER_PRICE = 79; // keep identical to api/_shared.js
 const CUSTOM_ORDER_HOURS = 48;
 const CUSTOM_ORDER_MAX_IMAGES = 6;
 const CUSTOM_ORDERS_KEY = "movento_custom_orders";
@@ -9200,6 +9200,9 @@ function PricingPage() {
               <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
+          {/* Right under the plans: the prompt packs, then the prompt made to
+              order. Packs only sell on Mollie, the only checkout they exist on. */}
+          {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks className={`mx-auto mt-10 w-full gap-6 ${gridPlans.length === 1 ? "max-w-xl" : planGridWidth}`} />}
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}
           <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-4 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)] sm:flex-row sm:items-center sm:p-6 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth}`}>
@@ -9236,8 +9239,6 @@ function PricingPage() {
         </div>
       </section>
 
-      {/* Packs only sell on Mollie, which is the only checkout they exist on. */}
-      {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks />}
 
 
       {/* About reselling sites: not for a shopkeeper who wants their own. */}

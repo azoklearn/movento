@@ -594,7 +594,7 @@ export const INCLUDED_ADDONS = Object.keys(MOLLIE_ADDONS).filter((a) => !MOLLIE_
 export const CUSTOM_PROMPT_HOURS = 24;
 // A prompt made to order bought on its own (api/custom-order.js): its price
 // and how long its writing takes.
-export const CUSTOM_ORDER_PRICE = 49;
+export const CUSTOM_ORDER_PRICE = 79;
 export const CUSTOM_ORDER_HOURS = 48;
 // Adaptations the AI option includes, in all and not per month: each one is a
 // paid call to the Claude API, and the option is paid once. A failed
