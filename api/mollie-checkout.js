@@ -26,6 +26,8 @@ import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, PROMPT_ADDONS_ON_SALE, UPSELL_BUNDLE_PRICE } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
+import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { recordAbStart } from "./_onboarding-track.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
@@ -194,6 +196,13 @@ async function addonsCheckout(req, res, email) {
 const TEST_CODE = { sha256: "66d4e2024cdf44ef96acf565c247ec8f3640766b871701543869bf74039a8583", plan: "lifetime", price: "1.00", uses: 5, until: Date.parse("2026-12-16T23:59:59+01:00") };
 const testCodeMatches = (code) => createHash("sha256").update(String(code || "").trim().toUpperCase()).digest("hex") === TEST_CODE.sha256;
 
+// The pricing A/B test (shared/pricing-test.js): the visitor's variant sets
+// what is for sale and at what price. B is offered the month alone.
+const B_ONLY = new Set(["m1"]);
+const inVariant = (plan, variant) => variant !== "B" || B_ONLY.has(plan);
+const listPrice = (plan, variant) => (variant === "B" && plan === "m1" ? PRICING_B_MONTHLY.toFixed(2) : MOLLIE_PRICES[plan]);
+const downsellFor = (plan, variant) => (variant === "B" && plan === "m1" ? Number((PRICING_B_MONTHLY - DOWNSELL.m1).toFixed(2)) : downsellPrice(plan));
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
   res.setHeader("Cache-Control", "no-store");
@@ -215,7 +224,8 @@ export default async function handler(req, res) {
       const token = randomBytes(24).toString("base64url");
       const until = Date.now() + 10 * 60 * 1000;
       await Redis.fromEnv().set(`mollie:downsell:${token}`, { until }, { ex: 11 * 60 });
-      const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p)).map((p) => [p, { price: downsellPrice(p), regular: Number(MOLLIE_PRICES[p]) }]));
+      const variant = pricingVariant(req.body?.visitor);
+      const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellFor(p, variant), regular: Number(listPrice(p, variant)) }]));
       return res.json({ token, until, prices });
     } catch { return res.status(503).json({ error: "L'offre est momentanément indisponible." }); }
   }
@@ -259,6 +269,11 @@ export default async function handler(req, res) {
     return onSale ? addonsCheckout(req, res, email) : res.status(410).json({ error: "Ces options ne sont plus proposées.", errorEn: "These options are no longer offered." });
   }
   if (RETIRED_PLANS.has(plan) || checkoutProviderFor(plan) !== "mollie") {
+    return res.status(400).json({ error: "Cette offre n'est pas disponible au paiement." });
+  }
+  const variant = pricingVariant(req.body?.visitor);
+  // The test code (TEST-…) still buys lifetime from either variant.
+  if (!inVariant(plan, variant) && !req.body?.code) {
     return res.status(400).json({ error: "Cette offre n'est pas disponible au paiement." });
   }
   // Optional: used when known, never required.
@@ -307,7 +322,7 @@ export default async function handler(req, res) {
     } catch { return res.status(503).json({ error: "Impossible de vérifier le code. Réessaie." }); }
     testCode = true;
   }
-  const base = testCode ? TEST_CODE.price : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : MOLLIE_PRICES[plan];
+  const base = testCode ? TEST_CODE.price : downsell ? downsellFor(plan, variant) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : listPrice(plan, variant);
   // Add-ons ticked on the card: on the month only, at the server's prices,
   // paid once with the first month. Lifetime + options carries them all; the
   // prompts-only lifetime none.
@@ -342,11 +357,12 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(plan === "m1" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(PRICING_TEST.active ? { ab: `${PRICING_TEST.id}:${variant}` } : {}), ...(plan === "m1" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan }, { ex: 60 * 86400 });
+    if (PRICING_TEST.active && !testCode) await recordAbStart(variant, plan, req.body?.visitor);
     const checkoutUrl = payment?._links?.checkout?.href;
     if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
     return res.json({ checkoutUrl, claim });

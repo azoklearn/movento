@@ -4,7 +4,7 @@ Plain HTML, CSS and vanilla JS, no libraries: one `requestAnimationFrame` loop t
 
 ## 1. Assets (hosted, nothing to generate)
 
-Use these URLs directly; do not download, regenerate or re-encode anything. Base: `https://res.cloudinary.com/ce2yatay/image/upload/lumen/`
+Use these URLs directly; do not download, regenerate or re-encode anything. Base: `https://movento.dev/prompt-assets/lumen/assets/`
 
 | File | What it is |
 | --- | --- |

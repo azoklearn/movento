@@ -6,13 +6,13 @@ Plain HTML, CSS and vanilla JS. GSAP 3 + ScrollTrigger from cdnjs is the only li
 
 Everything visual is already hosted. Use these URLs directly in the page; do not download, regenerate or re-encode anything.
 
-**The film** is one 10-second studio shot of a black sedan on a pure black background: a chauffeur gets into the driver's seat and shuts the door, then the camera swings down and around the back of the car and settles on an exact side profile, nose pointing right. It is used as a sequence of 151 still frames (15 per second, 1280 × 720, WebP, about 19 KB each). Frame `i` (0 to 150) is at:
+**The film** is one 10-second studio shot of a black sedan on a pure black background: a chauffeur gets into the driver's seat and shuts the door, then the camera swings down and around the back of the car and settles on an exact side profile, nose pointing right. It is hosted as a sequence of 151 numbered still frames (15 per second, 1280 × 720, WebP, about 15 KB each, about 2.3 MB in all). Frame `i` (0 to 150) is at:
 
 ```
-https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,q_72/avelon-drive/hero-film.webp
+https://movento.dev/prompt-assets/avelon-drive/assets/frames/f_<NNN>.webp
 ```
 
-where `<T>` is `Math.max(0, (i - 0.5) / 15).toFixed(3)`: `0.000` for frame 0, `0.033` for frame 1, `0.100` for frame 2 … `9.967` for frame 150. Keep that formula exactly: the host returns the first frame at or after the offset, so aiming half a frame early is what lands on frame `i`, and using the same strings keeps every frame on the CDN cache.
+where `<NNN>` is `String(i + 1).padStart(3, '0')`: the files are numbered from 1, so frame 0 is `f_001.webp`, frame 1 is `f_002.webp` … frame 150 is `f_151.webp`.
 
 - Frames 0–30: the chauffeur gets in; the door is shut at frame 30.
 - Frames 30–150: the camera move. The last frames are the still side profile.
@@ -22,11 +22,11 @@ where `<T>` is `Math.max(0, (i - 0.5) / 15).toFixed(3)`: `0.000` for frame 0, `0
 
 | Car | Colour | URL |
 | --- | --- | --- |
-| Range Rover | graphite | `https://res.cloudinary.com/ce2yatay/image/upload/avelon-drive/cars/range.webp` |
-| Porsche 911 | red | `https://res.cloudinary.com/ce2yatay/image/upload/avelon-drive/cars/porsche.webp` |
-| Mercedes S-Class | black | `https://res.cloudinary.com/ce2yatay/image/upload/avelon-drive/cars/sclass.webp` |
-| BMW 7 Series | navy | `https://res.cloudinary.com/ce2yatay/image/upload/avelon-drive/cars/bmw.webp` |
-| Bentley Continental GT | green | `https://res.cloudinary.com/ce2yatay/image/upload/avelon-drive/cars/bentley.webp` |
+| Range Rover | graphite | `https://movento.dev/prompt-assets/avelon-drive/assets/cars/range.webp` |
+| Porsche 911 | red | `https://movento.dev/prompt-assets/avelon-drive/assets/cars/porsche.webp` |
+| Mercedes S-Class | black | `https://movento.dev/prompt-assets/avelon-drive/assets/cars/sclass.webp` |
+| BMW 7 Series | navy | `https://movento.dev/prompt-assets/avelon-drive/assets/cars/bmw.webp` |
+| Bentley Continental GT | green | `https://movento.dev/prompt-assets/avelon-drive/assets/cars/bentley.webp` |
 
 Keep them in that order with the S-Class in the middle as the starting car: it is the same car as in the film, and the hand-over from film to carousel depends on it.
 

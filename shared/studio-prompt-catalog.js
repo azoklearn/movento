@@ -1,6 +1,83 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Nordhaven_Demolition_To_Tower_Build.md",
+    "title": "Nordhaven — Demolition to Tower Build",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/nordhaven/preview.mp4",
+    "tags": [
+      "Scroll-Scrubbed Build Film",
+      "Word Behind the Tower",
+      "Truck Brick Delivery"
+    ]
+  },
+  {
+    "file": "Choux_Choux_Sourdough_Bake_Film.md",
+    "title": "Choux Choux — Sourdough Bake Film",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/sourdough-loaf.mp4",
+    "tags": [
+      "Scroll-Scrubbed Bake Film",
+      "Floating Dough",
+      "Wood-Fired Oven Finale"
+    ]
+  },
+  {
+    "file": "Studioworks_Digital_Archive_Painted_Sky.md",
+    "title": "Studioworks — Digital Archive Painted Sky",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(13).webp",
+    "tags": [
+      "Baroque Painted Sky",
+      "Flying Dove Sprites",
+      "Rising Cloud Bank"
+    ]
+  },
+  {
+    "file": "Kumo_Studio_Painted_Anime_Film.md",
+    "title": "Kumo Studio — Painted Anime Film",
+    "category": "Agency",
+    "preview": "https://storage.getlayers.ai/templates/kumo-0d94304971.mp4",
+    "tags": [
+      "Typewriter Sky Loader",
+      "Scroll-Scrubbed Anime Film",
+      "Film Reel Works"
+    ]
+  },
+  {
+    "file": "Maison_Ardent_Curved_Lookbook.md",
+    "title": "Maison Ardent — Curved 3D Lookbook",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/maison-lookbook-tunnel.mp4",
+    "tags": [
+      "WebGL Ring Wall",
+      "Camera Tunnel Flight",
+      "Striped Card Wipes"
+    ]
+  },
+  {
+    "file": "Halden_Altitude_Home_Photo_Wireframe.md",
+    "title": "Halden — Altitude Home Photo / Wireframe",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/alpine-home.mp4",
+    "tags": [
+      "Photo-to-Wireframe Swap",
+      "Dual Frame Scrub",
+      "Alpine Ridge House"
+    ]
+  },
+  {
+    "file": "Heronfield_Home_Builder_Build_Film.md",
+    "title": "Heronfield — Home Builder Build Film",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/heronfield/preview.mp4",
+    "tags": [
+      "Scroll-Scrubbed Build Film",
+      "Stage Captions",
+      "Waterfront Reservation"
+    ]
+  },
+  {
     "file": "Copperline_Gym_Fly_Through.md",
     "title": "Copperline Gym — 3D Gym Fly-Through",
     "category": "Landing Page",

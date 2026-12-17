@@ -70,7 +70,7 @@ import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, 
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { createFromBrief, saveAsset } from "./_studio-brief.js";
-import { recordDiscovery, recordRefVisit, recordVisit } from "./_onboarding-track.js";
+import { recordAbView, recordDiscovery, recordRefVisit, recordVisit } from "./_onboarding-track.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, STUDIO_SUBSCRIPTIONS_OPEN, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
@@ -136,6 +136,12 @@ export default async function handler(req, res) {
   // A visit through a tracked link (?ref=CODE), once per browser session.
   if (action === "ref-visit") {
     try { await recordRefVisit(body.ref, body.visitor, body.inapp === true); } catch (error) { console.error("Ref visit failed:", error?.message || error); }
+    return res.json({ ok: true });
+  }
+  // The plans were shown to this visitor: counted for their variant of the
+  // pricing A/B test (shared/pricing-test.js), once per visitor.
+  if (action === "ab-view") {
+    try { await recordAbView(body.visitor); } catch (error) { console.error("A/B view failed:", error?.message || error); }
     return res.json({ ok: true });
   }
   if (action === "onboarding-visit") {

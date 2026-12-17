@@ -13,6 +13,7 @@ const COMMANDS = [
   { command: "derniers", description: "Les derniers paiements" },
   { command: "abonnes", description: "Abonnés actifs et résiliations" },
   { command: "client", description: "Ce qu'un client a payé : /client email" },
+  { command: "abtest", description: "Résultats du test A/B du pricing" },
   { command: "aide", description: "Les commandes" },
 ];
 

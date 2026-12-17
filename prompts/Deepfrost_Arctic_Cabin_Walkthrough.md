@@ -4,7 +4,7 @@ Plain HTML, CSS and vanilla JS, no libraries. Files: `index.html`, `css/style.cs
 
 ## 1. Assets (hosted, use these URLs as they are)
 
-Stills, base `https://res.cloudinary.com/ce2yatay/image/upload/deepfrost/`
+Stills, base `https://movento.dev/prompt-assets/deepfrost/assets/out/`
 
 | File | Size | What it is |
 |---|---|---|
@@ -14,22 +14,20 @@ Stills, base `https://res.cloudinary.com/ce2yatay/image/upload/deepfrost/`
 | `bath.webp` | 2400 × 1357 | Stone tub right of centre in front of a full-height window, steam, bathrobes on the right wall |
 | `sky.png` | 1344 × 760 | A mask for `exterior.webp`: opaque where the sky is, transparent from the ridge line down |
 
-Camera moves, hosted as videos but **used frame by frame** (never played as video):
+Camera moves, hosted as numbered JPEG frames and drawn one by one on the canvas (there is no video to play):
 
-| Clip | From → to |
-|---|---|
-| `deepfrost/in` | outside → lounge (up the slope and through the glass) |
-| `deepfrost/to-kitchen` | lounge → kitchen |
-| `deepfrost/to-bath` | lounge → bath |
-
-Each clip has 121 frames (24 per second), numbered 0 to 120. Frame `k` is this image, and the URL must be written exactly this way (these exact URLs are already cached):
+| Clip | From → to | Frames |
+|---|---|---|
+| `in` | outside → lounge (up the slope and through the glass) | 121 files, `000.jpg` to `120.jpg` (every frame of the 5-second move, 24 per second) |
+| `to-kitchen` | lounge → kitchen | 61 files, `000.jpg` to `060.jpg` (every second frame of the move) |
+| `to-bath` | lounge → bath | 61 files, `000.jpg` to `060.jpg` (every second frame of the move) |
 
 ```
-https://res.cloudinary.com/ce2yatay/video/upload/so_<T>,w_<W>,q_45/<clip>.webp
-T = max(0, (k − 0.5) / 24), written with 3 decimals      W = 1280, or 960 on phones (shorter screen side under 700px)
+https://movento.dev/prompt-assets/deepfrost/assets/frames/<clip>/<NNN>.jpg
+NNN = the frame index padded to 3 digits (000, 001 … 120)
 ```
 
-Use all 121 frames of `in`, and every second frame (k = 0, 2, 4 … 120, so 61 images) of the two others. The first frame of each clip matches the still it starts from and the last frame matches the still it ends on.
+Every frame is a 1280 × 722 JPEG of about 110–140 KB (the `in` set is about 16 MB in all, each room clip 7 to 8 MB); the same files serve phones. The first frame of each clip matches the still it starts from and the last frame matches the still it ends on.
 
 ## 2. Look
 
