@@ -1395,11 +1395,11 @@ const plans = [
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows.
     features: CATALOGUE_FEATURES,
-    extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts", "Accès anticipé aux nouveautés")],
+    extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts before everyone else", "Accès anticipé aux nouveaux prompts avant tout le monde")],
     // Stated plainly rather than buried in the list above. The descriptions the
     // card used to carry are gone: they were most of its height, and beside
     // three shorter cards that read as a mistake rather than as generosity.
-    perk: t("Direct support included", "Support direct inclus"),
+    perk: t("Priority support", "Support prioritaire"),
     bonus: t("Free bonus ebook included", "Ebook offert inclus"),
   },
   {
@@ -1523,16 +1523,16 @@ function useTimeLeft(end) {
   const s = Math.floor(ms / 1000);
   return { over: !end || ms <= 0, d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
 }
-function PromoCountdown({ end, className = "" }) {
+function PromoCountdown({ end, className = "", festive = false }) {
   const left = useTimeLeft(end);
   if (left.over) return null;
   const cells = [[left.d, t("days", "jours")], [pad2(left.h), t("hrs", "h")], [pad2(left.m), t("min", "min")], [pad2(left.s), t("sec", "s")]];
   return (
-    <div className={`rounded-2xl bg-white/[0.04] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] ${className}`} role="timer" aria-label={t("Time left on the Christmas offer", "Temps restant sur la promo de Noël")}>
-      <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-white/45">{t("Christmas price ends in", "Prix de Noël encore pendant")}</p>
+    <div className={`rounded-[20px] p-4 ${festive ? "bg-[#071a13]/70 shadow-[inset_0_0_0_1px_rgba(229,200,132,0.26)]" : "bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"} ${className}`} role="timer" aria-label={t("Time left on the Christmas offer", "Temps restant sur la promo de Noël")}>
+      <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#e8d7aa]/70">{t("Christmas price ends in", "Prix de Noël encore pendant")}</p>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {cells.map(([v, label]) => (
-          <div key={label} className="rounded-xl bg-black/40 py-1.5 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+          <div key={label} className="rounded-xl bg-black/30 py-2.5 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
             <span className="block text-[20px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-white">{v}</span>
             <span className="mt-1 block text-[10.5px] font-medium text-white/45">{label}</span>
           </div>
@@ -1584,52 +1584,43 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   return (
     // The site's own card: a near-black panel with a hairline. The plan the
     // page puts forward is lit from the top in the accent colours.
-    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${festive ? "pt-12 sm:pt-12 bg-[linear-gradient(165deg,#1e3d2e_0%,#132a20_42%,#2a1216_100%)] shadow-[inset_0_0_0_1px_rgba(237,207,134,0.45),0_50px_130px_-60px_rgba(231,190,96,0.55)]" : pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${festive ? (highlight ? `order-first ${visiblePlans.length === 3 ? "lg:order-none" : ""} lg:z-10 lg:scale-[1.03]` : "") : highlight ? `order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] ${visiblePlans.length === 3 ? "lg:order-none" : ""} lg:z-10 lg:scale-[1.03]` : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""} ${plan.orderClass || ""}`}>
+    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${festive ? "pt-14 sm:pt-16 bg-[linear-gradient(155deg,#173e2c_0%,#102b21_40%,#101b19_72%,#321c1b_100%)] shadow-[inset_0_0_0_1px_rgba(242,218,156,0.46),0_28px_90px_-40px_rgba(21,83,52,0.75),0_0_45px_-22px_rgba(231,190,96,0.5)]" : pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${festive ? (highlight ? `order-first ${visiblePlans.length === 3 ? "lg:order-none" : ""} lg:z-10 lg:scale-[1.03]` : "") : highlight ? `order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] ${visiblePlans.length === 3 ? "lg:order-none" : ""} lg:z-10 lg:scale-[1.03]` : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""} ${plan.orderClass || ""}`}>
       {festive ? <>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(231,190,96,0.22),rgba(33,114,75,0.12)_55%,transparent_78%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(236,210,145,0.22),rgba(42,130,79,0.18)_50%,transparent_78%)]" />
         <ChristmasDecor />
       </> : primary && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-xl font-semibold tracking-[-0.02em] text-[#FAFAFA]">{plan.name}</h3>
-        {festive && <span className="inline-flex items-center gap-1 rounded-full bg-[linear-gradient(100deg,#f7e1a3,#e2b860)] px-2.5 py-1 text-[11px] font-bold text-[#1d2a1f]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
+        <h3 className={`${festive ? "text-[24px] sm:text-[27px]" : "text-xl"} font-semibold tracking-[-0.035em] text-[#FAFAFA]`}>{plan.name}</h3>
+        {festive && <span className="inline-flex items-center gap-1 rounded-full border border-[#eed99f]/35 bg-[#f7e1a3]/10 px-3 py-1.5 text-[11px] font-bold text-[#fbe6b2]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
         {/* On the Christmas card the gold badge says it; only a personal one
             ("Recommandé pour toi") is added beside it. */}
         {(festive ? plan.badge && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
       {(plan.subtitle || plan.description) && <p className={`mt-2 text-sm leading-6 ${festive ? "text-[#f3e4bd]/75" : "text-white/55"}`}>{plan.subtitle || plan.description}</p>}
 
-      <div className={`my-6 h-px ${festive ? "bg-[#edcf86]/25" : "bg-white/[0.08]"}`} />
+      <div className={`my-6 h-px ${festive ? "bg-[linear-gradient(90deg,transparent,rgba(237,207,134,0.45),transparent)]" : "bg-white/[0.08]"}`} />
 
       {/* Only the plan the page puts forward carries a struck price: the old
           figure beside the new one, same size, so the drop reads at a glance. */}
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        {plan.originalPrice && <span className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-white/25 line-through decoration-2 sm:text-[52px]">{plan.originalPrice}</span>}
-        <span className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-[#FAFAFA] sm:text-[52px]">{plan.price}</span>
+        {(plan.nextPrice || plan.originalPrice) && <span className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-white/40 line-through decoration-2 sm:text-[52px]">{plan.nextPrice || plan.originalPrice}</span>}
+        <span className={`${festive ? "text-[48px] sm:text-[60px] text-[#fff8e9]" : "text-[40px] sm:text-[52px] text-[#FAFAFA]"} font-semibold leading-none tracking-[-0.055em]`}>{plan.price}</span>
         {plan.nextPrice ? <span className="text-[15px] font-medium text-white/55">{t("once, for life", "une fois, à vie")}</span> : plan.period && <span className="text-[15px] font-medium text-white/55">{plan.period}</span>}
       </div>
-      {/* What the offer will cost after the date, announced (never struck: it
-          was never charged). Said about the offer, so nobody reads it as a
-          second payment. */}
-      {plan.nextPrice && (
-        <div className="mt-4">
-          <p className="text-[14px] text-white/55">{plan.nextWhen}</p>
-          {/* The same size as the price paid, so the gap reads at a glance. */}
-          <p className="mt-1.5 text-[40px] font-semibold leading-none tracking-[-0.045em] text-white/40 sm:text-[52px]">{plan.nextPrice}</p>
-        </div>
-      )}
+      {plan.nextPrice && <p className="mt-3 text-[14px] text-white/55">{plan.nextWhen} {plan.nextPrice}.</p>}
       {plan.saveNote && (
         <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]">
           <Icon name="gift" className="h-3.5 w-3.5" />{plan.saveNote}
         </p>
       )}
-      {plan.deadline && <PromoCountdown end={plan.deadline} className="mt-4" />}
+      {plan.deadline && <PromoCountdown end={plan.deadline} festive={festive} className="mt-5" />}
       {plan.billedNote && <p className="mt-3 text-sm text-white/50">{plan.billedNote}</p>}
 
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${festive ? "bg-[linear-gradient(100deg,#fbe9b6,#e7be60)] text-[#162217] shadow-[0_18px_44px_-16px_rgba(231,190,96,0.8)] hover:-translate-y-0.5 hover:brightness-105" : pricingPage && primary ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
+        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${festive ? "bg-[linear-gradient(110deg,#fff1ce,#e6bf72_55%,#f9e4ad)] text-[#15271b] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_18px_44px_-16px_rgba(231,190,96,0.8)] hover:-translate-y-0.5 hover:brightness-105" : pricingPage && primary ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
       >
         <span className="flex-1 text-center">{loading ? t("Loading…", "Chargement…") : plan.cta}</span>
         <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${festive ? "bg-[#162217] text-[#fbe9b6]" : pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
@@ -1643,7 +1634,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
       <ul className="mt-7 space-y-3">
         {rows.map((feat) => (
           <li key={feat} className={`flex items-start gap-3 text-sm leading-6 ${STRONG_FEATURES.has(feat) ? "font-semibold text-[#FAFAFA]" : "text-white/70"}`}>
-            <Icon name="tick" className="mt-[5px] h-[14px] w-[14px] flex-none text-white/85" />
+            <Icon name="tick" className={`mt-[5px] h-[14px] w-[14px] flex-none ${festive ? "text-[#e8d29b]" : "text-white/85"}`} />
             <span>
               {feat}
               {NEW_FEATURES.has(feat) && <span className="ml-2 inline-block -translate-y-px rounded-full bg-emerald-400/15 px-1.5 py-px align-middle text-[9.5px] font-semibold uppercase tracking-[0.06em] text-emerald-300">New</span>}
@@ -4210,8 +4201,9 @@ function MoventoPages() {
   const [galleryFilter, setGalleryFilter] = useState("all");
   // How the cards are ordered, separate from what they are filtered on:
   // "featured" is the catalogue's own order (pinned, moving, newest first),
-  // "recent" is purely by the date each prompt was added.
-  const [galleryOrder, setGalleryOrder] = useState("featured");
+  // "recent" is purely by the date each prompt was added: the default, so the
+  // latest prompts are always the first thing a visitor sees.
+  const [galleryOrder, setGalleryOrder] = useState("recent");
   const chipsRef = useRef(null);
   // How many masonry columns to deal the cards into. JS has to know the number
   // because the cards are distributed in JS, not by CSS.
@@ -4687,7 +4679,7 @@ function MoventoPages() {
         </div>
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-none items-center gap-1 self-start rounded-full bg-white/[0.02] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
-            {[["featured", t("Featured", "À la une")], ["recent", t("Recent", "Récents")]].map(([key, label]) => (
+            {[["recent", t("Recent", "Récents")], ["featured", t("Featured", "À la une")]].map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => { setGalleryOrder(key); track("gallery_order", { order: key }); }}
