@@ -140,6 +140,8 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Tourist House — Island Villa Descent", category: "Landing Page", type: "Landing", file: "Tourist_House_Island_Villa_Descent.md", preview: "https://movento.dev/prompt-assets/tourist-house/preview.mp4", tags: ["Scroll-Scrubbed Villa Descent", "Walk-Through Great Room", "Range Calendar Booking"], gradient: "from-[#e9e4d6] via-[#2f4a45] to-[#0b0b0a]" },
+  { title: "Long Pull — Ramen Bowl Builder", category: "E-commerce", type: "Landing", file: "Long_Pull_Ramen_Bowl_Builder.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ramen-bar.mp4", tags: ["Scroll-Scrubbed Noodle Pull", "Live Bowl Builder", "Night Trike Delivery"], gradient: "from-[#f2ece1] via-[#e9693b] to-[#070418]" },
   { title: "Tidewake — Riviera Night Yacht Dive", category: "Landing Page", type: "Hero", file: "Tidewake_Riviera_Night_Yacht_Dive.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/yacht-charter.mp4", tags: ["Scroll-Scrubbed Aerial Dive", "Altitude Readout", "Night Riviera Film"], gradient: "from-[#f2ede4] via-[#1c2c4a] to-[#060b16]" },
   { title: "Maison Stack — Smash Burger Build", category: "E-commerce", type: "Landing", file: "Maison_Stack_Smash_Burger_Build.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/smash-burger.mp4", tags: ["Scroll-Scrubbed Burger Film", "Pop-In Price Tags", "Live Cart Count"], gradient: "from-[#f2c230] via-[#6b3a1c] to-[#120b07]" },
   { title: "Nordhaven — Demolition to Tower Build", category: "Landing Page", type: "Landing", file: "Nordhaven_Demolition_To_Tower_Build.md", preview: "https://movento.dev/prompt-assets/nordhaven/preview.mp4", tags: ["Scroll-Scrubbed Build Film", "Word Behind the Tower", "Truck Brick Delivery"], gradient: "from-[#ebdfd0] via-[#5d6270] to-[#1a1f2b]" },
@@ -532,11 +534,15 @@ const prompts = [
 // kept: one comes back here once its media is hosted elsewhere.
 // Angelo_Elagage_Nancy_Landing.md, Avelon_Drive_Scroll_Film.md, Capia_Burger_Torn_Paper_Menu.md
 // Crimson_Rite_Tattoo_Scenes.md, Deepfrost_Arctic_Cabin_Walkthrough.md, Ducati_Superleggera_Scroll_Scrub.md
-// Keel_Chrome_Pear_Scroll_Film.md, Kromo_Photography_Scroll_Scenes.md, Logios_Dithered_Bust_Hero.md
+// Kromo_Photography_Scroll_Scenes.md, Logios_Dithered_Bust_Hero.md
+// (Keel_Chrome_Pear_Scroll_Film.md is back since 17 Dec 2026: its media moved to movento.dev/prompt-assets/keel.)
 // Lumen_Co_Podcast_Studio.md, NHM_Hero.md, Pente_Fino_Barbershop_Spotlight.md
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Tourist_House_Island_Villa_Descent.md",
+  "Keel_Chrome_Pear_Scroll_Film.md",
+  "Long_Pull_Ramen_Bowl_Builder.md",
   "Tidewake_Riviera_Night_Yacht_Dive.md",
   "Maison_Stack_Smash_Burger_Build.md",
   "Nordhaven_Demolition_To_Tower_Build.md",

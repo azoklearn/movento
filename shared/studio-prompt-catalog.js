@@ -1,6 +1,28 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Tourist_House_Island_Villa_Descent.md",
+    "title": "Tourist House — Island Villa Descent",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/tourist-house/preview.mp4",
+    "tags": [
+      "Scroll-Scrubbed Villa Descent",
+      "Walk-Through Great Room",
+      "Range Calendar Booking"
+    ]
+  },
+  {
+    "file": "Long_Pull_Ramen_Bowl_Builder.md",
+    "title": "Long Pull — Ramen Bowl Builder",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/ramen-bar.mp4",
+    "tags": [
+      "Scroll-Scrubbed Noodle Pull",
+      "Live Bowl Builder",
+      "Night Trike Delivery"
+    ]
+  },
+  {
     "file": "Tidewake_Riviera_Night_Yacht_Dive.md",
     "title": "Tidewake — Riviera Night Yacht Dive",
     "category": "Landing Page",
@@ -493,6 +515,17 @@ export const STUDIO_PROMPT_CATALOG = [
       "Orbiting Photo Ring",
       "Preloader",
       "Pinned 3D Steps"
+    ]
+  },
+  {
+    "file": "Keel_Chrome_Pear_Scroll_Film.md",
+    "title": "Keel — Chrome Pear Scroll Film",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/keel-landing.mp4",
+    "tags": [
+      "Scroll Film",
+      "Pixel Dissolve",
+      "Chrome Clouds"
     ]
   },
   {
