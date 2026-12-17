@@ -507,6 +507,17 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
+    "file": "Keel_Chrome_Pear_Scroll_Film.md",
+    "title": "Keel — Chrome Pear Scroll Film",
+    "category": "Agency",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/designs/keel-landing.mp4",
+    "tags": [
+      "Scroll Film",
+      "Pixel Dissolve",
+      "Chrome Clouds"
+    ]
+  },
+  {
     "file": "Vektor_Lab_Curved_Gallery.md",
     "title": "VEKTOR LAB — Curved WebGL Gallery",
     "category": "Portfolio",

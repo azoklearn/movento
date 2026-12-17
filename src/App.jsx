@@ -533,11 +533,13 @@ const prompts = [
 // kept: one comes back here once its media is hosted elsewhere.
 // Angelo_Elagage_Nancy_Landing.md, Avelon_Drive_Scroll_Film.md, Capia_Burger_Torn_Paper_Menu.md
 // Crimson_Rite_Tattoo_Scenes.md, Deepfrost_Arctic_Cabin_Walkthrough.md, Ducati_Superleggera_Scroll_Scrub.md
-// Keel_Chrome_Pear_Scroll_Film.md, Kromo_Photography_Scroll_Scenes.md, Logios_Dithered_Bust_Hero.md
+// Kromo_Photography_Scroll_Scenes.md, Logios_Dithered_Bust_Hero.md
+// (Keel_Chrome_Pear_Scroll_Film.md is back since 17 Dec 2026: its media moved to movento.dev/prompt-assets/keel.)
 // Lumen_Co_Podcast_Studio.md, NHM_Hero.md, Pente_Fino_Barbershop_Spotlight.md
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Keel_Chrome_Pear_Scroll_Film.md",
   "Long_Pull_Ramen_Bowl_Builder.md",
   "Tidewake_Riviera_Night_Yacht_Dive.md",
   "Maison_Stack_Smash_Burger_Build.md",
