@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Tourist_House_Island_Villa_Descent.md",
+    "title": "Tourist House — Island Villa Descent",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/tourist-house/preview.mp4",
+    "tags": [
+      "Scroll-Scrubbed Villa Descent",
+      "Walk-Through Great Room",
+      "Range Calendar Booking"
+    ]
+  },
+  {
     "file": "Long_Pull_Ramen_Bowl_Builder.md",
     "title": "Long Pull — Ramen Bowl Builder",
     "category": "E-commerce",
