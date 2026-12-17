@@ -1,11 +1,10 @@
-// The prompt library, from 17 Dec 2026: the month at 29,99 € and, through the
-// Mensuel / Annuel switch on the pricing page, the year at 149,99 €, both with
-// MONTHLY_DAILY_COPIES prompts a day. Lifetime is off sale (LIFETIME_ON_SALE):
-// its owners keep their access. Subscribers keep renewing at the price they
+// The prompt library, from 17 Dec 2026: the month at 29,99 € (MONTHLY_DAILY_COPIES
+// prompts a day) and lifetime (unlimited, paid once), the offer the page puts
+// forward. The year is off sale. Subscribers keep renewing at the price they
 // took.
-// While lifetime was sold it was a Christmas offer until 25 December 2026, then
-// PRICE_LIFETIME_STANDARD; the constants stay for the day it comes back.
-export const LIFETIME_ON_SALE = false;
+// Lifetime is a Christmas offer at 99 € until 25 December 2026 included, then
+// 189 €: a real rise, announced on the page (lifetimePriceRises).
+export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
 export const PRICE_LIFETIME_CHRISTMAS = 99;
 export const PRICE_LIFETIME_STANDARD = 189;

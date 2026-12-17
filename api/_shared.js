@@ -731,7 +731,7 @@ export const FAIR_USE_KINDS = new Set(["m3"]);
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// the month: 29,99 € → 24,99 €; the year: 149,99 € → 139,99 €.
+// the month: 29,99 € → 24,99 €; lifetime: 99 € → 89 € (189 € → 179 € after Christmas).
 export const DOWNSELL = { m1: 5, m12: 10, lifetime: 10 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
@@ -910,8 +910,8 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: the month (29,99 €) and the year (149,99 €). Lifetime only while
-// LIFETIME_ON_SALE (shared/prompt-pricing.js).
+// On sale: the month (29,99 €) and lifetime (99 € until Christmas, then 189 €)
+// while LIFETIME_ON_SALE (shared/prompt-pricing.js). The year is off sale.
 // Lifetime + options, 3 months, the year and
 // the prompt packs are off sale; their subscribers keep their access and
 // their renewals.
@@ -919,7 +919,7 @@ export function bestCheckoutUrl(plan) {
 // offered after the lifetime payment instead; its buyers keep them.
 // From 14 Dec 2026 the month (39 €) and lifetime (89 €) are on sale; the year
 // is off sale too. Its subscribers keep their access and their renewals.
-export const RETIRED_PLANS = new Set(["m3", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+export const RETIRED_PLANS = new Set(["m3", "monthly", "yearly", "pack2", "pack5", "pack10", "lifetime_plus", "m12", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a
