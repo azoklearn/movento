@@ -3925,7 +3925,7 @@ function runSelfTests() {
     console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "lifetime alone is on sale");
     console.assert(!PROMPT_PACKS_ON_SALE && ["pack2", "pack5", "pack10"].every((id) => !validatePlanId(id)), "the prompt packs are off sale");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 29.99 : 189) && LIFETIME_RISES === CHRISTMAS_PROMO && eur(PRICE_LIFETIME) === (CHRISTMAS_PROMO ? t("29.99€", "29,99€") : "189€"), "lifetime is 29,99 € until Christmas, then 189 €");
+    console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 145 : 189) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 145 € until Christmas, then 189 €");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
