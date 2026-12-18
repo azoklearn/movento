@@ -12,7 +12,8 @@ export const PRICE_YEARLY = 149.99;
 // The prompt packs, paid once: the same figures on the card (src/App.jsx
 // PROMPT_PACKS) and at the checkout (api/_shared.js MOLLIE_PRICES), so the price
 // shown is the price charged.
-export const PACK_PRICES = { pack2: 49, pack5: 99, pack10: 149 };
+// Each pack under lifetime, and the bigger the pack, the less a prompt costs.
+export const PACK_PRICES = { pack2: 49, pack5: 69, pack10: 99 };
 export const MONTHLY_DAILY_COPIES = 3;
 export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
 export const lifetimePriceRises = (now = Date.now()) => christmasPromoActive(now) && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;
