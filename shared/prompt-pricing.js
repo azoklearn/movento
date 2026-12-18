@@ -1,11 +1,11 @@
 // The prompt library, from 18 Dec 2026: lifetime alone (unlimited, paid once).
 // The month, the year and the prompt packs are off sale; subscribers keep
 // renewing at the price they took, pack buyers keep their prompts.
-// Lifetime is a Christmas offer at 29,99 € until 25 December 2026 included,
+// Lifetime is a Christmas offer at 145 € until 25 December 2026 included,
 // then 189 €: a real rise, announced on the page (lifetimePriceRises).
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
-export const PRICE_LIFETIME_CHRISTMAS = 29.99;
+export const PRICE_LIFETIME_CHRISTMAS = 145;
 export const PRICE_LIFETIME_STANDARD = 189;
 export const PRICE_MONTHLY = 19.99;
 export const PRICE_YEARLY = 149.99;
