@@ -1,6 +1,6 @@
-// The prompt library, from 18 Dec 2026: lifetime alone (unlimited, paid once).
-// The month, the year and the prompt packs are off sale; subscribers keep
-// renewing at the price they took, pack buyers keep their prompts.
+// The prompt library, from 18 Dec 2026: lifetime (unlimited, paid once) and the
+// prompt packs (PACK_PRICES). The month and the year are off sale; subscribers
+// keep renewing at the price they took.
 // Lifetime is a Christmas offer at 145 € until 25 December 2026 included,
 // then 189 €: a real rise, announced on the page (lifetimePriceRises).
 export const LIFETIME_ON_SALE = true;
@@ -11,9 +11,8 @@ export const PRICE_MONTHLY = 19.99;
 export const PRICE_YEARLY = 149.99;
 // The prompt packs, paid once: the same figures on the card (src/App.jsx
 // PROMPT_PACKS) and at the checkout (api/_shared.js MOLLIE_PRICES), so the price
-// shown is the price charged. Well under lifetime: 10 prompts cost less than
-// the whole library.
-export const PACK_PRICES = { pack2: 29, pack5: 49, pack10: 69 };
+// shown is the price charged.
+export const PACK_PRICES = { pack2: 49, pack5: 99, pack10: 149 };
 export const MONTHLY_DAILY_COPIES = 3;
 export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
 export const lifetimePriceRises = (now = Date.now()) => christmasPromoActive(now) && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;
