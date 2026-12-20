@@ -551,7 +551,6 @@ const prompts = [
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
   "Loophole_Draw_A_Loop_Story.md",
-  "Noor_Halvik_Laser_Thread_Portfolio.md",
   "Axis_02_Controller_Teardown.md",
   "Noccio_Peanut_Butter_Pasta_Pour.md",
   "Koko_Coconut_Water_Crack_Film.md",
