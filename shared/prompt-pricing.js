@@ -24,3 +24,16 @@ export const PROMPT_ADDONS_ON_SALE = false;
 // The two options sold after the prompts (UPSELL_ADDONS in api/_shared.js),
 // taken together: one price for both, instead of 29 € + 39 €.
 export const UPSELL_BUNDLE_PRICE = 45;
+
+// The Christmas email's offer: lifetime at 99 € for whoever follows the link
+// in that email (/pricing?noel=<key>), until 25 December 2026 23:59 Paris
+// time. Mollie hosted checkout takes no promo code, so the key rides in the
+// link and the server charges the offer's price when the key matches. Only
+// its SHA-256 is written here; the key itself is in the email.
+export const EMAIL_PROMO = {
+  sha256: "71dcd28aeb462157abb983c1b5ac8549e2411adcc4703b1524ffad8b215b5922",
+  plan: "lifetime",
+  price: 99,
+  until: Date.parse("2026-12-26T00:00:00+01:00"),
+};
+export const emailPromoActive = (now = Date.now()) => now < EMAIL_PROMO.until;
