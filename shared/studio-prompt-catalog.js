@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Noor_Halvik_Laser_Thread_Portfolio.md",
+    "title": "Noor Halvik — Laser Thread Portfolio",
+    "category": "Portfolio",
+    "preview": "https://movento.dev/prompt-assets/halvik/preview.mp4",
+    "tags": [
+      "Scroll-Scrubbed Laser Film",
+      "Chapter Rail & Counter",
+      "Glass Project Panels"
+    ]
+  },
+  {
     "file": "Axis_02_Controller_Teardown.md",
     "title": "Axis / 02 — Controller Teardown",
     "category": "E-commerce",
