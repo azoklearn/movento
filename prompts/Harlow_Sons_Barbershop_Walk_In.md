@@ -44,8 +44,8 @@ Sizes below are given in u.
   - Night street facade of a dark stone barbershop. "HARLOW & SONS" is in brass letters over two open brass-and-glass doors, with a barber's pole on the right, a potted olive tree on the left and a brass bench. Through the doors you see a long walnut room with a glowing grid ceiling, a row of black leather chairs, and the barber and client at the far end.
 - **Walk-in film (scrubbed by scroll)**, 1920×1080, 25 fps, 106 frames, 4.24 s, one keyframe: https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_084447_3bbaa061-ffaa-47af-b573-8e48391b3571.mp4
   - A single forward dolly from the street through the doors and down the aisle. It ends on a medium-wide shot of the chair: the barber stands on the left holding a straight razor, and the client reclines in a white cape with a towel draped over the chair arm. Steam rises.
-- **Chair idle loop**, same last frame as the film, 4.24 s; loop at 4.0 s: https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_084449_c9b2a33a-5a71-44e2-b94c-ac8a12eb23c4.mp4
-  - The barber shaves slowly while steam drifts. Its first and last frames match the end of the walk film.
+- **Chair idle loop**, starts on almost the same picture as the film's last frame, 4.24 s; loop from 3.9 s with a 0.5 s dissolve: https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_084449_c9b2a33a-5a71-44e2-b94c-ac8a12eb23c4.mp4
+  - The barber shaves slowly while steam drifts. Its first frame is close to the end of the walk film but not identical (the wall lamps, bottles and right-hand chairs sit about 1 px apart at 1920 px, and fine texture and highlights differ), and the client's cheek is covered in foam at 0 s but shaved by 4 s, so both joins need a dissolve.
 - **Story razor loop**, 1664×1248 with thin black bars on the left and right; loop at 4.0 s: https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261216_071431_af41ba8e-788d-4ad6-a33a-8429b27a69e9.mp4
 - **Story still (poster under the loop)**, 1120 px WebP: https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261216_071326_00ec99b9-b53f-4f94-a50b-c5d0f9f9551e.png&w=1120&q=85
 - **Service portraits sheet**, a 2×2 grid of 4 studio portraits on warm grey, 896 px WebP: https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261216_071314_2a52c290-db5f-4d07-8388-a64048ba0516.png&w=896&q=85
@@ -89,7 +89,10 @@ Sizes below are given in u.
   - Below it, a 28×14u chevron that nudges down 5 px and back every 2.2 s.
   - The cue fades out over the first 6% of the walk and is hidden after that.
 - **At the chair** (p ≥ 0.995 and scrollY < WALK + HOLD + viewport height):
-  - **Idle loop:** the idle loop fades in over 0.35 s on top of the canvas. Use two `<video>` players on the same clip; at 4.0 s start the second from 0 and cross-fade it in over 0.2 s, then swap the players. The loop is seamless, so it never jumps.
+  - **Idle loop:** the idle loop fades in over 0.35 s on top of the film's last frame, drawn on the same canvas with the same cover-fit and anchor: each frame, draw the film's last frame, then the loop with `drawImage(video)` and `globalAlpha` going from 0 to 1. Never cut straight to it: the two pictures are not identical.
+  - **Colours:** do not lay the `<video>` over the canvas as a page element. The clips carry no colour tags, and Chrome on a Mac then shows the video brighter than the canvas; drawn on the canvas, both get the same colours.
+  - **Looping:** use two hidden `<video>` players (muted, playsinline) on the same clip; at 3.9 s start the second from 0 and cross-fade it in over 0.5 s while the first runs to its end and holds its last frame, then swap the players. The foam grows back during this dissolve, so a shorter one shows as a jump.
+  - **Optional, only with ffmpeg:** add about four motion-interpolated frames between the film's last frame and the loop's first, end the film on that first frame, and tag the clips as BT.709 with the sRGB transfer.
   - **Bottom gradient:** it covers the lower 46%, from `rgba(10,12,18,.78)` to transparent, and fades in over 0.6 s.
   - **Payoff:** centred, bottom 64u, gap 26u.
     - "Your chair is ready." in Instrument Serif italic, 52u, line-height 1, cream, letter-spacing −.005em.
@@ -98,7 +101,7 @@ Sizes below are given in u.
       - **SEE PRICES:** ghost.
       - **OUR STORY:** ghost.
     - Each payoff element rises 18u and fades in (opacity 0.45 s, transform 0.7 s); the buttons are delayed 0.08 s.
-  - **Scrolling back up:** leaving the chair hides the payoff and the idle loop again. Scrolling back into the walk resets the idle loop to its first frame, so the walk always ends seamlessly on it.
+  - **Scrolling back up:** leaving the chair hides the payoff and the idle loop again. Fade the loop out over 0.12 s while the film holds its last frame for 0.13 s, then ease the film to the scroll position over 0.28 s, so a fast scroll never shows a double image. Once it has faded, reset the idle loop to its first frame.
 - **Buttons, shared style:** Archivo wide 700, 13u, uppercase, letter-spacing .06em, padding 16u × 26u, line-height 1.
   - Hover lifts the button 2 px; transitions take 0.35 s.
   - The ghost style has a 1 px border `rgba(241,238,232,.55)`, a `rgba(15,20,30,.18)` fill and a 6 px backdrop blur; on hover the border turns cream and the fill `rgba(241,238,232,.1)`.
@@ -116,12 +119,12 @@ Sizes below are given in u.
 - **Grid:** two columns, 560u and 1fr, gap 96u, padding 150u top, 66u left, 34u right.
 - **Left column:**
   - "Our story", Instrument Serif italic 32u, ink.
-  - The headline "20 years, / set in / brass." on three lines: Archivo wide 900, 86u, uppercase, line-height .9, letter-spacing −.01em, margin 40u above and 36u below.
+  - The headline "20 years, set in brass.", on four lines on desktop and tablet ("20 / years, / set in / brass.") and three on mobile ("20 years, / set in / brass."): Archivo wide 900, 86u, uppercase, line-height .9, letter-spacing −.01em, margin 40u above and 36u below.
   - Body, Inter 19u, line-height 1.5, max-width 500u: "Since 2004, Harlow & Sons has been a home for classic barbering — sharp cuts, closer shaves and unwavering attention to detail. Built on craft, community and modern tradition, we keep things simple: great service, properly done."
   - An ink "BOOK NOW" button, 40u below the body.
 - **Right column:** a card with aspect ratio 1532/1248.
   - It shows the story still, with the razor loop on top. Crop the loop's black side bars by making the video 108.616% wide with left −4.308%.
-  - The loop plays only while the card is on screen, with the same two-player seamless loop at 4.0 s.
+  - The loop plays only while the card is on screen, with the same two-player method; this clip does end where it starts, so start the second player at 4.0 s and cross-fade over 0.2 s.
 
 ### Services
 - **Grid:** four columns, gap 10u, padding 72u top and 29u left and right.
@@ -180,7 +183,7 @@ Sizes below are given in u.
   - Buttons wrap: BOOK NOW takes a full row on top, with SEE PRICES and OUR STORY side by side below; gap 8u, padding 16u × 20u.
 - **Story:** one column, padding 110u top and 20u at the sides, label 28u, headline 52u, body 17u.
 - **Services:** a 2×2 grid, gap 10u, titles 15u, captions 13.5u. Cards rise with a stagger by column only.
-- **Prices:** not pinned. The header stacks (headline 40u, wraps), and the calculators stack in one column (320u wide, gap 40u). Each receipt prints from its own position on screen: print = clamp((0.92 × viewport height − columnTop) / (0.55 × viewport height)).
+- **Prices:** not pinned. The header stacks (headline 40u, wraps), and the calculators stack in one column (320u wide, gap 40u). Each receipt prints from its own position on the page: end = min(columnTop − 0.37 × viewport height, maximum scroll − 8 px), start = min(columnTop − 0.92 × viewport height, end − 0.4 × viewport height), print = clamp((scrollY − start) / (end − start)), where columnTop is measured from the top of the page. The limit on end matters for the last receipt, which cannot climb as high as the others and would otherwise stop before its torn edge.
 
 ## Reduced motion
 - With `prefers-reduced-motion: reduce`, stop the chevron nudge. Everything else is driven directly by the scroll position, so it follows the user's own scrolling.
@@ -188,4 +191,4 @@ Sizes below are given in u.
 ## Details
 - Set `history.scrollRestoration = 'manual'` and start at the top, so the walk always begins on the street.
 - Recompute layout on resize (width changes, or height changes over 120 px) and after the fonts load.
-- The film's last frame and the idle loop's first frame are the same image, so the hand-off at the chair is invisible.
+- The film's last frame and the idle loop's first frame are close but not the same image: the 0.35 s fade on the shared canvas is what hides the hand-off at the chair.
