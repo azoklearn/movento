@@ -1,19 +1,22 @@
-// The prompt library, from 18 Dec 2026: lifetime (unlimited, paid once) and the
-// prompt packs (PACK_PRICES). The month and the year are off sale; subscribers
-// keep renewing at the price they took.
+// The prompt library, from 20 Dec 2026: lifetime (unlimited, paid once), the
+// 3 months (PRICE_QUARTER, 3 prompt copies a day) and the prompt packs
+// (PACK_PRICES). The month and the year are off sale; subscribers keep
+// renewing at the price they took.
 // Lifetime is a Christmas offer at 145 € until 25 December 2026 included,
-// then 189 €: a real rise, announced on the page (lifetimePriceRises).
+// then 399 €: a real rise, announced on the page (lifetimePriceRises).
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
 export const PRICE_LIFETIME_CHRISTMAS = 145;
-export const PRICE_LIFETIME_STANDARD = 189;
+export const PRICE_LIFETIME_STANDARD = 399;
+// The 3 months, renewed every 3 months, with fair use (3 prompt copies a day).
+export const PRICE_QUARTER = 129;
 export const PRICE_MONTHLY = 19.99;
 export const PRICE_YEARLY = 149.99;
 // The prompt packs, paid once: the same figures on the card (src/App.jsx
 // PROMPT_PACKS) and at the checkout (api/_shared.js MOLLIE_PRICES), so the price
 // shown is the price charged.
 // Each pack under lifetime, and the bigger the pack, the less a prompt costs.
-export const PACK_PRICES = { pack2: 49, pack5: 69, pack10: 99 };
+export const PACK_PRICES = { pack2: 49, pack5: 99, pack10: 149 };
 export const MONTHLY_DAILY_COPIES = 3;
 export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
 export const lifetimePriceRises = (now = Date.now()) => christmasPromoActive(now) && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;

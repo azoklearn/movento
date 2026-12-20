@@ -9,7 +9,7 @@ import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -1117,7 +1117,7 @@ const PLAN_TERMS = [
   // sale (RETIRED_PLANS), its subscribers keep renewing.
   { id: "m1", price: MONTH_ONLY ? PRICING_B_MONTHLY : PROMPT_MONTH_PRICE, anchor: MONTH_ONLY ? PRICING_B_MONTHLY : PROMPT_MONTH_PRICE, days: 30, retired: true, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // Anchors: the same span bought quarter by quarter at the 3-month price.
-  { id: "m3", price: 109, anchor: 109, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
+  { id: "m3", price: PRICE_QUARTER, anchor: PRICE_QUARTER, days: 90, retired: false, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
   // The year: 79 € unlimited, no anchor above its own price (nothing struck).
   { id: "m12", price: PROMPT_YEAR_PRICE, anchor: PROMPT_YEAR_PRICE, days: 365, retired: true, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
 ];
@@ -3957,13 +3957,14 @@ function runSelfTests() {
     console.assert(termOf("m1").price === 29.99 && termOf("m12").price === 149.99 && PRICING_B_MONTHLY === termOf("m1").price, "the month 29,99 €, the year 149,99 €");
     console.assert(FEATURED_TERM?.id === "m1" && FEATURED_OFFER.price === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the bar quotes the month, and no Christmas offer is shown");
   } else {
-    console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.length === (LIFETIME_PLUS_ON_SALE ? 2 : 1), "lifetime alone is on sale");
-    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:49,5:69,10:99" && PROMPT_PACKS.every((p) => p.price < PRICE_LIFETIME), "the packs of 2, 5 and 10 prompts at 49, 69 and 99 €, each under lifetime");
+    console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("m3") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.map((plan) => plan.id).sort().join() === ["lifetime", "m3", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].sort().join(), "lifetime and the 3 months are on sale");
+    console.assert(termOf("m3").price === 129 && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "the 3 months at 129 €, with fair use");
+    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:49,5:99,10:149", "the packs of 2, 5 and 10 prompts at 49, 99 and 149 €");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 145 : 189) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 145 € until Christmas, then 189 €");
+    console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 145 : 399) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 145 € until Christmas, then 399 €");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
-  console.assert(["m3", "monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
+  console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
   console.assert(pricingVariant("") === "A" && ["A", "B"].includes(PRICING_VARIANT) && (PRICING_TEST.active || PRICING_VARIANT === "A"), "the pricing test draws A or B, and A without a visitor id or once it is off");
   // A card may not promise an extra its kind is not granted: the card is the
   // promise, EBOOK_KINDS and SUPPORT_KINDS are what keep it, and the two going
@@ -8393,7 +8394,7 @@ function CgvPage() {
           <li><strong className="text-white/75">Packs de prompts</strong> : {PROMPT_PACKS.map((p) => `${p.size} prompts pour ${eur(p.price)}`).join(", ")}, en un seul paiement, sans abonnement. Tu choisis les prompts dans la bibliothèque juste après le paiement et tu les gardes sans limite de durée.</li>
           <li>L'abonnement mensuel n'est plus proposé à l'achat depuis le 18 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
-          <li>L'abonnement de 3 mois n'est plus proposé à l'achat. Ceux déjà souscrits se renouvellent aux conditions de leur souscription, jusqu'à résiliation.</li>
+          <li>Abonnement 3 mois : {eur(PRICE_QUARTER)}, renouvelé tous les 3 mois jusqu'à résiliation, avec un usage raisonnable de {MONTHLY_DAILY_COPIES} copies de prompt par jour. Les abonnements 3 mois souscrits avant le 20 décembre 2026 se renouvellent au prix de leur souscription.</li>
         </ul>
         <p>Les prix sont indiqués en euros, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
       </div>

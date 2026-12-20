@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, lifetimePromptPrice } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, lifetimePromptPrice } from "../shared/prompt-pricing.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
 export const CUSTOM_PROMPTS_REPO = "https://raw.githubusercontent.com/azoklearn/movento/main/prompts/";
@@ -528,7 +528,8 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //   m12                     79.00 a year (PRICE_YEARLY), unlimited, on sale
 //                           again from 7 Dec 2026; the years taken before renew
 //                           at their own amount.
-// (3 months, 109.00, is off sale; MOLLIE_M3_PRICE stays for its renewals.)
+// (3 months: back on sale from 20 Dec 2026 at PRICE_QUARTER; a renewal charges
+// the amount its subscription was made with, so earlier subscribers keep theirs.)
 // The site switches to Mollie with CHECKOUT_PROVIDER=mollie.
 export const mollieReady = () => Boolean(process.env.MOLLIE_API_KEY);
 export const mollieTestMode = () => String(process.env.MOLLIE_API_KEY || "").startsWith("test_");
@@ -550,7 +551,7 @@ export const LIFETIME_PLANS = new Set(["lifetime", "lifetime_plus"]);
 export const LIFETIME_ALL_OPTIONS_BEFORE = Date.parse("2026-11-23T05:00:00Z");
 export const MOLLIE_PRICES = {
   m1: PRICE_MONTHLY.toFixed(2),
-  m3: Number(process.env.MOLLIE_M3_PRICE || 109).toFixed(2),
+  m3: PRICE_QUARTER.toFixed(2),
   m12: PRICE_YEARLY.toFixed(2),
   get lifetime() { return lifetimePromptPrice().toFixed(2); },
   get lifetime_plus() { return lifetimePrice("lifetime_plus"); },
@@ -919,9 +920,9 @@ export function bestCheckoutUrl(plan) {
 // their renewals.
 // lifetime_plus (lifetime with every option) is off sale: the options are
 // offered after the lifetime payment instead; its buyers keep them.
-// From 14 Dec 2026 the month (39 €) and lifetime (89 €) are on sale; the year
-// is off sale too. Its subscribers keep their access and their renewals.
-export const RETIRED_PLANS = new Set(["m1", "m3", "monthly", "yearly", "lifetime_plus", "m12", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+// From 20 Dec 2026 lifetime, the 3 months and the packs are on sale; the month
+// and the year are off sale. Their subscribers keep their access and renewals.
+export const RETIRED_PLANS = new Set(["m1", "monthly", "yearly", "lifetime_plus", "m12", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a
