@@ -14,6 +14,11 @@ import "./index.css";
 // appends checkout_status=success. Catch that anywhere and route the buyer to
 // the dedicated /success page — no dependency on the exact Whop redirect setting.
 if (typeof window !== "undefined") {
+  // The search-engine pages are files at <path>/index.html (scripts/seo-pages.mjs):
+  // should a host answer "/pricing/" for them, the app still reads "/pricing".
+  if (window.location.pathname.length > 1 && window.location.pathname.endsWith("/")) {
+    window.history.replaceState(window.history.state, "", window.location.pathname.replace(/\/+$/, "") + window.location.search + window.location.hash);
+  }
   // Keep the private transfer link through sign-in without sending it to analytics.
   if (window.location.pathname === "/app/sites" && /^#transfert=[A-Za-z][A-Za-z0-9_-]{9}\.[A-Za-z0-9_-]{43}$/.test(window.location.hash)) {
     try { sessionStorage.setItem("movento.siteTransfer", window.location.hash.slice(11)); } catch { /* storage disabled */ }
