@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Axis_02_Controller_Teardown.md",
+    "title": "Axis / 02 — Controller Teardown",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/game-controller.mp4",
+    "tags": [
+      "Scroll-Scrubbed Teardown Film",
+      "Red Pulse Circuit Flight",
+      "Eleven-Part Inspector"
+    ]
+  },
+  {
     "file": "Noccio_Peanut_Butter_Pasta_Pour.md",
     "title": "Noccio — Peanut Butter Pasta Pour",
     "category": "E-commerce",

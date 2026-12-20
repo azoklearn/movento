@@ -141,6 +141,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Axis / 02 — Controller Teardown", category: "E-commerce", type: "Landing", file: "Axis_02_Controller_Teardown.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/game-controller.mp4", tags: ["Scroll-Scrubbed Teardown Film", "Red Pulse Circuit Flight", "Eleven-Part Inspector"], gradient: "from-[#8a8a8c] via-[#d5161c] to-[#1b1b1c]" },
   { title: "Noccio — Peanut Butter Pasta Pour", category: "E-commerce", type: "Landing", file: "Noccio_Peanut_Butter_Pasta_Pour.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/peanut-pasta.mp4", tags: ["Scroll-Scrubbed Pour", "Colour-Band Headlines", "Pop-Open Boxes"], gradient: "from-[#FDE9AE] via-[#9B1013] to-[#5E070B]" },
   { title: "KOKO — Coconut Water Crack Film", category: "E-commerce", type: "Hero", file: "Koko_Coconut_Water_Crack_Film.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coconut-water.mp4", tags: ["Scroll Film", "Dual 16:9 / 9:16 Footage", "Scene Text Timing"], gradient: "from-[#ffffff] via-[#0b8f8a] to-[#06504d]" },
   { title: "Oat & Ember — Pour in Spirals", category: "E-commerce", type: "Landing", file: "Oat_Ember_Pour_In_Spirals.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coffee-spiral-scroll.mp4", tags: ["Spiral Splash Intro", "Chroma-Keyed Film", "3D Bag Carousel"], gradient: "from-[#F2ECE4] via-[#C9A27E] to-[#3B2719]" },
@@ -547,6 +548,7 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Axis_02_Controller_Teardown.md",
   "Noccio_Peanut_Butter_Pasta_Pour.md",
   "Koko_Coconut_Water_Crack_Film.md",
   "Oat_Ember_Pour_In_Spirals.md",
