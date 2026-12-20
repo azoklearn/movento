@@ -1,6 +1,50 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Noccio_Peanut_Butter_Pasta_Pour.md",
+    "title": "Noccio — Peanut Butter Pasta Pour",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/peanut-pasta.mp4",
+    "tags": [
+      "Scroll-Scrubbed Pour",
+      "Colour-Band Headlines",
+      "Pop-Open Boxes"
+    ]
+  },
+  {
+    "file": "Koko_Coconut_Water_Crack_Film.md",
+    "title": "KOKO — Coconut Water Crack Film",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coconut-water.mp4",
+    "tags": [
+      "Scroll Film",
+      "Dual 16:9 / 9:16 Footage",
+      "Scene Text Timing"
+    ]
+  },
+  {
+    "file": "Oat_Ember_Pour_In_Spirals.md",
+    "title": "Oat & Ember — Pour in Spirals",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coffee-spiral-scroll.mp4",
+    "tags": [
+      "Spiral Splash Intro",
+      "Chroma-Keyed Film",
+      "3D Bag Carousel"
+    ]
+  },
+  {
+    "file": "Wildroot_Orchard_Pie_Scroll.md",
+    "title": "Wildroot — Orchard Pie Scroll Story",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/orchard-pie-scroll.mp4",
+    "tags": [
+      "Chroma-Keyed Video",
+      "Scroll Warp",
+      "Rising Plum Section"
+    ]
+  },
+  {
     "file": "Salterne_Filled_Chocolate_Bar_Build.md",
     "title": "Salterne — Filled Chocolate Bar Build",
     "category": "E-commerce",
