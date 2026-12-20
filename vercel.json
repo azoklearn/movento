@@ -19,6 +19,15 @@
     },
     { "handle": "filesystem" },
     {
+      "src": "^/(prompts|pricing)/?$",
+      "dest": "/$1/index.html"
+    },
+    {
+      "src": "^/prompt/([a-z0-9-]+)/?$",
+      "dest": "/prompt/$1/index.html",
+      "check": true
+    },
+    {
       "src": "^/(?!api/).*$",
       "dest": "/index.html"
     }
