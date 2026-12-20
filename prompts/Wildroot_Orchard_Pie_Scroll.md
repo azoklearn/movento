@@ -35,7 +35,7 @@ Recreate it exactly as described below: every element, colour, size, position, f
 Video beats, in video seconds:
 | Time | What happens |
 |---|---|
-| 0–0.4 s | The branch with three apples rises out of the top of the frame. |
+| 0–0.6 s | The branch with three apples rises out of the top of the frame. |
 | 0.125–0.6 s | A single red apple with two leaves rises into view. |
 | 0.6–1.5 s | The apple hangs. |
 | 1.5–1.75 s | The apple drops into a white bowl that rises from below. |
@@ -153,18 +153,40 @@ The page's scroll height is `spacer.height = H + UNITS × 20 × (H/900)` px, whe
 The clip was generated on flat chroma blue, not green, because the leaves are green. Draw it to the full-screen canvas with a textured quad. The canvas is sized to `W × H × devicePixelRatio`, with the ratio capped at 2.
 
 - **Vertex shader:** `v = p; q = r.xy + p*r.zw; gl_Position = vec4(q.x*2−1, 1−q.y*2, 0, 1)`, where `r` is the video rectangle normalised to the canvas.
-- **Fragment shader:**
+- **Fragment shader:** it solves the share of blue in each edge pixel and takes it out, then clamps the violet light that is left. Away from an edge only strong blue is removed, so the purple oven stays solid.
   ```
-  vec4 c = texture2D(t, v);
-  float m = max(c.r, c.g);
-  float d = c.b - m;
-  float a = 1.0 - smoothstep(0.12, 0.34, d);
-  vec3 col = vec3(c.r, c.g, min(c.b, m*0.97 + 0.02));   // blue spill clamp
-  gl_FragColor = vec4(col*a, a);
+  precision highp float;
+  varying vec2 v; uniform sampler2D t; uniform float warm, feather, dome;
+  float blue(vec2 p){ vec3 c = texture2D(t, p).rgb; return c.b - max(c.r, c.g); }
+  void main(){
+    vec3 c = texture2D(t, v).rgb;
+    float d = blue(v), n1 = 0., n2 = 0.;
+    for (int i = 0; i < 8; i++) {                      // is the blue screen 3 px or 12 px away?
+      float a = float(i) * .785398;
+      vec2 o = vec2(cos(a) * 3./1920., sin(a) * 3./1080.);
+      n1 = max(n1, blue(v + o)); n2 = max(n2, blue(v + o*4.));
+    }
+    float near = smoothstep(.25, .6, n1);
+    float edge = max(near, mix(.5, 1., warm) * smoothstep(.25, .6, n2));
+    float lo = mix(.24, 0., near);
+    float share = clamp(1. - (d - lo) / (.74 - lo), 0., 1.);   // how much of the pixel is the subject
+    vec3 col = clamp((c - (1. - share) * vec3(0., .23, 1.)) / max(share, .15), 0., 1.);
+    float m = max(col.r, col.g), least = min(col.r, col.g), avg = .5 * (col.r + col.g);
+    float inside = mix(m*.97 + .02, mix(avg, least, smoothstep(.3, .65, col.g)), warm);
+    float rim = mix(avg, mix(avg, least, .8), warm) * .95;
+    col.b = min(col.b, mix(inside, rim, edge));                // blue spill clamp
+    float a = smoothstep(.22, .92, share);
+    if (feather > 0.) {                                        // mobile only
+      float x = (v.x - .5) / .3, top = dome * (.015 + .34*x*x);
+      a *= smoothstep(top, top + mix(feather, .006, dome), v.y);
+    }
+    gl_FragColor = vec4(col*a, a);
+  }
   ```
+  With `ts` the time in seconds of the frame on screen, `warm = 1 − smoothstep(4, 4.1, ts) × (1 − smoothstep(6.36, 6.44, ts))`: it is 0 only while the purple oven is in the picture (1 for the poster). `feather` and `dome` are 0 on desktop. On mobile `feather = .12` softens the top edge of the picture, and `dome = smoothstep(4.02, 4.1, ts) × (1 − smoothstep(5.98, 6.3, ts))` gives the oven its dome outline.
 - Use a premultiplied-alpha context (`{premultipliedAlpha: true, alpha: true, antialias: false}`), blending `ONE, ONE_MINUS_SRC_ALPHA`, LINEAR filtering and CLAMP_TO_EDGE wrapping. Upload with `texImage2D` the first time, then `texSubImage2D` while the size stays the same.
-- **Video rectangle on desktop:** cover the viewport at 16:9 (`vw = max(W, H × 16/9)`, `vh = vw × 9/16`), centred horizontally. Vertically, `y = 20u` when `vh + 20u ≥ H`; otherwise centre it. The 20u offset lets the branch clear the nav.
-- **Video rectangle on mobile:** `vw = min(W × 1.7, H × 0.8)`, `vh = vw × 0.5625`, centred horizontally, bottom-anchored at `y = H − vh − 0.03H`, below the copy.
+- **Video rectangle on desktop** (`sec` = video seconds at the playhead, from VMAP in section 9): `fit = H × 16/9`, `vw = fit + (max(W, fit) − fit) × smoothstep(.5, 1.4, sec)`, `vh = vw × 9/16`, centred horizontally. On screens wider than 16:9 the branch therefore fits the height and stays clear of the headline, then the picture grows to cover the viewport while the apple hangs. Vertically, `y = 20u × (1 − smoothstep(0, .5, sec) + smoothstep(6.4, 6.9, sec)) − .6 × (vh − H)`. The 20u offset lets the branch clear the nav and sets the final board; in between the picture reaches the top edge, so no bare strip shows above the oven.
+- **Video rectangle on mobile:** `vw = min(W × 1.7, H × 0.8)`, `vh = vw × 0.5625`, centred horizontally, flush with the bottom of the screen at `y = H − vh`, below the copy.
 - Show the poster until a real frame is ready.
 
 ## 8. Frame cache and scrubbing
@@ -197,6 +219,8 @@ if (|d| < .02 && |vel| < .5) { cur = target; vel = 0 }
 
 Track the scroll direction (the sign of `d`) for decode prefetching. Then `f` = WARP interpolated linearly at `cur`, clamped to 20–224. Everything below is computed from `f`. Every offset is in 1440×900 design px, multiplied by `u` on desktop and by `H/900` on mobile.
 
+**Squarer windows.** `frameTop = (H − 900u)/2` on desktop and 0 on mobile: the room above and below the frame. A layer that is off stage moves that much further, or it would wait in sight. Add to its `translateY`, in px: hero `−frameTop × min(1, travel/815)` (`travel` = the upward hero offset in design px); section 2 `+frameTop × clamp((S2(f) − 96)/824, 0, 1)`; s4 `+frameTop × e/900`.
+
 **Video frame for `f`.** VMAP gives the beat points (pairs of reel frame → video seconds). Interpolate between them with one monotone cubic (Fritsch–Carlson) through every point, so the video speed changes smoothly between beats; segments with no change keep zero slope. The position `x = seconds × 25 − .5`, clamped to 0–177.
 
 **Seam frames.** The clip repeats a frame at each 1 s seam: frames 24, 49, 73, 99 and 124 are copies of the frame before. Skip them and spread the rest evenly, so motion never stalls. REAL is the list of the 173 other frames. Map `x` to a list position with a piecewise-linear table: [0, 0], then for each pair of neighbouring seam frames their midpoint `m` → `m − (seam frames below m)`, then [177, 172]. The video frame shown is `REAL[round(position)]`.
@@ -215,15 +239,15 @@ const S2=[[44,920],[45,897],[46,872],[47,852],[48,837],[49,822],[50,806],[51,790
 ```
 
 **Final section and plum.** `e = EDGE(f)`, linearly interpolated (reel frame → top edge in design px).
-- The s4 layer gets `translateY(e)`.
-- `.bg-plum` (absolute, 200vh tall, plum) gets `translateY(frameTop + e·k)`, where `frameTop = (H − 900u)/2` on desktop and 0 on mobile.
+- The s4 layer gets `translateY(e)`, plus the `frameTop` share above.
+- `.bg-plum` (absolute, 200vh tall, plum) gets `translateY(min(e, 900 − 40 × smoothstep(151.6, 151.9, f)) / 900 × H)` px, so it starts exactly below the screen and ends at its top. The 40 units shown early fill the gap that opens under the oven when it starts to lift, before the section is due.
 ```
 const EDGE=[[0,900],[160,900],[161,896],[162,888],[163,872],[164,852],[165,824],[166,796],[167,760],[168,712],[169,660],[170,604],[171,540],[172,472],[173,412],[174,352],[175,304],[176,260],[177,224],[178,200],[179,180],[180,168],[181,160],[182,156],[183,148],[192,88],[193,84],[194,76],[195,72],[196,68],[214,0],[240,0]];
 ```
 
 **Bottom UI rise.** `pu = f < 201 ? 0 : min(1, (f − 201)/21)`; the `.ui` group gets `translateY(110 × (1 − easeOutCubic(pu)))`, where `easeOutCubic(x) = 1 − (1 − x)³`. The badge never rotates.
 
-**UI colour switching.** Let `ey` be the plum edge on screen, and let `oven` be true on desktop while the displayed video time is between 4.45 s and 6.3 s, when the oven fills the screen. Then:
+**UI colour switching.** Let `ey = e / 900 × H` be the plum edge on screen in px (without the early 40 units), and let `oven` be true on desktop while the displayed video time is between 4.45 s and 6.3 s, when the oven fills the screen. Then:
 - The nav is cream when `oven || ey < 42`.
 - The rail is cream when `oven ||` the edge is above the rail's vertical centre.
 - The chevrons are cream when `oven || ey < H/2`.
@@ -251,6 +275,6 @@ With `prefers-reduced-motion: reduce`:
 
 - Text sits at the top of the screen and the transparent video plays below it.
 - The plum section rises over the full screen.
-- The oven appears as a dome at the bottom, and the UI does not switch to cream for it.
+- The oven appears as a dome at the bottom (the `dome` outline of the key shader), and the UI does not switch to cream for it.
 - The nav collapses to the logo, Sign In and a menu button.
 - There is no sideways scroll.

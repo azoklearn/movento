@@ -7,8 +7,8 @@ One HTML file, inline CSS and JS. The film is an image sequence drawn on a 2D ca
 ## 1. Fonts and colours
 
 - **Anton** 400 (ultra-condensed display): headlines, wordmark, nav, buttons, labels, prices, times. Always uppercase.
-- **Noto Serif Display** italic 500 and 600: all running text.
-- Google Fonts: `https://fonts.googleapis.com/css2?family=Anton&family=Noto+Serif+Display:ital,wght@1,500;1,600&display=swap`
+- **Noto Serif Display** italic 500: all running text.
+- Google Fonts: `https://fonts.googleapis.com/css2?family=Anton&family=Noto+Serif+Display:ital,wght@1,500&display=swap`
 - Stacks: `"Anton",Impact,"Arial Narrow",sans-serif` and `"Noto Serif Display",Georgia,serif`. The standalone embeds the latin woff2 files as base64.
 
 | Token | Value | Use |
@@ -26,7 +26,7 @@ One HTML file, inline CSS and JS. The film is an image sequence drawn on a 2D ca
 
 ## 2. Assets (use these exact URLs)
 
-**The pour clip** (1920 × 1080, 24 fps, 193 frames, 8 s, no sound): https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_092544_4e2e4cd2-4881-422d-baca-4092fef88295.mp4
+**The pour clip** (HEVC, 1920 × 1080, 24 fps, 193 frames, 8 s, no sound): https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_092544_4e2e4cd2-4881-422d-baca-4092fef88295.mp4
 
 The page does not play this clip in a `<video>`. It fetches the file (3.5 MB) once, decodes all 193 frames in a worker and keeps them as images, numbered 1 to 193 (see 4.2). Library, worker only: `https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js`. In the clip the camera moves only straight down, and the background is three flat bands: red, butter yellow, red, with hard horizontal edges.
 
@@ -63,7 +63,7 @@ footer.end                  h2 + sentence + button + footer row
 dialog#bag                  the bag
 ```
 
-The script adds class `scrub` to `<html>` unless reduced motion is on. Without it the three beats are ordinary stacked full-height panels, each with its own background still (the three scene keyframes as `<img>`, `object-fit: cover`, anchored right). The same happens in browsers without `VideoDecoder` or `OffscreenCanvas`.
+The script adds class `scrub` to `<html>` unless reduced motion is on. Without it the three beats are ordinary stacked full-height panels, each with its own background still (the three scene keyframes as `<img>`, `object-fit: cover`, anchored right). The same happens in browsers without `VideoDecoder` or `OffscreenCanvas`, or that cannot decode HEVC.
 
 ## 4. The film
 
@@ -77,7 +77,7 @@ The script adds class `scrub` to `<html>` unless reduced motion is on. Without i
 
 `h1`: `min(11.4vw, 22vh)`; `h2`: `min(8.6vw, 16.5vh)`. Sentences: `clamp(18px, 1.6vw, 26px)`, line-height 1.28, max-width 15em (12.5em in beat 2), 22px below the headline; the button 26px below that. Text sits at the left with `--pad`.
 
-**Nav** (absolute at the top of the stage, padding `20px var(--pad)`, gap `clamp(20px, 3.4vw, 52px)`): wordmark "NOCCIO" in Anton `clamp(34px, 3.4vw, 52px)`; links "Pasta" and "Cook"; "Bag (0)" pushed to the far right (a button that opens the bag). Links underline on hover (2px, offset 5px). The nav is butter by default and switches to red (`.on-butter`) while the yellow band is under it.
+**Nav** (absolute at the top of the stage, padding `20px var(--pad)`, gap `clamp(20px, 2.1vw, 34px)`, plus `clamp(0px, 1.6vw - 6px, 22px)` more after the wordmark): wordmark "NOCCIO" in Anton `clamp(34px, 3.4vw, 52px)`; links "Pasta" and "Cook"; "Bag (0)" pushed to the far right (a button that opens the bag). Links underline on hover (2px, offset 5px). The nav is butter by default and red exactly where the yellow band is under it, letter by letter (see 4.5).
 
 **Tags** (wide screens only): three red Anton labels, each a 2px line that grows from the left followed by text, placed at fractions of the video frame so they point at the food:
 
@@ -92,7 +92,7 @@ Font `clamp(15px, 1.2vw, 20px)`; the line draws in .45s (`cubic-bezier(.2,.7,.2,
 ### 4.2 Loading
 
 Seeking a `<video>` is far too slow to scrub, so the clip is turned into images once:
-1. A worker `importScripts` mp4box, fetches the mp4, demuxes every sample and builds the decoder description from the `avcC` box (written to a DataStream, first 8 bytes removed).
+1. A worker `importScripts` mp4box, fetches the mp4, demuxes every sample and builds the decoder description from the `hvcC` box (the clip is HEVC, so there is no `avcC` box; written to a big-endian DataStream, first 8 bytes removed). Before decoding, check the configuration with `VideoDecoder.isConfigSupported()`: some browsers cannot decode HEVC. If it is not supported, or the decoder fails, remove `scrub` from `<html>` so the three still panels take over.
 2. A `VideoDecoder` decodes every chunk. Each frame is drawn to an `OffscreenCanvas` of 1600 × 900 (960 × 540 on screens under 600px wide), converted to a JPEG blob at quality .9 and posted with its index (frames are indexed by sorted timestamp). No more than about 6 frames wait at once.
 3. On the main thread each blob becomes an `Image` through an object URL and is marked ready.
 4. Until the first frames arrive, the scene 1 still stands in as frame 1, so the jar is on screen at once. Whatever frame is wanted, the nearest ready one is drawn.
@@ -117,9 +117,9 @@ E2 = [2.709,2.709,2.709,2.709,2.709,2.709,2.709,2.709,2.708,2.706,2.704,2.701,2.
 
 ### 4.5 Text that rides with the picture (wide screens)
 
-Each beat has a centre in the film's own space, in frame heights from the top of frame 1: **.5**, **1.95** and **S[192] + .46 = 3.178**. Its screen position is `frameTop + (centre − S) × frameHeight`, applied as a `translate3d`, with the block vertically centred on that point. So the headlines scroll up exactly as fast as the picture and each stays inside its colour band. A beat fades out as it nears the top: opacity = clamp((y / H − .2) / .14), hidden at 0.
+Each beat has a centre in the film's own space, in frame heights from the top of frame 1: **.5**, **1.95** and **S[192] + .46 = 3.178**. Its screen position is `frameTop + (centre − S) × frameHeight`, applied as a `translate3d`, with the block vertically centred on that point. So the headlines scroll up exactly as fast as the picture and each stays inside its colour band. A beat fades out as it nears the top: opacity = clamp((y / H − .2) / .14), hidden at 0. That alone lets a tall headline slide through the nav, so the layer holding the beats and tags also has a fixed `mask-image`: `linear-gradient(transparent N, #000 calc(N + F))`, N = nav height − 8px, F = the distance from N to the top of the highest block at rest (beat 1 at the start, beat 3 at the end), kept between 2px and 48px. On low screens, lower the centre of beat 3 just enough for its block to rest at least 6px below the nav.
 
-The tag list is translated the same way, anchored to frame 97 (`S[96]`). The nav gets `.on-butter` while E1 is above 46px and E2 is below 46px.
+The tag list is translated the same way, anchored to frame 97 (`S[96]`). The nav changes colour on the band edge itself: a red copy of it (`aria-hidden`, `pointer-events: none`) lies on top of the butter one, cut with `clip-path: inset()` to the strip between the two edges, each at `frameTop + E × frameHeight`. The butter letters left under it vanish into the yellow band. The real nav gets `.on-butter`, which only turns its focus ring red, while E1 is above 46px and E2 is below 46px.
 
 ## 5. Tall screens (aspect ratio 3:2 or narrower)
 
@@ -127,7 +127,7 @@ The tag list is translated the same way, anchored to frame 97 (`S[96]`). The nav
 - The video occupies the lower 63% of the screen (cover-fitted there, centred on the stream at 64.5% of the frame width); the upper 37% is filled with the band colours, continued up from the edges in the frame, and the top 24% of the video is blended into them with a soft gradient, so the screen reads as one field of colour with the pour fading in under the headline.
 - The three beats sit in the same place (top 66px, bottom 58%), vertically centred, and each is clipped to its own colour band, so the passing edge wipes one headline into the next. Headlines `min(21vw, 10.4svh)` and `min(18vw, 7.8svh)`; the third line break of beat 2 is removed.
 - Scroll pacing rests on each scene and hurries through the colour changes. Progress → frame: 0 → 0, .1 → 14, .36 → 98, .6 → 117, .74 → 148, .85 → 182, 1 → 192, linear between.
-- After the edge has left the video (frames 85 and 171), the colour above continues to slide off the top over the next 11 frames.
+- After the edge has left the video (frames 85 and 171), the colour above continues to slide off the top over the next 11 frames; the headlines and the red nav copy are cut on that sliding edge. The mask of 4.5 is not used here.
 
 Landscape screens under 520px tall: smaller headlines (`min(9vw, 19vh)` and `min(8vw, 15.5vh)`), 17px sentences, no tags.
 
@@ -141,7 +141,7 @@ Padding `clamp(72px, 10vw, 150px) var(--pad) clamp(72px, 8vw, 120px)`. Headline 
 | Rigatoni | $9 | Ridged outside, hollow inside. Carries the most sauce. |
 | Fusilli | $9 | Catches crushed peanuts in every turn. |
 
-Each card: the box clip; a row with the name left and price right (Anton 24px) above a 2px red rule; the sentence (max 20em); a red button "Add to bag" pinned to the bottom of the card.
+Each card: the box clip; a 2px red rule with, below it, a row with the name left and price right (Anton 24px); the sentence (max 20em); a red button "Add to bag" pinned to the bottom of the card.
 
 **The box clips** are drawn 126% as wide as their column and shifted left (by 18.3%, 13.4% and 11.9% of that width for the three shapes) so the box itself sits on the column while the pasta can jump beyond it. `mix-blend-mode: darken` makes the clip's yellow background vanish into the page's yellow, so there is no visible edge. `pointer-events: none` on the clip. They are still until used: `preload="none"`, switched to `auto` when within 600px of the viewport. Hovering a card with a mouse (or tapping it, but not its button) plays its clip once from the start at **1.8× speed**; it does nothing while already playing or with reduced motion.
 
@@ -160,7 +160,7 @@ Two columns (5fr 7fr, gap `clamp(40px, 6vw, 110px)`). Left: "DINNER IN NINE MINU
 
 ## 8. End (butter background, red type)
 
-"CONTAINS PEANUTS. OBVIOUSLY." at `clamp(50px, 9vw, 150px)`; "Also contains wheat. If either one is a problem for you or someone at your table, this isn't your pasta." (max 32em); red button "Pick a box" → shop. Then a footer row above a 2px rule: the wordmark left, links "Pasta", "Cook", "Back to the jar" right.
+"CONTAINS PEANUTS. OBVIOUSLY." at `clamp(50px, 9vw, 150px)`; "Also contains wheat. If either one is a problem for you or someone at your table, this isn't your pasta." (max 32em); red button "Pick a box" → shop. Then a footer row below a 2px rule: the wordmark left, links "Pasta", "Cook", "Back to the jar" right.
 
 ## 9. Bag
 
@@ -170,13 +170,13 @@ A native `<dialog>` opened with `showModal()`: a butter panel on the right edge,
 
 Up to 820px wide: the shop becomes one column (cards max 420px, gap 36px); the cook section is one column with a non-sticky headline and 96px time column.
 
-Reduced motion (or no WebCodecs): no `scrub` class, so the film is three plain stacked panels with still frames; box clips do not play; all transitions are off.
+Reduced motion (or no WebCodecs, or no HEVC decoder): no `scrub` class, so the film is three plain stacked panels with still frames; box clips do not play; all transitions are off.
 
 ## 11. Acceptance checks
 
 - At the top: a deep red screen, "FOLLOW THE DRIP." at the left, the jar pouring at the top right.
 - Scrolling moves straight down the pour with no cut; the yellow band rises from the bottom with "IT PICKS THINGS UP." inside it and the three ingredient tags drawing in; then red again with the bowl and "THEN IT LANDS."
-- Each headline moves at exactly the speed of the picture and never crosses a band edge in the wrong colour; the nav turns red while yellow is behind it.
+- Each headline moves at exactly the speed of the picture and never crosses a band edge in the wrong colour; the nav is red exactly where yellow is behind it, even when the edge crosses its letters.
 - In the shop, hovering a box plays its lid-open clip once, with no rectangle visible around the clip.
 - The bag counts boxes, totals at $9 each, and closes on backdrop click.
 - On a phone the pour sits in the lower part of the screen under the headline and the colours wipe through the text. No horizontal scroll.
