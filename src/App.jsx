@@ -141,6 +141,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Noor Halvik — Laser Thread Portfolio", category: "Portfolio", type: "Landing", file: "Noor_Halvik_Laser_Thread_Portfolio.md", demo: "https://galerie-movento.vercel.app/halvik/", preview: "https://movento.dev/prompt-assets/halvik/preview.mp4", tags: ["Scroll-Scrubbed Laser Film", "Chapter Rail & Counter", "Glass Project Panels"], gradient: "from-[#0a0506] via-[#e0102a] to-[#1e5c3a]" },
   { title: "Axis / 02 — Controller Teardown", category: "E-commerce", type: "Landing", file: "Axis_02_Controller_Teardown.md", demo: "https://galerie-movento.vercel.app/axis-02/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/game-controller.mp4", tags: ["Scroll-Scrubbed Teardown Film", "Red Pulse Circuit Flight", "Eleven-Part Inspector"], gradient: "from-[#8a8a8c] via-[#d5161c] to-[#1b1b1c]" },
   { title: "Noccio — Peanut Butter Pasta Pour", category: "E-commerce", type: "Landing", file: "Noccio_Peanut_Butter_Pasta_Pour.md", demo: "https://galerie-movento.vercel.app/noccio/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/peanut-pasta.mp4", tags: ["Scroll-Scrubbed Pour", "Colour-Band Headlines", "Pop-Open Boxes"], gradient: "from-[#FDE9AE] via-[#9B1013] to-[#5E070B]" },
   { title: "KOKO — Coconut Water Crack Film", category: "E-commerce", type: "Hero", file: "Koko_Coconut_Water_Crack_Film.md", demo: "https://galerie-movento.vercel.app/koko/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coconut-water.mp4", tags: ["Scroll Film", "Dual 16:9 / 9:16 Footage", "Scene Text Timing"], gradient: "from-[#ffffff] via-[#0b8f8a] to-[#06504d]" },
@@ -548,6 +549,7 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Noor_Halvik_Laser_Thread_Portfolio.md",
   "Axis_02_Controller_Teardown.md",
   "Noccio_Peanut_Butter_Pasta_Pour.md",
   "Koko_Coconut_Water_Crack_Film.md",
@@ -2794,7 +2796,7 @@ const DISCOVERY = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "other", label: ["Other", "Autre"] },
 ];
-function DiscoverySurvey({ className = "", onDone }) {
+function DiscoverySurvey({ className = "", onDone, large = false }) {
   const [done, setDone] = useState(() => { try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
   const [other, setOther] = useState(null);
   const [busy, setBusy] = useState("");
@@ -2817,18 +2819,18 @@ function DiscoverySurvey({ className = "", onDone }) {
     setBusy("");
   }
   return (
-    <motion.div data-discovery initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.3 }} className={`rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
+    <motion.div data-discovery initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.3 }} className={`rounded-[24px] bg-[#0c0c0e] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] ${large ? "px-6 py-9 text-center sm:px-10 sm:py-12" : "p-5 sm:p-6"} ${className}`}>
       {done === "thanks" ? (
-        <p className="text-center text-[15px] font-semibold text-white">{t("Thanks! 🙏", "Merci ! 🙏")}</p>
+        <p className={`text-center font-semibold text-white ${large ? "text-[22px]" : "text-[15px]"}`}>{t("Thanks! 🙏", "Merci ! 🙏")}</p>
       ) : (
         <>
-          <p className="text-[17px] font-semibold tracking-[-0.02em] text-white">{t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}</p>
-          <p className="mt-1 text-[13px] text-white/50">{t("One tap, it helps us a lot.", "Un clic, ça nous aide beaucoup.")}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <p className={`font-semibold tracking-[-0.02em] text-white ${large ? "text-[28px] leading-tight sm:text-[34px]" : "text-[17px]"}`}>{t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}</p>
+          <p className={`mt-1 text-white/50 ${large ? "mt-2 text-[15px]" : "text-[13px]"}`}>{t("One tap, it helps us a lot.", "Un clic, ça nous aide beaucoup.")}</p>
+          <div className={`flex flex-wrap gap-2 ${large ? "mt-7 justify-center gap-2.5" : "mt-4"}`}>
             {DISCOVERY.map((o) => (
               <button key={o.id} type="button" disabled={Boolean(busy)} aria-pressed={other !== null && o.id === "other"}
                 onClick={() => (o.id === "other" ? setOther((v) => (v === null ? "" : v)) : send(o.id))}
-                className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition disabled:opacity-60 ${o.id === "other" && other !== null ? "bg-white text-black" : "bg-white/[0.07] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.12]"}`}>
+                className={`inline-flex items-center gap-2 rounded-full font-medium transition disabled:opacity-60 ${large ? "h-12 px-5 text-[15px]" : "h-10 px-4 text-[14px]"} ${o.id === "other" && other !== null ? "bg-white text-black" : "bg-white/[0.07] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.12]"}`}>
                 {busy === o.id && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
                 {Array.isArray(o.label) ? t(...o.label) : o.label}
               </button>
@@ -2879,8 +2881,8 @@ function DiscoveryChoice({ value, onChange }) {
 
 // "Où as-tu découvert Movento ?" for a buyer who never answered it (they
 // bought before it existed, or left /success without scrolling to it): a
-// card at the bottom of the screen a few seconds into the visit, once no
-// other dialog is open. "Plus tard" puts it off until the next visit.
+// full-screen window a few seconds into the visit, once no other dialog is
+// open. "Plus tard" puts it off until the next visit.
 const DISCOVERY_LATER_KEY = "movento_discovery_later";
 function DiscoveryPrompt({ active }) {
   const [open, setOpen] = useState(false);
@@ -2897,15 +2899,23 @@ function DiscoveryPrompt({ active }) {
     }, 4500);
     return () => clearTimeout(timer);
   }, [active]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = prev; };
+  }, [open]);
   if (!open) return null;
   const later = () => { try { window.sessionStorage.setItem(DISCOVERY_LATER_KEY, "1"); } catch {} setOpen(false); };
   return (
-    <motion.div data-discovery-prompt initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26 }}
-      className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-[440px] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:mx-0" role="region" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}>
-      <div className="relative">
-        <button type="button" onClick={later} aria-label={t("Later", "Plus tard")} className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/[0.08] text-white/60 hover:text-white"><Icon name="close" className="h-3.5 w-3.5" /></button>
-        <DiscoverySurvey className="shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]" onDone={() => setTimeout(() => setOpen(false), 1400)} />
-      </div>
+    <motion.div data-discovery-prompt initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}>
+      <motion.div initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 26 }} className="relative w-full max-w-[560px]">
+        <button type="button" onClick={later} aria-label={t("Later", "Plus tard")} className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-white/60 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
+        <DiscoverySurvey large className="shadow-[0_40px_120px_-30px_rgba(0,0,0,0.95)]" onDone={() => setTimeout(() => setOpen(false), 1400)} />
+        <button type="button" onClick={later} className="mx-auto mt-4 block text-[13px] text-white/45 underline-offset-4 hover:text-white/80 hover:underline">{t("Later", "Plus tard")}</button>
+      </motion.div>
     </motion.div>
   );
 }
