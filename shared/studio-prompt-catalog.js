@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Loophole_Draw_A_Loop_Story.md",
+    "title": "Loophole — Draw-a-Loop Story",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/loophole/preview.mp4",
+    "tags": [
+      "Draw-to-Enter Gate",
+      "Hold-to-Continue Beats",
+      "XP Reward Timeline"
+    ]
+  },
+  {
     "file": "Noor_Halvik_Laser_Thread_Portfolio.md",
     "title": "Noor Halvik — Laser Thread Portfolio",
     "category": "Portfolio",
