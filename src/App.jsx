@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MoventoLoader, MoventoLogo } from "./brand.jsx";
 import ChromeRibbons from "./ChromeRibbons.jsx";
 import { AnimatePresence, motion } from "framer-motion";
@@ -140,6 +141,10 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Noccio — Peanut Butter Pasta Pour", category: "E-commerce", type: "Landing", file: "Noccio_Peanut_Butter_Pasta_Pour.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/peanut-pasta.mp4", tags: ["Scroll-Scrubbed Pour", "Colour-Band Headlines", "Pop-Open Boxes"], gradient: "from-[#FDE9AE] via-[#9B1013] to-[#5E070B]" },
+  { title: "KOKO — Coconut Water Crack Film", category: "E-commerce", type: "Hero", file: "Koko_Coconut_Water_Crack_Film.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coconut-water.mp4", tags: ["Scroll Film", "Dual 16:9 / 9:16 Footage", "Scene Text Timing"], gradient: "from-[#ffffff] via-[#0b8f8a] to-[#06504d]" },
+  { title: "Oat & Ember — Pour in Spirals", category: "E-commerce", type: "Landing", file: "Oat_Ember_Pour_In_Spirals.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coffee-spiral-scroll.mp4", tags: ["Spiral Splash Intro", "Chroma-Keyed Film", "3D Bag Carousel"], gradient: "from-[#F2ECE4] via-[#C9A27E] to-[#3B2719]" },
+  { title: "Wildroot — Orchard Pie Scroll Story", category: "E-commerce", type: "Landing", file: "Wildroot_Orchard_Pie_Scroll.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/orchard-pie-scroll.mp4", tags: ["Chroma-Keyed Video", "Scroll Warp", "Rising Plum Section"], gradient: "from-[#FBE3CC] via-[#E8913A] to-[#5A2C4A]" },
   { title: "Salterne — Filled Chocolate Bar Build", category: "E-commerce", type: "Landing", file: "Salterne_Filled_Chocolate_Bar_Build.md", preview: "https://movento.dev/prompt-assets/salterne/preview.mp4", tags: ["Layered Bar Build", "Caramel Pour Scrub", "Snap on a Salt Slab"], gradient: "from-[#ece4d6] via-[#2d3f49] to-[#12181f]" },
   { title: "envoi — Letters Written in Flowers", category: "E-commerce", type: "Landing", file: "Envoi_Letters_Written_In_Flowers.md", preview: "https://movento.dev/prompt-assets/envoi/preview.mp4", tags: ["WebGL Petal Transitions", "Shake-to-Scatter Bouquet", "Six-Letter Slider"], gradient: "from-[#f3ede4] via-[#c0263a] to-[#1d2a5c]" },
   { title: "Tourist House — Island Villa Descent", category: "Landing Page", type: "Landing", file: "Tourist_House_Island_Villa_Descent.md", preview: "https://movento.dev/prompt-assets/tourist-house/preview.mp4", tags: ["Scroll-Scrubbed Villa Descent", "Walk-Through Great Room", "Range Calendar Booking"], gradient: "from-[#e9e4d6] via-[#2f4a45] to-[#0b0b0a]" },
@@ -542,6 +547,10 @@ const prompts = [
 // Rastro_Night_Test_Drive.md, SPD_Red_Manifesto.md, Sunbrew_Bottle_Wheel.md
 // Uvra_Scroll_Harvest_Film.md, Vanta_Haute_Horlogerie_Scroll.md, Vaultline_Crystal_Cube_Scroll.md
 const AVAILABLE_FILES = new Set([
+  "Noccio_Peanut_Butter_Pasta_Pour.md",
+  "Koko_Coconut_Water_Crack_Film.md",
+  "Oat_Ember_Pour_In_Spirals.md",
+  "Wildroot_Orchard_Pie_Scroll.md",
   "Salterne_Filled_Chocolate_Bar_Build.md",
   "Envoi_Letters_Written_In_Flowers.md",
   "Tourist_House_Island_Villa_Descent.md",
@@ -3506,24 +3515,32 @@ function LiveSitePreview({ item }) {
   );
 }
 
-// An open prompt, shown big at the top of the gallery: the preview on the
-// left with a way back, and on the right the name, the category, the tags,
-// the copy button and how to use it. Opened from any card; Escape or the
-// arrow closes it. Scrolled into view when it opens, since the card clicked
-// may be far down the page.
+// An open prompt, in a window over the gallery: the preview on the left with
+// a way back, and on the right the name, the category, the tags, the copy
+// button and how to use it. Opened from any card, right where the visitor is:
+// the page behind does not move (it used to jump back up to the top of the
+// gallery, a long smooth scroll from a card far down), and closing it (the
+// arrow, Escape or a click outside) leaves them on the same card.
 function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, aiOffer }) {
   const ref = useRef(null);
   const [aiOpen, setAiOpen] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 96;
-      window.scrollTo({ top, behavior: "smooth" });
-    }
+    // The page behind stays where it is and does not scroll under the window;
+    // the scrollbar's width is kept so nothing shifts sideways.
+    const html = document.documentElement;
+    const prev = { overflow: html.style.overflow, pad: html.style.paddingRight };
+    const bar = window.innerWidth - html.clientWidth;
+    html.style.overflow = "hidden";
+    if (bar > 0) html.style.paddingRight = `${bar}px`;
+    ref.current?.focus({ preventScroll: true });
     // While the AI panel is open, Escape closes that panel, not the prompt.
     const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel]")) onClose(); };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = prev.overflow;
+      html.style.paddingRight = prev.pad;
+      window.removeEventListener("keydown", onKey);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.file]);
 
@@ -3536,8 +3553,12 @@ function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, a
     : access.credits > 0 ? [<Icon key="i" name="gift" className="h-4 w-4" />, t("Choose it", "Le choisir")]
     : [<svg key="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 text-amber-500"><path d="M2 7.5 6.5 11 12 4l5.5 7L22 7.5 20 19H4L2 7.5Zm2.5 13h15v1h-15z" /></svg>, t("Unlock", "Débloquer")];
 
-  return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col overflow-hidden rounded-2xl bg-[#101012] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_50px_120px_-60px_rgba(0,0,0,1)] md:flex-row">
+  if (typeof document === "undefined") return null;
+  // Under the AI panel (z-[70]), which opens over it.
+  return createPortal(
+    <motion.div data-prompt-window role="dialog" aria-modal="true" aria-label={item.title} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <motion.div ref={ref} tabIndex={-1} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-y-auto overscroll-contain rounded-t-2xl bg-[#101012] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_50px_120px_-60px_rgba(0,0,0,1)] outline-none sm:max-h-[88vh] sm:rounded-2xl md:flex-row">
       <div className="relative min-w-0 bg-[#0B0B0D] md:flex md:flex-1 md:flex-col md:justify-center">
         <PromptPopupMedia key={item.file} item={item} live={live} />
         <button onClick={onClose} aria-label={t("Back to the gallery", "Retour à la galerie")} className="absolute left-3 top-3 z-20 grid h-10 w-10 place-items-center rounded-full bg-black/70 text-white backdrop-blur transition hover:bg-black/90">
@@ -3596,6 +3617,8 @@ function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, a
         </div>
       </div>
     </motion.div>
+    </motion.div>,
+    document.body,
   );
 }
 
@@ -4813,12 +4836,12 @@ function MoventoPages() {
               <AnimatePresence>{items.map(renderCard)}</AnimatePresence>
             </div>
           );
-          // With a prompt open, it is shown big at the top of the gallery and
-          // the other cards flow around it: under it on the left, beside it on
-          // the right (from four columns up), under it everywhere below that.
-          const rest = previewItem ? filtered.filter((p) => p.file !== previewItem.file) : filtered;
+          // The open prompt is a window over the gallery (PromptFeature): the
+          // cards stay where they are, the one clicked included, so the grid
+          // never reflows when one is opened or closed.
+          const rest = filtered;
           const cols = galleryColumns;
-          const span = previewItem ? (cols >= 4 ? 3 : cols) : 0;
+          const span = 0;
           const dealt = Array.from({ length: cols }, (_, col) => rest.filter((_, i) => i % cols === col));
           const panel = previewItem && (
             <PromptFeature
@@ -4833,10 +4856,10 @@ function MoventoPages() {
               live={SHOW_DEMO_LINKS && Boolean(previewItem.demo) && canSeeLivePreviews(accessEmail)}
             />
           );
-          if (!previewItem || span === cols) {
+          if (!previewItem || span === 0 || span === cols) {
             return (
               <>
-                {panel && <div className="mb-4 lg:mb-5">{panel}</div>}
+                {panel}
                 <div className="flex items-start gap-3 lg:gap-3.5">{dealt.map((items, col) => column(items, col))}</div>
               </>
             );
