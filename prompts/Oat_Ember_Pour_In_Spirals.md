@@ -28,7 +28,7 @@ All text is HTML/SVG/canvas in code. Nothing is baked into the video. Plain HTML
 
 ## 2. Colour tokens
 
-`--linen #F2ECE4` (page and stage when warm) · `--linen-dim #D9CEC1` (stage before warm-up) · `--taupe #C8B8A9` · `--caramel #C9A27E` · `--mocha #8B5E3C` (CTA, active dot) · `--ink #2F2219` (nav, labels) · `--head #3B2719` (headline). The splash uses `#1F150F` behind everything, with a radial `#33231A → #170F0A` backdrop.
+`--linen #F2ECE4` (page and stage when warm) · `--linen-dim #D9CEC1` (stage before warm-up) · `--taupe #C8B8A9` · `--caramel #C9A27E` · `--mocha #8B5E3C` (CTA, active dot) · `--ink #2F2219` (nav, labels) · `--head #3B2719` (headline). The splash uses a flat `#1C130E` behind everything, with the black vignette of section 5.
 
 Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is linen, the text is ink, Manrope with antialiasing. `body{overflow-x:hidden}`.
 
@@ -41,8 +41,8 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
 
 ## 4. Nav (fixed, z-index 20, height 150n, pointer-events only on children)
 
-- **Logo** "OAT &<br>EMBER": centred (`left:50%; translateX(-50%)`), top 22n. Fraunces 800, 33n, line-height .88, letter-spacing −.01em, centred text, ink.
-- **Links** Home · Process · Products · Roastery · About: centred, top 97n, gap 33n, Manrope 600 18.5n, nowrap.
+- **Logo** "OAT &<br>EMBER": centred (`left:50%; translate:-50% 0`, the separate `translate` property, so the entrance can animate `transform` without moving it), top 22n. Fraunces 800, 33n, line-height .88, letter-spacing −.01em, centred text, ink.
+- **Links** Home · Process · Products · Roastery · About: centred the same way, top 97n, gap 33n, Manrope 600 18.5n, line-height 1.6, nowrap.
   - "Home" is active, with a 2.6n ink bar under it. The bar runs 8n past each side, 7n below the text, radius 2px.
 - **Tools** (right 58n, top 40n, gap 34n):
   - a bell icon (24-unit viewBox, stroke 1.6: a bell path `M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10Z` and clapper `M10 19.5a2.2 2.2 0 0 0 4 0`);
@@ -50,10 +50,11 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
   - A **Sign In** pill: 41n tall, 30n side padding, 1.6n ink border, radius 999px, Manrope 600 18.5n.
 - **Small tier:**
   - `--n: min(100vw/600, 1px)`.
-  - The logo moves left (left 40n, no transform, left-aligned, `max(20px, 32n)`).
+  - The logo moves left (left 40n, `translate:none`, left-aligned, `max(20px, 32n)`).
   - Links: top 96n, gap 22n, `max(12px, 18n)`.
   - Tools: right 30n, gap 22n, icons `max(20px, 26n)`.
   - Sign In: `max(12px, 18n)` text, `max(30px, 41n)` tall.
+  - Upright screens (`max-aspect-ratio: 9/10`) leave a gap for the stream: the links row runs from left 40n to right 30n (`translate:none`) with "About" pushed to its right end, and Sign In stands 18vw away from the search icon.
 - **Nav visibility:**
   - During section 1 its opacity is `1 − smooth(seg(reel, 5.85, 6.15))`, so it hides as the swirl begins.
   - Once the circle reveal starts, it follows the landing's `nav` value.
@@ -68,7 +69,7 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
   - 0.95–1.40 s: the thin outer start of the stream lets go and breaks into drops.
   - 1.16–2.05 s: the ring bursts outward, thick and glossy. The page shows inside it, the dark screen fades away around it, and the ring leaves past the screen edges, flinging drops. No beans.
 - **Canvas:** a full-screen fixed `<canvas id="splash">`, z-index 100, `pointer-events:none`, CSS background `#1C130E`. On its first frame the CSS background becomes transparent and the canvas paints everything.
-- **When it's skipped:** with reduced motion, or when `scrollY > 20` on load. In both cases the canvas is removed and the entrance runs at once.
+- **When it's skipped:** with reduced motion, or when `scrollY > 20` on load. In both cases the canvas is removed at once; the entrance then runs after a scrolled load, but not with reduced motion (section 13).
 - **Scroll lock:** `html{overflow:hidden}` while it plays. At t ≥ 2.05 s the canvas is removed and scroll is unlocked.
 - **Helpers:** t in seconds from the first frame; `seg(t,a,b)` = clamp((t−a)/(b−a), 0, 1); `smooth` = smoothstep; `lerp`.
 - **Geometry** (recomputed every frame):
@@ -119,7 +120,7 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
 
 ## 6. Section 1: scroll film (`.film`, height 500vh)
 
-- **The film is shot on flat chroma green** (`#0BF71A`-ish) and keyed in the browser. Nothing behind the cup or the vortex is in the video: the linen stage colour is drawn by the WebGL clear.
+- **The film is shot on flat chroma green** (about `#04DB10` once the film is decoded, `#0FF718` in the start still) and keyed in the browser. Nothing behind the cup or the vortex is in the video: the linen stage colour is drawn by the WebGL clear.
 - **Film beats** (film seconds):
 
   | Film s | What happens |
@@ -143,18 +144,26 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
   - One textured quad (triangle strip). The frame is uploaded with `texImage2D` each draw. LINEAR filtering, CLAMP_TO_EDGE.
   - Fragment shader:
     ```glsl
+    uniform vec3 key;   // film: .016, .857, .064 · start still: .058, .970, .096
+    // in main():
     vec3 c = texture2D(tex, v).rgb;
-    float m = max(c.r, c.b);
-    float a = 1. - smoothstep(.06, .32, c.g - m);
-    c.g = min(c.g, min(m * .96, (c.r + c.b) * .5 + .05));   // spill: blurred crema edges stay brown, not olive
-    gl_FragColor = vec4(c * a, a);
+    float d = c.g - max(c.r, c.b);
+    float plain = d / (key.g - max(key.r, key.b));
+    float brown = (c.g - (c.r + c.b) * .5 - .05) / (key.g - (key.r + key.b) * .5 - .05) * smoothstep(-.20, -.06, d);
+    float a = 1. - clamp((max(plain, brown) - .03) / .85, 0., 1.);   // 1 - share of green
+    if (a <= .004) { gl_FragColor = vec4(0.); return; }
+    vec3 f = clamp((c - (1. - a) * key) / a, 0., 1.);                // take the green back out
+    float mid = (f.r + f.b) * .5;
+    f.g = min(f.g, min(max(f.r, f.b) * .985, mid + .025 * smoothstep(.6, 1., a)));   // never green: blurred crema stays brown, not olive
+    f.g = max(f.g, mix(min(f.r, f.b), mid, 1. - a));                                 // never pink on the glass
+    gl_FragColor = vec4(f * a, a);
     ```
   - Blending `gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)`.
   - **Every draw is two passes:**
     1. clear to transparent, draw the quad, then copy the top band of the canvas (the stream canvas's height) onto `#streamCanvas` at `globalAlpha = streamA`;
     2. clear to linen `(.949, .925, .894, 1)` and draw the quad again. This is what the page shows, so the dive's CSS transform and filter still work on the canvas.
   - `streamA = q > 0 ? 0 : 1 − smooth(seg(ft, 1.60, 1.85))`, so only the falling stream crosses the nav, and it fades before the crema reaches the top of the frame.
-- **Start still:** `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_061538_39776c38-ded0-41e8-b47f-e588d8ae75c7.png` through the images.higgs.ai wrapper at W=1920, `crossOrigin='anonymous'`. It is the film's first frame (cup, no stream, flat green). It is drawn through the same key until the first film frame is cached, and alone for reduced motion.
+- **Start still:** `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_061538_39776c38-ded0-41e8-b47f-e588d8ae75c7.png` through the images.higgs.ai wrapper at W=1920, `crossOrigin='anonymous'`. It is the film's first frame (cup, no stream, flat green). It is drawn through the same shader, with its own `key` colour, until the first film frame is cached, and alone for reduced motion.
 - **Frame cache:**
   - A hidden 2×2 px muted inline video (`crossOrigin='anonymous'`) plays the film through once.
   - `requestVideoFrameCallback` grabs every presented frame into a canvas (max width 1600) and keeps it as a JPEG blob (quality .9), indexed by `floor(mediaTime·25)`.
@@ -162,11 +171,11 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
   - Drawing uses `createImageBitmap` with a 14-entry LRU cache. Wanted frame = `round(ft·25)`; if it isn't cached yet, the nearest cached frame is drawn.
   - The canvas is DPR-sized (max 2) and the frame is drawn cover.
   - Portrait screens (`width < height·.9`):
-    - The horizontal focus slides from .345 (the cup) to .5 (the vortex) over film seconds 1.1 → 2.1 (smoothstep).
+    - The horizontal focus slides from `.345 − .245·(stage width / drawn film width)` to .5 (the vortex) over film seconds 1.25 → 2.1 (smoothstep). The stream sits at .345 of the film, so it falls at 74.5% of the screen width, to the right of the headline.
     - The vertical focus is .62.
     - Both are clamped so no edge shows.
   - `vortexShift` = (film centre − stage centre) / width; the tags follow it.
-- **Intro on load (the stream falls in):** when the entrance starts (`html.in` is added, at splash t > 1.16), the film waits until frame `round(.84·25)` is cached (at most 4 s), then plays film 0 → 0.84 s in real time with rAF. Before that the still cup shows. Reduced motion jumps straight to 0.84.
+- **Intro on load (the stream falls in):** when the entrance starts (`html.in` is added, at splash t > 1.16), the film waits until frame `round(.84·25)` is cached (at most 4 s), then plays film 0 → 0.84 s in real time with rAF. Before that the still cup shows. Reduced motion skips it: the still cup stays, with no stream.
 - **Scroll mapping:**
   - Scroll inside the film = `sc = −film.top`.
   - `p = clamp(sc/(3·vh))` maps reel time `t = 3.94 + 3.0·p` over the first 300vh.
@@ -176,14 +185,14 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
 - **Headline** (Fraunces 800, colour `--head`):
   - Block left `50% + 245u`, top `50% − 176u`.
   - `<h1>` reads "POUR IN" / "SPIRALS." as two block spans, 95u, line-height .885, letter-spacing −.002em.
-  - Below it, the spec "93°C · 9 BAR · 28 SEC": Manrope 500 30.5u, letter-spacing .04em, word-spacing .28em, 31u margin-top, 2u margin-left.
+  - Below it, the spec "93°C · 9 BAR · 28 SEC": Manrope 500 30.5u, line-height 1.6, letter-spacing .04em, word-spacing .28em, 31u margin-top, 2u margin-left.
   - Opacity `1 − smooth(seg(t, 4.55, 4.90))`.
-  - Small tier: left 6%, top `max(112px, 13vh)`, h1 118u, spec `max(12px, 34u)`, with the stage `--u = 100vw/820`.
+  - Small tier, upright screens: left 6%, top `max(112px, 13vh, 172n)`, h1 107u, spec `max(12px, 34u)`, with the stage `--u = 100vw/820`, so the headline ends before the stream.
 - **Outline word "CREMA":**
   - Absolute at left 3.1%, top 36.7%. Manrope 500 236u, line-height .75, transparent fill, `-webkit-text-stroke 1.3u rgba(139,94,60,.72)`, transform-origin 30% 50%.
   - Opacity `smooth(seg(t,4.57,4.90)) · (1 − smooth(seg(t,5.80,6.00)))`.
   - Scale `1 + .07·seg(t, 4.57, 5.38)`.
-  - Small tier: left 4%, top 24%, 250u.
+  - Small tier, upright screens: left 4%, top 24%, 214u, so the word fits the width. It takes the headline's place, so it fades in over 4.90 → 5.15, once the headline is gone.
 - **3D tags** (a separate transparent WebGL canvas `#ribCanvas`, alpha, antialias, DPR max 2, sRGB output):
   - **What they are:** flat, straight dark bars set like spokes around the vortex. Each one points at the centre of the screen: thin and far away at its inner end, wide and close at its outer end. The text runs along the bar and always reads left-to-right and upright. No bending, banking or curving.
   - **When:** they start only after the big sphere has risen and settled upper left (6.30). They come out of the vortex small, spread outward, and fly past the lens as the camera dips.
@@ -249,9 +258,9 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
 - **Bag:** the GLB scaled to 470 tall and stood on its base.
   - Material colour = the product's bag colour ×1.12, roughness .78.
   - **Label decal** (DecalGeometry): centred at 34.5% of the height on the front face, size (.78w, .52h, 1.4d), `polygonOffsetFactor −4`. Its 512×600 canvas texture has:
-    - "OAT &" / "EMBER" in Fraunces 800 132px, centred at y 150 and 262, in the product's ink colour;
+    - "OAT &" / "EMBER" in Fraunces 800 132px, centred at x 256 with their baselines at y 150 and 262, in the product's ink colour;
     - a rounded label box at (60, 372, 392×158, r 10) in the label colour;
-    - inside it, the two notes lines in Manrope 600 34px, at x +26 and y +64 / +110;
+    - inside it, the two notes lines in Manrope 600 34px, at x +26 and baselines y +64 / +110, the second one squeezed to at most 256px wide so it stays clear of the circle;
     - a stroked circle r 32 with an inner arc r 15 (.4 → 1.7π rad) at the right of the box.
 - **Cups:** the GLB scaled to 118 tall.
   - A **pair** shows when the bag sits left: (60, z 330, s 1.0, ry .3) and (225, z 270, s 1.04, ry −.15).
@@ -296,7 +305,7 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
   - Left `1113r + ox`, top `637r + oy`, 277r × 61r, pill, 1.6r mocha border, Manrope 600 25r, mocha text.
   - A `::before` mocha fill at opacity `--fill`; the text colour mixes to linen with the fill.
   - Hover: a `0 0 0 5r rgba(201,162,126,.28)` ring.
-  - Small tier: centred at `oy + 745r`, `max(200px, 300r)` × `max(48px, 70r)`.
+  - Small tier: centred at `oy + 758r` (clear of the pager), `max(200px, 300r)` × `max(48px, 70r)`.
 - **Beans:** three `div`s cropped from the pour still (loaded at w 2688, using background-size and background-position), `mix-blend-mode:multiply`, a radial mask.
   - b1 at (310,122) w 76, crop (71,120,186,168)
   - b2 at (962,170) w 64, crop (2333,898,246,184)
@@ -318,7 +327,7 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
 
 ## 10. Switching (0.6 s, as the original)
 
-- **Duration:** `600ms · |steps|^.5`, cubic ease-in-out on the ring offset. The bag nearest the centre does a half-turn yaw.
+- **Duration:** `600ms · |steps|^.5`, cubic ease-in-out on the ring offset. The two bags near the centre also yaw `sin(π·f)·90°·(1 − smooth((|θ| − .6)/.85))` toward their own side (f = eased progress within a step, θ = the bag's angle on the ring in rad): edge-on halfway, facing front again at the end, as in the landing.
 - **Mid-switch:** at k .45 the active index and pager update.
   - Labels fade out over k 0 → .3 and back in over k .55 → .85.
   - **Line:** for k < .45, `lo = eio(k/.45)` with hi 1, so the tail runs out, letting go of the leaving bag. After that, `lo = 0` and `hi = eio((k − .45)/.55)`, so it draws itself around the arriving bag with the bright head.
@@ -333,7 +342,7 @@ Reset: `*{box-sizing:border-box;margin:0;padding:0}`. The `html` background is l
 ## 11. Entrance (once, after the splash hands off)
 
 Web Animations API, 1000ms, `cubic-bezier(.16,1,.3,1)`, `fill:backwards`.
-- Each nav child fades in from translateY(−10px), staggered 80ms.
+- Each nav child fades in from `transform: translateY(−10px)`, staggered 80ms. Its centring stays in `translate`, so the logo and the links never shift sideways.
 - The headline's two lines and the spec rise from translateY(18px), at delays 220, 340 and 460ms.
 - At the same moment the film intro starts (section 6): the stream falls in over the nav.
 

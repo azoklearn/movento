@@ -4,13 +4,13 @@ Build a four-section product landing page for a fictional ceramic pendant lamp c
 
 On load, the hero plays a short intro:
 - The small word "ovra" assembles from strips at the centre of the screen.
-- It holds, then grows to full size anchored on its baseline.
+- It holds, then grows to full size anchored just below its baseline.
 - Four pendant lamps drop in on their cords from above the screen, one after another.
 - The nav, price, copy and button fade in.
 
 The page is warm, quiet and editorial: an off-white stage, a near-black espresso ink, and matte terracotta / cocoa / cream / apricot ceramic lamps with glowing opal undersides.
 
-The only assets are three transparent PNGs generated for this page and two font files. Everything else (logo, social icons, arrows, line-art lamps, cords) is drawn in code.
+The only assets are three transparent PNGs (with a faint background residue to filter out, see §3) generated for this page and two font files. Everything else (logo, social icons, arrows, line-art lamps, cords) is drawn in code.
 
 ---
 
@@ -40,6 +40,8 @@ The only assets are three transparent PNGs generated for this page and two font 
 | cord concept | `#C58159` | Cord of the big tilted concept lamp |
 | cord exploded | `#775540` | Cord of the exploded-view lamp |
 
+The cord colours above are base tones: the cords of the photographed lamps are drawn with the gradients of §3.
+
 Lamp colours come from the images themselves: apricot `#F2A688`, coral `#F49A77`, cocoa `#584838` and a warm cream.
 
 ## 3. Image assets (direct Higgsfield result links through images.higgs.ai)
@@ -54,20 +56,28 @@ All three are transparent PNGs. Load each through the images.higgs.ai resizer:
 | `b` | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261215_192943_f5325b01-3cc7-4b2d-902a-1f36fb60bbe0.png | 2048×1360 | One large apricot dome lamp tilted about 15°, its glowing opal underside visible, cord to the top |
 | `c` | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261215_192945_54e7ccc1-eedc-4b01-9f5d-7701355abdce.png | 1360×2048 | Exploded view of a cocoa lamp: shade with cord, four screws, LED ring with warm diodes, opal diffuser disc, ceiling canopy |
 
-Never crop or re-host them. Each lamp is a `div` whose `background-image` is the sheet, with `background-size` and `background-position` set so that a single crop box fills the div exactly.
+Never crop or re-host them. Each lamp is a `div.lamp` holding a `div.pic` (`position: absolute; inset: 0`) whose `background-image` is the sheet, with `background-size` and `background-position` set so that a single crop box fills the div exactly.
+
+The PNGs carry a faint residue of their old background (very low alpha, strongest between the parts of the exploded view), which shows as smudges on the off-white page. Remove it with an inline SVG filter, applied to `.pic` only (`filter: url(#clean)`), never to `.lamp`, so that the cord is not clipped by the filter region:
+
+```
+<svg width="0" height="0" style="position:absolute"><filter id="clean" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+  <feComponentTransfer><feFuncA type="linear" slope="1.48" intercept="-0.41"/></feComponentTransfer>
+</filter></svg>
+```
 
 ### Crop boxes (source pixels of the image)
 
-The cord fields describe each image's own cord: `cx` is its centre as a fraction of the crop width, `cw` is its width as a fraction of the crop width, and `colour` is its colour.
+The cord fields describe each image's own cord: `cx` is its centre as a fraction of the crop width, `cw` is its width as a fraction of the crop width, and `colour` is its base tone.
 
 | Crop | Image | x | y | w | h | natural width | cx | cw | colour |
 |---|---|---|---|---|---|---|---|---|---|
-| q0 apricot | a | 76 | 4 | 872 | 849 | 2048 | .501 | .0298 | #C88F6F |
-| q1 coral | a | 1100 | 4 | 872 | 849 | 2048 | .501 | .0298 | #D58767 |
-| q2 cocoa | a | 76 | 1028 | 872 | 849 | 2048 | .501 | .0298 | #715849 |
-| q3 cream | a | 1100 | 1028 | 872 | 849 | 2048 | .501 | .0298 | #CCBCAA |
-| b concept | b | 230 | 0 | 1515 | 1294 | 2048 | .528 | .0284 | #C58159 |
-| c exploded | c | 72 | 0 | 1212 | 1956 | 1360 | .5 | .0305 | #775540 |
+| q0 apricot | a | 76 | 4 | 872 | 849 | 2048 | .5017 | .0310 | #C88F6F |
+| q1 coral | a | 1100 | 4 | 872 | 849 | 2048 | .5023 | .0321 | #D58767 |
+| q2 cocoa | a | 76 | 1028 | 872 | 849 | 2048 | .5029 | .0310 | #715849 |
+| q3 cream | a | 1100 | 1028 | 872 | 849 | 2048 | .5023 | .0321 | #CCBCAA |
+| b concept | b | 230 | 0 | 1515 | 1294 | 2048 | .5281 | .0290 | #C58159 |
+| c exploded | c | 72 | 0 | 1212 | 1956 | 1360 | .5008 | .0312 | #775540 |
 
 ### Placing a lamp
 
@@ -79,8 +89,10 @@ k = w / crop.w
 h = crop.h * k
 left = centreX * X - w/2
 top  = bottomY * Y - h
+on .pic:
 background-size     = (crop.naturalWidth * k)px auto
 background-position = (-crop.x * k)px (-crop.y * k)px
+on .lamp:
 filter = blur ? `blur(${blur * S}px)` : none
 ```
 
@@ -90,13 +102,22 @@ The images' cords stop at the top of the crop, so every lamp gets a `::before` t
 - `position: absolute`, `bottom: calc(100% - 2px)` (it overlaps the image's cord by 2 px), `height: 3000px`
 - `left: cx*100%`, `transform: translateX(-50%)`
 - `width: max(1.5px, cw * w)`
-- `background` = cord colour
+- `background` = `linear-gradient(to right, …)` with the seven colours measured across the image's own cord (a flat colour shows a step where the two meet):
+
+| Crop | Cord gradient, left to right |
+|---|---|
+| q0 | `#a67459, #a37054, #b07655, #c68a68, #d89c7a, #e7ac89, #eab190` |
+| q1 | `#b57056, #b3684d, #bf6d4d, #d37f5e, #e79573, #efa280, #f2a784` |
+| q2 | `#624e40, #594535, #5b4435, #6a5141, #816654, #886d59, #8a6f5c` |
+| q3 | `#b5a594, #ae9f8b, #b5a491, #d0beab, #ddccba, #e5d6c3, #e9dac8` |
+| b | `#ae6e4b, #a8643f, #aa653e, #c37b53, #d48f65, #d49166, #e8a87f` |
+| c | `#664937, #5d3f2c, #5d3d29, #6d4a36, #78543e, #95705a, #8d6852` |
 
 ## 4. Layout system
 
 There are two design frames:
 - landscape: 1440 × 810
-- portrait: 390 × 844, used when `innerWidth / innerHeight < 1.05` or `innerWidth < 820`. Add class `port` to `<html>` in portrait.
+- portrait: 390 × 844, used when `innerWidth / innerHeight < 1.05`, or when `innerWidth < 820` and `innerWidth / innerHeight < 1.3`. A phone held sideways therefore gets the landscape frame. Add class `port` to `<html>` in portrait.
 
 Scale factors:
 - `X = innerWidth / frame.W`
@@ -112,6 +133,8 @@ Rules:
 Text elements use `[x, top, width, fontSize, lineHeight]`:
 - font-size = `max(11, fontSize*S)`
 - line-height = `max(14, lineHeight*S)`
+- width = `width * max(S, fontSizeOnScreen / fontSize)`, so the column grows once the text has reached its 11 px minimum
+- the spec bullets never wrap (`white-space: nowrap`); on small screens push a bullet column right so it starts at least `12 + 4*S` px after the previous one (in landscape, also after the "Specs" label)
 
 Buttons use `[x, top, width, height, fontSize]`:
 - width = `max(120, w*S)`
@@ -124,7 +147,7 @@ Giant words use `[left, baseline, width]`:
 1. Set font-size to 100 px and measure the word's natural width `w0` from a hidden inline-block ghost span.
 2. Set `fontSize = 100 * width*X / w0`.
 3. Set `left = left*X` and `top = baseline*Y - fontSize*1.05`.
-4. The word box has `line-height: 1.16`, so its baseline sits about 1.05em below the box top.
+4. The word box has `line-height: 1.16`, so its real baseline sits about 0.94em below the box top. The word therefore stands about 0.11em above the `baseline` value of the tables; that is intended, keep the 1.05 factor.
 
 Giant word style: `font-family: 'Inter Tight'; font-weight: 800; letter-spacing: -0.045em; line-height: 1.16; white-space: nowrap; pointer-events: none`.
 
@@ -133,7 +156,7 @@ Giant word style: `font-family: 'Inter Tight'; font-weight: 800; letter-spacing:
 | Element | Landscape | Portrait |
 |---|---|---|
 | Logo: SVG viewBox `0 0 24 22`, path `M12 0 24 10H0Z M12 9 24 19H0Z` filled `#21170F` (two stacked chevron triangles) | x 60, y 36, width 24 | x 20, y 22, width 20 |
-| Nav links "Specs", "About", "Store": Inter 450, ink colour, no underline | x 144 / 227 / 307, y 34, size max(12, 17·S) | x 64 / 112 / 163, y 22, size max(12, 13·S) |
+| Nav links "Specs", "About", "Store": Inter 450, ink colour, no underline | x 144 / 227 / 307, y 34, size max(12, 17·S) | x 64 / 115 / 165, y 22, size max(12, 13·S) |
 | Social icons (Instagram rounded square with ring and dot, Twitter bird, Facebook square with knocked-out "f"; all ink, inner details `#F6F1EC`), each in a 20×20 viewBox, in a flex row | x 1288, y 38, icon size max(16, 20·S), gap (26−20)·S | Hidden (`html.port .soc { display: none }`) |
 
 ## 5. Sections, elements and exact text
@@ -171,11 +194,11 @@ DOM order equals stacking order (later elements paint on top).
 | btn2 | Outline button "Preorder" plus arrow | [133, 355, 182, 48, 18] | [20, 560, 156, 44, 15] |
 | specsL | "Specs" label, Inter 700 | x 55, y 540, size 18 | x 20, y 642, size 15 |
 | b1 | "24W integrated" / "LED (2300 lm)" | [147, 540, 170, 16, 24] | [34, 672, 100, 12, 17] |
-| b2 | "2700K warm white" / "(CRI 90)" | [333, 540, 170, 16, 24] | [154, 672, 100, 12, 17] |
-| b3 | "Dimmable" / "(triac / 0–10V)" | [538, 540, 170, 16, 24] | [274, 672, 100, 12, 17] |
+| b2 | "2700K warm white" / "(CRI 90)" | [333, 540, 170, 16, 24] | [142, 672, 100, 12, 17] |
+| b3 | "Dimmable" / "(triac / 0–10V)" | [538, 540, 170, 16, 24] | [271, 672, 100, 12, 17] |
 | b4 | `12" (300 mm)` / "diameter" | [147, 652, 170, 16, 24] | [34, 740, 100, 12, 17] |
-| b5 | "Matte ceramic" / "shade" | [333, 652, 170, 16, 24] | [154, 740, 100, 12, 17] |
-| b6 | "10 ft (3 m)" / "fabric cord" | [538, 652, 170, 16, 24] | [274, 740, 100, 12, 17] |
+| b5 | "Matte ceramic" / "shade" | [333, 652, 170, 16, 24] | [142, 740, 100, 12, 17] |
+| b6 | "10 ft (3 m)" / "fabric cord" | [538, 652, 170, 16, 24] | [271, 740, 100, 12, 17] |
 | X | Exploded lamp (image c) | [997, 790, 447] | [250, 428, 196] |
 
 - Each spec bullet is two lines with a `<br>`.
@@ -196,14 +219,13 @@ Line-art lamps are given as `[centreX, domeBottomY, width]`. Each is a `div.line
 - `w = width·S`, `h = w·300/306`, `left = cx·X − w/2`, `top = by·Y − h·282/300`.
 
 The SVG draws, with no fill, stroke `#21170F`, round caps and joins, and stroke width `1.6·306/w` (so it renders 1.6 px on screen):
-- two cord lines (151,−1)→(151,88) and (155,−1)→(155,88)
 - cap `M145 88 h16 l2 12 h-20 Z`
 - dome `M6 262 C 6 170, 70 100, 153 100 C 236 100, 300 170, 300 262`
 - rims `ellipse(153,264, 149×30)` and `ellipse(153,268, 138×24)`
 
-The cord continues up from the div's top through a `::before`:
-- `height: 3000px`, `bottom: calc(100% − 1px)`, `left: 50%`, `translateX(−50%)`
-- `width: 6·w/306`
+The whole double cord, from the cap upwards, is one `::before` (drawing its lower part in the SVG would show a step in width):
+- `height: 3000px`, `bottom: calc(100% − cap)` with `cap = h·88/300`, `left: 50%`, `translateX(−50%)`
+- `box-sizing: content-box`, `width: max(3.8px, 4·w/306 + 1.6px)` (the gap between the two lines)
 - `border-left` and `border-right` of 1.4 px ink (a double line)
 
 ### Portrait cord fade
@@ -212,8 +234,11 @@ In portrait the nav strip is crowded, so every cord (`.lamp::before` and `.line-
 
 ```
 mask-image: linear-gradient(to bottom, transparent var(--ft), #000 calc(var(--ft) + 50px));
---ft = 3000 - elementTop + 58*Y   (px, set per element in layout)
+--ft = 3000 - elementTop + 58*Y         (px, set per element in layout)
+--ft = 3000 - elementTop - cap + 58*Y   (line-art lamps, whose cord starts at the cap)
 ```
+
+A lamp whose picture itself starts inside the fade (`0 < top < 58*Y`, not blurred: the cream hero lamp) would keep a hard-cut cord. Give that `.lamp` its own mask: `linear-gradient(to bottom, transparent (58*Y − top)px, #000 (80*Y − top)px)`.
 
 ## 6. Buttons
 
@@ -223,7 +248,7 @@ mask-image: linear-gradient(to bottom, transparent var(--ft), #000 calc(var(--ft
 
 On hover, background becomes ink and text becomes `#F6F1EC`, with a 0.25 s transition.
 
-Links use `href="#"` and their clicks are `preventDefault`-ed. Keep the native cursor everywhere (never `cursor: none`).
+Links are real anchors: the logo goes to section 1 (`#ovra`), "About" to section 2 (`#about`), "Specs" to section 3 (`#specs`), "Store" and the hero and exploded-view "Preorder" buttons to section 4 (`#store`). Their clicks are `preventDefault`-ed and call `goTo` (§7), which updates the address; no element may carry those names as its `id`, or the browser would scroll natively. The "Preorder" button of section 4 opens a small `<dialog>` (finish, quantity, email) that saves in the browser only and says that nothing is charged; gestures are ignored while it is open. Social icons open instagram.com, x.com and facebook.com in a new tab. Keep the native cursor everywhere (never `cursor: none`).
 
 ## 7. Section stepping (measured from the reference reel)
 
@@ -236,6 +261,8 @@ All four sections stack inside `#track` (absolute, `will-change: transform`) ins
 2. Tween `pos` from its current value to `to` over **1600 ms** with easeInOutCubic, `t<.5 ? 4t³ : 1 − (−2t+2)³/2`, driven by `requestAnimationFrame`.
 3. On the same call, start the word transitions (§8) and the section-enter effects (§9).
 
+`goTo(section)`, for links, does the same for any target. When it crosses n sections, add `extra = 300·(n−1)` ms to the tween, to the arriving word's delay and to the section-enter delays, and stamp `lastStep = now + extra`.
+
 ### Hero parallax
 
 The four hero lamps leave about 1.8× faster than the page. Measured, they move 1.82–1.84× the page scroll. Implementation:
@@ -245,19 +272,34 @@ The four hero lamps leave about 1.8× faster than the page. Measured, they move 
 
 ### Wheel input
 
-Never wait for wheel silence. A wheel spun continuously, or a trackpad's inertia tail, never goes silent, and a silence rule makes the page get stuck. Per `wheel` event (`passive: false`, `preventDefault`):
+Never wait for wheel silence. A wheel spun continuously, or a trackpad's inertia tail, never goes silent, and a silence rule makes the page get stuck. Compare speeds (distance over time), never raw deltas: a busy browser merges two events into one of double size, which would look like a new flick, and a noisy tail would re-arm too early. Per `wheel` event (`passive: false`, `preventDefault`), with `now = event.timeStamp`:
 
 ```
+start: run = [], runDir = 0, peak = 0, armed = false, lastEvt = lastFire = -Infinity
+
 d = |deltaY| >= |deltaX| ? deltaY : deltaX
 if deltaMode == 1: d *= 33      if deltaMode == 2: d *= innerHeight
-a = |d|;  gap = now - lastEvt;  lastEvt = now;  if a < 1 return
-if gap > 180: history = [], armed = true          // a pause starts a new run
-prev = last 4 of history;  avg = mean(prev)
-history.push(a) (keep 8)
-if prev.length && a < prev[last]*0.97: armed = true   // deltas falling = inertia tail, re-arm
-impulse   = armed && (!prev.length || a > avg*1.35 + 2);  if impulse: armed = false
-sustained = prev.length >= 2 && a >= avg*0.98 && a >= 8 && now - lastStep >= 1650
-if impulse || sustained: step(sign(d))
+a = |d|;  if a < 1 return
+gap = now - lastEvt
+turned = runDir != 0 && sign(d) != runDir
+if turned && a < 4 return
+lastEvt = now
+if turned || gap > 400 || (gap > 180 && a >= 4): run = [], peak = 0, armed = false   // a new run
+runDir = sign(d)
+run.push({t: now, a});  drop the events older than 700 ms;  n = index of the last one
+
+speed(i, j) = sum of a over events i+1..j / max(1, t[j] - t[i]) * 16.7               // px per frame
+
+fire = (n == 0)                                                                      // first event of a run
+if n >= 3:
+  v = speed(n-3, n);  peak = max(peak, v)
+  if now - lastFire > 200 && v < peak*0.6: armed = true                              // the flick has died down
+  if armed && n >= 8: fire = v > speed(n-8, n-3)*1.5 + 2                             // a new flick on top of it
+  if !fire && v >= 8 && now - lastFire >= 1650:                                      // still turning or dragging
+    i = first event with t >= now-600;  j = first event with t >= now-250
+    if j > i && n > j: fire = speed(j, n) >= speed(i, j)*0.92                        // an inertia tail has slowed
+  if fire: peak = v
+if fire: armed = false, lastFire = now, step(sign(d))
 ```
 
 `step(dir)`:
@@ -270,7 +312,7 @@ Results of the scripted tests:
 - a wheel spun at 100 every 70 ms for 4.5 s walks to the end
 - one decaying flick moves 1
 - two overlapping flicks move 2
-- a 3 s steady drag moves 3
+- a 3 s steady drag moves 2
 
 Other inputs:
 - **Keys:** ArrowDown / PageDown / Space go to the next section; ArrowUp / PageUp go back. All `preventDefault`.
@@ -313,8 +355,8 @@ Every hero element except the giant word has class `intro-hide` and stays at `op
 
 Timeline from t = 0, when the fonts are loaded and layout is done:
 
-1. **t = 200 ms, small word assembles.** The word box gets `transform-origin: 0 (fontSize·1.05)px`, which is its left baseline. Its starting transform is `translate(cx, 0) scale(0.345)`, where `cx = innerWidth/2 − (left + width·0.345/2)`. This puts the word centred horizontally at 34.5% of its final width, with its baseline at the final baseline. Its strips arrive from below exactly as in §8 (330 ms each, random 0–260 ms stagger).
-2. **t = 1600 ms, grow.** `translate(cx,0) scale(.345) → none` over 1600 ms, easing `cubic-bezier(.65,0,.35,1)` (easeInOutCubic). The baseline stays fixed while the word grows to its final size at the left.
+1. **t = 200 ms, small word assembles.** The word box gets `transform-origin: 0 (fontSize·1.05)px`, a point at its left edge about 0.11em below its baseline. Its starting transform is `translate(cx, 0) scale(0.345)`, where `cx = innerWidth/2 − (left + width·0.345/2)`. This puts the word centred horizontally at 34.5% of its final width, with its baseline about 0.07em (of the full-size font) below the final one. Its strips arrive from below exactly as in §8 (330 ms each, random 0–260 ms stagger).
+2. **t = 1600 ms, grow.** `translate(cx,0) scale(.345) → none` over 1600 ms, easing `cubic-bezier(.65,0,.35,1)` (easeInOutCubic). The origin stays at the same height, so the baseline rises by that 0.07em while the word grows to its final size at the left.
 3. **t = 1600 ms, chrome fades in.** Logo, nav, social icons and button fade `opacity 0 → 1` over 300 ms, linear.
 4. **t = 2000, 2200, 2400, 2600 ms, lamps drop.** In that order: cream L1, cocoa L2, coral L4, apricot L3. Each drops from `translateY(−(rect.bottom + 40)px)`, fully above the screen, to `none` over 850 ms with easeOutCubic `cubic-bezier(.33,1,.68,1)`. The cords come down with them because they are part of each lamp.
 5. **t = 2200 ms, text fades in.** The price and copy fade and rise from `opacity 0, translateY(10·S)` to resting over 400 ms with `cubic-bezier(.2,.7,.3,1)`.
@@ -333,12 +375,12 @@ With `prefers-reduced-motion: reduce`:
 
 ## 12. Mobile and tablet
 
-- **Portrait layout (any width under 820 px, or narrower than 1.05:1):** uses the 390×844 frame from §5.
+- **Portrait layout (narrower than 1.05:1, or under 820 px wide and narrower than 1.3:1):** uses the 390×844 frame from §5.
   - Hero: the four lamps hang in the upper half on the right two-thirds, the apricot lamp overlaps the top of the "ovra" word, and the price, copy and button sit below.
   - Concept: lamp on top, copy beneath, giant word at the bottom.
   - Exploded: lamp on top, then copy and button, then the 3×2 specs grid.
   - Preorder: both line-art lamps on top right, then headline and button, then the giant word.
 - Socials are hidden and cords fade out under the nav strip.
 - Tablet portrait (768×1024) uses the same portrait frame scaled by X/Y/S.
-- Landscape tablets and every desktop use the 1440×810 frame.
+- Landscape tablets, phones held sideways and every desktop use the 1440×810 frame.
 - Use `100lvh` for section height as a CSS fallback, but the script sets an explicit pixel height of `innerHeight`.

@@ -70,7 +70,7 @@ The film is fetched directly; it serves `Access-Control-Allow-Origin: *`.
 header.nav (fixed, z 20)
 #hero   (fixed, bottom-left)  h1: Stronger / starts / here.
 #over   (fixed, centred)  #s1 and #s2 slides
-#arrows (fixed, vertical middle), #dots (fixed, bottom centre), button.dot (fixed, bottom-right)
+#arrows (fixed, vertical middle; beside the dots in portrait), #dots (fixed, bottom centre), button.dot (fixed, bottom-right)
 #track  900vh tall (the only thing that scrolls)
 ```
 
@@ -83,7 +83,7 @@ header.nav (fixed, z 20)
   - a 26u search icon (circle r 7 plus a handle line, stroke 2);
   - the **Start Free Trial** pill: 46u high, padding 0 26u, Outfit 600, 18u, background `--apricot`, text `#2a1406`, radius 999px.
 - Small screens: nav height 70u, logo 20u. Links, Login and search are hidden. The pill becomes 38u high at 14u.
-- Bottom-right `.dot`: a 32u apricot circle at right 26u, bottom 27u (26u at 16u/18u on small screens).
+- Bottom-right `.dot`: a 32u apricot circle at right 26u, bottom 27u (26u at 16u/18u on small screens). It is the "next scene" button: a click scrolls smoothly to the next of T = 0, 5.2, 7.15, 8.65, 9.8, and from the last one back to 0.
 
 ## 6. Hero headline (screen space)
 
@@ -91,6 +91,12 @@ header.nav (fixed, z 20)
 - h1: Montserrat 800 uppercase, 84u, line-height .92. One word per line: STRONGER / STARTS / HERE.
 - **Flat type with a slight skew, not 3D:** `transform: perspective(1400u) rotateY(16deg) rotateZ(-3deg); transform-origin:0 100%`.
 - Small screens: left 18u, bottom 70u, font size 52u.
+- **Exit:** as the camera sets off, the headline grows, slides out to the left, blurs and fades. It is gone by T = 1.15:
+
+```js
+h = lin(T, .35, 1.15)
+show(hero, 1 - h^3, `translate(${-100*h*h}u, ${40*h*h}u) scale(${1 + .3*h*h})`, 14*h^3 u)   // u = the --u unit, resolved to px
+```
 
 ## 7. Scene beats (all in 1600×900 scene pixels)
 
@@ -111,33 +117,69 @@ fx(x, w, pad=24) = min(max(x, VX0+pad), VX0+VW-w-pad)
 
 ### 7.1 Hanging signs (perspective fly-past)
 
-- Vanishing point `VP = {x:800, y:455}`.
+- Vanishing point: `VP.y = 455`; `VP.x = aisleX(f)`, read from the film so that the signs stay attached to the aisle.
+- `f = filmTime(T)*25` is the film position in frames that the canvas is showing (sections 9 and 10).
 - `q` is the fraction of the distance travelled: 0 is far away, about .93 is passing over the camera.
-- Turn offset: `turn = easeIO(lin(T, 2.8, 4.3))`. As the camera turns left, the sign VP slides right by `turn*900`.
+- As the camera turns left, the end of the aisle pans right. `aisleX(f)` interpolates linearly between these measured `[frame, x]` pairs, and holds the first or last value outside them. Do not replace it with an easing: the signs would drift away from the aisle.
+
+```js
+table(pts)(f)   // piecewise-linear interpolation, clamped at both ends
+aisleX = table([[44,800],[46,808],[48,817],[50,822],[51,828],[52,835],[53,843],[54,852],[55,864],[56,877],[57,892],
+  [58,908],[59,927],[60,948],[61,973],[62,1033],[63,1069],[64,1110],[65,1155],[66,1205],[67,1261],[68,1325],[69,1392],
+  [70,1471],[71,1551],[72,1643],[73,1737],[74,1737],[75,1836],[76,1937],[78,2140],[84,2700]])
+```
 
 ```js
 placeSign(el, q, off, basePx, fadeIn):
   s = 1 / max(.06, 1-q)
-  x = VP.x + turn*900 + off.x*s;  y = VP.y + off.y*s
+  x = aisleX(f) + off.x*s;  y = VP.y + off.y*s
   blur = max(0, s-2.6)*1.6
-  op = clamp(fadeIn) * (1 - lin(s, 5.5, 9))
+  op = clamp(fadeIn) * (1 - lin(s, 3.4, 5.2))     // fades out as it reaches the nav
   font-size = basePx; transform = translate(x,y) translate(-50%,-50%) scale(s); filter blur(blur/s)
 ```
 
 - Sign style: Montserrat 700 uppercase, white, centred, nowrap. `small` is .34em, letter-spacing .34em, weight 600, `display:block`, margin-top .25em, opacity .9.
 - **Sign A:** `placeSign(signA, easeIn(lin(T,0,1.65))*.93, {x:0,y:-70}, 34, 1)`. It is visible from the first frame, hanging at the end of the aisle, and passes overhead about 1.6 s in.
-- **Sign B:** `placeSign(signB, mix(-1.4, .93, easeIn(lin(T,1.5,3.4))), {x:0,y:-60}, 30, lin(T,1.5,1.9))`. It fades in deep in the aisle at 1.5 s and passes overhead at about 3.4 s.
+- **Sign B:** `placeSign(signB, mix(-1.4, .93, easeIn(lin(T,1.5,3.4))), {x:0,y:-60}, 30, lin(T,1.5,1.9))`. It fades in deep in the aisle at 1.5 s, grows as the camera turns, and leaves with the aisle past the right edge at about 3.3 s, before the wall slogan appears.
 
 ### 7.2 Wall slogan "EVERY REP." (on the timber wall right of the rack)
 
 ```js
 wIn = easeOut(lin(T,3.3,4.2)); wOut = easeIn(lin(T,6.0,6.6))
 show(wall, wIn*(1-wOut)*.92,
-  `translate(${fx(1040, wall.offsetWidth) - wOut*420 + (1-wIn)*260}px, 175px) perspective(900px) rotateY(-10deg)`,
+  `translateX(${-wOut*420}px) ${onWall(f, fx(1040, wall.offsetWidth), 175, wall.offsetWidth)}`,
   (1-wIn)*6 + wOut*8)
 ```
 
-Style: Montserrat 800 uppercase, 78px, line-height .9, `rgba(255,255,255,.88)`.
+Style: Montserrat 800 uppercase, 78px, line-height .9, `rgba(255,255,255,.88)`, nowrap, `transform-origin:0 0`.
+
+The slogan is painted on the wall: it starts small at about x 700, then moves right and grows with the timber as the camera arrives, and its right side recedes. `onWall` gets this from the two ends of the copper strip on that wall, measured in the film (`lx,ly` left end, `rx,ry` right end, same `table` helper, frames on the left):
+
+```js
+lx = table([[66,504],[67,500],[68,498],[69,496],[70,497],[71,499],[72,506],[73,514],[74,514],[75,521],[76,530],[77,535],
+  [78,541],[79,545],[80,549],[81,551],[82,552.5],[84,554],[86,554],[88,551],[90,548],[92,544],[94,540],[96,534.5],[98,528.5],[100,525],[104,513],[108,500]])
+ly = table([[66,305],[67,293],[68,280],[69,268],[70,257],[71,247],[72,236],[73,225],[74,225],[75,216.5],[76,207],[77,198.5],
+  [78,191],[79,184.5],[80,179],[82,171],[84,163.5],[86,157],[88,151.5],[90,149],[92,148],[96,147],[100,146.5],[108,146]])
+rx = table([[66,679],[67,697],[68,718],[69,742],[70,769],[71,797],[72,827],[73,862],[74,862],[75,892],[76,921],[77,952],
+  [78,979],[79,1004],[80,1029],[81,1050],[82,1069],[83,1086],[84,1101],[85,1113],[86,1126],[87,1138],[88,1146],[90,1152],[94,1153],
+  [96,1150.5],[98,1147.5],[100,1145],[104,1137],[108,1130]])
+ry = table([[66,353],[67,347],[68,342],[69,336],[70,329.5],[71,322],[72,314],[73,305.5],[74,305.5],[75,298],[76,291],[77,284],
+  [78,277],[79,271],[80,264.5],[81,258.5],[82,253],[83,248],[84,243],[85,239],[86,235],[88,226.5],[90,223],[92,221.8],[96,220.3],[100,219.8],[108,218]])
+
+HORIZON = 460
+plane(f): wl = 1/(HORIZON-ly(f)); wr = 1/(HORIZON-ry(f))
+          return {A: lx(f)*wl, B: rx(f)*wr - lx(f)*wl, C: wl, D: wr-wl}
+ref = plane(91)                                  // the camera has arrived
+
+onWall(f, x, y, w):                              // x, y, w: top-left corner and width of the text at frame 91
+  at(X) = (X*ref.C - ref.A) / (ref.B - X*ref.D)
+  u0 = at(x);  wc = ref.C + ref.D*at(x + w/2)
+  ku = wc*wc / (ref.B*ref.C - ref.A*ref.D);  kh = wc
+  h0 = (HORIZON - y) * (ref.C + ref.D*u0)
+  p = plane(f);  t = p.C + p.D*u0
+  m = [p.B*ku, HORIZON*p.D*ku, 0, p.D*ku,   0, kh, 0, 0,   0, 0, t, 0,   p.A + p.B*u0, HORIZON*t - h0, 0, t]
+  return `matrix3d(${m.map(v => v/t)})`
+```
 
 ### 7.3 Glass zone card (left of the rack)
 
@@ -156,7 +198,7 @@ Style: Montserrat 800 uppercase, 78px, line-height .9, `rgba(255,255,255,.88)`.
 - **Hover:** `.open` expands `.more` and shows "Book a Coach".
 
 ```js
-zIn = easeOut(lin(T,3.95,4.3)); zOut = lin(T,5.95,6.3)
+zIn = easeOut(lin(T,3.95,4.3)); zOut = lin(T,5.9,6.2)
 show(zone, zIn*(1-zOut),
   `translate(${fx(170,330) - zOut*160}px, ${narrow ? 390 : 330}px) perspective(1000px) rotateY(16deg) scale(${.94+.06*zIn})`,
   (1-zIn)*10 + zOut*12)
@@ -180,12 +222,12 @@ pointer-events only while zIn*(1-zOut) > .5
 - **Elite hover** (`.lift`): `transform:perspective(1200px) rotateY(-6deg) translateY(-20px) scale(1.4) !important; transform-origin:30% 100%`. Remove `.lift` when T leaves 6.4–7.4.
 
 ```js
-pOut = easeIn(lin(T,7.35,7.95))
+pOut = easeIn(lin(T,7.25,7.85))
 pw = tight ? 440 : 692;  pfit = min(1, (VW-100)/pw)        // tight = VW < 560 -> .plan margin-right:-150px, Pro z-index 1
 plans.transform = `translate(${fx(250, pw*pfit, 20) - pOut*40}px, ${250 + pOut*60 + (1-pfit)*120}px) scale(${pfit*(1-pOut*.45)})`, origin 0 100%
 for i, t0 in [6.15, 6.35, 6.75]:
   k = easeOut(lin(T,t0,t0+.3)); sc = [.78,.89,1][i]
-  show(card_i, k*(1-lin(T,7.6,7.95)), `perspective(1200px) rotateY(-16deg) translateY(${(1-k)*30}px) scale(${sc})`, (1-k)*12)
+  show(card_i, k*(1-lin(T,7.4,7.68)), `perspective(1200px) rotateY(-16deg) translateY(${(1-k)*30}px) scale(${sc})`, (1-k)*12)
 #plans pointer-events only while 6.4 < T < 7.4
 ```
 
@@ -200,15 +242,16 @@ for i, t0 in [6.15, 6.35, 6.75]:
   - Lead "See every zone before<br>your very first visit.": Outfit 500, 30u (19u on small screens).
   - "BOOK A FREE TOUR": Montserrat 800, 64u (34u on small screens), margin-top 18u.
   - Apricot "Start Free Trial" pill.
-- **Arrows:** 44u circles (36u on small screens) at left and right 30u, vertical centre. 1px border white at 55%, fill `rgba(20,10,4,.35)`, chevron SVGs. Next and prev set `slideManual` to 1 or 0.
+- **Arrows:** 44u circles (36u on small screens) at left and right 30u, vertical centre. 1px border white at 55%, fill `rgba(20,10,4,.35)`, chevron SVGs. In portrait (`max-aspect-ratio:3/4`) the headline fills the width, so the arrows move down beside the dots: 40u circles at bottom 18u, with left and right `calc(50% - 92u)`, and the dots at bottom 36u. Next and prev set `slideManual` to 1 or 0.
 - **Dots:** 2 bars at bottom 34u, gap 8u. Each bar is 10u×3u, white at 40%; the active one is 30u wide and solid white (transition .4s).
 
 ```js
 oIn = easeOut(lin(T,7.7,8.1)); autoSlide = lin(T,8.85,9.3)
 if (T < 8.8) slideManual = null
 slideMix += (goal - slideMix) * (slideManual===null ? 1 : .12)   // goal = slideManual ?? autoSlide
-show(s1, oIn*(1-sm), `translateY(-50%) scale(${1.25-.25*oIn})`, (1-oIn)*14 + sm*10)
-show(s2, oIn*sm, 'translateY(-50%)', (1-sm)*10)
+a = 1 - lin(sm, 0, .54); b = lin(sm, .47, 1)                 // one headline leaves before the other arrives
+show(s1, oIn*a, `translateY(-50%) scale(${1.25-.25*oIn})`, (1-oIn)*14 + (1-a)*10)
+show(s2, oIn*b, 'translateY(-50%)', (1-b)*10)
 arrows opacity = lin(T,8.75,9.0); dots opacity = oIn; active dot = sm >= .5
 ```
 

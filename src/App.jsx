@@ -9,7 +9,7 @@ import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -141,7 +141,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
-  { title: "Axis / 02 — Controller Teardown", category: "E-commerce", type: "Landing", file: "Axis_02_Controller_Teardown.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/game-controller.mp4", tags: ["Scroll-Scrubbed Teardown Film", "Red Pulse Circuit Flight", "Eleven-Part Inspector"], gradient: "from-[#8a8a8c] via-[#d5161c] to-[#1b1b1c]" },
+  { title: "Axis / 02 — Controller Teardown", category: "E-commerce", type: "Landing", file: "Axis_02_Controller_Teardown.md", demo: "https://galerie-movento.vercel.app/axis-02/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/game-controller.mp4", tags: ["Scroll-Scrubbed Teardown Film", "Red Pulse Circuit Flight", "Eleven-Part Inspector"], gradient: "from-[#8a8a8c] via-[#d5161c] to-[#1b1b1c]" },
   { title: "Noccio — Peanut Butter Pasta Pour", category: "E-commerce", type: "Landing", file: "Noccio_Peanut_Butter_Pasta_Pour.md", demo: "https://galerie-movento.vercel.app/noccio/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/peanut-pasta.mp4", tags: ["Scroll-Scrubbed Pour", "Colour-Band Headlines", "Pop-Open Boxes"], gradient: "from-[#FDE9AE] via-[#9B1013] to-[#5E070B]" },
   { title: "KOKO — Coconut Water Crack Film", category: "E-commerce", type: "Hero", file: "Koko_Coconut_Water_Crack_Film.md", demo: "https://galerie-movento.vercel.app/koko/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coconut-water.mp4", tags: ["Scroll Film", "Dual 16:9 / 9:16 Footage", "Scene Text Timing"], gradient: "from-[#ffffff] via-[#0b8f8a] to-[#06504d]" },
   { title: "Oat & Ember — Pour in Spirals", category: "E-commerce", type: "Landing", file: "Oat_Ember_Pour_In_Spirals.md", demo: "https://galerie-movento.vercel.app/oat-ember/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/coffee-spiral-scroll.mp4", tags: ["Spiral Splash Intro", "Chroma-Keyed Film", "3D Bag Carousel"], gradient: "from-[#F2ECE4] via-[#C9A27E] to-[#3B2719]" },
@@ -3038,7 +3038,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
     setSt({ loading: true, error: "" });
     try {
       const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: plan.id, ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), plan: plan.id, ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.noelKey ? { promo: plan.noelKey } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -9031,6 +9031,26 @@ function testCode() {
   } catch { return ""; }
 }
 
+// The Christmas email's link (/pricing?noel=<key>, EMAIL_PROMO): the key is
+// kept on this device until the offer ends and shown as applied only once it
+// matches the published hash. The server checks it again before charging.
+function emailPromoKey() {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("noel");
+    if (fromUrl) window.localStorage.setItem("movento_noel", fromUrl.trim().slice(0, 64));
+    return emailPromoActive() ? window.localStorage.getItem("movento_noel") || "" : "";
+  } catch { return ""; }
+}
+async function verifiedEmailPromo() {
+  const key = emailPromoKey();
+  if (!key || !window.crypto?.subtle) return "";
+  try {
+    const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+    const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return hex === EMAIL_PROMO.sha256 ? key : "";
+  } catch { return ""; }
+}
+
 // Mensuel / Annuel, above the card: the year takes the month's place, at its
 // own price, with what it saves against twelve months at the month's price.
 function BillingSwitch({ value, onChange, save }) {
@@ -9055,6 +9075,10 @@ function PricingPage() {
   const [welcomeNow, setWelcomeNow] = useState(Date.now());
   useEffect(() => { if (!welcome) return undefined; const timer = setInterval(() => setWelcomeNow(Date.now()), 500); return () => clearInterval(timer); }, [welcome]);
   const welcomeActive = welcome && welcome.until > welcomeNow;
+  const [noelKey, setNoelKey] = useState("");
+  useEffect(() => { verifiedEmailPromo().then((key) => { setNoelKey(key); if (key) track("email_promo_seen", { offer: "noel" }); }); }, []);
+  const noelActive = Boolean(noelKey) && emailPromoActive();
+  const noelPlan = (plan) => ({ ...plan, price: eur(EMAIL_PROMO.price), originalPrice: eur(PRICE_LIFETIME), nextPrice: undefined, noelKey, welcomeToken: undefined, billedNote: t("Christmas offer from your email, until 25 December 11:59 pm. Paid once.", "Offre de Noël de ton email, jusqu'au 25 décembre 23 h 59. Payé une fois.") });
   // The plans were seen: counted once per visitor for their variant of the
   // pricing test (api/saas.js "ab-view"), the base of its conversion rate.
   useEffect(() => {
@@ -9119,7 +9143,7 @@ function PricingPage() {
 
   function startCheckout(plan, source) {
     track("checkout_started", { plan: plan.id, source, ...refProps() });
-    setCheckoutPlan(plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
+    setCheckoutPlan(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
   }
 
   const scrollToPlans = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -9206,6 +9230,9 @@ function PricingPage() {
               ? t(`All ${availablePrompts.length} premium prompts and every one added next, ${MONTHLY_DAILY_COPIES} a day. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir, ${MONTHLY_DAILY_COPIES} par jour. Résiliation quand tu veux, sans engagement.`)
               : t(`All ${availablePrompts.length} premium prompts and every one added next. One payment, no subscription, no renewal.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Un seul paiement, pas d'abonnement, pas de renouvellement.`)
             : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take it by the month, or keep it for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-le au mois, ou garde-le pour toujours.`)}</p>
+          {noelActive && (
+            <p className="mx-auto mt-4 w-fit max-w-full rounded-full border border-emerald-300/30 bg-emerald-300/[0.08] px-4 py-1.5 text-center text-xs font-medium text-emerald-100">{t(`Your Christmas offer is applied: lifetime access at ${EMAIL_PROMO.price} € instead of ${PRICE_LIFETIME} €, until 25 December.`, `Ton offre de Noël est appliquée : l'accès à vie à ${EMAIL_PROMO.price} € au lieu de ${PRICE_LIFETIME} €, jusqu'au 25 décembre.`)}</p>
+          )}
           {typeof window !== "undefined" && testCode() && (
             <p className="mx-auto mt-4 w-fit rounded-full border border-amber-300/30 bg-amber-300/[0.08] px-4 py-1.5 text-xs font-medium text-amber-100">{t("Test code: lifetime access is charged 1 € at checkout.", "Code de test : l'accès à vie est facturé 1 € au paiement.")}</p>
           )}
@@ -9232,7 +9259,7 @@ function PricingPage() {
           )}
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${gridPlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${gridPlans.length === 1 ? "" : planGridLg}`}>
             {gridPlans.map((card) => (billing === "year" && switchPlan && card.id === "m1" ? switchPlan : card)).map((plan) => (
-              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Right under the plans: the prompt packs, then the prompt made to

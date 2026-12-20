@@ -1,6 +1,6 @@
 # Coconut water scroll film: a coconut cracks open and becomes a bottle (rebuild prompt)
 
-Build a one-page product site for a fictional coconut water brand, **KOKO**. The whole page is a single pinned, full-screen film that is scrubbed by scrolling, on one saturated turquoise studio backdrop. It holds on three scenes joined by two continuous slow-motion moves: (1) a whole brown coconut floating in mid-air; (2) the coconut cracked into two halves flying apart with a frozen splash of clear coconut water, shell fragments and white flakes; (3) the water gathered into a clear glass bottle with the two halves resting beside it. Over the film sits a simple interface in white condensed capitals: a logo, three nav links, an outlined "Order now" button, one big headline and one sentence per scene, three statistics on the second scene, a price and a filled button on the third, a scene counter and a thin progress line. The film always covers the entire window, so no edge of the video is ever visible, and there are two sets of footage: a 16:9 set for landscape windows and a 9:16 set for phones. There is nothing after the film and no footer. One HTML file with inline CSS and JS. The only external script is mp4box.js 0.5.2, loaded inside a worker. Recreate it exactly as specified below.
+Build a one-page product site for a fictional coconut water brand, **KOKO**. The whole page is a single pinned, full-screen film that is scrubbed by scrolling, on one saturated turquoise studio backdrop. It holds on three scenes joined by two continuous slow-motion moves: (1) a whole brown coconut floating in mid-air; (2) the coconut cracked into two halves flying apart with a frozen splash of clear coconut water, shell fragments and white flakes; (3) the water gathered into a clear glass bottle with the two halves resting beside it. Over the film sits a simple interface in white condensed capitals: a logo, three nav links, an outlined "Order now" button, one big headline and one sentence per scene, three statistics on the second scene, a price and a filled button on the third, a scene counter and a thin progress line. The film always covers the entire window, so no edge of the video is ever visible, and there are two sets of footage: a 16:9 set for landscape windows and a 9:16 set for portrait windows, such as a phone held upright. There is nothing after the film and no footer. One HTML file with inline CSS and JS. The only external script is mp4box.js 0.5.2, loaded inside a worker. Recreate it exactly as specified below.
 
 ## 1. Fonts
 
@@ -19,7 +19,7 @@ Build a one-page product site for a fictional coconut water brand, **KOKO**. The
 | `--ink` | `#fff` | all headlines, nav, buttons, numbers |
 | `--soft` | `rgba(255,255,255,.82)` | sentences, statistic labels, counter and hint |
 | `--line` | `rgba(255,255,255,.35)` | track of the progress line |
-| canvas clear | vertical gradient `rgb(1,131,135)` (top) → `rgb(1,134,139)` (middle) → `rgb(1,151,154)` (bottom) | painted behind the film before any image has loaded |
+| canvas clear | vertical gradient `rgb(0,119,136)` (top) → `rgb(0,133,151)` (middle) → `rgb(0,138,156)` (bottom) | painted behind the film before any image has loaded; it has the tint of the clips, not of the stills |
 
 `--pad: clamp(18px, 3.4vw, 56px)`. `--ease: cubic-bezier(.2,.7,.2,1)`. `::selection`: white background, `--bg` text. Focus ring: 2px solid white, offset 4px.
 
@@ -27,9 +27,9 @@ Build a one-page product site for a fictional coconut water brand, **KOKO**. The
 
 ## 3. Assets (use these exact URLs)
 
-Stills are requested through the resizer `https://images.higgs.ai/?default=1&output=webp&url=<encodeURIComponent(still URL)>&w=1920&q=88` (`w=1280` when the phone set is used). Clips are fetched directly. Both hosts send open CORS headers. The stills are only a stand-in while the clips decode (and the whole experience when clips cannot be decoded); once a clip is ready the page shows only clip frames, because the stills have a slightly different tint from the footage.
+Stills are requested through the resizer `https://images.higgs.ai/?default=1&output=webp&url=<encodeURIComponent(still URL)>&w=1920&q=88` (`w=1280` when the portrait set is used). Clips are fetched directly. Both hosts send open CORS headers. The stills are only a stand-in while the clips decode (and the whole experience when clips cannot be decoded); once a clip is ready the page shows only clip frames, because the stills have a slightly different tint from the footage.
 
-### 3.1 Landscape set (16:9), used on windows wider than 820px that are not portrait
+### 3.1 Landscape set (16:9), used in every window wider than it is tall
 
 | Scene | Still URL | Crop used (x, y, w, h as fractions of the image) | What it shows |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Stills are requested through the resizer `https://images.higgs.ai/?default=1&out
 | 1 | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_094040_0fcb2250-0091-4fad-b466-81966414b098.mp4 | The coconut trembles, a crack runs round its middle, and it splits into two halves that fly apart while water bursts out between them with fragments, flakes and droplets | 0, 19, 73, 98, 129 |
 | 2 | https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261219_094040_ce169eb1-828a-4769-b278-f648a5f77650.mp4 | The splash gathers and spins up into a column that becomes the glass bottle on the right, a white cap drops onto it, the halves drift to rest beside it and the leftover water circles its base | 0, 24, 48, 49, 74, 99, 129 |
 
-### 3.2 Portrait set (9:16), used at 820px and narrower or in any portrait window
+### 3.2 Portrait set (9:16), used in portrait or square windows
 
 | Scene | Still URL | Crop | What it shows |
 |---|---|---|---|
@@ -79,18 +79,25 @@ The film scrolls for 3.4 screens and the page is exactly one screen longer than 
 
 ## 5. Interface
 
-- **Nav:** fixed, flex row, centred vertically, padding `18px var(--pad)`, Barlow Condensed 600, 15px, letter-spacing .1em, uppercase, transparent background. Logo at the left: a 26px line icon (a circle of radius 11 with a 2px stroke, a concentric circle of radius 6.5 with a 1.5px stroke, and three 1px-radius dots arranged like the eyes of a coconut) followed 9px later by "KOKO" in Bebas Neue 26px, letter-spacing .06em. The three links are pushed to the right (`margin-left: auto`, gap `clamp(18px, 3.4vw, 52px)`, right margin `clamp(18px, 3vw, 44px)`); each has 8px vertical padding and a 2px transparent bottom border that turns white on hover and for the current scene. The outlined "Order now" button is last.
+- **Nav:** fixed, flex row, centred vertically, padding `18px var(--pad)`, Barlow Condensed 600, 15px, letter-spacing .1em, uppercase, transparent background. Logo at the left: a 26px line icon (a circle of radius 11 with a 2px stroke, a concentric circle of radius 6.5 with a 1.5px stroke, and three 1px-radius dots arranged like the eyes of a coconut) followed 9px later by "KOKO" in Bebas Neue 26px, letter-spacing .06em. The three links are pushed to the right (`margin-left: auto`, gap `clamp(18px, 3.4vw, 52px)`, right margin `clamp(18px, 3vw, 44px)`); each has line-height 1, 8px vertical padding and a 2px transparent bottom border that turns white on hover and for the current scene. The outlined "Order now" button is last.
 - **Base row:** left/right `--pad`, bottom 20px, 12px, letter-spacing .18em, uppercase, `--soft`, gap 16px: the counter "01 / 03" (the scene number in white, weight 600, tabular numerals), the hint "Scroll", and at the far right a 2px line `min(26vw, 220px)` wide in `--line` with a white fill that grows from the left (`scaleX(s / 3.4)`). The hint is emptied once `s > 3.1`.
 
 ## 6. The three scenes
 
-Every scene is an absolutely positioned layer over the film (`pointer-events: none`, links re-enabled). Headlines: Bebas Neue, `clamp(44px, 6.6vw, 112px)`, line-height .95, letter-spacing .035em, uppercase, `text-wrap: balance`. Sentences: `clamp(15px, 1.25vw, 19px)`, `--soft`, max-width 34em, 12px below the headline.
+Every scene is an absolutely positioned layer over the film (`pointer-events: none`, links re-enabled). Headlines: Bebas Neue, size `--head` (below), line-height .95, letter-spacing .035em, uppercase, `text-wrap: balance`. Sentences: `clamp(15px, 1.25vw, 19px)`, `--soft`, max-width 34em, 12px below the headline.
+
+The film covers the window, so the subject moves up when the window gets wider or lower. The size and the top of the headlines must therefore follow the window height as well as its width. `--sky` is where the subject starts and `--text` is the sentence size:
+- `--sky: min(29.5svh, 50svh - 11.5vw)`
+- `--head: clamp(28px, min(6.6vw, (var(--sky) - 112px) / .95), 112px)`; scene 3, whose text is beside the subject, uses `clamp(28px, min(6.6vw, 15vh), 112px)`
+- `--top: max(64px, min(clamp(84px, 12.5vh, 130px), var(--sky) - var(--head) * .95 - var(--text) * 1.45 - 26px))`
+
+In landscape windows 520px high or less (a phone on its side) everything gets tighter: `--head: clamp(24px, min(6.6vw, (var(--sky) - 72px) / .95), 60px)` for scenes 1 and 2, `--top: 46px`, sentences 13px and 5px below the headline (scene 2's on one line), nav padding 6px top and bottom with 4px on the links and a 30px button, statistics at bottom 30px with 32px numbers and 11px labels 2px below them, the price row 14px below the sentence with a 36px button, and the base row at bottom 8px.
 
 | # | Block position (landscape) | Headline | Sentence | Extra |
 |---|---|---|---|---|
-| 1 | full width, centred text, top `clamp(84px, 12.5vh, 130px)`, side padding `--pad` | THE PERFECT COCONUT WATER | One coconut. One bottle. Scroll to crack it open. | none |
+| 1 | full width, centred text, top `--top`, side padding `--pad` | THE PERFECT COCONUT WATER | One coconut. One bottle. Scroll to crack it open. | none |
 | 2 | same as scene 1 | CRACKED FRESH. NOTHING ADDED. | We open young coconuts by hand and bottle the water the same day, cold and unfiltered. | a centred row of three statistics at bottom `clamp(54px, 9vh, 96px)`, gap `clamp(24px, 7vw, 120px)` |
-| 3 | left `max(--pad, 7vw)`, vertically centred (`top: 50%; translateY(-62%)`), width `min(36vw, 560px)`, text left-aligned, sentence max 21em | STRAIGHT FROM THE SHELL (wraps to two lines) | 330 ml of pure coconut water, in glass you can send back to us. | 26px below the sentence, a left-aligned row with gap 22px: the price "€3.50" and the filled button "Order now" (`mailto:hello@example.com?subject=KOKO order`) |
+| 3 | left `max(--pad, 7vw)`, vertically centred (`top: 50%; translateY(-62%)`), width `min(36vw, 660px)`, text left-aligned, sentence max 21em | STRAIGHT FROM THE SHELL (wraps to two lines) | 330 ml of pure coconut water, in glass you can send back to us. | 26px below the sentence, a left-aligned row with gap 22px: the price "€3.50" and the filled button "Order now" (`mailto:hello@example.com?subject=KOKO order`) |
 
 **Statistics** (scene 2), each centred: a number in Bebas Neue `clamp(40px, 4.6vw, 76px)`, line-height .9, letter-spacing .03em, and 6px below it a label in 13px uppercase, letter-spacing .14em, `--soft`:
 
@@ -102,13 +109,13 @@ Every scene is an absolutely positioned layer over the film (`pointer-events: no
 
 **Price:** Bebas Neue `clamp(30px, 3vw, 46px)`, letter-spacing .04em.
 
-Because the footage was composed for this, the text never sits on the subject: scene 1 and 2 headlines occupy the empty top third above the coconut, the statistics sit over the floor shadow, and scene 3's text sits in the empty left side of the frame beside the bottle.
+Because the footage was composed for this, the text never sits on the subject as long as `--head` and `--top` follow the window height: scene 1 and 2 headlines occupy the empty top third above the coconut, the statistics sit over the floor shadow, and scene 3's text sits in the empty left side of the frame beside the bottle.
 
 ## 7. The film
 
 ### 7.1 Choosing the set
 
-At load, `matchMedia('(max-width:820px),(max-aspect-ratio:1/1)')` decides: if it matches, use the portrait set with a 9:16 frame; otherwise the landscape set with a 16:9 frame.
+`matchMedia('(max-aspect-ratio:1/1)')` decides: if it matches, use the portrait set with a 9:16 frame; otherwise the landscape set with a 16:9 frame. Width alone does not count: a phone on its side is a landscape window. Check it at load and again on every resize or rotation, and then set the scroll to `s × stageHeight` with the new stage height, so the page stays on the same moment of the film.
 
 ### 7.2 Decoding
 
@@ -156,11 +163,12 @@ Links go to scenes, not sections. Rest positions in screens: scene 1 = 0, scene 
 - Smooth scrolling for jumps of up to 2.6 screens, instant beyond.
 - The link for the current scene (`round(p)`) gets `aria-current` and the white underline.
 
-## 9. Phones (820px and narrower, or portrait)
+## 9. Phones and other portrait windows (`max-aspect-ratio: 1/1`)
 
 - The portrait footage is used and covers the screen exactly like the landscape set.
 - Nav: padding 14px 18px, the three links are hidden, the outlined button stays at the right.
-- Every text block: top 88px, side padding 18px, centred; headlines `clamp(46px, 14.5vw, 76px)`.
+- Every text block: top `--top`, side padding 18px, centred; headlines `--head` in all three scenes. Here `--sky: min(37svh, 50svh - 23vw)`, `--head: clamp(34px, min(14.5vw, (var(--sky) - 206px) / 1.9), 76px)` and `--top: clamp(66px, var(--sky) - var(--head) * 1.9 - 130px, 88px)`, which leaves room for two headline lines, two sentence lines and the price row above the bottle.
+- From 600px wide the headlines mostly fit on one line: `--head: clamp(46px, (var(--sky) - 182px) / .95, 76px)`, `--top: 88px`. At 345px and narrower: `--head: 28px`, `--top: 62px`, sentences 13px and 6px below the headline, the price row 10px below the sentence with a 36px button.
 - Scene 3's block goes back to full width, centred text, at the top; its price and button row sits 16px under the sentence, centred, above the bottle.
 - Statistics row: bottom 64px, side padding 18px, spread across the width (`space-between`, gap 18px); numbers `clamp(34px, 10vw, 48px)`, labels 11px with letter-spacing .1em.
 - Base row: left/right 18px, bottom `calc(14px + env(safe-area-inset-bottom))`.
@@ -175,5 +183,5 @@ No easing of `s`; the film position snaps to the nearest whole scene and only th
 - At no scroll position and at no window size is an edge of the video visible; there is no rectangle, band or seam around the footage.
 - Scrolling slowly down and back up scrubs one unbroken shot in both directions. There is no colour jump when a clip starts and no jump where clip 1 hands over to clip 2.
 - Scene 2 shows the burst between the headline and the three statistics without overlapping either. Scene 3 shows the bottle on the right and the text, price and button on the left.
-- On a phone the portrait footage is used, all text fits, and there is no horizontal scroll.
+- On a phone held upright the portrait footage is used, all text fits, and there is no horizontal scroll.
 - Nothing follows the last scene.
