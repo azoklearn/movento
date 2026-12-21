@@ -892,17 +892,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Nowhere_Circle_Lookbook.md",
-    "title": "NOWHERE® — Stay Out of the Loop",
-    "category": "E-commerce",
-    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/look-circle-hero.mp4",
-    "tags": [
-      "Spring Ring",
-      "FLIP Focus",
-      "Receipt Slip"
-    ]
-  },
-  {
     "file": "Mossline_Floating_Island_Scroll.md",
     "title": "Mossline — Floating Moss Island",
     "category": "Landing Page",
@@ -1211,28 +1200,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Prisma_Studio.md",
-    "title": "Prisma Studio",
-    "category": "Agency",
-    "preview": "https://motionsites.ai/assets/hero-prisma-preview-D4QeI0Bn.gif",
-    "tags": [
-      "Studio",
-      "Cinematic",
-      "Video"
-    ]
-  },
-  {
-    "file": "MicroVisuals_Hero.md",
-    "title": "MicroVisuals Hero",
-    "category": "AI / SaaS",
-    "preview": "https://image.mux.com/i9kUFJpB6GrWoe2UXRZG4lIP02g00LGulS1GTVrMMwZI00/animated.webp?width=640&fps=15",
-    "tags": [
-      "AI",
-      "Glass",
-      "Serif"
-    ]
-  },
-  {
     "file": "Urban_Bloom_Hero.md",
     "title": "Urban Bloom Hero",
     "category": "Landing Page",
@@ -1251,17 +1218,6 @@ export const STUDIO_PROMPT_CATALOG = [
     "tags": [
       "Automotive",
       "Luxury",
-      "Video"
-    ]
-  },
-  {
-    "file": "USD_Halo.md",
-    "title": "USD Halo",
-    "category": "Fintech",
-    "preview": "https://motionsites.ai/assets/halo-usd-hero-CtMXOklk.gif",
-    "tags": [
-      "Stablecoin",
-      "DeFi",
       "Video"
     ]
   },
@@ -1541,17 +1497,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "SkyElite_Private_Jet_Hero.md",
-    "title": "SkyElite Private Jet",
-    "category": "Landing Page",
-    "preview": "https://motionsites.ai/assets/hero-skyelite-preview-DHaZIgUv.gif",
-    "tags": [
-      "Aviation",
-      "Luxury",
-      "Video"
-    ]
-  },
-  {
     "file": "Cyber_Spotlight_Reveal_Hero.md",
     "title": "Cyber Spotlight Reveal",
     "category": "Landing Page",
@@ -1714,17 +1659,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Luxury",
       "Aviation",
       "Serif"
-    ]
-  },
-  {
-    "file": "Velorah.md",
-    "title": "Velorah",
-    "category": "Agency",
-    "preview": "https://motionsites.ai/assets/hero-velorah-preview-CJNTtbpd.gif",
-    "tags": [
-      "Agency",
-      "Premium",
-      "Motion"
     ]
   },
   {
@@ -2036,17 +1970,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Orbis_NFT_Space_Landing.md",
-    "title": "Orbis NFT",
-    "category": "Web3",
-    "preview": "https://motionsites.ai/assets/hero-orbis-nft-preview-C3wvh77a.gif",
-    "tags": [
-      "NFT",
-      "Space",
-      "Liquid Glass"
-    ]
-  },
-  {
     "file": "Max_Reed_Bento_Features.md",
     "title": "Max Reed Bento Features",
     "category": "Portfolio",
@@ -2080,28 +2003,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Convix_PR_Software_Hero.md",
-    "title": "Convix PR Software",
-    "category": "SaaS",
-    "preview": "https://motionsites.ai/assets/convix-software-hero-B6-tdnN6.gif",
-    "tags": [
-      "SaaS",
-      "Dashboard",
-      "Video"
-    ]
-  },
-  {
-    "file": "Michael_Smith_Portfolio_Landing.md",
-    "title": "Cosmic Portfolio",
-    "category": "Portfolio",
-    "preview": "https://motionsites.ai/assets/hero-portfolio-cosmic-preview-BpvWJ3Nc.gif",
-    "tags": [
-      "Portfolio",
-      "GSAP",
-      "Parallax"
-    ]
-  },
-  {
     "file": "Atelier_Design_Agency_Hero.md",
     "title": "Atelier Design Agency",
     "category": "Agency",
@@ -2110,17 +2011,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Agency",
       "Serif",
       "Video"
-    ]
-  },
-  {
-    "file": "Sentinel_AI_Spline_Hero.md",
-    "title": "Sentinel AI 3D Hero",
-    "category": "SaaS",
-    "preview": "https://motionsites.ai/assets/hero-sentinel-ai-preview-BXas7Q1_.gif",
-    "tags": [
-      "Security",
-      "Spline 3D",
-      "Dark"
     ]
   },
   {
@@ -2168,17 +2058,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Halo_Nutrition_Health_Hero.md",
-    "title": "Halo Nutrition Hero",
-    "category": "Landing Page",
-    "preview": "https://cdn.jiro.build/Halo/Video/Nutrition-Health%20Hero%2001%20Halo.mp4",
-    "tags": [
-      "Health",
-      "Marquee",
-      "Green"
-    ]
-  },
-  {
     "file": "Strip_Juice_Header.md",
     "title": "Strip Juice Header",
     "category": "E-commerce",
@@ -2186,17 +2065,6 @@ export const STUDIO_PROMPT_CATALOG = [
     "tags": [
       "E-commerce",
       "Video",
-      "Dark"
-    ]
-  },
-  {
-    "file": "Kelo_AI_Support_Hero.md",
-    "title": "Kelo AI Support Hero",
-    "category": "AI / SaaS",
-    "preview": "https://cdn.jiro.build/Kelo/video/AI%20Customer%20Support%20Hero%20Kelo.mp4",
-    "tags": [
-      "AI",
-      "Glass",
       "Dark"
     ]
   },
@@ -2209,17 +2077,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Fashion",
       "Minimal",
       "Interactive"
-    ]
-  },
-  {
-    "file": "Wallet_Finance_Scroll_Header.md",
-    "title": "Wallet Finance Header",
-    "category": "Web3",
-    "preview": "https://cdn.jiro.build/videos/header/Finance%20Header%20-%20Wallet.mp4",
-    "tags": [
-      "Web3",
-      "Scroll Video",
-      "Space"
     ]
   },
   {
@@ -2674,17 +2531,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Dot_Hero.md",
-    "title": "dot. Hero",
-    "category": "Landing Page",
-    "preview": "https://motionsites.ai/assets/dot-hero-Csf49OgS.gif",
-    "tags": [
-      "Messaging",
-      "Video",
-      "Minimal"
-    ]
-  },
-  {
     "file": "Mainframe_ARIA_Hero.md",
     "title": "Mainframe A.R.I.A. Hero",
     "category": "Agency",
@@ -2817,17 +2663,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Portal_Cinematic.md",
-    "title": "Portal Cinematic",
-    "category": "Landing Page",
-    "preview": "https://motionsites.ai/assets/hero-portal-preview-DEscBr2T.gif",
-    "tags": [
-      "Cinematic",
-      "Streaming",
-      "Video"
-    ]
-  },
-  {
     "file": "Equilibrium_Hero.md",
     "title": "Equilibrium Hero",
     "category": "Landing Page",
@@ -2880,17 +2715,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Scroll",
       "Fashion",
       "Cursor"
-    ]
-  },
-  {
-    "file": "VEX_Ventures.md",
-    "title": "VEX Ventures",
-    "category": "Landing Page",
-    "preview": "https://motionsites.ai/assets/hero-vex-ventures-preview-BczMFIiw.gif",
-    "tags": [
-      "Ventures",
-      "Video",
-      "Bold"
     ]
   },
   {
@@ -2960,17 +2784,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "PureFlow_Air_Hero.md",
-    "title": "PureFlow Air Hero",
-    "category": "Landing Page",
-    "preview": "https://image.mux.com/WuNDVUgyyrxFhrn2QxrF1LjMS3nBwrD7xjMNnIEn6nU/animated.webp?width=640&fps=15",
-    "tags": [
-      "Product",
-      "Clean",
-      "Spotlight"
-    ]
-  },
-  {
     "file": "Averra_Testimonials.md",
     "title": "Averra Testimonials",
     "category": "Component",
@@ -2982,17 +2795,6 @@ export const STUDIO_PROMPT_CATALOG = [
     ]
   },
   {
-    "file": "Aethera_Studio.md",
-    "title": "Aethera Studio",
-    "category": "Hero Section",
-    "preview": "https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif",
-    "tags": [
-      "Studio",
-      "Creative",
-      "Hero"
-    ]
-  },
-  {
     "file": "Designy_Footer.md",
     "title": "Designy Footer",
     "category": "Component",
@@ -3001,17 +2803,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Footer",
       "Minimal",
       "Card"
-    ]
-  },
-  {
-    "file": "Bloom_AI.md",
-    "title": "Bloom AI",
-    "category": "Hero Section",
-    "preview": "https://motionsites.ai/assets/hero-bloom-ai-preview-g6RcYLTl.gif",
-    "tags": [
-      "AI",
-      "Hero",
-      "Soft"
     ]
   },
   {
@@ -3089,17 +2880,6 @@ export const STUDIO_PROMPT_CATALOG = [
       "Fintech",
       "Glass",
       "Orange"
-    ]
-  },
-  {
-    "file": "Power_AI.md",
-    "title": "Power AI",
-    "category": "Hero Section",
-    "preview": "https://motionsites.ai/assets/hero-power-ai-preview-BqpSbx41.gif",
-    "tags": [
-      "AI",
-      "Hero",
-      "Energy"
     ]
   },
   {
