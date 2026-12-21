@@ -1520,21 +1520,14 @@ const visiblePlans = plans.filter((plan) => !plan.hidden);
 const gridPlans = visiblePlans.filter((plan) => !plan.toggle);
 const switchPlan = visiblePlans.find((plan) => plan.toggle) || null;
 // Tailwind only sees literal class names, so pick whole strings.
-// Two plans sit side by side from 640px up — the whole decision is a
-// comparison, and stacking them puts scrolling between the two prices. Below
-// that they stack: the two cards on sale are nowhere near the same height
-// (lifetime carries five features plus support and the ebook, the pack three
-// lines), and at 375px the pair rendered as two narrow columns with the CTA
-// broken over three lines and a hand's depth of empty card beside it.
-// Four plans pair off at sm rather than running one under the other: 2x2 keeps
-// the whole grid on a tablet screen, and the row only becomes four wide at lg.
-const planGridBase = gridPlans.length === 2 || gridPlans.length === 4 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1";
-const planGridMd = gridPlans.length === 1 ? "md:grid-cols-1" : gridPlans.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3";
-const planGridLg = gridPlans.length === 1 ? "lg:grid-cols-1" : gridPlans.length === 2 ? "lg:grid-cols-2" : gridPlans.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3";
-// Two cards stretched over the three-card width read as oversized banners, so
-// the row narrows with the number of plans on sale — and widens for a fourth,
-// which at max-w-5xl would have left four columns too narrow for their prices.
-const planGridWidth = gridPlans.length === 1 ? "max-w-sm lg:max-w-2xl" : gridPlans.length === 2 ? "max-w-3xl lg:max-w-5xl" : gridPlans.length === 4 ? "max-w-3xl lg:max-w-7xl" : "max-w-6xl";
+// Below 768px the cards stack, one per row, as on motionsites.ai.
+const planGridBase = "grid-cols-1";
+// From 768px they sit side by side like motionsites.ai's: cards 364 px wide
+// with 24 px between them, the row as wide as its cards (752 px for two, 1140
+// px for three). Four pair off at md and run four wide at lg.
+const planGridMd = gridPlans.length === 1 ? "md:grid-cols-1" : gridPlans.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2";
+const planGridLg = gridPlans.length === 4 ? "lg:grid-cols-4" : "";
+const planGridWidth = gridPlans.length === 1 ? "max-w-[420px]" : gridPlans.length === 2 ? "max-w-[752px]" : gridPlans.length === 4 ? "max-w-[752px] lg:max-w-[1240px]" : "max-w-[1140px]";
 // With one offer on sale there is nothing to choose between and nothing to be
 // the best value of, so the comparison copy steps aside. Derived rather than
 // hardcoded: bringing a plan back out of hiding restores it on its own.
@@ -1626,13 +1619,17 @@ function ChristmasDecor() {
   );
 }
 
+// The plan card, laid out on the motionsites.ai pricing card: 24 px padding and
+// radius, a 20 px title, a dashed rule, a 42 px price, a 48 px button and a
+// list of 14 px rows 16 px apart. Flat panels (#262626, the plan put forward a
+// step lighter, #303030) rather than glows, so the cards read as one row.
 function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   // Lifetime during the Christmas offer: its own dress (fir green and wine,
   // a gold hairline, the garland, snow) and a gold button.
   const festive = CHRISTMAS_PROMO && plan.id === "lifetime";
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
-  // The white button: on the plan put forward, or on the only plan there is.
+  // The coloured button: on the plan put forward, or on the only plan there is.
   const primary = highlight || isSinglePlan;
   // One list, one tick per row, in the order a buyer reads it: the catalogue,
   // support and the ebook, then what only this plan adds.
@@ -1641,62 +1638,61 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   // the month they are offered after the payment, on /success
   // (PostPurchaseOptions), not here.
   return (
-    // The site's own card: a near-black panel with a hairline. The plan the
-    // page puts forward is lit from the top in the accent colours.
-    <div className={`relative isolate flex flex-col overflow-hidden rounded-[28px] p-6 sm:p-8 ${festive ? "pt-14 sm:pt-16 bg-[linear-gradient(155deg,#173e2c_0%,#102b21_40%,#101b19_72%,#321c1b_100%)] shadow-[inset_0_0_0_1px_rgba(242,218,156,0.46),0_28px_90px_-40px_rgba(21,83,52,0.75),0_0_45px_-22px_rgba(231,190,96,0.5)]" : pricingPage ? "bg-[#242225] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),0_28px_90px_-40px_rgba(244,47,122,0.28)]" : "bg-[#0c0c0e]"} ${festive ? (highlight ? `order-first ${visiblePlans.length === 3 ? "lg:order-none" : ""} lg:z-10 lg:scale-[1.03]` : "") : highlight ? `order-first shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.8)] ${visiblePlans.length === 3 ? "lg:order-none" : ""} lg:z-10 lg:scale-[1.03]` : !pricingPage ? "shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : ""} ${plan.orderClass || ""}`}>
-      {festive ? <>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(236,210,145,0.22),rgba(42,130,79,0.18)_50%,transparent_78%)]" />
+    <div className={`relative isolate flex flex-col overflow-hidden rounded-[24px] p-6 ${festive ? "pt-14 bg-[linear-gradient(160deg,#173e2c_0%,#112c22_42%,#121c1a_74%,#2c1a1a_100%)] shadow-[inset_0_0_0_1px_rgba(242,218,156,0.42)]" : highlight ? "bg-[#303030]" : "bg-[#262626]"} ${plan.orderClass || ""}`}>
+      {festive && <>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(236,210,145,0.18),rgba(42,130,79,0.14)_50%,transparent_78%)]" />
         <ChristmasDecor />
-      </> : primary && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />}
+      </>}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className={`${festive ? "text-[24px] sm:text-[27px]" : "text-xl"} font-semibold tracking-[-0.035em] text-[#FAFAFA]`}>{plan.name}</h3>
-        {festive && <span className="inline-flex items-center gap-1 rounded-full border border-[#eed99f]/35 bg-[#f7e1a3]/10 px-3 py-1.5 text-[11px] font-bold text-[#fbe6b2]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
+      {/* The gold Christmas badge sits above the title, so the title and its
+          pill stay on one line as on the reference card. */}
+      {festive && <span className="mb-3 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full border border-[#eed99f]/35 bg-[#f7e1a3]/10 px-3 py-[3px] text-xs font-semibold text-[#fbe6b2]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h3 className="text-xl font-bold leading-7 text-[#F5F5F5]">{plan.name}</h3>
         {/* On the Christmas card the gold badge says it; only a personal one
             ("Recommandé pour toi") is added beside it. */}
-        {(festive ? plan.badge && !isSinglePlan && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="rounded-full bg-[linear-gradient(100deg,#FF6A7D_0%,#C25BF5_55%,#7C8CFF_100%)] px-2.5 py-1 text-[11px] font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
+        {(festive ? plan.badge && !isSinglePlan && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-3 py-1 text-xs font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
-      {(plan.subtitle || plan.description) && <p className={`mt-2 text-sm leading-6 ${festive ? "text-[#f3e4bd]/75" : "text-white/55"}`}>{plan.subtitle || plan.description}</p>}
+      {(plan.subtitle || plan.description) && <p className={`mb-4 text-sm leading-relaxed ${festive ? "text-[#f3e4bd]/75" : "text-[#ABABAB]"}`}>{plan.subtitle || plan.description}</p>}
 
-      <div className={`my-6 h-px ${festive ? "bg-[linear-gradient(90deg,transparent,rgba(237,207,134,0.45),transparent)]" : "bg-white/[0.08]"}`} />
+      <div className={`mb-6 border-t border-dashed ${festive ? "border-[#edcf86]/30" : "border-[#ABABAB]/20"}`} />
 
       {/* Only the plan the page puts forward carries a struck price: the old
           figure beside the new one, same size, so the drop reads at a glance. */}
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        {(plan.nextPrice || plan.originalPrice) && <span className="text-[40px] font-semibold leading-none tracking-[-0.045em] text-white/40 line-through decoration-2 sm:text-[52px]">{plan.nextPrice || plan.originalPrice}</span>}
-        <span className={`${festive ? "text-[48px] sm:text-[60px] text-[#fff8e9]" : "text-[40px] sm:text-[52px] text-[#FAFAFA]"} font-semibold leading-none tracking-[-0.055em]`}>{plan.price}</span>
-        {plan.nextPrice ? <span className="text-[15px] font-medium text-white/55">{t("once, for life", "une fois, à vie")}</span> : plan.period && <span className="text-[15px] font-medium text-white/55">{plan.period}</span>}
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        {(plan.nextPrice || plan.originalPrice) && <span className="text-[42px] font-bold leading-none tracking-[-0.02em] text-[#ABABAB] line-through decoration-2">{plan.nextPrice || plan.originalPrice}</span>}
+        <span data-price className={`text-[42px] font-bold leading-none tracking-[-0.02em] ${festive ? "text-[#fff8e9]" : "text-[#F5F5F5]"}`}>{plan.price}</span>
+        {plan.nextPrice ? <span className="text-sm text-[#ABABAB]">{t("once, for life", "une fois, à vie")}</span> : plan.period && <span className="text-sm text-[#ABABAB]">{plan.period}</span>}
       </div>
-      {plan.nextPrice && <p className="mt-3 text-[14px] text-white/55">{plan.nextWhen} {plan.nextPrice}.</p>}
+      {plan.nextPrice && <p className="text-sm leading-5 text-[#ABABAB]">{plan.nextWhen} {plan.nextPrice}.</p>}
       {plan.saveNote && (
-        <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]">
+        <p className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.28)]">
           <Icon name="gift" className="h-3.5 w-3.5" />{plan.saveNote}
         </p>
       )}
-      {plan.deadline && <PromoCountdown end={plan.deadline} festive={festive} className="mt-5" />}
-      {plan.billedNote && <p className="mt-3 text-sm text-white/50">{plan.billedNote}</p>}
+      {plan.deadline && <PromoCountdown end={plan.deadline} festive={festive} className="mt-4" />}
+      {plan.billedNote && <p className={`text-sm leading-5 text-[#ABABAB] ${plan.deadline || plan.nextPrice ? "mt-3" : ""}`}>{plan.billedNote}</p>}
 
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`group mt-6 flex h-14 w-full flex-none items-center gap-3 rounded-full pl-14 pr-2 text-[15px] font-semibold transition duration-300 disabled:cursor-not-allowed disabled:opacity-60 ${festive ? "bg-[linear-gradient(110deg,#fff1ce,#e6bf72_55%,#f9e4ad)] text-[#15271b] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_18px_44px_-16px_rgba(231,190,96,0.8)] hover:-translate-y-0.5 hover:brightness-105" : pricingPage && primary ? "bg-[linear-gradient(100deg,#f36b61,#675cf3_55%,#c688f7)] text-white shadow-[0_18px_40px_-18px_rgba(188,82,228,0.85)] hover:-translate-y-0.5 hover:brightness-110" : primary ? "bg-white text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.75)] hover:-translate-y-0.5" : "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}
+        className={`mt-6 flex h-12 w-full flex-none items-center justify-center gap-1.5 rounded-[20px] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${festive ? "bg-[linear-gradient(110deg,#fff1ce,#e6bf72_55%,#f9e4ad)] text-[#15271b] hover:brightness-105" : primary ? "bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] text-white hover:opacity-90" : "bg-white text-black hover:opacity-90"}`}
       >
-        <span className="flex-1 text-center">{loading ? t("Loading…", "Chargement…") : plan.cta}</span>
-        <span className={`grid h-10 w-10 flex-none place-items-center rounded-full ${festive ? "bg-[#162217] text-[#fbe9b6]" : pricingPage ? "bg-white/15 text-white" : primary ? "bg-black text-white" : "bg-white/10 text-white"}`}><Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></span>
+        {loading ? t("Loading…", "Chargement…") : plan.cta}
       </button>
       {/* The guarantee the refund policy (/remboursement) already gives,
           said where the decision is made. */}
-      <a href="/remboursement" className="mt-3 inline-flex items-center justify-center gap-1.5 self-center text-[12.5px] font-medium text-white/60 transition hover:text-white">
+      <a href="/remboursement" className="mt-4 inline-flex items-center justify-center gap-1.5 self-center text-xs font-medium text-[#ABABAB] transition hover:text-white">
         <Icon name="shield" className="h-3.5 w-3.5 text-emerald-300" /> {t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}
       </a>
 
-      <ul className="mt-7 space-y-3">
+      <ul className="mt-6 flex flex-1 flex-col gap-4">
         {rows.map((feat) => (
-          <li key={feat} className={`flex items-start gap-3 text-sm leading-6 ${STRONG_FEATURES.has(feat) ? "font-semibold text-[#FAFAFA]" : "text-white/70"}`}>
-            <Icon name="tick" className={`mt-[5px] h-[14px] w-[14px] flex-none ${festive ? "text-[#e8d29b]" : "text-white/85"}`} />
-            <span>
+          <li key={feat} className="flex items-start gap-2.5">
+            <Icon name="tick" className={`mt-0.5 h-4 w-4 flex-none ${festive ? "text-[#e8d29b]" : "text-[#F5F5F5]"}`} />
+            <span className={`text-sm leading-5 ${STRONG_FEATURES.has(feat) ? "font-semibold text-[#F5F5F5]" : festive ? "text-[#e9e2d0]/70" : "text-[#ABABAB]"}`}>
               {feat}
-              {NEW_FEATURES.has(feat) && <span className="ml-2 inline-block -translate-y-px rounded-full bg-emerald-400/15 px-1.5 py-px align-middle text-[9.5px] font-semibold uppercase tracking-[0.06em] text-emerald-300">New</span>}
+              {NEW_FEATURES.has(feat) && <span className="ml-1.5 inline-block -translate-y-px rounded-full border border-[#ff8a5c]/50 px-1.5 py-px align-middle text-[9px] font-semibold uppercase leading-3 tracking-[0.04em] text-[#ffb08f]">New</span>}
             </span>
           </li>
         ))}
@@ -2998,23 +2994,25 @@ function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 
     }
   };
 
+  // Laid out like motionsites.ai's packs block: the heading on the left, a
+  // 336 px card on the right (p-8, radius 24), a three-way 2 / 5 / 10 switch
+  // with a 2 px outline and a 42 px price above a 48 px button.
   return (
-    <section id="packs" className={`grid scroll-mt-24 items-center ${className}`}>
+    <section id="packs" className={`grid scroll-mt-24 grid-cols-1 items-center ${className}`}>
       <div>
-        <h2 className="text-[34px] font-black uppercase leading-[0.98] tracking-[-0.04em] text-white sm:text-[44px]">{t("Need prompts", "Besoin de prompts")}<br />{t("on your terms?", "à la carte ?")}</h2>
-        <p className="mt-4 max-w-sm text-[15px] leading-7 text-white/55">{t("Buy a pack for a one-off project: pick your prompts, keep them for good, no subscription.", "Prends un pack pour un projet ponctuel : tu choisis tes prompts, tu les gardes pour toujours, sans abonnement.")}</p>
+        <h2 className="text-3xl font-black uppercase leading-[1.05] tracking-[-0.03em] text-[#F5F5F5] sm:text-4xl md:text-[40px]">{t("Need prompts", "Besoin de prompts")}<br />{t("on your terms?", "à la carte ?")}</h2>
+        <p className="mt-4 max-w-[320px] text-sm text-[#ABABAB]">{t("Buy a pack for a one-off project: pick your prompts, keep them for good, no subscription.", "Prends un pack pour un projet ponctuel : tu choisis tes prompts, tu les gardes pour toujours, sans abonnement.")}</p>
       </div>
-      <div className="mv-glass relative flex flex-col rounded-[22px] p-6 sm:p-8">
-        <span className="mv-glow" aria-hidden="true"><span className="mv-glow-blob" /><span className="mv-glow-blob" /></span>
-        <h3 className="text-xl font-bold tracking-tight text-[#FAFAFA]">{t("Prompt packs", "Packs de prompts")}</h3>
-        <p className="mt-2 text-sm leading-6 text-white/60">{t("For a one-off site or app, when you don't need a subscription.", "Pour un site ou une app ponctuelle, quand tu n'as pas besoin d'un abonnement.")}</p>
-        <div className="my-6 border-t border-dashed border-white/[0.12]" />
-        <ul className="space-y-3">
+      <div data-pack-card className="flex w-full flex-col rounded-[24px] bg-[#262626] p-8">
+        <h3 className="mb-3 text-xl font-bold leading-7 text-[#F5F5F5]">{t("Prompt packs", "Packs de prompts")}</h3>
+        <p className="mb-4 text-sm leading-relaxed text-[#ABABAB]">{t("For a one-off site or app, when you don't need a subscription.", "Pour un site ou une app ponctuelle, quand tu n'as pas besoin d'un abonnement.")}</p>
+        <div className="mb-6 border-t border-dashed border-[#ABABAB]/20" />
+        <ul className="mb-6 flex flex-col gap-4">
           {[t("Pick from the whole prompt library", "Choisis dans toute la bibliothèque"), t("2 to 10 prompts, yours for good", "2 à 10 prompts, à toi pour toujours"), t("No commitment", "Sans engagement")].map((line) => (
-            <li key={line} className="flex items-start gap-3 text-sm leading-6 text-white/70"><Icon name="tick" className="mt-[5px] h-[14px] w-[14px] flex-none text-white/85" /> {line}</li>
+            <li key={line} className="flex items-start gap-2.5"><Icon name="tick" className="mt-0.5 h-4 w-4 flex-none text-[#F5F5F5]" /><span className="text-sm leading-5 text-[#ABABAB]">{line}</span></li>
           ))}
         </ul>
-        <div role="radiogroup" aria-label={t("Pack size", "Taille du pack")} className="mt-6 grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+        <div role="radiogroup" aria-label={t("Pack size", "Taille du pack")} className="mb-6 grid w-full grid-cols-3 rounded-lg border-2 border-white/[0.12]">
           {PROMPT_PACKS.map((pack) => (
             <button
               key={pack.id}
@@ -3022,17 +3020,17 @@ function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 
               role="radio"
               aria-checked={pick.id === pack.id}
               onClick={() => setPick(pack)}
-              className={`rounded-lg py-2.5 text-sm font-bold transition ${pick.id === pack.id ? "bg-white/[0.08] text-white ring-1 ring-white/60" : "text-white/55 hover:text-white"}`}
+              className={`flex min-h-[40px] items-center justify-center text-sm font-semibold transition-colors ${pick.id === pack.id ? "-m-0.5 rounded-md border-2 border-white/85 bg-white/[0.04] text-white" : "text-[#ABABAB] hover:text-[#F5F5F5]"}`}
             >
               {pack.size}
             </button>
           ))}
         </div>
-        <div className="mt-6 flex items-baseline gap-2">
-          <span className="text-[40px] font-bold leading-none tracking-[-0.03em] text-[#FAFAFA]">{eur(pick.price)}</span>
-          <span className="text-sm text-white/45">{t(`for ${pick.size} prompts`, `pour ${pick.size} prompts`)}</span>
+        <div className="mb-6 flex items-baseline gap-2">
+          <span className="text-[42px] font-bold leading-none tracking-[-0.02em] text-[#F5F5F5]">{eur(pick.price)}</span>
+          <span className="text-sm text-[#ABABAB]">{t(`for ${pick.size} prompts`, `pour ${pick.size} prompts`)}</span>
         </div>
-        <button type="button" onClick={buy} disabled={busy} className="mt-6 w-full rounded-full bg-[#FAFAFA] px-4 py-3.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:opacity-60">
+        <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">
           {busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}
         </button>
         {error && <p className="mt-3 text-center text-xs text-red-300">{error}</p>}
@@ -9184,7 +9182,7 @@ function PricingPage() {
       <div aria-hidden="true" className="pricing-light pointer-events-none absolute inset-x-0 top-0 h-[740px]" />
       <SiteNav />
 
-      <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-5 pb-20 pt-8 sm:px-6 sm:pt-24 lg:px-8">
+      <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-6 pb-20 pt-8 sm:pt-24 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {/* The reduction, then the promise, then the instruction — in that
               order, because the figure is what earns the next two lines a
@@ -9269,23 +9267,23 @@ function PricingPage() {
           {switchPlan && (
             <BillingSwitch value={billing} onChange={(v) => { setBilling(v); track("billing_switch", { to: v }); }} save={Math.round((1 - termOf(switchPlan.id).price / (termOf("m1").price * 12)) * 100)} />
           )}
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid scroll-mt-28 items-stretch gap-3 sm:gap-4 ${gridPlans.length === 1 ? "max-w-xl" : planGridWidth} ${planGridBase} ${gridPlans.length === 1 ? "" : planGridLg}`}>
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid w-full scroll-mt-28 items-stretch gap-6 ${planGridWidth} ${planGridBase} ${planGridMd} ${planGridLg}`}>
             {gridPlans.map((card) => (billing === "year" && switchPlan && card.id === "m1" ? switchPlan : card)).map((plan) => (
               <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>
           {/* Right under the plans: the prompt packs, then the prompt made to
               order. Packs only sell on Mollie, the only checkout they exist on. */}
-          {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks className={`mx-auto mt-10 w-full gap-6 ${gridPlans.length === 1 ? "max-w-xl" : planGridWidth}`} />}
+          {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}
-          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-4 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)] sm:flex-row sm:items-center sm:p-6 ${visiblePlans.length === 1 ? "max-w-xl" : planGridWidth}`}>
+          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-6 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#262626] p-6 transition hover:bg-[#2b2b2b] sm:flex-row sm:items-center ${PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" ? "max-w-[712px]" : planGridWidth}`}>
             <span className="mv-chrome mv-chrome-still grid h-11 w-11 flex-none place-items-center rounded-2xl"><Icon name="sparkles" className="relative z-[1] h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
-              <span className="mt-1 block text-[13.5px] leading-6 text-white/50">{t("A site that inspires you, or your own brand with your logo: send text and pictures, your prompt is delivered within 48 h.", "Un site qui t'inspire, ou ta marque avec ton logo : envoie du texte et des images, ton prompt est livré en 48 h.")}</span>
+              <span className="block text-base font-bold leading-6 text-[#F5F5F5]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-[#ABABAB]">{t("A site that inspires you, or your own brand with your logo: send text and pictures, your prompt is delivered within 48 h.", "Un site qui t'inspire, ou ta marque avec ton logo : envoie du texte et des images, ton prompt est livré en 48 h.")}</span>
             </span>
-            <span className="inline-flex h-11 flex-none items-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold text-black transition group-hover:bg-white/90">{eur(CUSTOM_ORDER_PRICE)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+            <span className="inline-flex h-12 w-full flex-none items-center justify-center gap-1.5 rounded-[20px] bg-white px-6 text-sm font-semibold text-black transition group-hover:opacity-90 sm:w-auto">{eur(CUSTOM_ORDER_PRICE)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
           </a>
           {/* Only when the visitor arrived from a specific prompt. Without one
               there is nothing to buy on its own, and a price with no prompt
