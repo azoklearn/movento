@@ -8321,13 +8321,16 @@ const PAYMENT_PROVIDER = (() => {
 function SiteFooter({ className = "" }) {
   const columns = [
     [t("Product", "Produit"), [["/#prompts", t("Prompts", "Prompts")], ["/backgrounds", "Backgrounds"], ["/pricing", t("Pricing", "Tarifs")], ["/prompt-sur-mesure", t("Made-to-order prompt", "Prompt sur mesure")], ["/tiktok", t("Monetize TikTok", "Monétise TikTok")]]],
+    [t("Guides", "Guides"), lang === "fr"
+      ? [["/fr/prompt-site-web-3d", "Site web 3D"], ["/fr/site-web-anime-au-scroll", "Site animé au scroll"], ["/fr/prompt-landing-page", "Landing page"], ["/fr/prompt-site-e-commerce", "Site e-commerce"], ["/fr/prompt-lovable", "Prompts Lovable"], ["/fr/", "Tous les guides"]]
+      : [["/en/3d-website-prompts", "3D websites"], ["/en/scroll-animation-website-prompts", "Scroll animation"], ["/en/landing-page-prompts", "Landing pages"], ["/en/ecommerce-website-prompts", "E-commerce"], ["/en/lovable-prompts", "Lovable prompts"], ["/en/", "All guides"]]],
     [t("Account", "Compte"), [["/account", t("My account", "Mon compte")], ["/subscription", t("My subscription", "Mon abonnement")], [supportUrl(), t("Contact", "Nous écrire")]]],
     [t("Legal", "Légal"), [["/cgv", t("Terms of sale", "CGV")], ["/remboursement", t("Refunds", "Remboursement")], ["/confidentialite", t("Privacy", "Confidentialité")], ["/mentions-legales", t("Legal notice", "Mentions légales")]]],
   ];
   return (
     <footer className={`relative z-10 mt-10 ${className}`}>
       <div aria-hidden="true" className="mx-auto h-px max-w-7xl bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.14)_20%,rgba(255,255,255,0.14)_80%,transparent)]" />
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:px-8">
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-6 text-white/45">{t("Premium prompts to build, with AI, the sites your clients pay for.", "Des prompts premium pour créer, avec l'IA, les sites que tes clients paient.")}</p>

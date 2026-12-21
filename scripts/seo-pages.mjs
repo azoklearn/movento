@@ -14,7 +14,8 @@
 //
 // It also rewrites dist/sitemap.xml with every prompt page. Prompt texts are
 // the product, so a prompt page carries its name, category and tags only.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { GUIDES, writeGuides } from "./seo-landings.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STUDIO_PROMPT_CATALOG } from "../shared/studio-prompt-catalog.js";
@@ -40,7 +41,7 @@ const nav = `<nav aria-label="Movento"><a href="/">Movento</a> · <a href="/prom
 const list = (items) => `<ul>${items.map((p) => `<li><a href="/prompt/${p.slug}">${esc(p.title)}</a> · ${esc(p.category)}</li>`).join("")}</ul>`;
 const wrap = (inner) => `<div id="seo-static" style="max-width:860px;margin:0 auto;padding:96px 20px;color:#fafafa;background:#000;font-family:system-ui,sans-serif;line-height:1.6">${nav}${inner}<p>Movento · <a href="${SITE}/">movento.dev</a></p></div>`;
 
-function page(path, { title, description, body, jsonLd }) {
+function page(path, { title, description, body, jsonLd, image }) {
   const url = `${SITE}${path === "/" ? "/" : path}`;
   let html = shell
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -52,6 +53,15 @@ function page(path, { title, description, body, jsonLd }) {
     .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${esc(title)}" />`)
     .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${esc(description)}" />`)
     .replace('<div id="root"></div>', `<div id="root">${wrap(body)}</div>`);
+  if (image) {
+    html = html
+      .replace(/<meta property="og:image" content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${SITE}${image}" />`)
+      .replace(/<meta property="og:image:secure_url" content="[^"]*"\s*\/?>/, `<meta property="og:image:secure_url" content="${SITE}${image}" />`)
+      .replace(/<meta property="og:image:type" content="[^"]*"\s*\/?>/, `<meta property="og:image:type" content="image/webp" />`)
+      .replace(/<meta property="og:image:width" content="[^"]*"\s*\/?>/, `<meta property="og:image:width" content="720" />`)
+      .replace(/<meta property="og:image:height" content="[^"]*"\s*\/?>\s*/, "")
+      .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/, `<meta name="twitter:image" content="${SITE}${image}" />`);
+  }
   if (jsonLd) html = html.replace("</head>", `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>\n</head>`);
   if (!html.includes(`<div id="root"><div id="seo-static"`)) throw new Error(`seo-pages: #root not filled for ${path}`);
   const file = path === "/" ? join(dist, "index.html") : join(dist, path.slice(1), "index.html");
@@ -59,6 +69,8 @@ function page(path, { title, description, body, jsonLd }) {
   writeFileSync(file, html);
 }
 
+const guideLinks = (lang) => `<h2>${lang === "fr" ? "Guides" : "Guides in English"}</h2><ul>${GUIDES.map((g) => `<li><a href="/${lang}/${g[lang].slug}">${esc(g[lang].h1)}</a></li>`).join("")}</ul>`;
+const stillOf = (slug) => (existsSync(join(root, "public/seo-img", `${slug}.webp`)) ? `/seo-img/${slug}.webp` : null);
 const crumbs = (items) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}${path}` })) });
 
 page("/", {
@@ -68,13 +80,14 @@ page("/", {
 <p>Movento (movento.dev) est une bibliothèque de ${COUNT} prompts IA prêts à copier pour créer un site internet sans coder. Chaque prompt décrit un site complet, animations comprises : films au défilement, 3D, carrousels, sites e-commerce, portfolios, landing pages. Tu le colles dans Lovable, Cursor, Claude, v0 ou Bolt et l'IA construit le site.</p>
 <p>Sur les prompts les plus récents, tu peux ouvrir le site fini avant de copier le prompt.</p>
 <h2>Les derniers prompts ajoutés</h2>${list(unique.slice(0, 60))}
-<p><a href="/prompts">Voir les ${COUNT} prompts</a> · <a href="/pricing">Voir les tarifs</a></p>`,
+<p><a href="/prompts">Voir les ${COUNT} prompts</a> · <a href="/pricing">Voir les tarifs</a></p>
+${guideLinks("fr")}${guideLinks("en")}`,
 });
 
 page("/prompts", {
   title: `Les ${COUNT} prompts IA pour sites web — Movento`,
   description: `Tous les prompts Movento : ${COUNT} prompts IA pour créer des sites web animés (landing pages, e-commerce, portfolios, SaaS) avec Lovable, Cursor ou Claude.`,
-  body: `<h1>Tous les prompts Movento</h1><p>${COUNT} prompts IA pour créer des sites web animés, du plus récent au plus ancien.</p>${list(unique)}`,
+  body: `<h1>Tous les prompts Movento</h1><p>${COUNT} prompts IA pour créer des sites web animés, du plus récent au plus ancien.</p>${guideLinks("fr")}${guideLinks("en")}${list(unique)}`,
   jsonLd: crumbs([["Movento", "/"], ["Prompts", "/prompts"]]),
 });
 
@@ -88,22 +101,36 @@ page("/pricing", {
 for (const p of unique) {
   const tags = (p.tags || []).filter(Boolean);
   const related = unique.filter((q) => q.slug !== p.slug && q.category === p.category).slice(0, 8);
+  const still = stillOf(p.slug);
   page(`/prompt/${p.slug}`, {
+    image: still,
     title: `${p.title} — prompt IA de site web | Movento`,
     description: `Prompt IA « ${p.title} » (${p.category})${tags.length ? ` : ${tags.join(", ")}` : ""}. Copie-le dans Lovable, Cursor ou Claude pour créer ce site animé. Sur Movento.`,
-    body: `<h1>${esc(p.title)}</h1><p>Prompt IA Movento, catégorie ${esc(p.category)}. Copie-le dans Lovable, Cursor, Claude, v0 ou Bolt pour obtenir ce site web animé.</p>${tags.length ? `<ul>${tags.map((tg) => `<li>${esc(tg)}</li>`).join("")}</ul>` : ""}${related.length ? `<h2>Dans la même catégorie</h2>${list(related)}` : ""}<p><a href="/prompts">Tous les prompts</a> · <a href="/pricing">Tarifs</a></p>`,
+    body: `<h1>${esc(p.title)}</h1>${still ? `<img src="${still}" alt="Aperçu du site créé avec le prompt ${esc(p.title)}" width="720" height="450" style="width:100%;height:auto;border-radius:14px">` : ""}<p>Prompt IA Movento, catégorie ${esc(p.category)}. Copie-le dans Lovable, Cursor, Claude, v0 ou Bolt pour obtenir ce site web animé.</p><p lang="en">AI website prompt: paste it into Lovable, Cursor, Claude, v0 or Bolt to build this animated website.</p>${tags.length ? `<ul>${tags.map((tg) => `<li>${esc(tg)}</li>`).join("")}</ul>` : ""}${related.length ? `<h2>Dans la même catégorie</h2>${list(related)}` : ""}<p><a href="/prompts">Tous les prompts</a> · <a href="/pricing">Tarifs</a></p>`,
     jsonLd: crumbs([["Movento", "/"], ["Prompts", "/prompts"], [p.title, `/prompt/${p.slug}`]]),
   });
 }
 
 const day = (s) => new Date(s * 1000).toISOString().slice(0, 10);
 const newest = unique[0]?.at ? day(unique[0].at) : new Date().toISOString().slice(0, 10);
+const logoPath = readFileSync(join(root, "src/brand.jsx"), "utf8").match(/MOVENTO_LOGO_PATH = "([^"]+)"/)[1];
+const guidePages = writeGuides({ dist, prompts: unique, logoPath, count: COUNT });
+const alternates = (key) => {
+  const pair = key === "hub" ? { fr: "/fr/", en: "/en/" } : (({ fr, en }) => ({ fr: `/fr/${fr.slug}`, en: `/en/${en.slug}` }))(GUIDES.find((g) => g.key === key));
+  return [["fr", pair.fr], ["en", pair.en], ["x-default", pair.en]].map(([l, h]) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${h}"/>`).join("");
+};
+const keyOf = (path) => (/^\/(fr|en)\/$/.test(path) ? "hub" : GUIDES.find((g) => path === `/fr/${g.fr.slug}` || path === `/en/${g.en.slug}`)?.key);
+const today = new Date().toISOString().slice(0, 10);
 const urls = [
   ["/", "weekly", "1.0", newest],
   ["/prompts", "daily", "0.9", newest],
+  ...guidePages.map((path) => [path, "weekly", "0.9", today, alternates(keyOf(path))]),
   ["/pricing", "monthly", "0.8"],
   ["/mentions-legales", "yearly", "0.1"],
-  ...unique.map((p) => [`/prompt/${p.slug}`, "monthly", "0.6", p.at ? day(p.at) : undefined]),
+  ...unique.map((p) => {
+    const still = stillOf(p.slug);
+    return [`/prompt/${p.slug}`, "monthly", "0.6", p.at ? day(p.at) : undefined, still ? `<image:image><image:loc>${SITE}${still}</image:loc><image:title>${esc(p.title)}</image:title></image:image>` : ""];
+  }),
 ];
-writeFileSync(join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([path, freq, prio, mod]) => `  <url><loc>${SITE}${path}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<changefreq>${freq}</changefreq><priority>${prio}</priority></url>`).join("\n")}\n</urlset>\n`);
-console.log(`SEO pages: home, /prompts, /pricing and ${unique.length} prompt pages; sitemap with ${urls.length} URLs`);
+writeFileSync(join(dist, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.map(([path, freq, prio, mod, extra]) => `  <url><loc>${SITE}${path}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}<changefreq>${freq}</changefreq><priority>${prio}</priority>${extra || ""}</url>`).join("\n")}\n</urlset>\n`);
+console.log(`SEO pages: home, /prompts, /pricing, ${unique.length} prompt pages and ${guidePages.length} guides; sitemap with ${urls.length} URLs`);
