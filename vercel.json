@@ -23,6 +23,10 @@
       "dest": "/$1/index.html"
     },
     {
+      "src": "^/free/([a-z0-9-]+)/?$",
+      "dest": "/free/index.html"
+    },
+    {
       "src": "^/prompt/([a-z0-9-]+)/?$",
       "dest": "/prompt/$1/index.html",
       "check": true
