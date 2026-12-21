@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Arene_Solstice_3D_Seat_Ticketing.md",
+    "title": "Arène Solstice — 3D Seat-Picking Ticketing",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/solstice-arena/preview.mp4",
+    "tags": [
+      "3D Arena Seat Picker",
+      "Camera Fly-in",
+      "QR Ticket Reveal"
+    ]
+  },
+  {
     "file": "Loophole_Draw_A_Loop_Story.md",
     "title": "Loophole — Draw-a-Loop Story",
     "category": "Landing Page",
