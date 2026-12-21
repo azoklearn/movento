@@ -21,7 +21,7 @@
 // to /account.
 import { createHash, randomBytes } from "node:crypto";
 import { VISITOR_RE } from "./_onboarding-track.js";
-import { sessionEmail } from "./_auth.js";
+import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, UPSELL_BUNDLE_PRICE } from "../shared/prompt-pricing.js";
@@ -190,6 +190,90 @@ async function addonsCheckout(req, res, email) {
   }
 }
 
+// Upgrade from packs to lifetime (/upgrade): lifetime at today's price, less
+// what the email already paid for packs of prompts, net of refunds. Signed in
+// as that email only (the amount says what they bought). What they paid is
+// read from Mollie, never from the request: the pack payments on the email's
+// Mollie customers and those recorded for it since (mollie:packpaid:<email>,
+// api/_mollie.js), each one only if it was credited to this same email.
+const UPGRADE_MIN = 1;
+async function packsPaidBy(email) {
+  const r = Redis.fromEnv();
+  const record = await redisGetAccessRecord(email).catch(() => null);
+  const customers = [...new Set([String((await r.get(`mollie:customer:${email}`).catch(() => "")) || ""), String(record?.customerId || "")])].filter((c) => /^cst_[A-Za-z0-9]+$/.test(c));
+  const found = new Map();
+  for (const c of customers) {
+    const list = await mollieApi(`/customers/${encodeURIComponent(c)}/payments?limit=250`).catch(() => null);
+    for (const p of list?._embedded?.payments || []) found.set(p.id, p);
+  }
+  const recorded = Object.keys((await r.hgetall(`mollie:packpaid:${email}`).catch(() => null)) || {});
+  for (const id of recorded) {
+    if (!found.has(id) && /^tr_[A-Za-z0-9]+$/.test(id)) {
+      const p = await mollieApi(`/payments/${encodeURIComponent(id)}`).catch(() => null);
+      if (p) found.set(id, p);
+    }
+  }
+  const packs = [];
+  for (const p of found.values()) {
+    const size = MOLLIE_PACK_SIZES[p.metadata?.plan];
+    if (!size || p.status !== "paid") continue;
+    if (normalizeEmail(await r.get(`mollie:packdone:${p.id}`).catch(() => "")) !== email) continue;
+    const net = Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0);
+    if (net > 0) packs.push({ size, amount: Number(net.toFixed(2)), paidAt: p.paidAt || p.createdAt || null });
+  }
+  return packs.sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt)));
+}
+async function upgradeQuote(email) {
+  if (RETIRED_PLANS.has("lifetime") || checkoutProviderFor("lifetime") !== "mollie" || !mollieReady()) return { status: 410, body: { error: "L'accès à vie n'est pas en vente en ce moment.", errorEn: "Lifetime access is not on sale right now." } };
+  const record = await redisGetAccessRecord(email);
+  if (record?.kind === "lifetime") return { status: 409, body: { already: true, error: "Tu as déjà l'accès à vie.", errorEn: "You already have lifetime access." } };
+  // A subscription running on the email would keep charging after the switch:
+  // that one is done by hand, with the subscription stopped.
+  if (record?.subscriptionId) return { status: 409, body: { error: "Ton email a un abonnement en cours : écris-nous, on passe ton accès à vie à la main.", errorEn: "Your email has a running subscription: write to us and we will switch you to lifetime by hand.", contact: true } };
+  const lifetime = Number(MOLLIE_PRICES.lifetime);
+  const packs = await packsPaidBy(email);
+  const credit = Number(packs.reduce((sum, p) => sum + p.amount, 0).toFixed(2));
+  const price = Number((lifetime - credit).toFixed(2));
+  if (credit > 0 && price < UPGRADE_MIN) return { status: 409, body: { error: "Écris-nous : on passe ton accès à vie à la main.", errorEn: "Write to us: we will switch your access to lifetime by hand.", contact: true } };
+  return { status: 200, body: { lifetime, credit, price, packs } };
+}
+async function upgradeCheckout(req, res, email, { pay }) {
+  if (!looksLikeEmail(email)) return res.status(400).json({ error: "Entre une adresse email valide.", errorEn: "Enter a valid email address." });
+  if (!(await requireSession(req, res, email))) return undefined;
+  try {
+    const quote = await upgradeQuote(email);
+    if (quote.status !== 200 || !pay) return res.status(quote.status).json(quote.body);
+    const { lifetime, credit, price } = quote.body;
+    if (!credit) return res.status(409).json({ error: "Aucun pack trouvé pour cet email : l'accès à vie est au prix affiché sur la page Tarifs.", errorEn: "No pack found for this email: lifetime access is at the price shown on Pricing.", noPacks: true });
+    const host = req.headers["x-forwarded-host"] || req.headers.host;
+    const site = `https://${host}`;
+    const customerId = await customerFor(email);
+    const claim = randomBytes(18).toString("base64url");
+    const money = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")}€`;
+    const payment = await mollieApi("/payments", {
+      method: "POST",
+      body: {
+        amount: { currency: "EUR", value: price.toFixed(2) },
+        description: `Movento — Passage à l'accès à vie (${money(lifetime)} − ${money(credit)} déjà payés)`,
+        customerId,
+        sequenceType: "first",
+        redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}`,
+        cancelUrl: `${site}/upgrade`,
+        webhookUrl: `${site}/api/mollie-webhook`,
+        locale: "fr_FR",
+        metadata: { plan: "lifetime", claim, base: price.toFixed(2), upgrade: "1", credit: credit.toFixed(2), email },
+      },
+    });
+    await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "lifetime" }, { ex: 60 * 86400 });
+    const checkoutUrl = payment?._links?.checkout?.href;
+    if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
+    return res.json({ checkoutUrl, claim, price });
+  } catch (error) {
+    console.error("Mollie upgrade failed:", error);
+    return res.status(502).json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant.", errorEn: "The payment could not start. Try again in a moment." });
+  }
+}
+
 // A code to test the real payment end to end: lifetime only (paid once, so no
 // subscription can follow), at 1 €, a few uses, a short life. Only its
 // SHA-256 is written here; the code itself was given to the owner.
@@ -260,6 +344,9 @@ export default async function handler(req, res) {
       console.error("One-click status failed:", error);
       return res.status(502).json({ error: "Vérification impossible pour le moment." });
     }
+  }
+  if (req.body?.action === "upgrade-quote" || req.body?.action === "upgrade") {
+    return upgradeCheckout(req, res, normalizeEmail(req.body?.email), { pay: req.body.action === "upgrade" });
   }
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);

@@ -185,6 +185,9 @@ export async function grantPaid(payment, email) {
   if (MOLLIE_PACK_SIZES[plan]) {
     const first = await redis().set(`mollie:packdone:${payment.id}`, email, { nx: true });
     if (first) await redisAddPromptCredit(email, MOLLIE_PACK_SIZES[plan]);
+    // Kept for the upgrade to lifetime (/upgrade), which takes off what the
+    // packs cost: the payment, whatever customer Mollie filed it under.
+    await redis().hset(`mollie:packpaid:${email}`, { [payment.id]: String(payment.amount?.value || "") }).catch(() => {});
     return { plan, renewal: false };
   }
 

@@ -4235,6 +4235,7 @@ function MoventoPages() {
   const isCustomPage = typeof window !== "undefined" && window.location.pathname === "/sur-mesure";
   const isCustomOrderPage = typeof window !== "undefined" && window.location.pathname === "/prompt-sur-mesure";
   const isAccountPage = typeof window !== "undefined" && window.location.pathname === "/account";
+  const isUpgradePage = typeof window !== "undefined" && window.location.pathname === "/upgrade";
   const isStartPage = typeof window !== "undefined" && window.location.pathname === "/commencer";
 
   useEffect(() => {
@@ -4596,6 +4597,7 @@ function MoventoPages() {
   if (isAiPage) return <AiPage />;
   if (isCustomPage) return <CustomPage />;
   if (isAccountPage) return <AccountPage />;
+  if (isUpgradePage) return <UpgradePage />;
   if (isStartPage) return <StartQuiz />;
 
   return (
@@ -5462,6 +5464,77 @@ async function shrinkImage(file) {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+// Packs to lifetime (/upgrade, api/mollie-checkout.js "upgrade"): lifetime at
+// today's price less what the email paid for its packs, worked out on the
+// server from the payments. Signed in as the email (the sign-in dialog opens
+// by itself when the quote asks for it).
+function UpgradePage() {
+  return (
+    <AddonPage eyebrow={t("Upgrade", "Passage à vie")} title={t("Go lifetime,", "Passe à vie,")} tail={t("pay only the difference.", "paie seulement la différence.")} lede={t("What you paid for your packs comes off the lifetime price. You keep the prompts you already chose.", "Ce que tu as payé pour tes packs est déduit du prix de l'accès à vie. Tu gardes les prompts déjà choisis.")}>
+      {(email) => <UpgradeOffer email={email} />}
+    </AddonPage>
+  );
+}
+
+function UpgradeOffer({ email }) {
+  const [quote, setQuote] = useState({ loading: true });
+  const [paying, setPaying] = useState({ loading: false, error: "" });
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email }) });
+        const d = await r.json().catch(() => ({}));
+        if (!live) return;
+        if (r.status === 401) return setQuote({ loading: false, signIn: true });
+        if (!r.ok) return setQuote({ loading: false, ...d, error: apiError(d, t("Not possible right now.", "Impossible pour le moment.")) });
+        setQuote({ loading: false, ...d });
+      } catch {
+        if (live) setQuote({ loading: false, error: t("Not possible right now. Try again in a moment.", "Impossible pour le moment. Réessaie dans un instant.") });
+      }
+    })();
+    return () => { live = false; };
+  }, [email]);
+  const pay = async () => {
+    if (paying.loading) return;
+    setPaying({ loading: true, error: "" });
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.checkoutUrl) { track("upgrade_checkout", { price: d.price }); window.location.assign(d.checkoutUrl); return; }
+      setPaying({ loading: false, error: apiError(d, t("The payment could not start.", "Le paiement n'a pas pu démarrer.")) });
+    } catch {
+      setPaying({ loading: false, error: t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.") });
+    }
+  };
+  const box = "mt-9 max-w-xl rounded-[26px] bg-[#0a0a0c] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] md:p-7";
+  const other = <a href="/upgrade?change=1" className="mt-5 inline-block text-xs font-semibold text-white/45 underline-offset-4 hover:text-white hover:underline">{t("Not you? Use another email", "Pas toi ? Utiliser un autre email")}</a>;
+  if (quote.loading) return <div className={box}><p className="text-sm text-white/55">{t("Looking up your packs…", "Recherche de tes packs…")}</p></div>;
+  if (quote.signIn) return <div className={box}><p className="text-[15px] leading-6 text-white/65">{t("Sign in to see your price.", "Connecte-toi pour voir ton prix.")}</p><p className="mt-2 break-all text-sm font-medium text-white">{email}</p>{other}</div>;
+  if (quote.already) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("This email already has lifetime access.", "Cet email a déjà l'accès à vie.")}</p><a href="/" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Open the prompts", "Voir les prompts")}</a></div>;
+  if (quote.error) return <div className={box}><p role="alert" className="text-[15px] leading-6 text-white/75">{quote.error}</p>{quote.contact && <a href={supportUrl()} className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Write to us", "Nous écrire")}</a>}{other}</div>;
+  if (!quote.credit) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("No pack paid with this email was found.", "Aucun pack payé avec cet email n'a été trouvé.")}</p><p className="mt-2 text-sm text-white/50">{t("Lifetime access is at the price shown on the pricing page.", "L'accès à vie est au prix affiché sur la page Tarifs.")}</p><a href="/pricing" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("See pricing", "Voir les tarifs")}</a>{other}</div>;
+  const row = "flex items-baseline justify-between gap-4 py-2.5 text-[15px]";
+  return (
+    <div className={box}>
+      <p className="break-all text-xs font-medium text-white/45">{email}</p>
+      <dl className="mt-4 divide-y divide-white/[0.07]">
+        <div className={row}><dt className="text-white/60">{t("Lifetime access", "Accès à vie")}</dt><dd className="font-medium text-white">{eur(quote.lifetime)}</dd></div>
+        {quote.packs.map((p, i) => (
+          <div key={i} className={row}><dt className="text-white/60">{t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/35"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{eur(p.amount)}</dd></div>
+        ))}
+        <div className={`${row} pt-4`}><dt className="font-semibold text-white">{t("You pay", "Tu paies")}</dt><dd className="text-2xl font-semibold tracking-tight text-white">{eur(quote.price)}</dd></div>
+      </dl>
+      <button type="button" onClick={pay} disabled={paying.loading} className="mt-6 flex w-full items-center justify-center rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-white/90 disabled:opacity-60">
+        {paying.loading ? "…" : t(`Go lifetime for ${eur(quote.price)}`, `Passer à vie pour ${eur(quote.price)}`)}
+      </button>
+      {paying.error && <p role="alert" className="mt-3 text-sm text-red-300">{paying.error}</p>}
+      <p className="mt-4 text-xs leading-5 text-white/40">{t("Paid once, secure payment by Mollie. Every prompt, and every one added later, for this email.", "Payé une fois, paiement sécurisé par Mollie. Tous les prompts, et tous ceux à venir, pour cet email.")}{" "}{t("VAT not applicable (art. 293 B of the French tax code).", "TVA non applicable, art. 293 B du CGI.")}</p>
+      {other}
+    </div>
+  );
 }
 
 function CustomOrderPage() {
