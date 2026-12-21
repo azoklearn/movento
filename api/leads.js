@@ -103,7 +103,7 @@ async function exportProspects(req, res) {
       const lead = parseJson(leadRecs[k]) || {};
       const acc = parseJson(accRecs[k]) || {};
       const sources = [];
-      if (leads.has(email)) sources.push(lead.source === "discount" ? "roue" : lead.source === "checkout" ? "paiement non abouti" : "prompt gratuit");
+      if (leads.has(email)) sources.push(lead.source === "discount" ? "roue" : lead.source === "checkout" ? "paiement non abouti" : lead.source === "x-drop" ? `drop X (${lead.drop || "?"})` : "prompt gratuit");
       if (accounts.has(email)) sources.push("questionnaire");
       if (studio.has(email)) sources.push("studio");
       const firstSeen = Math.min(...[leads.get(email), accounts.get(email), studio.get(email)].filter((x) => Number.isFinite(x)));
@@ -114,7 +114,7 @@ async function exportProspects(req, res) {
         sources: sources.join(" + "),
         firstSeen: Number.isFinite(firstSeen) ? new Date(firstSeen).toISOString().slice(0, 10) : "",
         // The wheel says the email is also for "a few offers"; nothing else asked.
-        offersConsent: lead.source === "discount" ? "oui (roue)" : "non demandé",
+        offersConsent: lead.offersConsent === true ? `oui (${lead.source === "x-drop" ? "drop X" : "case cochée"}, ${String(lead.consentAt || "").slice(0, 10)})` : lead.source === "discount" ? "oui (roue)" : lead.source === "x-drop" ? "non (case non cochée)" : "non demandé",
         wheel: lead.wheelOff ? `-${lead.wheelOff} €` : "",
         lastAttempt: lead.lastAttempt ? `${lead.lastAttempt.status === "failed" ? "refusé" : "abandonné"} ${lead.lastAttempt.plan} ${lead.lastAttempt.amount} € le ${String(lead.lastAttempt.at || "").slice(0, 10)}` : "",
       });
