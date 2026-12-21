@@ -629,3 +629,5 @@ body::before {
   background: #050505;
   pointer-events: none;
 }
+/* The corner marks read as stray squares on a phone: from tablet width only. */
+@media (max-width: 767px) { .mv-node { display: none; } }

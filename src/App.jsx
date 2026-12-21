@@ -6428,12 +6428,21 @@ const DropDot = () => (
 const NO_DROP_OVERLAY = new Set(["/commencer", "/success", "/admin", "/subscription", "/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 function NextDropOverlay({ path }) {
   const { h, m, s } = useNextDrop();
+  // Shown at the top of the page only: once the reader scrolls it fades out,
+  // so it never sits over the gallery or the plans. Back when they return.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setAway(window.scrollY > 140);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   if (NO_DROP_OVERLAY.has(path)) return null;
   const tile = "grid h-[24px] min-w-[28px] place-items-center rounded-[7px] bg-white/[0.06] px-1 font-mono text-[12.5px] font-medium tabular-nums leading-none text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:h-[26px] sm:min-w-[30px] sm:text-[13px]";
   const colon = <span aria-hidden="true" className="font-mono text-[12px] text-white/25">:</span>;
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[78px] z-30 flex justify-center px-3">
-      <motion.a href="/#prompts" data-next-drop onClick={() => track("next_drop_clicked")} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} className="pointer-events-auto rounded-full bg-[#0b0b0c]/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_16px_40px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18),0_16px_40px_-18px_rgba(0,0,0,0.9)]">
+    <div aria-hidden={away || undefined} className={`pointer-events-none fixed inset-x-0 top-[78px] z-30 flex justify-center px-3 transition-[opacity,transform] duration-300 ease-out ${away ? "-translate-y-2 opacity-0" : "opacity-100"}`}>
+      <motion.a href="/#prompts" data-next-drop onClick={() => track("next_drop_clicked")} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} tabIndex={away ? -1 : undefined} className="pointer-events-auto rounded-full bg-[#0b0b0c]/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_16px_40px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18),0_16px_40px_-18px_rgba(0,0,0,0.9)]">
         <span className="flex items-center gap-2.5 rounded-full py-[5px] pl-3.5 pr-[6px] sm:gap-3 sm:pl-4">
           <DropDot />
           {/* One line at any width: the short form on a narrow phone. */}
@@ -7186,6 +7195,20 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
   const value = live ? query : draft;
 
   useEffect(() => { if (searchOpen) inputRef.current?.focus(); }, [searchOpen]);
+  // The open phone menu holds the page still, closes on Escape, and goes away
+  // by itself if the window grows past the phone layout.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onWide = () => { if (wide.matches) setMenuOpen(false); };
+    window.addEventListener("keydown", onKey);
+    wide.addEventListener?.("change", onWide);
+    return () => { html.style.overflow = prev; window.removeEventListener("keydown", onKey); wide.removeEventListener?.("change", onWide); };
+  }, [menuOpen]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -7257,42 +7280,62 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
             </button>
           )}
           <a href="/commencer" className="group ml-2 hidden items-center gap-2 rounded-full bg-white py-1.5 pl-4 pr-1.5 text-[13px] font-semibold tracking-[-0.005em] text-black transition hover:bg-white/90 md:inline-flex">{t("Get started", "Commencer")} <span className="grid h-7 w-7 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span></a>
-          <button onClick={() => setMenuOpen((open) => !open)} aria-label={t("Menu", "Menu")} aria-expanded={menuOpen} className="ml-1 grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.05] text-white/70 transition hover:border-white/25 md:hidden">
-            <Icon name={menuOpen ? "close" : "menu"} className="h-5 w-5" />
+          <button onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? t("Close the menu", "Fermer le menu") : t("Open the menu", "Ouvrir le menu")} aria-expanded={menuOpen} aria-controls="mobile-menu" className="relative ml-1 grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-colors hover:bg-white/[0.1] md:hidden">
+            <span aria-hidden="true" className={`absolute h-[1.5px] w-[16px] rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${menuOpen ? "rotate-45" : "-translate-y-[3.5px]"}`} />
+            <span aria-hidden="true" className={`absolute h-[1.5px] w-[16px] rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${menuOpen ? "-rotate-45" : "translate-y-[3.5px]"}`} />
           </button>
         </div>
       </div>
     </header>
-    <NextDropOverlay path={path} />
+    {!menuOpen && <NextDropOverlay path={path} />}
     {/* Room for the countdown floating under the bar. */}
     <div aria-hidden="true" className={NO_DROP_OVERLAY.has(path) ? "h-[84px]" : "h-[128px]"} />
 
-      {/* Full-height panel from the right on a phone: the links get room and
-          the call to action sits where the thumb already is. */}
+      {/* The phone menu: the whole screen, under the bar, whose button turns
+          into the close cross in place. Large links on hairlines, the account
+          and the call to action where the thumb is. One soft fade, nothing
+          that moves for its own sake. */}
       <AnimatePresence>
         {menuOpen && (
-          <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm md:hidden" />
-            <motion.nav initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }} className="fixed right-0 top-0 z-50 flex h-[100dvh] w-[78%] max-w-xs flex-col border-l border-white/10 bg-[#131315] md:hidden">
-              <button onClick={() => setMenuOpen(false)} aria-label={t("Close", "Fermer")} className="absolute right-5 top-5 grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white transition hover:bg-white/[0.14]">
-                <Icon name="close" className="h-4 w-4" />
-              </button>
-              <div className="flex flex-col gap-1 px-6 pt-24">
-                {[...NAV_PRIMARY(), ...NAV_SECONDARY()].map((link, i) => (
-                  <motion.a key={link.href} href={link.href} onClick={() => setMenuOpen(false)} initial={{ opacity: 0, x: 22 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: 0.1 + i * 0.06, ease: [0.16, 1, 0.3, 1] }} className={`rounded-2xl px-2 py-3.5 text-lg font-medium transition hover:bg-white/[0.05] hover:text-[#FAFAFA] ${isActive(link) ? "text-[#FAFAFA]" : "text-white/70"}`}>
-                    {link.label}
-                  </motion.a>
+          <motion.div id="mobile-menu" role="dialog" aria-modal="true" aria-label={t("Menu", "Menu")}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }}
+            className="fixed inset-0 z-[25] flex flex-col overflow-y-auto bg-[#060607] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[100px] md:hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(70%_100%_at_50%_0%,rgba(194,91,245,0.10),transparent_70%)]" />
+            <nav aria-label={t("Sections", "Sections")} className="relative">
+              <p className="px-1 pb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/35">{t("Explore", "Explorer")}</p>
+              <ul className="border-t border-white/[0.07]">
+                {[...NAV_PRIMARY(), NAV_SECONDARY()[0]].map((link, i) => (
+                  <motion.li key={link.href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, delay: 0.04 + i * 0.03, ease: [0.22, 1, 0.36, 1] }} className="border-b border-white/[0.07]">
+                    <a href={link.href} onClick={() => setMenuOpen(false)} aria-current={isActive(link) ? "page" : undefined}
+                      className={`group flex h-[60px] items-center justify-between px-1 text-[26px] font-semibold tracking-[-0.035em] transition-colors ${isActive(link) ? "text-[#FAFAFA]" : "text-white/75 hover:text-[#FAFAFA]"}`}>
+                      <span className="flex items-center gap-3">
+                        {link.label}
+                        {isActive(link) && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C77DFF]" />}
+                      </span>
+                      <Icon name="arrow" className="h-4 w-4 -rotate-45 text-white/30 transition-colors group-hover:text-white/70" />
+                    </a>
+                  </motion.li>
                 ))}
+              </ul>
+            </nav>
+            <div className="relative mt-auto pt-10">
+              <div className="grid gap-2.5">
+                <a href="/commencer" onClick={() => setMenuOpen(false)} className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#FAFAFA] text-[15px] font-semibold tracking-[-0.01em] text-black transition-colors hover:bg-white">
+                  {t("Get started", "Commencer")} <Icon name="arrow" className="h-4 w-4" />
+                </a>
+                <a href={NAV_SECONDARY()[1].href} onClick={() => setMenuOpen(false)} className="flex h-[52px] items-center justify-center rounded-full text-[15px] font-semibold tracking-[-0.01em] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-colors hover:bg-white/[0.05]">
+                  {NAV_SECONDARY()[1].label}
+                </a>
               </div>
-              <div className="mt-auto px-6 pb-10">
-                <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-5 text-[12px] text-white/40">
+                <span className="flex items-center gap-2"><Icon name="lock" className="h-3 w-3" /> {t("Secure payment · Money back 14 days", "Paiement sécurisé · Remboursé 14 jours")}</span>
+                <div className="flex items-center gap-3">
+                  {getStoredAccessEmail() && <button type="button" onClick={signOut} className="font-semibold text-white/55 transition-colors hover:text-white">{t("Sign out", "Déconnexion")}</button>}
                   <LangSwitch />
-                  {getStoredAccessEmail() && <button type="button" onClick={signOut} className="text-sm font-semibold text-white/60 transition hover:text-white">{t("Sign out", "Se déconnecter")}</button>}
                 </div>
-                <a href="/pricing" onClick={() => setMenuOpen(false)} className="block rounded-full bg-[#FAFAFA] px-5 py-3.5 text-center text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("Get started", "Commencer")}</a>
               </div>
-            </motion.nav>
-          </>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </>
@@ -9239,7 +9282,7 @@ function PricingPage() {
             ? soloTerm
               ? t(`All ${availablePrompts.length} premium prompts and every one added next, ${MONTHLY_DAILY_COPIES} a day. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir, ${MONTHLY_DAILY_COPIES} par jour. Résiliation quand tu veux, sans engagement.`)
               : t(`All ${availablePrompts.length} premium prompts and every one added next. One payment, no subscription, no renewal.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Un seul paiement, pas d'abonnement, pas de renouvellement.`)
-            : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take it by the month, or keep it for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-le au mois, ou garde-le pour toujours.`)}</p>
+            : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take it for 3 months, or keep it for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-le pour 3 mois, ou garde-le pour toujours.`)}</p>
           {noelActive && (
             <p className="mx-auto mt-4 w-fit max-w-full rounded-full border border-emerald-300/30 bg-emerald-300/[0.08] px-4 py-1.5 text-center text-xs font-medium text-emerald-100">{t(`Your Christmas offer is applied: lifetime access at ${EMAIL_PROMO.price} € instead of ${PRICE_LIFETIME} €, until 25 December.`, `Ton offre de Noël est appliquée : l'accès à vie à ${EMAIL_PROMO.price} € au lieu de ${PRICE_LIFETIME} €, jusqu'au 25 décembre.`)}</p>
           )}
