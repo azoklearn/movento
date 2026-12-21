@@ -117,7 +117,7 @@ export default async function handler(req, res) {
   if (!MOLLIE_PLAN_LABELS[plan]) return done(200, "ignoré : pas une offre Movento");
   const email = await emailForPayment(payment);
   const test = mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : "";
-  const label = `${MOLLIE_PLAN_LABELS[plan]}${payment.metadata?.offer === "noel-email" ? " (offre de Noël email)" : payment.metadata?.offer ? " (offre de relance)" : ""}${parseAddons(payment.metadata?.addons).map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("")}`;
+  const label = `${MOLLIE_PLAN_LABELS[plan]}${payment.metadata?.upgrade === "1" ? ` (passage depuis les packs, ${payment.metadata?.credit}€ déduits)` : payment.metadata?.offer === "noel-email" ? " (offre de Noël email)" : payment.metadata?.offer ? " (offre de relance)" : ""}${parseAddons(payment.metadata?.addons).map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("")}`;
   const who = email || "email pas encore donné par le client";
 
   try {
