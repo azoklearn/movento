@@ -2778,8 +2778,8 @@ const DISCOVERY = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "other", label: ["Other", "Autre"] },
 ];
-function DiscoverySurvey({ className = "", onDone, large = false }) {
-  const [done, setDone] = useState(() => { try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
+function DiscoverySurvey({ className = "", onDone, large = false, force = false }) {
+  const [done, setDone] = useState(() => { if (force) return false; try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
   const [other, setOther] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -2898,6 +2898,34 @@ function DiscoveryPrompt({ active }) {
         <DiscoverySurvey large className="shadow-[0_40px_120px_-30px_rgba(0,0,0,0.95)]" onDone={() => setTimeout(() => setOpen(false), 1400)} />
         <button type="button" onClick={later} className="mx-auto mt-4 block text-[13px] text-white/45 underline-offset-4 hover:text-white/80 hover:underline">{t("Later", "Plus tard")}</button>
       </motion.div>
+    </motion.div>
+  );
+}
+
+// Right after the upgrade from packs to lifetime (/success?upgrade=1): a
+// full page, over everything, asking where they found Movento. Asked even if
+// this browser answered before. "Passer" goes on to the page underneath.
+function UpgradeDiscoveryScreen({ onClose }) {
+  useEffect(() => {
+    track("discovery_upgrade_shown");
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = prev; };
+  }, []);
+  return (
+    <motion.div data-upgrade-discovery initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}
+      className="fixed inset-0 z-[85] overflow-y-auto bg-[#050506]" role="dialog" aria-modal="true" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}>
+      <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
+      <div className="relative flex min-h-full flex-col items-center justify-center px-5 py-16">
+        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.07] px-3 py-1 text-[12.5px] font-medium text-emerald-300">
+          <Icon name="check" className="h-3.5 w-3.5" /> {t("Lifetime access unlocked", "Accès à vie activé")}
+        </span>
+        <div className="mt-7 w-full max-w-[600px]">
+          <DiscoverySurvey force large onDone={() => setTimeout(onClose, 1400)} />
+        </div>
+        <button type="button" onClick={onClose} className="mt-6 text-[13px] text-white/40 underline-offset-4 hover:text-white/80 hover:underline">{t("Skip", "Passer")}</button>
+      </div>
     </motion.div>
   );
 }
@@ -7552,6 +7580,8 @@ function SuccessPage() {
     try { window.sessionStorage.setItem(DISCOVERY_PENDING_KEY, JSON.stringify(next)); } catch { /* sent with the claim anyway */ }
   };
   const [discAnswered, setDiscAnswered] = useState(() => { try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
+  // Back from the upgrade to lifetime (/upgrade): the full-page question first.
+  const [upgradeAsk, setUpgradeAsk] = useState(() => { try { return new URLSearchParams(window.location.search).get("upgrade") === "1"; } catch { return false; } });
   // Which plans the bonus ebook ships with is EBOOK_KINDS' business, not this
   // page's. Unknown plans get it: a paying customer must never be denied by a
   // lookup that merely failed to identify their plan.
@@ -7725,6 +7755,7 @@ function SuccessPage() {
 
   return (
     <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
+      {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />

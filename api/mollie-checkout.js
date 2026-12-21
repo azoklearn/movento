@@ -257,7 +257,7 @@ async function upgradeCheckout(req, res, email, { pay }) {
         description: `Movento — Passage à l'accès à vie (${money(lifetime)} − ${money(credit)} déjà payés)`,
         customerId,
         sequenceType: "first",
-        redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}`,
+        redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}&upgrade=1`,
         cancelUrl: `${site}/upgrade`,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",
