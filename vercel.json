@@ -27,6 +27,15 @@
       "dest": "/free/index.html"
     },
     {
+      "src": "^/(fr|en)/?$",
+      "dest": "/$1/index.html"
+    },
+    {
+      "src": "^/(fr|en)/([a-z0-9-]+)/?$",
+      "dest": "/$1/$2/index.html",
+      "check": true
+    },
+    {
       "src": "^/prompt/([a-z0-9-]+)/?$",
       "dest": "/prompt/$1/index.html",
       "check": true
