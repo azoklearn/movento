@@ -126,6 +126,19 @@ export default async function handler(req, res) {
     const chargedBack = cents(payment.amountChargedBack) > 0;
     if (refundedInFull || chargedBack) {
       await Redis.fromEnv().set(`mollierefund:${payment.id}`, new Date().toISOString()).catch(() => {});
+      // The MCP option: it goes, with its key; the access stays.
+      if (plan === "mcp") {
+        if (email) {
+          const r = Redis.fromEnv();
+          const owner = await r.get(`mcp:owner:${email}`).catch(() => null);
+          if (owner === payment.id) {
+            const key = await r.get(`mcp:keyof:${email}`).catch(() => null);
+            await r.del(`mcp:owner:${email}`, `mcp:keyof:${email}`, ...(key ? [`mcp:key:${key}`] : [])).catch(() => {});
+          }
+        }
+        const sent = await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${test}${chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement"} Mollie — ${label}\n${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}\n${who}\nOption MCP retirée.`);
+        return done(200, "remboursé : option MCP retirée", sent ? "envoyé" : "non envoyé");
+      }
       // Options bought afterwards: only those go, the access stays.
       if (plan === "addons") {
         if (email) {
@@ -156,7 +169,7 @@ export default async function handler(req, res) {
       if (await wasRefunded(payment.id)) return done(200, "ignoré : paiement déjà remboursé");
       // An option charged in one click to the saved card is "recurring" for
       // Mollie, but a sale.
-      const renewal = plan !== "addons" && (payment.sequenceType === "recurring" || Boolean(payment.subscriptionId));
+      const renewal = plan !== "addons" && plan !== "mcp" && (payment.sequenceType === "recurring" || Boolean(payment.subscriptionId));
       let outcome;
       if (email) {
         await grantPaid(payment, email);
@@ -171,7 +184,7 @@ export default async function handler(req, res) {
       return done(200, outcome, sent ? "envoyé" : "non envoyé (déjà envoyé ou Telegram non configuré)");
     }
 
-    if (payment.status === "failed" && plan !== "addons" && (payment.sequenceType === "recurring" || payment.subscriptionId)) {
+    if (payment.status === "failed" && plan !== "addons" && plan !== "mcp" && (payment.sequenceType === "recurring" || payment.subscriptionId)) {
       const previous = email ? await redisGetAccessRecord(email) : null;
       const sent = await notifyTelegramOnce(`mollie:${payment.id}:failed`, `${test}💳 Prélèvement échoué (${label}) — Mollie\nL'accès s'arrêtera le ${previous?.accessUntil ? new Date(previous.accessUntil).toLocaleDateString("fr-FR") : "?"} sans nouveau paiement.\n${who}`);
       return done(200, "prélèvement échoué", sent ? "envoyé" : "non envoyé");
@@ -181,7 +194,7 @@ export default async function handler(req, res) {
     // checkout left (canceled, expired). Kept on the lead (api/leads.js, /admin)
     // when the email is known, so the buyer can be written to; a refused card
     // is also a ping.
-    if (["failed", "canceled", "expired"].includes(payment.status) && plan !== "addons") {
+    if (["failed", "canceled", "expired"].includes(payment.status) && plan !== "addons" && plan !== "mcp") {
       if (email) {
         try {
           const redis = Redis.fromEnv();

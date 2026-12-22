@@ -24,6 +24,12 @@ export const lifetimePromptPrice = (now = Date.now()) => christmasPromoActive(no
 // Historic prompt add-ons remain usable for their owners; new sales are retired.
 export const PROMPT_ADDONS_ON_SALE = false;
 
+// Movento MCP (api/mcp.js): the library inside Codex, Claude Code, Cursor…
+// for lifetime members, paid once. Different prompts a member can read
+// through it in a day (Paris time).
+export const MCP_PRICE = 149;
+export const MCP_DAILY_PROMPTS = 30;
+
 // The two options sold after the prompts (UPSELL_ADDONS in api/_shared.js),
 // taken together: one price for both, instead of 29 € + 39 €.
 export const UPSELL_BUNDLE_PRICE = 45;
