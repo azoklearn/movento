@@ -41,17 +41,22 @@ const nav = `<nav aria-label="Movento"><a href="/">Movento</a> · <a href="/prom
 const list = (items) => `<ul>${items.map((p) => `<li><a href="/prompt/${p.slug}">${esc(p.title)}</a> · ${esc(p.category)}</li>`).join("")}</ul>`;
 const wrap = (inner) => `<div id="seo-static" style="max-width:860px;margin:0 auto;padding:96px 20px;color:#fafafa;background:#000;font-family:system-ui,sans-serif;line-height:1.6">${nav}${inner}<p>Movento · <a href="${SITE}/">movento.dev</a></p></div>`;
 
-function page(path, { title, description, body, jsonLd, image }) {
+// What a shared link shows (X, LinkedIn, WhatsApp, iMessage…): in English,
+// whatever the page's own language, with the Movento card unless the page
+// has an image of its own (a prompt's still).
+const SHARE_TITLE = "Movento — Premium AI prompts for animated websites";
+const SHARE_DESC = "Copy a premium prompt, paste it into Lovable, Cursor or Claude, and get a complete animated website in minutes. No code needed.";
+function page(path, { title, description, body, jsonLd, image, shareTitle = SHARE_TITLE, shareDesc = SHARE_DESC }) {
   const url = `${SITE}${path === "/" ? "/" : path}`;
   let html = shell
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(description)}" />`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />`)
-    .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${esc(title)}" />`)
-    .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${esc(description)}" />`)
+    .replace(/<meta property="og:title" content="[^"]*"\s*\/?>/, `<meta property="og:title" content="${esc(shareTitle)}" />`)
+    .replace(/<meta property="og:description" content="[^"]*"\s*\/?>/, `<meta property="og:description" content="${esc(shareDesc)}" />`)
     .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${url}" />`)
-    .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${esc(title)}" />`)
-    .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${esc(description)}" />`)
+    .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${esc(shareTitle)}" />`)
+    .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${esc(shareDesc)}" />`)
     .replace('<div id="root"></div>', `<div id="root">${wrap(body)}</div>`);
   if (image) {
     html = html
@@ -103,7 +108,8 @@ for (const p of unique) {
   const related = unique.filter((q) => q.slug !== p.slug && q.category === p.category).slice(0, 8);
   const still = stillOf(p.slug);
   page(`/prompt/${p.slug}`, {
-    image: still,
+    shareTitle: `${p.title} — AI website prompt | Movento`,
+    shareDesc: `A complete animated website as one AI prompt. Paste it into Lovable, Cursor or Claude to build it.`,
     title: `${p.title} — prompt IA de site web | Movento`,
     description: `Prompt IA « ${p.title} » (${p.category})${tags.length ? ` : ${tags.join(", ")}` : ""}. Copie-le dans Lovable, Cursor ou Claude pour créer ce site animé. Sur Movento.`,
     body: `<h1>${esc(p.title)}</h1>${still ? `<img src="${still}" alt="Aperçu du site créé avec le prompt ${esc(p.title)}" width="720" height="450" style="width:100%;height:auto;border-radius:14px">` : ""}<p>Prompt IA Movento, catégorie ${esc(p.category)}. Copie-le dans Lovable, Cursor, Claude, v0 ou Bolt pour obtenir ce site web animé.</p><p lang="en">AI website prompt: paste it into Lovable, Cursor, Claude, v0 or Bolt to build this animated website.</p>${tags.length ? `<ul>${tags.map((tg) => `<li>${esc(tg)}</li>`).join("")}</ul>` : ""}${related.length ? `<h2>Dans la même catégorie</h2>${list(related)}` : ""}<p><a href="/prompts">Tous les prompts</a> · <a href="/pricing">Tarifs</a></p>`,

@@ -11,6 +11,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const SITE = "https://movento.dev";
+// The card a shared link shows (public/share/movento-card.png).
+const SHARE_CARD = "/share/movento-card.png";
 const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // What each guide shows: a score per prompt (title, category, tags). 2 = a
@@ -473,7 +475,7 @@ export function writeGuides({ dist, prompts, logoPath, count }) {
   const head = ({ lang, path, title, meta, image, key, jsonLd }) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(meta)}"><link rel="canonical" href="${SITE}${path}">
 <link rel="alternate" hreflang="fr" href="${SITE}${twin(key, "fr")}"><link rel="alternate" hreflang="en" href="${SITE}${twin(key, "en")}"><link rel="alternate" hreflang="x-default" href="${SITE}${twin(key, "en")}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Movento"><meta property="og:locale" content="${lang === "fr" ? "fr_FR" : "en_US"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(meta)}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}${image}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Movento"><meta property="og:locale" content="${lang === "fr" ? "fr_FR" : "en_US"}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(meta)}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:type" content="image/png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(meta)}"><meta name="twitter:image" content="${SITE}${image}">
 <link rel="icon" href="/favicon.ico?v=4" sizes="any"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4"><meta name="theme-color" content="#050506">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/plus-jakarta-sans/latin.woff2" crossorigin><style>${STYLE}</style>
@@ -489,7 +491,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
       const path = pathOf(lang, c.slug);
       const pool = pick(prompts, g.pick);
       const chosen = (g.offset ? [...pool.slice(g.offset), ...pool.slice(0, g.offset)] : pool).slice(0, 24);
-      const image = chosen[0] ? `/seo-img/${chosen[0].slug}.webp` : "/og.png";
+      const image = SHARE_CARD;
       const faq = c.faq.map(([q, a]) => [q, fill(a)]);
       const jsonLd = [
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Movento", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: UI[lang].guides, item: `${SITE}${pathOf(lang, "")}` }, { "@type": "ListItem", position: 3, name: c.h1, item: `${SITE}${path}` }] },
@@ -512,7 +514,7 @@ ${jsonLd.map((j) => `<script type="application/ld+json">${JSON.stringify(j).repl
     const hubPath = pathOf(lang, "");
     const used = new Set();
     const cards = GUIDES.map((g) => { const c = g[lang]; const list = pick(prompts, g.pick); const first = [...list.slice(g.offset || 0), ...list].find((p) => !used.has(p.slug)); if (first) used.add(first.slug); return `<a class="card" href="${pathOf(lang, c.slug)}">${first ? `<img src="/seo-img/${first.slug}.webp" alt="${esc(c.h1)}" loading="lazy" decoding="async" width="720" height="450">` : ""}<div><b>${esc(c.nav)}</b><span>${esc(c.h1)}</span></div></a>`; }).join("");
-    write(hubPath, `${head({ lang, path: hubPath, title: h.title, meta: h.meta, image: "/og.png", key: "hub", jsonLd: [{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Movento", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: UI[lang].guides, item: `${SITE}${hubPath}` }] }] })}<body>${top(lang, "hub")}
+    write(hubPath, `${head({ lang, path: hubPath, title: h.title, meta: h.meta, image: SHARE_CARD, key: "hub", jsonLd: [{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Movento", item: `${SITE}/` }, { "@type": "ListItem", position: 2, name: UI[lang].guides, item: `${SITE}${hubPath}` }] }] })}<body>${top(lang, "hub")}
 <main><div class="hero"><div class="wrap"><p class="crumbs"><a href="/">${UI[lang].home}</a> / ${UI[lang].guides}</p><h1>${esc(h.h1)}</h1><p class="lead">${esc(h.lead)}</p></div></div>
 <div class="wrap"><section><div class="grid">${cards}</div></section><div class="cta"><h2>${UI[lang].cta}</h2><p>${esc(fill(UI[lang].ctaText))}</p><div class="ctas"><a class="btn" href="/pricing">${UI[lang].get}</a><a class="btn ghost" href="/prompts">${UI[lang].browse}</a></div></div></div></main>${bottom(lang)}</body></html>`);
   }
