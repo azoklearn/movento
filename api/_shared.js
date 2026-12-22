@@ -841,6 +841,9 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
 // A price of ours (in euros) as Mollie takes it, in the currency asked for.
 export const amountIn = (euros, currency) => ({ currency: currencyAsked(currency), value: priceIn(euros, currencyAsked(currency)).toFixed(2) });
 
+// Mollie said no to what was asked, as against being down for a moment.
+export const mollieRefusal = (error) => error?.status >= 400 && error.status < 500 && error.status !== 429;
+
 // A payment opened in the visitor's currency. Should Mollie refuse the dollars
 // (an account or a method that only takes euros), the same payment in euros
 // rather than none: Mollie's page names the price before it is paid.
@@ -849,6 +852,7 @@ export async function openPayment(currency, bodyIn) {
     try {
       return await mollieApi("/payments", { method: "POST", body: bodyIn("USD") });
     } catch (error) {
+      if (!mollieRefusal(error)) throw error;
       console.error("Mollie refused a payment in dollars, opened in euros:", error?.message || error);
       await notifyTelegramOnce(`usd-refused:${new Date().toISOString().slice(0, 10)}`, `⚠️ Mollie a refusé un paiement en dollars : ouvert en euros à la place.\n${String(error?.message || error).slice(0, 300)}`).catch(() => {});
     }
@@ -866,7 +870,7 @@ export async function mollieApi(path, { method = "GET", body, fetchImpl = fetch,
   });
   if (res.status === 204) return {};
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`Mollie ${method} ${path} refused: ${data?.detail || data?.title || res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`Mollie ${method} ${path} refused: ${data?.detail || data?.title || res.status}`), { status: res.status });
   return data;
 }
 
