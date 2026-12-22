@@ -292,20 +292,23 @@ async function clientLookup(arg) {
   return clientReport({ email, access, discovery, payments, subscriptions, paddle });
 }
 
-// /abtest: the pricing A/B test (shared/pricing-test.js), variant by variant.
-// Revenue per visitor is what decides it: B sells a cheaper month, so it can
-// win on conversion and still lose on what each visitor brings in.
-export function abText(ab) {
-  if (!ab) return "Aucun test A/B en cours.";
+// /abtest: the A/B tests of the pricing page, variant by variant. Revenue
+// per visitor is what decides: a version can sell more often and still bring
+// in less.
+export function abText(tests) {
+  if (!tests?.length) return "Aucun test A/B en cours.";
   const pct = (n, d) => (d ? `${(Math.round((n / d) * 1000) / 10).toString().replace(".", ",")} %` : "—");
   const eur = (v) => `${Number(v || 0).toFixed(2).replace(".", ",")} €`;
-  const lines = [`🧪 Test A/B pricing ${ab.active ? `(depuis le ${ab.started})` : "(arrêté)"}`, "A : à vie + mensuel · B : mensuel seul 29,99 €"];
-  for (const v of ["A", "B"]) {
-    const r = ab.variants?.[v] || {};
-    const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${k === "lifetime" ? "à vie" : k === "m1" ? "mensuel" : k}`).join(", ");
-    lines.push("", `${v} · ${r.views || 0} visiteurs · ${r.starts || 0} paiements commencés`, `${r.sales || 0} ventes${plans ? ` (${plans})` : ""} · conversion ${pct(r.sales || 0, r.views || 0)}`, `CA ${eur(r.revenue)} · ${r.views ? eur(r.revenue / r.views) : "—"} par visiteur`);
-  }
-  return lines.join("\n");
+  const NAMES = { lifetime: "à vie", m1: "mensuel", m3: "3 mois", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10" };
+  return tests.map((ab) => {
+    const lines = [`🧪 ${ab.title} (${ab.state})`];
+    for (const v of ["A", "B"]) {
+      const r = ab.variants?.[v] || {};
+      const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${NAMES[k] || k}`).join(", ");
+      lines.push("", `${v}, ${ab.labels[v]} · ${r.views || 0} visiteurs · ${r.starts || 0} paiements commencés`, `${r.sales || 0} ventes${plans ? ` (${plans})` : ""} · conversion ${pct(r.sales || 0, r.views || 0)}`, `CA ${eur(r.revenue)} · ${r.views ? eur(r.revenue / r.views) : "—"} par visiteur`);
+    }
+    return lines.join("\n");
+  }).join("\n\n");
 }
 
 const HELP = [
@@ -314,7 +317,7 @@ const HELP = [
   "/derniers — les derniers paiements",
   "/abonnes — abonnés actifs et résiliations",
   "/client email — ce qu'un client a payé, son accès et d'où il vient",
-  "/abtest — résultats du test A/B du pricing",
+  "/abtest — résultats des tests A/B de la page de tarifs",
   "",
   "Tu reçois aussi une notification à chaque paiement.",
 ].join("\n");

@@ -11,6 +11,7 @@
 import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { ORDER_MAX_IMAGES, cleanSiteUrl, createOrderDraft, markOrderPaid, publicRequest, readOrder, saveOrderImage } from "./_custom.js";
+import { recordRefCheckout } from "./_refs.js";
 import { CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, methodNotAllowed, mollieApi, mollieReady, normalizeEmail } from "./_shared.js";
 
 const looksLikeEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
@@ -72,6 +73,7 @@ export default async function handler(req, res) {
         },
       });
       await redis.set(`customorder:${order.id}`, { ...order, payment: payment.id }, { ex: 120 * 86400 });
+      await recordRefCheckout(ref, body.visitor);
       const checkoutUrl = payment?._links?.checkout?.href;
       if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
       return res.json({ checkoutUrl });

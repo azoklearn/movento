@@ -4,7 +4,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { initAnalytics, track } from "./analytics.js";
 import App from "./App.jsx";
 import { saasPage } from "./saas/SaasRoutes.jsx";
-import { captureRef, isFirstRefVisitOfSession } from "./affiliate.js";
+import { captureRef, isFirstRefVisitOfSession, openedThroughLink } from "./affiliate.js";
 import { visitorId } from "./visitor.js";
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
@@ -36,15 +36,18 @@ if (typeof window !== "undefined") {
   // Store the affiliate code before anything else can navigate away, so a visit
   // counts even if the visitor bounces immediately.
   const ref = captureRef();
-  // Counted on our side too (api/_onboarding-track.js, refReport): clicks,
-  // unique visitors and sales per link, in the admin.
+  const link = openedThroughLink();
+  let from = "";
+  try { from = document.referrer ? new URL(document.referrer).hostname : ""; } catch { /* no referrer */ }
+  // Counted on our side too (api/_refs.js): clicks, visitors
+  // and sales per link, in the admin.
   const sendRefVisit = (inapp) => {
     try {
-      fetch("/api/saas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ref-visit", ref, visitor: visitorId(), ...(inapp ? { inapp: true } : {}) }), keepalive: true }).catch(() => {});
+      fetch("/api/saas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ref-visit", ref, link, from, lang: navigator.language || "", visitor: visitorId(), ...(inapp ? { inapp: true } : {}) }), keepalive: true }).catch(() => {});
     } catch {}
   };
   const countVisit = () => {
-    if (!isFirstRefVisitOfSession()) return;
+    if (!isFirstRefVisitOfSession(ref, link)) return;
     track("affiliate_visit", { ref });
     sendRefVisit(false);
   };

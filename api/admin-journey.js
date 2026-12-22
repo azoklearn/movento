@@ -7,6 +7,7 @@
 //                         ?q keeps the emails that contain it.
 // GET ?onboarding=1    -> the onboarding's funnel and the buyers, each with
 //                         whether they went through it (api/_onboarding-track.js).
+// GET ?refs=1          -> the tracked links; ?ref=CODE: one in full (api/_refs.js).
 // GET ?email=          -> one user in full: the account, the questionnaire's
 //                         answers, the sites, the prospects, the steps with
 //                         the day each was reached, and `events`, newest
@@ -22,6 +23,7 @@
 import { Redis } from "@upstash/redis";
 import { isAdminRequest } from "./_admin.js";
 import { onboardingReport } from "./_onboarding-track.js";
+import { refDetail, refReport } from "./_refs.js";
 import { normalizeEmail } from "./_shared.js";
 import { effectivePlan, getSaasAccount, getUsage } from "./_saas.js";
 import { JOURNEY_MAX, readFirsts, readJourney } from "./_journey.js";
@@ -219,6 +221,8 @@ export default async function handler(req, res) {
     const redis = Redis.fromEnv();
     // ?onboarding=1: who did the onboarding, and the buyers with it or not.
     if (req.query?.onboarding) return res.json(await onboardingReport({ limit: Math.min(Math.max(Number(req.query?.limit) || 200, 1), 500) }));
+    if (req.query?.refs) return res.json({ refs: await refReport() });
+    if (req.query?.ref) return res.json(await refDetail(req.query.ref));
     const email = normalizeEmail(req.query?.email);
     if (email) return res.json(await userJourney(redis, email));
     const limit = Math.min(Math.max(Number(req.query?.limit) || 100, 1), 300);

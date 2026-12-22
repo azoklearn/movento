@@ -1,3 +1,5 @@
+import { visitorId } from "./visitor.js";
+
 // Affiliate links point at the site itself (movento.dev/?ref=CODE), not at the
 // Whop checkout — so the code has to survive the whole visit: we capture it on
 // landing, keep it for the attribution window, then hand it to the checkout and
@@ -48,12 +50,21 @@ export function captureRef(search) {
   return code;
 }
 
-// True the first time this browser session sees a referred visit, so the landing
-// event is counted once per session instead of on every page view.
-export function isFirstRefVisitOfSession() {
+// Whether this page was opened through the link itself, rather than by someone
+// it brought before.
+export function openedThroughLink() {
+  const params = new URLSearchParams(window.location.search);
+  return REF_PARAMS.some((p) => sanitize(params.get(p)));
+}
+
+// True the first time this browser session sees this referred visit, so it is
+// counted once per session instead of on every page view. A return counted
+// first does not hide a later click on the link, nor one link another.
+export function isFirstRefVisitOfSession(code, link) {
   try {
-    if (window.sessionStorage.getItem(SESSION_KEY)) return false;
-    window.sessionStorage.setItem(SESSION_KEY, "1");
+    const seen = window.sessionStorage.getItem(SESSION_KEY) || "";
+    if (seen === `${code}:link` || (!link && seen === `${code}:return`)) return false;
+    window.sessionStorage.setItem(SESSION_KEY, `${code}:${link ? "link" : "return"}`);
     return true;
   } catch {
     return false;
@@ -64,4 +75,20 @@ export function isFirstRefVisitOfSession() {
 // carry the same key so the two funnels can be compared side by side in Vercel.
 export function refProps() {
   return { ref: getRef() || "direct" };
+}
+
+// How far a referred visitor went, for the link's page in /admin
+// (api/_refs.js): read off the events the app already sends (analytics.js),
+// each step once per session.
+const STEP_OF = { paywall_shown: "paywall", free_prompt_copied: "free", pricing_seen: "pricing", checkout_started: "offer" };
+export function reportRefStep(event) {
+  const step = STEP_OF[event];
+  const ref = step && getRef();
+  if (!ref) return;
+  try {
+    const key = `movento_ref_step_${ref}_${step}`;
+    if (window.sessionStorage.getItem(key)) return;
+    window.sessionStorage.setItem(key, "1");
+    fetch("/api/saas", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "ref-step", ref, step, visitor: visitorId() }) }).catch(() => {});
+  } catch { /* tracking never blocks the page */ }
 }

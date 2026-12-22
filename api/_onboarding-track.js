@@ -24,6 +24,7 @@
 //   disc:counts         hash source -> buyers who said so
 import { Redis } from "@upstash/redis";
 import { PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 
 let client;
 const redis = () => (client ||= Redis.fromEnv());
@@ -210,114 +211,86 @@ export async function onboardingReport({ limit = 200 } = {}) {
     accountsCount: accountsCount || 0,
     accounts,
     discovery: await discoveryReport(limit),
-    refs: await refReport().catch(() => []),
     ab: await abReport().catch(() => null),
   };
 }
 
-// Tracked links (movento.dev/?ref=CODE, src/affiliate.js), e.g. one per
-// clipper. Any code works, no set-up needed:
-//   ref:codes            set of the codes seen
-//   ref:stats:<code>     hash: clicks (once per browser session), inapp (taps
-//                        landing inside TikTok/Instagram, before the browser), sales, cents
-//   ref:uniq:<code>      set of the visitor ids (unique visitors)
-//   ref:sales:<code>     list of the sales, newest first (JSON)
-//   ref:sale:<payment>   once per payment, so the webhook and the claim count it once
-export const REF_RE = /^[a-z0-9_-]{1,64}$/;
-export const cleanRef = (code) => String(code || "").trim().toLowerCase().slice(0, 64).replace(/[^a-z0-9_-]/g, "");
-
-export async function recordRefVisit(code, visitor, inapp = false) {
-  const ref = cleanRef(code);
-  if (!REF_RE.test(ref)) return false;
-  const p = redis().pipeline();
-  p.sadd("ref:codes", ref);
-  if (inapp) {
-    p.hincrby(`ref:stats:${ref}`, "inapp", 1);
-    await p.exec();
-    return true;
-  }
-  p.hincrby(`ref:stats:${ref}`, "clicks", 1);
-  if (VISITOR_RE.test(String(visitor || ""))) p.sadd(`ref:uniq:${ref}`, String(visitor));
-  await p.exec();
-  return true;
-}
-
-// The first payment of a purchase made through a tracked link (the code rides
-// on the Mollie payment's metadata). Renewals and options are not counted.
-export async function recordRefSale(payment, plan, email) {
-  try {
-    const ref = cleanRef(payment?.metadata?.ref);
-    if (!REF_RE.test(ref) || !payment?.id) return;
-    const first = await redis().set(`ref:sale:${payment.id}`, ref, { nx: true, ex: 400 * 86400 });
-    if (!first) return;
-    const amount = Number(payment?.amount?.value) || 0;
-    const sale = { email: email || "", plan: plan || "", amount, at: Date.parse(payment?.paidAt || "") || Date.now() };
-    const p = redis().pipeline();
-    p.sadd("ref:codes", ref);
-    p.hincrby(`ref:stats:${ref}`, "sales", 1);
-    p.hincrby(`ref:stats:${ref}`, "cents", Math.round(amount * 100));
-    p.lpush(`ref:sales:${ref}`, JSON.stringify(sale));
-    p.ltrim(`ref:sales:${ref}`, 0, 199);
-    await p.exec();
-  } catch (error) {
-    console.error("Ref sale failed:", error?.message || error);
-  }
-}
-
-// The pricing A/B test (shared/pricing-test.js), per variant:
+// The A/B tests of the pricing page (shared/pricing-test.js, then
+// shared/card-test.js), per variant:
 //   ab:<test>:<v>:views   set   visitors who saw the plans
 //   ab:<test>:<v>:starts  set   visitors who started a payment
 //   ab:<test>:<v>         hash  sales, cents, and sales per plan (plan:<id>)
 //   ab:sale:<paymentId>         once per payment
 const AB_VARIANTS = ["A", "B"];
-const abKey = (v) => `ab:${PRICING_TEST.id}:${v}`;
-export async function recordAbView(visitor) {
-  if (!PRICING_TEST.active || !VISITOR_RE.test(String(visitor || ""))) return;
-  await redis().sadd(`${abKey(pricingVariant(visitor))}:views`, String(visitor));
+const AB_TESTS = [CARD_TEST.id, PRICING_TEST.id];
+const abKey = (test, v) => `ab:${test}:${v}`;
+export async function recordAbView(visitor, test = PRICING_TEST.id) {
+  if (!VISITOR_RE.test(String(visitor || ""))) return;
+  const variant = test === CARD_TEST.id ? cardTestOn() && cardVariant(visitor) : test === PRICING_TEST.id && PRICING_TEST.active && pricingVariant(visitor);
+  if (!variant) return;
+  await redis().sadd(`${abKey(test, variant)}:views`, String(visitor));
 }
-export async function recordAbStart(variant, plan, visitor) {
+// The test a payment counts for, as written in its metadata ("<test>:<v>"),
+// or "". The card test only counts those who were shown one of its two pages:
+// the phones, whatever they buy and wherever on the site they buy it.
+export async function abTag(visitor) {
+  if (PRICING_TEST.active) return `${PRICING_TEST.id}:${pricingVariant(visitor)}`;
+  if (!cardTestOn() || !VISITOR_RE.test(String(visitor || ""))) return "";
   try {
-    if (!AB_VARIANTS.includes(variant)) return;
+    const variant = cardVariant(visitor);
+    return (await redis().sismember(`${abKey(CARD_TEST.id, variant)}:views`, String(visitor))) ? `${CARD_TEST.id}:${variant}` : "";
+  } catch (error) {
+    console.error("A/B tag failed:", error?.message || error);
+    return "";
+  }
+}
+const readTag = (tag) => {
+  const [test, variant] = String(tag || "").split(":");
+  return AB_TESTS.includes(test) && AB_VARIANTS.includes(variant) ? { test, variant } : null;
+};
+export async function recordAbStart(tag, visitor) {
+  try {
+    const ab = readTag(tag);
+    if (!ab) return;
     const who = VISITOR_RE.test(String(visitor || "")) ? String(visitor) : `anon-${Date.now()}`;
-    await redis().sadd(`${abKey(variant)}:starts`, who);
+    await redis().sadd(`${abKey(ab.test, ab.variant)}:starts`, who);
   } catch (error) {
     console.error("A/B start failed:", error?.message || error);
   }
 }
 export async function recordAbSale(payment, plan) {
   try {
-    const [test, variant] = String(payment?.metadata?.ab || "").split(":");
-    if (test !== PRICING_TEST.id || !AB_VARIANTS.includes(variant) || !payment?.id) return;
-    const first = await redis().set(`ab:sale:${payment.id}`, variant, { nx: true, ex: 400 * 86400 });
+    const ab = readTag(payment?.metadata?.ab);
+    if (!ab || !payment?.id) return;
+    const first = await redis().set(`ab:sale:${payment.id}`, ab.variant, { nx: true, ex: 400 * 86400 });
     if (!first) return;
+    const key = abKey(ab.test, ab.variant);
     const p = redis().pipeline();
-    p.hincrby(abKey(variant), "sales", 1);
-    p.hincrby(abKey(variant), "cents", Math.round((Number(payment?.amount?.value) || 0) * 100));
-    p.hincrby(abKey(variant), `plan:${plan || "?"}`, 1);
+    p.hincrby(key, "sales", 1);
+    p.hincrby(key, "cents", Math.round((Number(payment?.amount?.value) || 0) * 100));
+    p.hincrby(key, `plan:${plan || "?"}`, 1);
     await p.exec();
   } catch (error) {
     console.error("A/B sale failed:", error?.message || error);
   }
 }
-export async function abReport() {
+async function abCounts(test) {
   const r = redis();
   const variants = {};
   for (const v of AB_VARIANTS) {
-    const [views, starts, stats] = await Promise.all([r.scard(`${abKey(v)}:views`).catch(() => 0), r.scard(`${abKey(v)}:starts`).catch(() => 0), r.hgetall(abKey(v)).catch(() => null)]);
+    const key = abKey(test, v);
+    const [views, starts, stats] = await Promise.all([r.scard(`${key}:views`).catch(() => 0), r.scard(`${key}:starts`).catch(() => 0), r.hgetall(key).catch(() => null)]);
     const plans = Object.fromEntries(Object.entries(stats || {}).filter(([k]) => k.startsWith("plan:")).map(([k, n]) => [k.slice(5), Number(n) || 0]));
     variants[v] = { views: Number(views) || 0, starts: Number(starts) || 0, sales: Number(stats?.sales) || 0, revenue: (Number(stats?.cents) || 0) / 100, plans };
   }
-  return { id: PRICING_TEST.id, active: PRICING_TEST.active, started: PRICING_TEST.started, variants };
+  return variants;
 }
-
-export async function refReport() {
-  const codes = (await redis().smembers("ref:codes")) || [];
-  const rows = [];
-  for (const ref of codes) {
-    const stats = (await redis().hgetall(`ref:stats:${ref}`)) || {};
-    const uniques = await redis().scard(`ref:uniq:${ref}`).catch(() => 0);
-    const sales = ((await redis().lrange(`ref:sales:${ref}`, 0, 49)) || []).map(parse).filter(Boolean);
-    rows.push({ ref, inapp: Number(stats.inapp) || 0, clicks: Number(stats.clicks) || 0, uniques: Number(uniques) || 0, sales: Number(stats.sales) || 0, revenue: (Number(stats.cents) || 0) / 100, list: sales });
-  }
-  return rows.sort((a, b) => b.revenue - a.revenue || b.clicks - a.clicks);
+// Every test, the current one first: what it compares, whether it runs, and
+// its two columns.
+export async function abReport() {
+  const [card, month] = await Promise.all([abCounts(CARD_TEST.id), abCounts(PRICING_TEST.id)]);
+  return [
+    { id: CARD_TEST.id, title: "Page de tarifs sur mobile", labels: { A: "page actuelle", B: "carte et tirages" }, state: !CARD_TEST.active || CARD_FOR_ALL ? "arrêté" : cardTestOn() ? "en cours depuis le 26 décembre" : "commence le 26 décembre à minuit", variants: card },
+    { id: PRICING_TEST.id, title: "Offres du pricing", labels: { A: "à vie + mensuel", B: "mensuel seul 29,99 €" }, state: PRICING_TEST.active ? `en cours depuis le ${PRICING_TEST.started}` : "arrêté le 17 décembre", variants: month },
+  ];
 }

@@ -70,7 +70,8 @@ import { isFoundingMember, promoFor, saasBillingInfo, saasCancel, saasCheckout, 
 import { studioSeoApply, studioSeoAvailable, studioSeoCheckout, studioSeoReport, studioSeoStatus } from "./_studio-seo.js";
 import { savePage, siteChat, siteGenerate, sitePayload, siteUndo } from "./_saas-ai.js";
 import { createFromBrief, saveAsset } from "./_studio-brief.js";
-import { recordAbView, recordDiscovery, recordRefVisit, recordVisit } from "./_onboarding-track.js";
+import { recordAbView, recordDiscovery, recordVisit } from "./_onboarding-track.js";
+import { recordRefStep, recordRefVisit } from "./_refs.js";
 import { FREE_LOCKED_MESSAGE, NO_TEMPLATE_MESSAGE, PAID_PLANS, SAAS_PLANS, STUDIO_SUBSCRIPTIONS_OPEN, SAAS_TRADES, priceRange, siteReadOnly, studioTrade } from "../shared/saas-config.js";
 import { hasTemplate as hasLayout } from "../shared/templates/index.js";
 import { cleanFill, editorContent, isTemplateRecord, loadTemplate, riskySections, templateChoices, templateInfo, templatePage } from "./_templates.js";
@@ -132,18 +133,23 @@ export default async function handler(req, res) {
   body = body && typeof body === "object" ? body : {};
   const action = String(body.action || "me");
 
-  // The onboarding's screens, from anyone (no account): api/_onboarding-track.js.
-  // A visit through a tracked link (?ref=CODE), once per browser session.
+  // A visit through a tracked link (?ref=CODE), once per browser session, and
+  // the steps it leads to (api/_refs.js).
   if (action === "ref-visit") {
-    try { await recordRefVisit(body.ref, body.visitor, body.inapp === true); } catch (error) { console.error("Ref visit failed:", error?.message || error); }
+    try { await recordRefVisit(body, req.headers); } catch (error) { console.error("Ref visit failed:", error?.message || error); }
+    return res.json({ ok: true });
+  }
+  if (action === "ref-step") {
+    try { await recordRefStep(body); } catch (error) { console.error("Ref step failed:", error?.message || error); }
     return res.json({ ok: true });
   }
   // The plans were shown to this visitor: counted for their variant of the
-  // pricing A/B test (shared/pricing-test.js), once per visitor.
+  // pricing A/B test (`test`: shared/card-test.js), once per visitor.
   if (action === "ab-view") {
-    try { await recordAbView(body.visitor); } catch (error) { console.error("A/B view failed:", error?.message || error); }
+    try { await recordAbView(body.visitor, String(body.test || "") || undefined); } catch (error) { console.error("A/B view failed:", error?.message || error); }
     return res.json({ ok: true });
   }
+  // The onboarding's screens, from anyone (no account): api/_onboarding-track.js.
   if (action === "onboarding-visit") {
     try { await recordVisit(body); } catch (error) { console.error("Onboarding visit failed:", error?.message || error); }
     return res.json({ ok: true });

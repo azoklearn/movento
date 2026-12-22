@@ -40,6 +40,7 @@ import {
 import { Redis } from "@upstash/redis";
 import { isSaasMolliePlan, SAAS_PLANS, saasPlanOfMollie } from "../shared/saas-config.js";
 import { grantSaasPayment, revokeSaasPayment } from "./_saas-billing.js";
+import { trackRefPayment, trackRefRefund } from "./_refs.js";
 import { isStudioSeoPayment, rememberStudioSeoPayment } from "./_studio-seo.js";
 
 const cents = (amount) => Math.round(Number(amount?.value || 0) * 100);
@@ -124,6 +125,8 @@ export default async function handler(req, res) {
     // Refunds and chargebacks first: a refunded payment still reads "paid".
     const refundedInFull = cents(payment.amountRefunded) > 0 && cents(payment.amountRefunded) >= cents(payment.amount);
     const chargedBack = cents(payment.amountChargedBack) > 0;
+    // Any money given back, even in part, comes off the link's commission.
+    await trackRefRefund(payment);
     if (refundedInFull || chargedBack) {
       await Redis.fromEnv().set(`mollierefund:${payment.id}`, new Date().toISOString()).catch(() => {});
       // The MCP option: it goes, with its key; the access stays.
@@ -171,6 +174,9 @@ export default async function handler(req, res) {
       // Mollie, but a sale.
       const renewal = plan !== "addons" && plan !== "mcp" && (payment.sequenceType === "recurring" || Boolean(payment.subscriptionId));
       let outcome;
+      // The tracked link behind the sale, counted even if the buyer never
+      // gives an email.
+      const via = await trackRefPayment(payment, plan, email, renewal);
       if (email) {
         await grantPaid(payment, email);
         outcome = renewal ? "renouvellement : accès prolongé" : "vente : accès accordé";
@@ -180,7 +186,7 @@ export default async function handler(req, res) {
         if (payment.sequenceType === "first") await ensureSubscription(payment, "");
         outcome = "vente : en attente de l'email du client";
       }
-      const sent = await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${test}${renewal ? "🔁 Renouvellement" : "💰 Nouvelle vente"} Mollie — ${label}\n${money(payment.amount)}\n${who}`);
+      const sent = await notifyTelegramOnce(`mollie:${payment.id}:paid`, `${test}${renewal ? "🔁 Renouvellement" : "💰 Nouvelle vente"} Mollie — ${label}\n${money(payment.amount)}\n${who}${via ? `\n🔗 Grâce au lien : ${via}` : ""}`);
       return done(200, outcome, sent ? "envoyé" : "non envoyé (déjà envoyé ou Telegram non configuré)");
     }
 

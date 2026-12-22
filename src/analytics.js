@@ -1,4 +1,5 @@
 import { track as vercelTrack } from "@vercel/analytics";
+import { reportRefStep } from "./affiliate.js";
 
 // PostHog sits alongside Vercel Analytics rather than replacing it: Vercel is
 // what the deployment dashboard reads, PostHog is where funnels and retention
@@ -60,6 +61,7 @@ export function initAnalytics() {
 
 // Drop-in replacement for @vercel/analytics' track, sending to both.
 export function track(name, properties) {
+  reportRefStep(name);
   try {
     vercelTrack(name, properties);
   } catch (error) {

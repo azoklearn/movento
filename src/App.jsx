@@ -10,6 +10,7 @@ import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
 import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
@@ -18,7 +19,10 @@ import BACKGROUND_CLIPS from "./backgrounds.json";
 
 // The users' journeys of /admin, loaded with that page only.
 const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
+const AdminRefs = React.lazy(() => import("./AdminRefs.jsx"));
 const AdminOnboarding = React.lazy(() => import("./AdminOnboarding.jsx"));
+// The first screen of the pricing page for half the phones (cardPage).
+const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
@@ -2843,6 +2847,16 @@ const PROMPT_PACKS = [
   { id: "pack10", size: 10, price: PACK_PRICES.pack10 },
 ];
 
+// To Mollie's page for a pack; throws with the message to show.
+async function openPackCheckout(id) {
+  const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan: id }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
+  track("pack_checkout_opened", { pack: id });
+  rememberStartedPayment(d.claim, id);
+  window.location.assign(d.checkoutUrl);
+}
+
 function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 py-20 md:grid-cols-[1fr_minmax(0,22rem)] md:gap-14 lg:px-8" }) {
   const [pick, setPick] = useState(PROMPT_PACKS[0]);
   const [busy, setBusy] = useState(false);
@@ -2852,12 +2866,7 @@ function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan: pick.id }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
-      track("pack_checkout_opened", { pack: pick.id });
-      rememberStartedPayment(d.claim, pick.id);
-      window.location.assign(d.checkoutUrl);
+      await openPackCheckout(pick.id);
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -7124,7 +7133,7 @@ function StickyOffer({ hidden }) {
 }
 
 // ---------------------------------------------------------------------------
-function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false }) {
+function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false, countdown = true }) {
   // The MCP, for members: its launch when they do not have it, else its setup.
   const openMcp = () => { track("nav_mcp"); if (hasMcp) window.location.assign("/account#mcp"); else window.dispatchEvent(new Event(OPEN_MCP)); };
   const [menuOpen, setMenuOpen] = useState(false);
@@ -7251,9 +7260,9 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false 
         </div>
       </div>
     </header>
-    {!menuOpen && <NextDropOverlay path={path} />}
+    {!menuOpen && countdown && <NextDropOverlay path={path} />}
     {/* Room for the countdown floating under the bar. */}
-    <div aria-hidden="true" className={NO_DROP_OVERLAY.has(path) ? "h-[84px]" : "h-[128px]"} />
+    <div aria-hidden="true" className={!countdown || NO_DROP_OVERLAY.has(path) ? "h-[84px]" : "h-[128px]"} />
 
       {/* The phone menu: the whole screen, under the bar, whose button turns
           into the close cross in place. Large links on hairlines, the account
@@ -8489,6 +8498,7 @@ function PrivacyPage() {
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
           <li>Pour un <strong className="text-white/75">prompt sur mesure</strong> : ton email, la description et les images que tu envoies, pour réaliser et livrer ton prompt. Les images sont conservées 120 jours.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
+          <li>Si tu arrives par le <strong className="text-white/75">lien d'un partenaire</strong> (adresse en « ?ref= ») : le pays et la ville approximatifs, le type d'appareil, le navigateur, la langue, le site d'où tu viens, les étapes atteintes et l'achat éventuel, rattachés à un identifiant aléatoire, pour mesurer ce que ce lien apporte et rémunérer le partenaire, à qui ton email n'est pas transmis. Aucune adresse IP n'est conservée ; le détail par visiteur est effacé après 180 jours.</li>
           <li>Ton <strong className="text-white/75">prénom, ton email et ton mot de passe</strong> (chiffré, jamais lisible) quand tu crées ton compte au début du questionnaire d'accueil, pour te connecter et retrouver ton accès.</li>
           <li>Ton <strong className="text-white/75">parcours dans le questionnaire d'accueil</strong> : les écrans atteints, tes réponses et la source de ta visite, rattachés à un identifiant aléatoire gardé par ton navigateur, puis à ton compte et à ton achat, pour savoir ce qui t'a amené et améliorer le parcours. Aucune adresse IP n'est conservée.</li>
           <li>L'<strong className="text-white/75">historique de ton utilisation du Studio</strong> (connexions, pages ouvertes, recherches, prospects, sites créés et modifiés), rattaché à ton compte, pour te dépanner et améliorer le service.</li>
@@ -9101,6 +9111,37 @@ function BillingSwitch({ value, onChange, save }) {
   );
 }
 
+// The rating is declared as AggregateRating in index.html; Google only
+// honours that markup when the same figure is visible on the page.
+function PricingRating({ className = "" }) {
+  return (
+    <div className={`inline-flex w-fit items-center gap-2 text-[13px] ${className}`}>
+      <span className="flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" className="h-3.5 w-3.5" />)}</span>
+      <span className="font-semibold text-[#FAFAFA]">{RATING_SCORE}/5</span>
+      <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
+    </div>
+  );
+}
+
+// The pricing page a visitor gets (shared/card-test.js): on phones, from 26
+// December, half of them see the card first. ?carte=1 shows it to whoever
+// asks, before the day or on the wrong side of the draw, and ?carte=0 the page
+// as it was, for as long as the tab is open; neither is counted.
+const CARD_FORCED = "movento_carte";
+function cardPage() {
+  const page = { card: false, variant: "" };
+  if (typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches || MONTH_ONLY) return page;
+  if (!["lifetime", "m3"].every((id) => visiblePlans.some((p) => p.id === id))) return page;
+  let forced = new URLSearchParams(window.location.search).get("carte");
+  try { if (forced) sessionStorage.setItem(CARD_FORCED, forced); else forced = sessionStorage.getItem(CARD_FORCED); } catch { /* this page only */ }
+  if (forced) return { ...page, card: forced === "1" };
+  if (CARD_FOR_ALL) return { ...page, card: true };
+  const variant = cardTestOn() ? cardVariant(visitorId()) : "";
+  return { card: variant === "B", variant };
+}
+// The names engraved on the card: every site of the library.
+const siteNames = () => [...new Set(availablePrompts.map((p) => p.title.split(/ [—–] |: /)[0].trim()))].filter((n) => n.length <= 22);
+
 function PricingPage() {
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
   // The Mensuel / Annuel switch: which of the two the card shows.
@@ -9113,6 +9154,7 @@ function PricingPage() {
   useEffect(() => { verifiedEmailPromo().then((key) => { setNoelKey(key); if (key) track("email_promo_seen", { offer: "noel" }); }); }, []);
   const noelActive = Boolean(noelKey) && emailPromoActive();
   const noelPlan = (plan) => ({ ...plan, price: eur(EMAIL_PROMO.price), originalPrice: eur(PRICE_LIFETIME), nextPrice: undefined, noelKey, welcomeToken: undefined, billedNote: t("Christmas offer from your email, until 25 December 11:59 pm. Paid once.", "Offre de Noël de ton email, jusqu'au 25 décembre 23 h 59. Payé une fois.") });
+  useEffect(() => { track("pricing_seen", refProps()); }, []);
   // The plans were seen: counted once per visitor for their variant of the
   // pricing test (api/saas.js "ab-view"), the base of its conversion rate.
   useEffect(() => {
@@ -9160,6 +9202,16 @@ function PricingPage() {
   });
   useEffect(() => { if (fromOnboarding) track("onboarding_paywall_viewed", { icp: fromOnboarding.pour }); }, [fromOnboarding]);
   const personal = Boolean(fromQuiz || fromOnboarding);
+  // A page already shaped by the visitor's answers, or by a test code, stays
+  // as it is and out of the test.
+  const [page] = useState(() => (personal || testCode() ? { card: false, variant: "" } : cardPage()));
+  useEffect(() => {
+    if (!page.variant) return;
+    try { if (sessionStorage.getItem("movento_card_view")) return; sessionStorage.setItem("movento_card_view", "1"); } catch { /* counted once server-side anyway */ }
+    fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "ab-view", test: CARD_TEST.id, visitor: visitorId() }) }).catch(() => {});
+    track("card_test_view", { variant: page.variant });
+  }, [page]);
+  const packsOnSale = PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie";
   const frEuros = (n) => `${new Intl.NumberFormat("fr-FR").format(n)}\u00a0€`;
 
   function onUnlocked(email, info = {}) {
@@ -9183,7 +9235,7 @@ function PricingPage() {
   const scrollToPlans = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
   // Suppressed while the pack has its own card in the grid above: offering the
   // same thing twice on one screen reads as two different deals.
-  const showPackOffer = Boolean(PROMPT_PACK_ENABLED && fromPrompt && packPlan && !visiblePlans.includes(packPlan));
+  const showPackOffer = Boolean(!page.card && PROMPT_PACK_ENABLED && fromPrompt && packPlan && !visiblePlans.includes(packPlan));
 
   return (
     <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
@@ -9204,9 +9256,33 @@ function PricingPage() {
 
       <div aria-hidden="true" className="pricing-grid pointer-events-none absolute inset-x-0 top-0 h-[900px]" />
       <div aria-hidden="true" className="pricing-light pointer-events-none absolute inset-x-0 top-0 h-[740px]" />
-      <SiteNav />
+      <SiteNav countdown={!page.card} />
+
+      {page.card && (
+        // Here before the card is: what watches for the plans finds them.
+        <div id="plans">
+          <h1 className="sr-only">{t("Movento pricing: lifetime access, 3 months or a prompt pack", "Les tarifs de Movento : l'accès à vie, 3 mois ou un pack de prompts")}</h1>
+          {/* The same light, the same height, while the card loads. */}
+          <React.Suspense fallback={<div className="relative z-10 -mt-[84px] h-[calc(100svh-14px)] max-h-[860px] min-h-[580px] rounded-b-[26px] bg-[#e7e7e5]" />}>
+            <PricingCard
+              t={t} eur={eur} count={availablePrompts.length} daily={MONTHLY_DAILY_COPIES} refundDays={LEGAL.refundDays} names={siteNames()}
+              prices={{ life: noelActive ? EMAIL_PROMO.price : welcomeActive ? PRICE_LIFETIME - 10 : PRICE_LIFETIME, m3: termOf("m3").price, packs: packsOnSale ? Object.fromEntries(PROMPT_PACKS.map((p) => [p.size, p.price])) : {} }}
+              lifeNext={LIFETIME_RISES ? { price: PRICE_LIFETIME_STANDARD, day: t("26 December", "26 décembre") } : null}
+              from={fromPrompt ? { name: fromPrompt.title.split(/ [—–] /)[0], src: `/seo-img/${slugify(fromPrompt.title)}.webp` } : null}
+              busy={Boolean(checkoutPlan)}
+              onPick={(offer) => track("card_offer_picked", { offer })}
+              onBuy={async (offer) => {
+                const pack = PROMPT_PACKS.find((p) => String(p.size) === offer);
+                if (pack) await openPackCheckout(pack.id);
+                else startCheckout(visiblePlans.find((p) => p.id === (offer === "life" ? "lifetime" : offer)), "card_page");
+              }}
+            />
+          </React.Suspense>
+        </div>
+      )}
 
       <section className="relative z-10 mx-auto flex max-w-7xl flex-col px-6 pb-20 pt-8 sm:pt-24 lg:px-8">
+        {page.card ? <PricingRating className="mx-auto mt-2" /> : (
         <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-5xl flex-col items-center text-center">
           {/* The reduction, then the promise, then the instruction — in that
               order, because the figure is what earns the next two lines a
@@ -9275,33 +9351,28 @@ function PricingPage() {
               <Icon name="lock" className="h-3 w-3" /> {t(`To copy “${fromPrompt.title}”`, `Pour copier « ${fromPrompt.title} »`)}
             </p>
           )}
-          {/* The rating is declared as AggregateRating in index.html; Google only
-              honours that markup when the same figure is visible on the page. */}
-          <div className="mt-4 inline-flex items-center gap-2 text-[13px] sm:mt-6">
-            <span className="flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" className="h-3.5 w-3.5" />)}</span>
-            <span className="font-semibold text-[#FAFAFA]">{RATING_SCORE}/5</span>
-            <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
-          </div>
+          <PricingRating className="mt-4 sm:mt-6" />
         </motion.div>
+        )}
 
         {/* One column, centred: the offer is the page. Proof lives further down
             so nothing competes with the cards at the moment of the decision.
             The made-to-order prompt follows the cards (see below). */}
-        <div className={fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
-          {switchPlan && (
+        <div className={page.card ? "" : fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
+          {!page.card && switchPlan && (
             <BillingSwitch value={billing} onChange={(v) => { setBilling(v); track("billing_switch", { to: v }); }} save={Math.round((1 - termOf(switchPlan.id).price / (termOf("m1").price * 12)) * 100)} />
           )}
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid w-full scroll-mt-28 items-stretch gap-6 ${planGridWidth} ${planGridBase} ${planGridMd} ${planGridLg}`}>
+          {!page.card && <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid w-full scroll-mt-28 items-stretch gap-6 ${planGridWidth} ${planGridBase} ${planGridMd} ${planGridLg}`}>
             {gridPlans.map((card) => (billing === "year" && switchPlan && card.id === "m1" ? switchPlan : card)).map((plan) => (
               <PlanCard key={plan.id} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
-          </motion.div>
+          </motion.div>}
           {/* Right under the plans: the prompt packs, then the prompt made to
               order. Packs only sell on Mollie, the only checkout they exist on. */}
-          {PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" && <PromptPacks className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
+          {!page.card && packsOnSale && <PromptPacks className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}
-          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-6 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#262626] p-6 transition hover:bg-[#2b2b2b] sm:flex-row sm:items-center ${PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie" ? "max-w-[712px]" : planGridWidth}`}>
+          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-6 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#262626] p-6 transition hover:bg-[#2b2b2b] sm:flex-row sm:items-center ${packsOnSale ? "max-w-[712px]" : planGridWidth}`}>
             <span className="mv-chrome mv-chrome-still grid h-11 w-11 flex-none place-items-center rounded-2xl"><Icon name="sparkles" className="relative z-[1] h-5 w-5" /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-base font-bold leading-6 text-[#F5F5F5]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
@@ -10182,6 +10253,7 @@ function AdminLeadsPage() {
 
         {state.error && <div className="mt-6 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm text-red-300">{state.error}</div>}
 
+        <React.Suspense fallback={null}><AdminRefs token={token} base={API_BASE_URL} /></React.Suspense>
         <AdminOverview token={token} />
         <React.Suspense fallback={null}><AdminOnboarding token={token} base={API_BASE_URL} /></React.Suspense>
         <React.Suspense fallback={null}><AdminJourney token={token} base={API_BASE_URL} /></React.Suspense>

@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { recordRefEmail } from "./_refs.js";
 import { methodNotAllowed, normalizeEmail, notifyTelegram } from "./_shared.js";
 
 export default async function handler(req, res) {
@@ -20,6 +21,7 @@ export default async function handler(req, res) {
     // Store lead with metadata (only set if not already exists to preserve first-seen date)
     const existing = await redis.get(`lead:${email}`);
     if (!existing) {
+      await recordRefEmail(ref, email);
       await redis.set(`lead:${email}`, {
         email,
         registeredAt: new Date().toISOString(),
