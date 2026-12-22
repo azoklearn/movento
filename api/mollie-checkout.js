@@ -24,7 +24,7 @@ import { VISITOR_RE } from "./_onboarding-track.js";
 import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
-import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, UPSELL_BUNDLE_PRICE } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 import { recordAbStart } from "./_onboarding-track.js";
@@ -152,12 +152,14 @@ async function addonsCheckout(req, res, email) {
     const addons = wanted.filter((a) => !held.includes(a) || MOLLIE_ADDONS[a].credits);
     if (!addons.length) return res.status(409).json({ error: "Tu as déjà ces options.", errorEn: "You already have these options." });
 
-    // Both options of the upsell together: the bundle's price.
-    const separate = addons.reduce((sum, a) => sum + Number(MOLLIE_ADDONS[a].price), 0);
-    const bundle = addons.length === UPSELL_ADDONS.length && UPSELL_ADDONS.every((a) => addons.includes(a)) && UPSELL_BUNDLE_PRICE < separate;
-    const amount = (bundle ? UPSELL_BUNDLE_PRICE : separate).toFixed(2);
+    // Several options of the upsell together: the bundle's price
+    // (shared/prompt-pricing.js upsellTotal, the figure shown on the page).
+    const sum = addons.reduce((n, a) => n + Number(MOLLIE_ADDONS[a].price), 0);
+    const { separate, total } = addons.every((a) => UPSELL_ADDONS.includes(a)) ? upsellTotal(addons, (a) => MOLLIE_ADDONS[a].price) : { separate: sum, total: sum };
+    const bundle = total < separate;
+    const amount = total.toFixed(2);
     const description = bundle
-      ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${UPSELL_BUNDLE_PRICE}€`
+      ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${total}€`
       : `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`;
     const metadata = { plan: "addons", addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}) };
     if (req.body?.oneClick) {
@@ -174,7 +176,7 @@ async function addonsCheckout(req, res, email) {
         description,
         customerId,
         sequenceType: "oneoff",
-        redirectUrl: `${back}&paid=${claim}`,
+        redirectUrl: `${back}&paid=${claim}${addons.includes("mcp") ? "#mcp" : ""}`,
         cancelUrl: back,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: "fr_FR",

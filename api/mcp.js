@@ -1,25 +1,30 @@
-// Movento MCP: the prompt library inside Codex, Claude Code, Cursor and any
-// other MCP client, for lifetime members who bought the option (149 €, paid
-// once, MCP_PRICE).
+// Movento MCP: the prompt library inside Lovable, Claude, Cursor, Codex and
+// any other MCP client, for whoever has an access and bought the option
+// (MCP_PRICE, paid once).
 //
 // One endpoint, two kinds of request:
 //
 // 1. The MCP server itself (Streamable HTTP, stateless JSON-RPC over POST).
-//    The member's client sends `Authorization: Bearer <key>`. Tools:
+//    The member's client sends `Authorization: Bearer <key>`, or, for the
+//    apps that only take an address (Claude), `?key=<key>` in it. Tools:
 //      search_prompts   find prompts by words, category or tag (free)
 //      get_prompt       the full text of one prompt (counted, see below)
 //      list_categories  the categories and how many prompts each holds
-//    A key opens nothing unless its email still holds lifetime access, the
-//    option, and is not blocked from /admin. MCP_DAILY_PROMPTS different
-//    prompts a day (Paris time): enough to work, too few to pull the whole
-//    catalogue in one go. Every prompt read is logged for the email.
+//    A key opens nothing unless its email still holds an access, the option,
+//    and is not blocked from /admin. MCP_DAILY_PROMPTS different prompts a day
+//    (Paris time): enough to work, too few to pull the whole catalogue in one
+//    go. On the 3 months, the plan's own copies of the day (3), counted with
+//    those made on the site. Every prompt read is logged for the email.
 //
 // 2. The account page (signed in as the email, api/_auth.js), with `action`:
 //      status    what the email holds, and today's count
-//      checkout  the Mollie payment for the option (lifetime members only)
+//      checkout  the Mollie payment for the option. The page now pays through
+//                api/mollie-checkout.js (plan "addons"), which can charge the
+//                saved card; this one stays for pages loaded before.
 //      key       a new key, shown once; the previous one stops working
 //
-//   mcp:owner:<email>    the payment that bought the option ("admin" if given)
+//   addons:<email>       holds "mcp" once bought (MOLLIE_ADDONS.mcp)
+//   mcp:owner:<email>    the payment, when bought on its own before 22 Dec 2026
 //   mcp:key:<sha256>     email of a key (only the key's hash is stored)
 //   mcp:keyof:<email>    the hash of the email's current key
 //   mcp:day:<email>:<d>  set of the prompts read that day
@@ -29,7 +34,7 @@ import { Redis } from "@upstash/redis";
 import { requireSession } from "./_auth.js";
 import { STUDIO_PROMPT_CATALOG } from "../shared/studio-prompt-catalog.js";
 import { MCP_DAILY_PROMPTS, MCP_PRICE } from "../shared/prompt-pricing.js";
-import { customerAccessLevel, extractPrompt, fetchPromptMarkdown, methodNotAllowed, mollieApi, mollieReady, normalizeEmail, redisGetAccessRecord, redisIsBlocked } from "./_shared.js";
+import { FAIR_USE_DAILY_COPIES, customerAccessLevel, extractPrompt, fairUseKey, fairUseRefusal, fetchPromptMarkdown, hasFairUse, methodNotAllowed, mollieApi, mollieReady, normalizeEmail, parisDay, redisGetAccessRecord, redisGetAddons } from "./_shared.js";
 
 const redis = () => Redis.fromEnv();
 const SITE = "https://movento.dev";
@@ -43,21 +48,18 @@ const CATALOG = STUDIO_PROMPT_CATALOG
   .map((p) => ({ ...p, slug: slugify(p.title) }))
   .filter((p) => p.slug && !seen.has(p.slug) && seen.add(p.slug));
 const BY_SLUG = new Map(CATALOG.map((p) => [p.slug, p]));
-const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
-export async function ownsMcp(email) {
-  try { return Boolean(await redis().get(`mcp:owner:${email}`)); } catch { return false; }
-}
-// Whether this email may use the server right now: lifetime, the option, not
-// blocked. A team member's access is the owner's, not theirs: left out.
+export const ownsMcp = async (email) => (await redisGetAddons(email)).includes("mcp");
+// Whether this email may use the server right now: a full access still
+// running, and the option. A blocked email has no access level.
 async function entitled(email) {
   if (!email) return false;
-  const [record, level, owned, blocked] = await Promise.all([redisGetAccessRecord(email), customerAccessLevel(email), ownsMcp(email), redisIsBlocked(email)]);
-  return record?.kind === "lifetime" && level === "full" && owned && !blocked;
+  const [level, owned] = await Promise.all([customerAccessLevel(email), ownsMcp(email)]);
+  return level === "full" && owned;
 }
 async function emailOfKey(req) {
   const header = String(req.headers.authorization || req.headers["x-movento-key"] || "");
-  const key = header.replace(/^Bearer\s+/i, "").trim();
+  const key = header.replace(/^Bearer\s+/i, "").trim() || String(req.query?.key || "").trim();
   if (!/^mv_[A-Za-z0-9_-]{30,80}$/.test(key)) return "";
   try { return normalizeEmail(await redis().get(`mcp:key:${sha(key)}`)); } catch { return ""; }
 }
@@ -82,7 +84,7 @@ const TOOLS = [
   {
     name: "get_prompt",
     title: "Get a Movento prompt",
-    description: `The full text of one Movento prompt, ready to build the site it describes. Counted: ${MCP_DAILY_PROMPTS} different prompts a day per member (reading the same prompt again the same day is free).`,
+    description: `The full text of one Movento prompt, ready to build the site it describes. Counted: ${MCP_DAILY_PROMPTS} different prompts a day per member, ${FAIR_USE_DAILY_COPIES} on the 3-month plan (reading the same prompt again the same day is free).`,
     inputSchema: {
       type: "object",
       properties: { slug: { type: "string", description: "The prompt's slug, from search_prompts." } },
@@ -130,8 +132,15 @@ async function getPrompt(email, { slug = "" } = {}) {
   const p = BY_SLUG.get(slugify(slug));
   if (!p) return text(`No prompt has the slug "${slug}". Find it with search_prompts.`, true);
   const r = redis();
-  const dayKey = `mcp:day:${email}:${parisDay()}`;
-  const already = await r.sismember(dayKey, p.slug).catch(() => 0);
+  // On the 3 months: the plan's copies of the day, one count with the site's.
+  const fair = hasFairUse(await redisGetAccessRecord(email));
+  const limit = fair ? FAIR_USE_DAILY_COPIES : MCP_DAILY_PROMPTS;
+  if (fair) {
+    const refusal = await fairUseRefusal(email, p.file);
+    if (refusal) return text(`Daily limit reached: ${limit} different prompts a day on the 3-month plan, copies on movento.dev included. Prompts already taken today can be read again; the count starts over at midnight (Paris time). Lifetime access allows ${MCP_DAILY_PROMPTS} a day here: ${SITE}/pricing.`, true);
+  }
+  const dayKey = fair ? fairUseKey(email) : `mcp:day:${email}:${parisDay()}`;
+  const already = fair ? 1 : await r.sismember(dayKey, p.slug).catch(() => 0);
   if (!already) {
     const used = await r.scard(dayKey).catch(() => 0);
     if (used >= MCP_DAILY_PROMPTS) return text(`Daily limit reached: ${MCP_DAILY_PROMPTS} different prompts a day. Prompts already read today can be read again; the count starts over at midnight (Paris time).`, true);
@@ -145,7 +154,7 @@ async function getPrompt(email, { slug = "" } = {}) {
   await r.lpush(`mcp:log:${email}`, `${new Date().toISOString()} ${p.slug}`).catch(() => {});
   await r.ltrim(`mcp:log:${email}`, 0, 499).catch(() => {});
   const used = await r.scard(dayKey).catch(() => 0);
-  return text(`# ${p.title}\nCategory: ${p.category}${p.tags?.length ? ` · Tags: ${p.tags.join(", ")}` : ""}\nPage: ${SITE}/prompt/${p.slug}\n(${used}/${MCP_DAILY_PROMPTS} prompts read today)\n\nBuild the website exactly as this prompt describes. Licence: use it for your own and your clients' sites; do not share or resell the prompt itself.\n\n---\n\n${extractPrompt(md)}`);
+  return text(`# ${p.title}\nCategory: ${p.category}${p.tags?.length ? ` · Tags: ${p.tags.join(", ")}` : ""}\nPage: ${SITE}/prompt/${p.slug}\n(${used}/${limit} prompts read today)\n\nBuild the website exactly as this prompt describes. Licence: use it for your own and your clients' sites; do not share or resell the prompt itself.\n\n---\n\n${extractPrompt(md)}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -173,7 +182,7 @@ async function rpc(message, req, keyEmail) {
     const args = params?.arguments || {};
     if (!TOOLS.some((t) => t.name === name)) return fail(-32602, `Unknown tool: ${name}`);
     if (!keyEmail) return reply(text("Invalid or missing Movento key. Create yours on https://movento.dev/account (Movento MCP option) and send it as \"Authorization: Bearer <key>\".", true));
-    if (!(await entitled(keyEmail))) return reply(text("This key's access is not active: the Movento MCP option needs lifetime access. See https://movento.dev/account.", true));
+    if (!(await entitled(keyEmail))) return reply(text("This key's access is not active: the Movento MCP option needs a Movento access still running. See https://movento.dev/account.", true));
     if (name === "search_prompts") return reply(searchPrompts(args));
     if (name === "list_categories") return reply(listCategories());
     return reply(await getPrompt(keyEmail, args));
@@ -198,14 +207,14 @@ async function account(req, res) {
   const action = String(req.body?.action || "");
   if (!email) return res.status(400).json({ error: "Email requis.", errorEn: "Email required." });
   if (!(await requireSession(req, res, email))) return undefined;
-  const record = await redisGetAccessRecord(email);
+  const [record, level, owned] = await Promise.all([redisGetAccessRecord(email), customerAccessLevel(email), ownsMcp(email)]);
   const lifetime = record?.kind === "lifetime";
-  const owned = await ownsMcp(email);
+  const fair = hasFairUse(record);
 
   if (action === "status") {
     const r = redis();
-    const [hasKey, usedToday] = await Promise.all([r.get(`mcp:keyof:${email}`).catch(() => null), r.scard(`mcp:day:${email}:${parisDay()}`).catch(() => 0)]);
-    return res.json({ lifetime, owned, hasKey: Boolean(hasKey), usedToday, limit: MCP_DAILY_PROMPTS, price: MCP_PRICE, endpoint: `${SITE}/api/mcp` });
+    const [hasKey, usedToday] = await Promise.all([r.get(`mcp:keyof:${email}`).catch(() => null), r.scard(fair ? fairUseKey(email) : `mcp:day:${email}:${parisDay()}`).catch(() => 0)]);
+    return res.json({ lifetime, access: level === "full" && Boolean(record), owned, hasKey: Boolean(hasKey), usedToday, limit: fair ? FAIR_USE_DAILY_COPIES : MCP_DAILY_PROMPTS, price: MCP_PRICE, endpoint: `${SITE}/api/mcp` });
   }
   if (action === "key") {
     if (!owned || !(await entitled(email))) return res.status(403).json({ error: "L'option Movento MCP n'est pas active sur cet email.", errorEn: "The Movento MCP option is not active on this email." });
@@ -218,7 +227,7 @@ async function account(req, res) {
     return res.json({ key, endpoint: `${SITE}/api/mcp` });
   }
   if (action === "checkout") {
-    if (!lifetime || (await customerAccessLevel(email)) !== "full") return res.status(403).json({ error: "L'option Movento MCP est réservée à l'accès à vie.", errorEn: "The Movento MCP option is for lifetime members." });
+    if (!record || level !== "full") return res.status(403).json({ error: "L'option Movento MCP s'ajoute à un accès Movento.", errorEn: "The Movento MCP option is added to a Movento access." });
     if (owned) return res.status(409).json({ error: "Tu as déjà l'option Movento MCP.", errorEn: "You already have the Movento MCP option." });
     if (!mollieReady()) return res.status(503).json({ error: "Le paiement est indisponible pour le moment.", errorEn: "Payment is unavailable right now." });
     const host = req.headers["x-forwarded-host"] || req.headers.host;
@@ -232,7 +241,7 @@ async function account(req, res) {
         method: "POST",
         body: {
           amount: { currency: "EUR", value: MCP_PRICE.toFixed(2) },
-          description: "Movento — Option MCP (Codex, Claude, Cursor)",
+          description: "Movento — Option MCP",
           customerId,
           sequenceType: "oneoff",
           redirectUrl: `${back}&paid=${claim}#mcp`,

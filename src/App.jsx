@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { MoventoLoader, MoventoLogo } from "./brand.jsx";
 import ChromeRibbons from "./ChromeRibbons.jsx";
+import Sheet, { SHOTS } from "./Sheet.jsx";
+import PromptSheet from "./PromptSheet.jsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
@@ -9,11 +11,10 @@ import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
-import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice } from "../shared/saas-config.js";
 
 // The users' journeys of /admin, loaded with that page only.
 const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
@@ -1868,7 +1869,7 @@ function CheckoutSuccess({ plan, prefillEmail, onUnlocked }) {
   return (
     <div className="py-4 text-center">
       <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-emerald-400/[0.1]0 text-white"><Icon name="check" className="h-6 w-6" /></div>
-      <h3 className="text-xl font-semibold tracking-tight text-[#FAFAFA]">{t("Payment confirmed 🎉", "Paiement confirmé 🎉")}</h3>
+      <h3 className="text-xl font-semibold tracking-tight text-[#FAFAFA]">{t("Payment confirmed.", "Paiement confirmé.")}</h3>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-white/55">{pack ? t(`Confirm the email you paid with, then pick your ${PROMPT_PACK_SIZE} prompts.`, `Confirme l'email utilisé au paiement, puis choisis tes ${PROMPT_PACK_SIZE} prompts.`) : t("Confirm the email you paid with to unlock the full catalog on this device.", "Confirme l'email utilisé au paiement pour débloquer tout le catalogue sur cet appareil.")}</p>
       <form onSubmit={submit} className="mx-auto mt-5 flex max-w-sm flex-col gap-3 sm:flex-row">
         <input autoFocus value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
@@ -2249,6 +2250,15 @@ function forgetStartedPayment() {
 // The timer is the server's: the offer stands five minutes from the first
 // time it is shown, and a reload inside them shows what is left. "No thanks"
 // closes it for good for that payment.
+// What the offer windows share (Sheet.jsx is their frame).
+const OFFER_TITLE = "text-[31px] font-medium leading-[1.02] tracking-[-0.05em] [text-wrap:balance] sm:text-[36px]";
+const OFFER_TEXT = "mt-3 text-[15px] leading-[1.5] text-white/60";
+const OFFER_CTA = "flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-[16px] font-semibold tracking-[-0.015em] text-black transition-[transform,background-color] duration-200 hover:bg-white/90 active:scale-[0.985] disabled:opacity-60";
+const OFFER_NO = "mx-auto mt-1 block h-11 px-5 text-[14px] text-white/50 transition hover:text-white";
+const OFFER_FIELD = "h-[52px] w-full rounded-[14px] bg-white/[0.05] px-4 text-[16px] text-[#FAFAFA] outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/35 focus:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.7)]";
+function OfferClock({ left, ...rest }) {
+  return <p role="timer" {...rest} className="flex-none text-right text-[13.5px] leading-[1.35] text-white/55">{t("ends in", "se termine dans")}<br /><span className="text-[17px] font-medium tabular-nums tracking-[-0.02em] text-white">{Math.floor(left / 60)}:{pad2(left % 60)}</span></p>;
+}
 function WinbackOffer({ claim: explicit = "" }) {
   const [offer, setOffer] = useState(null);
   const [claim, setClaim] = useState("");
@@ -2318,10 +2328,9 @@ function WinbackOffer({ claim: explicit = "" }) {
   if (!offer) return null;
   const close = () => { forget(); setOffer(null); track("winback_dismissed", { plan: offer.plan }); };
   const left = Math.max(0, Math.ceil((offer.endsAt - now) / 1000));
-  const monthly = offer.plan !== "lifetime";
-  const yearly = offer.plan === "m12";
-  // "par mois" on the month, "par an" on the year, nothing on lifetime.
-  const per = yearly ? t("a year", "par an") : t("a month", "par mois");
+  const life = offer.plan === "lifetime";
+  // How often it is paid: said beside the price, never on lifetime.
+  const per = { m3: t("every 3 months", "tous les 3 mois"), m12: t("a year", "par an") }[offer.plan] || t("a month", "par mois");
   const price = eur(offer.price);
   const regular = eur(offer.regular);
 
@@ -2342,42 +2351,25 @@ function WinbackOffer({ claim: explicit = "" }) {
   };
 
   return (
-    <AnimatePresence>
-      <motion.div data-winback={offer.plan} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={close}>
-        <div className="absolute inset-0 bg-black/80 backdrop-blur-md" />
-        <motion.div
-          initial={{ opacity: 0, y: 30, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: "spring", stiffness: 280, damping: 26 }}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-modal="true"
-          aria-label={yearly ? t("Offer on the yearly plan", "Offre sur l'annuel") : monthly ? t("Offer on the monthly plan", "Offre sur le mensuel") : t("Offer on lifetime access", "Offre sur l'accès à vie")}
-          className="relative w-full max-w-[460px] overflow-hidden rounded-[30px] bg-[#0c0c0e] px-6 pb-7 pt-9 text-center shadow-[inset_0_0_0_1px_rgba(194,91,245,0.4),0_0_90px_-14px_rgba(150,120,255,0.55)] sm:px-9 sm:pb-8 sm:pt-10"
-        >
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.22),rgba(124,140,255,0.08)_55%,transparent_78%)]" />
-          <p className="relative text-[12px] font-bold uppercase tracking-[0.34em] text-[#C9B8FF]">{t("Wait!", "Attends !")}</p>
-          <h2 className="relative mt-4 text-[clamp(1.9rem,7.4vw,2.6rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
-            {monthly ? t("The whole catalogue", "Tout le catalogue") : t("Lifetime access", "L'accès à vie")}<br />
-            {t("for", "à")} <span className="bg-gradient-to-r from-[#FF6A7D] via-[#C25BF5] to-[#7C8CFF] bg-clip-text text-transparent">{price}</span>{monthly && <span className="text-[0.5em] font-medium tracking-[-0.02em] text-white/50"> {per}</span>}
-          </h2>
-          <p className="relative mx-auto mt-4 max-w-[340px] text-[15px] leading-7 text-white/60">
-            {yearly
-              ? t(`Right now only: the same yearly plan, all ${availablePrompts.length} prompts without limit, for ${price} a year instead of ${regular}. You stop whenever you want.`, `Juste maintenant : le même abonnement annuel, les ${availablePrompts.length} prompts en illimité, pour ${price} par an au lieu de ${regular}. Tu arrêtes quand tu veux.`)
-              : monthly
-              ? t(`Right now only: the same subscription, all ${availablePrompts.length} prompts, for ${price} a month instead of ${regular}. Every month, and you stop whenever you want.`, `Juste maintenant : le même abonnement, les ${availablePrompts.length} prompts, pour ${price} par mois au lieu de ${regular}. Chaque mois, et tu arrêtes quand tu veux.`)
-              : t(`Right now only: the same access for life, all ${availablePrompts.length} prompts and every new one, for ${price} instead of ${regular}. Paid once.`, `Juste maintenant : le même accès à vie, les ${availablePrompts.length} prompts et tous ceux à venir, pour ${price} au lieu de ${regular}. Payé une seule fois.`)}
+    <Sheet data-winback={offer.plan} onClose={close} label={t("Your offer", "Ton offre")} shots={[1, 2, 0]}>
+      {(leave) => (
+        <div className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7">
+          <h2 className={OFFER_TITLE}>{life ? t("Lifetime access, a little cheaper.", "L'accès à vie, un peu moins cher.") : t("The same plan, a little cheaper.", "La même offre, un peu moins chère.")}</h2>
+          <p className={OFFER_TEXT}>
+            {life
+              ? t(`All ${availablePrompts.length} prompts and every new one, for good.`, `Les ${availablePrompts.length} prompts et tous ceux à venir, pour toujours.`)
+              : t(`${MONTHLY_DAILY_COPIES} prompts of your choice a day, among the ${availablePrompts.length}. You stop whenever you want.`, `${MONTHLY_DAILY_COPIES} prompts au choix par jour, parmi les ${availablePrompts.length}. Tu arrêtes quand tu veux.`)}
           </p>
-          <p className="relative mt-6 text-[11.5px] font-medium uppercase tracking-[0.2em] text-white/40">{t("The offer ends in", "L'offre se termine dans")}</p>
-          <p data-winback-timer role="timer" className="relative mt-1.5 text-[52px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{Math.floor(left / 60)}:{pad2(left % 60)}</p>
-          <button type="button" onClick={take} disabled={busy} className="relative mt-7 flex h-14 w-full items-center justify-center rounded-full bg-white px-5 text-[15.5px] font-semibold text-black shadow-[0_24px_70px_-22px_rgba(194,91,245,0.85)] transition duration-300 hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60">
-            {busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : monthly ? t(`Take the offer at ${price} ${per}`, `Profiter de l'offre à ${price} ${per}`) : t(`Take the offer at ${price}`, `Profiter de l'offre à ${price}`)}
-          </button>
-          {error && <p className="relative mt-3 text-xs leading-5 text-red-300">{error}</p>}
-          <button type="button" onClick={close} className="relative mt-4 text-sm font-medium text-white/50 underline decoration-white/25 underline-offset-4 transition hover:text-white">{t("No thanks", "Non merci")}</button>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+          <div className="mt-6 flex items-end justify-between gap-4 border-t border-white/[0.09] pt-5">
+            <p className="flex items-end gap-2.5"><span className="text-[54px] font-medium leading-[0.86] tracking-[-0.06em] tabular-nums">{price}</span><span className="text-[13.5px] leading-[1.35] text-white/55"><s>{regular}</s><br />{life ? t("paid once", "payé une fois") : per}</span></p>
+            <OfferClock left={left} data-winback-timer />
+          </div>
+          <button type="button" onClick={take} disabled={busy} className={`${OFFER_CTA} mt-6`}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Take it at ${price}`, `Prendre à ${price}`)}</button>
+          {error && <p role="alert" className="mt-3 text-center text-[13px] text-rose-300">{error}</p>}
+          <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("No thanks", "Non merci")}</button>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -2467,47 +2459,37 @@ function ExitOffer({ blocked = false }) {
   }
 
   return (
-    <AnimatePresence>
-      <motion.div data-exit-offer initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={close}>
-        <div className="absolute inset-0 bg-black/80 backdrop-blur-md" />
-        <motion.div initial={{ opacity: 0, y: 30, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 280, damping: 26 }} onClick={(e) => e.stopPropagation()}
-          role="dialog" aria-modal="true" aria-label={t("A last offer", "Une dernière offre")}
-          className="relative w-full max-w-[460px] overflow-hidden rounded-[30px] bg-[#0c0c0e] px-5 pb-6 pt-8 text-center shadow-[inset_0_0_0_1px_rgba(194,91,245,0.4),0_0_90px_-14px_rgba(150,120,255,0.55)] sm:px-8 sm:pb-7">
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.22),rgba(124,140,255,0.08)_55%,transparent_78%)]" />
-          <p className="relative text-[12px] font-bold uppercase tracking-[0.34em] text-[#C9B8FF]">{t("Wait!", "Attends !")}</p>
-          <h2 className="relative mt-3 text-[clamp(1.7rem,6.6vw,2.3rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("A last offer, for you.", "Une dernière offre, pour toi.")}</h2>
-          <p className="relative mt-2 text-[14px] leading-6 text-white/60">{t(`All ${availablePrompts.length} prompts, a little cheaper, for the next minutes only.`, `Les ${availablePrompts.length} prompts, un peu moins cher, pendant quelques minutes seulement.`)}</p>
-          <div className="relative mt-5 grid gap-2">
+    <Sheet data-exit-offer onClose={close} label={t("A last offer", "Une dernière offre")} shots={[4, 9, 0]}>
+      {(leave) => (
+        <div className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7">
+          <div className="flex items-start justify-between gap-5">
+            <h2 className={OFFER_TITLE}>{t("Before you go.", "Avant de partir.")}</h2>
+            <OfferClock left={left} />
+          </div>
+          <p className={OFFER_TEXT}>{t(`All ${availablePrompts.length} prompts, a little cheaper for the next minutes.`, `Les ${availablePrompts.length} prompts, un peu moins cher pendant quelques minutes.`)}</p>
+          <div className="mt-5 border-t border-white/[0.09]">
             {plans.map((p) => {
               const { price, regular } = offer.prices[p.id];
               return (
-                <button key={p.id} type="button" disabled={Boolean(busy)} onClick={() => take(p.id)}
-                  className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition disabled:opacity-60 ${p.featured ? "bg-white text-black hover:bg-white/90" : "bg-white/[0.06] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.1]"}`}>
-                  <span>
-                    <span className="block text-[15px] font-semibold">{t(...p.name)}</span>
-                    <span className={`block text-[12.5px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.what)}</span>
+                <button key={p.id} type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className="group flex w-full items-center gap-4 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70 disabled:opacity-60">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] font-semibold tracking-[-0.02em]">{t(...p.name)}</span>
+                    <span className="mt-0.5 block text-[13.5px] leading-[1.42] text-white/55">{t(...p.what)}</span>
                   </span>
-                  {/* On a phone the period goes under the price: beside it, "every 3 months" broke over four lines. */}
-                  <span className="flex flex-none flex-col items-end sm:flex-row sm:items-baseline sm:gap-1.5">
-                    {busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <>
-                      <span className="flex items-baseline gap-1.5">
-                        <span className={`text-[13px] line-through ${p.featured ? "text-black/40" : "text-white/40"}`}>{eur(regular)}</span>
-                        <span className="text-[22px] font-bold leading-7 tracking-[-0.03em]">{eur(price)}</span>
-                      </span>
-                      <span className={`whitespace-nowrap text-[12px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.per)}</span>
-                    </>}
+                  <span className="flex-none text-right">
+                    <span className="flex items-baseline justify-end gap-1.5"><s className="text-[14px] text-white/40">{eur(regular)}</s><span className="text-[26px] font-medium leading-none tracking-[-0.05em] tabular-nums">{eur(price)}</span></span>
+                    <span className="mt-1 block whitespace-nowrap text-[12.5px] text-white/50">{t(...p.per)}</span>
                   </span>
+                  <span aria-hidden="true" className={`grid h-10 w-10 flex-none place-items-center rounded-full transition ${p.featured ? "bg-white text-black" : "bg-white/[0.08] text-white group-hover:bg-white/[0.14]"}`}>{busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />}</span>
                 </button>
               );
             })}
           </div>
-          <p className="relative mt-5 text-[11.5px] font-medium uppercase tracking-[0.2em] text-white/40">{t("The offer ends in", "L'offre se termine dans")}</p>
-          <p role="timer" className="relative mt-1 text-[40px] font-bold leading-none tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{Math.floor(left / 60)}:{pad2(left % 60)}</p>
-          {error && <p role="alert" className="relative mt-3 text-xs leading-5 text-red-300">{error}</p>}
-          <button type="button" onClick={close} className="relative mt-4 text-sm font-medium text-white/50 underline decoration-white/25 underline-offset-4 transition hover:text-white">{t("No thanks", "Non merci")}</button>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+          {error && <p role="alert" className="mt-3 text-center text-[13px] text-rose-300">{error}</p>}
+          <button type="button" onClick={() => leave()} className={`${OFFER_NO} mt-2`}>{t("No thanks", "Non merci")}</button>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -2620,6 +2602,20 @@ function AddonOption({ addon, on, onToggle, disabled = false }) {
   );
 }
 
+// Movento MCP (api/mcp.js), an option like the others: held by the email,
+// offered with them (Upsell.jsx), set up on the account page (McpPanel).
+ADDONS.unshift({
+  id: "mcp",
+  short: "MCP",
+  blurb: t("The library inside Lovable, Claude or Cursor.", "La bibliothèque dans Lovable, Claude ou Cursor."),
+  price: MCP_PRICE,
+  href: "/account#mcp",
+  name: "Movento MCP",
+  desc: t("The library inside your AI: ask for a site, it takes the right prompt and builds it.", "La bibliothèque dans ton IA : demande un site, elle prend le bon prompt et le construit."),
+  icon: "zap",
+  tint: "from-[#5a5a60] to-[#2b2b30]",
+  open: t("Set it up", "Le brancher"),
+});
 // The options held once and for all: what an admin can give with lifetime.
 const GIFT_ADDONS = ADDONS.filter((a) => !a.repeat);
 // The options an email can still buy: those it does not hold, and those
@@ -2628,149 +2624,55 @@ const addonsToOffer = (held) => ADDONS.filter((a) => a.repeat || !(held || []).i
 // Sold on Mollie only: it is the one checkout that adds them to the payment.
 const ADDONS_ON_SALE = PROMPT_ADDONS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie";
 const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).reduce((sum, a) => sum + a.price, 0);
-function CityTrialForm({ source }) {
-  return (
-    <form action="/onboarding" method="get" onSubmit={() => track("studio_city_trial", { source })} className="mt-4 flex flex-col gap-2 sm:flex-row">
-      <input type="hidden" name="pour" value="pro" />
-      <label className="sr-only" htmlFor={`studio-city-${source}`}>{t("Your city", "Ta ville")}</label>
-      <input id={`studio-city-${source}`} name="city" type="text" minLength={2} maxLength={60} required autoComplete="address-level2" placeholder={t("Your city (e.g. Paris)", "Ta ville (ex. Metz)")} className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.05] px-4 text-[15px] text-white outline-none placeholder:text-white/40 focus:border-white/50" />
-      <button type="submit" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-5 text-[14px] font-semibold text-black transition hover:bg-white/90">{t("Try a free search", "Tester la recherche gratuite")} <Icon name="arrow" className="h-4 w-4" /></button>
-    </form>
-  );
-}
 
-// After prompt access opens, the upsell: two options paid once, no
-// subscription. "On modifie le prompt pour toi" (the AI option) and "On
-// trouve tes clients" (the leads option); the one the onboarding pointed to
-// comes first. One click opens Mollie's checkout for this email, as the
-// Mollie customer of the purchase just made, so the card saved then is
-// offered again: the buyer only confirms. api/mollie-checkout.js (UPSELL_ADDONS).
-const UPSELL = [
-  { id: "ai", icon: "sparkles", title: ["We adapt the prompt for you", "On modifie le prompt pour toi"], text: [`Your brand, your business, your copy and colours: the AI rewrites the prompt of the design you pick. ${AI_EDITS_INCLUDED} adaptations.`, `Ta marque, ton activité, tes textes et tes couleurs : l'IA réécrit le prompt du design que tu choisis. ${AI_EDITS_INCLUDED} adaptations.`] },
-  { id: "leads", icon: "search", title: ["We find your clients", "On trouve tes clients"], text: ["Real businesses near you to contact, with the message ready to send.", "De vraies entreprises près de chez toi à démarcher, avec le message prêt à envoyer."] },
-];
-const upsellPrice = (id) => ADDONS.find((a) => a.id === id)?.price || 0;
-function onboardingIcp() {
-  try { return JSON.parse(window.localStorage.getItem("movento.onboarding.v4") || "{}")?.answers?.icp || ""; } catch { return ""; }
-}
-function PostPurchaseStudio({ email, held = [], className = "", badge, onClose, onSettled }) {
-  const [hidden, setHidden] = useState(false);
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [offers] = useState(() => {
-    const list = UPSELL.filter((o) => !held.includes(o.id));
-    return onboardingIcp() === "pro" ? [...list].reverse() : list;
-  });
-  // The card Mollie already keeps for this member (a mandate): the options
-  // are then charged to it in one click, without the payment page. Asked of
-  // the server, which answers only for the signed-in browser.
-  const [card, setCard] = useState(null);
-  const [added, setAdded] = useState(null);
-  useEffect(() => { if (offers.length) track("upsell_shown", { first: offers[0].id }); }, [offers]);
+// The options offered once an access is open (Upsell.jsx): on /success, on
+// the account page, and to members as they arrive. In their own file, loaded
+// only when one of these is shown.
+let upsellKit = null;
+const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
+const UpsellOptions = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsPanel })));
+const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsSheet })));
+const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
+const upsellLeft = (held) => UPSELL_IDS.filter((id) => !(held || []).includes(id));
+
+// The launch of the MCP, full screen, for members who do not have it; the
+// other options, in a sheet, for those who do. By itself once, then once more
+// a week later; the "MCP" of the bar opens it whenever it is asked for.
+const MEMBER_OFFER_KEY = "movento_member_offer:";
+const MEMBER_OFFER_AGAIN = 7 * 86400000;
+const OPEN_MCP = "movento:open-mcp";
+function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200 }) {
+  const [show, setShow] = useState("");
+  const left = upsellLeft(held);
+  const what = !active || !email || !left.length ? "" : left.includes("mcp") ? "mcp" : "options";
   useEffect(() => {
-    if (!email || !offers.length) return undefined;
+    if (!what) return undefined;
     let alive = true;
-    fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "saved-card", email }) })
-      .then((r) => r.json()).then((d) => { if (alive && d?.card?.label) setCard(d.card); }).catch(() => {});
-    return () => { alive = false; };
-  }, [email, offers.length]);
-  if (hidden || !offers.length) return null;
-
-  async function buy(ids, key) {
-    if (busy) return;
-    setBusy(key);
-    setError("");
-    track(card ? "upsell_oneclick" : "upsell_checkout", { addons: ids.join(",") });
-    const post = (body) => fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    try {
-      const r = await post({ visitor: visitorId(), plan: "addons", email, addons: ids, oneClick: Boolean(card) });
-      const d = await r.json().catch(() => ({}));
-      if (d.declined) { setCard(null); throw new Error(t("Your saved card was declined. Click again to pay with another card.", "Ta carte enregistrée a été refusée. Clique à nouveau pour payer avec une autre carte.")); }
-      if (r.ok && d.charged) {
-        let paid = d.paid;
-        // Mollie confirms a card charge within seconds: asked again a little.
-        for (let i = 0; !paid && i < 12; i += 1) {
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-          const s = await post({ action: "oneclick-status", email, paymentId: d.paymentId }).then((x) => x.json()).catch(() => ({}));
-          if (s.declined) { setCard(null); throw new Error(t("Your saved card was declined. Click again to pay with another card.", "Ta carte enregistrée a été refusée. Clique à nouveau pour payer avec une autre carte.")); }
-          paid = s.paid;
-        }
-        track("upsell_oneclick_paid", { addons: ids.join(","), paid: Boolean(paid) });
-        setAdded({ ids, amount: Number(d.amount), card: d.card, pending: !paid });
-        onSettled?.("added");
-        setBusy("");
-        return;
-      }
-      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
-      window.location.assign(d.checkoutUrl);
-    } catch (err) {
-      setError(err.message);
-      setBusy("");
+    const open = async () => {
+      // The first images in hand, so nothing appears half drawn.
+      await Promise.race([Promise.all([loadUpsell(), ...(what === "mcp" ? SHOTS : SHOTS.slice(0, 10)).map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })]), new Promise((ok) => setTimeout(ok, 2500))]);
+      if (alive) setShow(what);
+    };
+    window.addEventListener(OPEN_MCP, open);
+    let seen = { n: 0, at: 0 };
+    try { seen = JSON.parse(window.localStorage.getItem(MEMBER_OFFER_KEY + what)) || seen; } catch {}
+    let timer = 0;
+    if (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN) {
+      timer = setTimeout(() => {
+        // Not over a window the page opened first, nor over an open prompt.
+        if (document.querySelector("[role=dialog][aria-modal=true]")) return;
+        try { window.localStorage.setItem(MEMBER_OFFER_KEY + what, JSON.stringify({ n: seen.n + 1, at: Date.now() })); } catch {}
+        open();
+      }, delay);
     }
-  }
-  if (added) {
-    return (
-      <motion.div data-post-purchase data-upsell-added initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 text-center shadow-[inset_0_0_0_1px_rgba(52,211,153,0.35)] sm:p-6 ${className}`}>
-        <span aria-hidden="true" className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="check" className="h-6 w-6" /></span>
-        <h2 className="mt-3 text-[22px] font-semibold tracking-[-0.03em] text-white">{added.pending ? t("Payment going through", "Paiement en cours") : t("It's added!", "C'est ajouté !")}</h2>
-        <p className="mt-1.5 text-[14px] leading-6 text-white/65">
-          {UPSELL.filter((o) => added.ids.includes(o.id)).map((o) => t(...o.title)).join(" + ")}
-          {" · "}{eur(added.amount)}{added.card ? ` · ${added.card}` : ""}
-        </p>
-        <p className="mt-2 text-[12.5px] leading-5 text-white/45">{added.pending
-          ? t("Your bank is confirming it: it is added to your access by itself within a few minutes.", "Ta banque le confirme : c'est ajouté à ton accès tout seul d'ici quelques minutes.")
-          : t("Paid once, no subscription. It's on your account now.", "Payé une fois, sans abonnement. C'est sur ton compte dès maintenant.")}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <a href="/account" className="inline-flex h-10 items-center rounded-full bg-white px-4 text-[14px] font-semibold text-black hover:bg-white/90">{t("Open my account", "Voir mon compte")}</a>
-          {onClose && <button type="button" onClick={onClose} className="inline-flex h-10 items-center rounded-full px-4 text-[14px] text-white/60 hover:text-white">{t("Close", "Fermer")}</button>}
-        </div>
-      </motion.div>
-    );
-  }
-  const both = offers.map((o) => o.id);
-  // Both together: the bundle's price, against the two bought one by one.
-  const bothSeparate = both.reduce((sum, id) => sum + upsellPrice(id), 0);
-  const bothPrice = both.length === UPSELL.length ? Math.min(UPSELL_BUNDLE_PRICE, bothSeparate) : bothSeparate;
-
+    return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, open); };
+  }, [what, delay]);
+  if (!show) return null;
+  const close = () => setShow("");
   return (
-    <motion.div data-post-purchase initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }} className={`relative overflow-hidden rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] sm:p-6 ${className}`}>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.16),transparent_75%)]" />
-      <div className="relative">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {badge || t("Your access is open", "Ton accès est ouvert")}</span>
-        <h2 className="mt-4 text-[24px] font-semibold leading-tight tracking-[-0.035em] text-[#FAFAFA]">{t("Want us to do it for you?", "Tu veux qu'on le fasse pour toi ?")}</h2>
-        <p className="mt-1.5 text-[13px] leading-5 text-white/55">{t("Paid once, no subscription. Added to your access right away.", "Payé une fois, sans abonnement. Ajouté à ton accès tout de suite.")}</p>
-        <div className="mt-4 grid gap-2.5">
-          {offers.map((o, i) => (
-            <div key={o.id} className={`flex items-start gap-3.5 rounded-2xl p-4 ${i === 0 ? "bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(199,125,255,0.45)]" : "bg-white/[0.035] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"}`}>
-              <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-gradient-to-br from-[#C25BF5] to-[#5b3bd9] text-white"><Icon name={o.icon} className="h-[18px] w-[18px]" /></span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-semibold leading-5 text-white">{t(...o.title)}</p>
-                <p className="mt-1 text-[13px] leading-5 text-white/60">{t(...o.text)}</p>
-                <button type="button" disabled={Boolean(busy)} onClick={() => buy([o.id], o.id)}
-                  className={`mt-3 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition disabled:opacity-60 ${i === 0 ? "bg-white text-black hover:bg-white/90" : "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] hover:bg-white/[0.12]"}`}>
-                  {busy === o.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="lock" className="h-3.5 w-3.5" />}
-                  {card ? t(`Pay ${eur(upsellPrice(o.id))} in 1 click`, `Payer ${eur(upsellPrice(o.id))} en 1 clic`) : t(`Add · ${eur(upsellPrice(o.id))}`, `Ajouter · ${eur(upsellPrice(o.id))}`)}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        {offers.length > 1 && (
-          <button type="button" disabled={Boolean(busy)} onClick={() => buy(both, "both")} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(90deg,#C25BF5,#5b3bd9)] text-[14.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-60">
-            {busy === "both" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-            {card ? t("Pay both", "Payer les deux") : t("Take both", "Prendre les deux")} ·{bothPrice < bothSeparate && <span className="text-white/60 line-through">{eur(bothSeparate)}</span>}<span>{eur(bothPrice)}</span>
-            {bothPrice < bothSeparate && <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11.5px] font-bold">−{eur(bothSeparate - bothPrice)}</span>}
-          </button>
-        )}
-        {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
-        {card
-          ? <p data-saved-card className="mt-3 flex items-start gap-2 text-[12px] leading-5 text-white/50"><Icon name="lock" className="mt-0.5 h-3.5 w-3.5 flex-none" /><span>{t(`Charged straight away to your ${card.label}, saved with Mollie. Paid once, no subscription.`, `Débité tout de suite sur ta ${card.label}, déjà enregistrée chez Mollie. Payé une fois, sans abonnement.`)}</span></p>
-          : <p className="mt-3 text-[12px] leading-5 text-white/40">{t("Secure Mollie payment: the card you saved with Mollie is offered again.", "Paiement sécurisé Mollie : la carte que tu as enregistrée chez Mollie t'est reproposée.")}</p>}
-        <div className="mt-3 text-right">
-          <button type="button" onClick={() => { track("upsell_declined"); setHidden(true); onClose?.(); onSettled?.("declined"); }} className="text-[13px] text-white/45 underline decoration-white/25 underline-offset-4 hover:text-white">{t("No thanks", "Non merci")}</button>
-        </div>
-      </div>
-    </motion.div>
+    <React.Suspense fallback={null}>
+      {show === "mcp" ? <McpLaunch email={email} held={held} fairUse={fairUse} onClose={close} /> : <OptionsSheet email={email} held={held} onClose={close} />}
+    </React.Suspense>
   );
 }
 
@@ -2785,7 +2687,7 @@ const DISCOVERY = [
   { id: "linkedin", label: "LinkedIn" },
   { id: "other", label: ["Other", "Autre"] },
 ];
-function DiscoverySurvey({ className = "", onDone, large = false, force = false }) {
+function DiscoverySurvey({ className = "", onDone, large = false, bare = false, force = false }) {
   const [done, setDone] = useState(() => { if (force) return false; try { return Boolean(window.localStorage.getItem(DISCOVERY_KEY)); } catch { return false; } });
   const [other, setOther] = useState(null);
   const [busy, setBusy] = useState("");
@@ -2807,29 +2709,31 @@ function DiscoverySurvey({ className = "", onDone, large = false, force = false 
     }
     setBusy("");
   }
+  // `bare`: inside a window; `large`: a page of its own; else a panel.
+  const title = large ? "text-[clamp(2.1rem,8.6vw,3.4rem)] font-medium leading-[1] tracking-[-0.055em]" : "text-[29px] font-medium leading-[1.04] tracking-[-0.045em]";
   return (
-    <motion.div data-discovery initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.3 }} className={`rounded-[24px] bg-[#0c0c0e] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] ${large ? "px-6 py-9 text-center sm:px-10 sm:py-12" : "p-5 sm:p-6"} ${className}`}>
+    <motion.div data-discovery initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: bare ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }} className={`${bare || large ? "" : "rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7"} ${className}`}>
       {done === "thanks" ? (
-        <p className={`text-center font-semibold text-white ${large ? "text-[22px]" : "text-[15px]"}`}>{t("Thanks! 🙏", "Merci ! 🙏")}</p>
+        <p className={`${title} text-white`}>{t("Thank you.", "Merci.")}</p>
       ) : (
         <>
-          <p className={`font-semibold tracking-[-0.02em] text-white ${large ? "text-[28px] leading-tight sm:text-[34px]" : "text-[17px]"}`}>{t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}</p>
-          <p className={`mt-1 text-white/50 ${large ? "mt-2 text-[15px]" : "text-[13px]"}`}>{t("One tap, it helps us a lot.", "Un clic, ça nous aide beaucoup.")}</p>
-          <div className={`flex flex-wrap gap-2 ${large ? "mt-7 justify-center gap-2.5" : "mt-4"}`}>
+          <p className={`${title} text-white [text-wrap:balance]`}>{t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}</p>
+          <p className="mt-2.5 text-[15px] text-white/55">{t("One tap, it helps us.", "Un clic, ça nous aide.")}</p>
+          <div className="mt-5 border-t border-white/[0.09]">
             {DISCOVERY.map((o) => (
               <button key={o.id} type="button" disabled={Boolean(busy)} aria-pressed={other !== null && o.id === "other"}
                 onClick={() => (o.id === "other" ? setOther((v) => (v === null ? "" : v)) : send(o.id))}
-                className={`inline-flex items-center gap-2 rounded-full font-medium transition disabled:opacity-60 ${large ? "h-12 px-5 text-[15px]" : "h-10 px-4 text-[14px]"} ${o.id === "other" && other !== null ? "bg-white text-black" : "bg-white/[0.07] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] hover:bg-white/[0.12]"}`}>
-                {busy === o.id && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+                className="group flex h-[54px] w-full items-center justify-between border-b border-white/[0.09] text-left text-[17px] font-medium tracking-[-0.02em] text-white transition-opacity active:opacity-60 disabled:opacity-50">
                 {Array.isArray(o.label) ? t(...o.label) : o.label}
+                {busy === o.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white" />}
               </button>
             ))}
           </div>
           {other !== null && (
             <form onSubmit={(e) => { e.preventDefault(); send("other", other); }} className="mt-3 flex gap-2">
               <input value={other} onChange={(e) => setOther(e.target.value)} maxLength={80} autoFocus placeholder={t("Google, a friend, YouTube…", "Google, un ami, YouTube…")}
-                className="h-10 min-w-0 flex-1 rounded-full bg-white/[0.06] px-4 text-[14px] text-white outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/35 focus:shadow-[inset_0_0_0_1.5px_#C25BF5]" />
-              <button type="submit" disabled={Boolean(busy)} className="h-10 flex-none rounded-full bg-white px-4 text-[14px] font-semibold text-black disabled:opacity-60">{t("Send", "Envoyer")}</button>
+                className={`${OFFER_FIELD} min-w-0 flex-1`} />
+              <button type="submit" disabled={Boolean(busy)} className="h-[52px] flex-none rounded-full bg-white px-6 text-[15px] font-semibold text-black disabled:opacity-60">{t("Send", "Envoyer")}</button>
             </form>
           )}
           {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
@@ -2888,24 +2792,17 @@ function DiscoveryPrompt({ active }) {
     }, 4500);
     return () => clearTimeout(timer);
   }, [active]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const html = document.documentElement;
-    const prev = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => { html.style.overflow = prev; };
-  }, [open]);
   if (!open) return null;
   const later = () => { try { window.sessionStorage.setItem(DISCOVERY_LATER_KEY, "1"); } catch {} setOpen(false); };
   return (
-    <motion.div data-discovery-prompt initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}>
-      <motion.div initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 26 }} className="relative w-full max-w-[560px]">
-        <button type="button" onClick={later} aria-label={t("Later", "Plus tard")} className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-white/60 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
-        <DiscoverySurvey large className="shadow-[0_40px_120px_-30px_rgba(0,0,0,0.95)]" onDone={() => setTimeout(() => setOpen(false), 1400)} />
-        <button type="button" onClick={later} className="mx-auto mt-4 block text-[13px] text-white/45 underline-offset-4 hover:text-white/80 hover:underline">{t("Later", "Plus tard")}</button>
-      </motion.div>
-    </motion.div>
+    <Sheet data-discovery-prompt onClose={later} label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")} z="z-[80]">
+      {(leave) => (
+        <div className="px-5 pt-4 sm:px-7 sm:pb-3 sm:pt-7">
+          <DiscoverySurvey bare onDone={() => setTimeout(() => leave(), 1100)} />
+          <button type="button" onClick={() => leave()} className={`${OFFER_NO} mt-3`}>{t("Later", "Plus tard")}</button>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -2923,61 +2820,15 @@ function UpgradeDiscoveryScreen({ onClose }) {
   return (
     <motion.div data-upgrade-discovery initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}
       className="fixed inset-0 z-[85] overflow-y-auto bg-[#050506]" role="dialog" aria-modal="true" aria-label={t("Where did you discover Movento?", "Où as-tu découvert Movento ?")}>
-      <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
-      <div className="relative flex min-h-full flex-col items-center justify-center px-5 py-16">
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/[0.07] px-3 py-1 text-[12.5px] font-medium text-emerald-300">
-          <Icon name="check" className="h-3.5 w-3.5" /> {t("Lifetime access unlocked", "Accès à vie activé")}
-        </span>
-        <div className="mt-7 w-full max-w-[600px]">
-          <DiscoverySurvey force large onDone={() => setTimeout(onClose, 1400)} />
-        </div>
-        <button type="button" onClick={onClose} className="mt-6 text-[13px] text-white/40 underline-offset-4 hover:text-white/80 hover:underline">{t("Skip", "Passer")}</button>
+      <div className="relative mx-auto flex min-h-full w-full max-w-[600px] flex-col justify-center px-5 py-14">
+        <p className="mb-5 text-[15px] text-white/55">{t("Your lifetime access is open.", "Ton accès à vie est ouvert.")}</p>
+        <DiscoverySurvey force large onDone={() => setTimeout(onClose, 1400)} />
+        <button type="button" onClick={onClose} className="mt-5 h-11 self-start text-[14px] text-white/50 transition hover:text-white">{t("Skip", "Passer")}</button>
       </div>
     </motion.div>
   );
 }
 
-// The same two options, offered to members as they arrive on the site: once
-// a visit, a moment after their access is confirmed, when an option is still
-// theirs to take. A trial is left alone.
-const MEMBER_UPSELL_KEY = "movento_member_upsell_seen";
-function MemberUpsellPopup({ email, held = [], active }) {
-  const [open, setOpen] = useState(false);
-  const missing = UPSELL.some((o) => !held.includes(o.id));
-  useEffect(() => {
-    if (!active || !email || !missing) return undefined;
-    try { if (window.sessionStorage.getItem(MEMBER_UPSELL_KEY)) return undefined; } catch {}
-    const timer = setTimeout(() => {
-      // Not over another dialog the page opened first.
-      if (document.querySelector("[role=dialog][aria-modal=true]")) return;
-      try { window.sessionStorage.setItem(MEMBER_UPSELL_KEY, "1"); } catch {}
-      setOpen(true);
-      track("member_upsell_shown");
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [active, email, missing]);
-  useEffect(() => {
-    if (!open) return undefined;
-    const key = (e) => { if (e.key === "Escape") setOpen(false); };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [open]);
-  if (!open) return null;
-  return (
-    <AnimatePresence>
-      <motion.div data-member-upsell initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[85] flex items-end justify-center px-3 pb-3 sm:items-center sm:px-4 sm:pb-0" onClick={() => { setOpen(false); track("upsell_declined"); }}>
-        <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
-        <motion.div role="dialog" aria-modal="true" aria-label={t("Options for your access", "Options pour ton accès")} initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 280, damping: 26 }} onClick={(e) => e.stopPropagation()} className="relative max-h-[92dvh] w-full max-w-[460px] overflow-y-auto">
-          <button type="button" onClick={() => { setOpen(false); track("upsell_declined"); }} aria-label={t("Close", "Fermer")} className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/[0.08] text-white/70 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
-          <PostPurchaseStudio email={email} held={held} badge={t("For you, Movento member", "Pour toi, membre Movento")} onClose={() => setOpen(false)} />
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
-  );
-}
-
-// What every option costs bought one by one: what lifetime includes.
-const ADDONS_VALUE = GIFT_ADDONS.reduce((sum, a) => sum + a.price, 0);
 // A plan's own price, before any option: lifetime, or the term's price.
 const planBasePrice = (plan) => (plan.id === "lifetime" ? PRICE_LIFETIME : plan.id === "lifetime_plus" ? PRICE_LIFETIME_PLUS : termOf(plan.id)?.price || 0);
 // A sum in euros with at most two decimals, so 29.99 + 19 is never 48.989999.
@@ -3552,7 +3403,40 @@ function LiveSitePreview({ item }) {
 // the page behind does not move (it used to jump back up to the top of the
 // gallery, a long smooth scroll from a card far down), and closing it (the
 // arrow, Escape or a click outside) leaves them on the same card.
-function PromptFeature({ item, onClose, onCopy, copied, access, live, aiEmail, aiOffer }) {
+const onPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+// Seen on a phone, built on a computer: the prompt's address handed to the
+// phone's own share sheet (AirDrop, a message to oneself, an email), or copied.
+async function sendToComputer(item) {
+  const url = `${window.location.origin}${promptPath(item)}`;
+  track("prompt_sent_to_computer", { prompt: item.title });
+  try {
+    if (navigator.share) { await navigator.share({ title: `${item.title} · Movento`, url }); return "shared"; }
+  } catch (error) { if (error?.name === "AbortError") return ""; }
+  try { await navigator.clipboard.writeText(url); return "copied"; } catch { return ""; }
+}
+function PromptFeature({ phone = false, ...props }) {
+  return phone ? <PromptOnPhone {...props} /> : <PromptWindow {...props} />;
+}
+function PromptOnPhone({ item, index = 0, count = 1, onStep, onClose, onCopy, copied, access, aiEmail }) {
+  const [aiOpen, setAiOpen] = useState(false);
+  const [sent, setSent] = useState("");
+  useEffect(() => { setSent(""); }, [item.file]);
+  if (typeof document === "undefined") return null;
+  const unlocked = access.hasPremiumAccess || access.owned || FREE_PROMPT_FILES.has(item.file);
+  return createPortal(
+    <PromptSheet item={item} index={index} count={count} onStep={onStep} onClose={onClose} t={t} Icon={Icon}
+      media={(x) => ({ poster: posterFor(x.preview), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
+      how={t("Copy the prompt, paste it into Lovable, Cursor or Claude, then ask for your changes.", "Copie le prompt, colle-le dans Lovable, Cursor ou Claude, puis demande tes modifs.")}
+      action={{ onClick: onCopy, done: copied, label: copied ? t("Copied", "Copié") : unlocked ? t("Copy the prompt", "Copier le prompt") : access.credits > 0 ? t("Choose this one", "Choisir celui-ci") : t("Unlock this prompt", "Débloquer ce prompt") }}
+      links={[
+        SHOW_DEMO_LINKS && item.demo && { id: "demo", label: t("Open the live site", "Voir le site en ligne"), href: item.demo, out: true, onClick: () => track("prompt_demo_opened", { prompt: item.title, category: item.category }) },
+        { id: "send", label: sent === "copied" ? t("Link copied", "Lien copié") : t("Send it to my computer", "L'envoyer sur mon ordi"), onClick: async () => setSent(await sendToComputer(item)) },
+        aiEmail && { id: "ai", label: t("Adapt it to my brand", "L'adapter à ma marque"), onClick: () => { setAiOpen(true); track("ai_panel_opened", { prompt: item.title }); } },
+      ]}
+      extra={aiOpen ? <AiCustomizer item={item} email={aiEmail} onClose={() => setAiOpen(false)} /> : null}
+    />, document.body);
+}
+function PromptWindow({ item, onClose, onCopy, copied, access, live, aiEmail, aiOffer }) {
   const ref = useRef(null);
   const [aiOpen, setAiOpen] = useState(false);
   useEffect(() => {
@@ -3834,7 +3718,7 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
   };
 
   return (
-    <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} onClick={handleClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleClick(); } }} className="group relative cursor-pointer">
+    <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} onClick={handleClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleClick(); } }} className="group relative cursor-pointer transition-transform duration-200 max-sm:active:scale-[0.97]">
       {/* The tile takes the preview's own ratio: a 16:9 clip is a short tile,
           a portrait one a tall tile, and none of them gets letterbox bars. The
           1.35 fallback only holds the space until the media reports its size,
@@ -3876,8 +3760,14 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
         {!near ? <div className="relative" style={{ aspectRatio: tileRatio }}><PreviewSkeleton item={item} /></div> : hasVideo ? <video ref={videoRef} src={item.preview} poster={posterFor(item.preview)} disablePictureInPicture className="pointer-events-none block h-auto w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03]" style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} autoPlay loop muted playsInline preload="metadata" onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onLoadedData={() => setLoaded(true)} onError={() => setPreviewFailed(true)} /> : hasImage ? <img className={`block h-auto w-full object-cover ${driftClass} transition duration-500`} style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} src={item.preview} alt={`${item.title} preview`} loading="lazy" decoding="async" onLoad={(e) => { const i = e.currentTarget; setLoaded(true); if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }} onError={() => setPreviewFailed(true)} /> : <div className="relative" style={{ aspectRatio: tileRatio }}><GeneratedPreview item={item} /></div>}
         {near && (hasVideo || hasImage) && <LoadingSweep done={loaded} transparent={hasVideo && Boolean(posterFor(item.preview))} />}
       </div>
-      <div className="flex items-center justify-between gap-2 px-1 pb-1 pt-3 sm:gap-3">
-        <div className="flex min-w-0 items-baseline gap-2.5">
+      <div className="flex items-center justify-between gap-2 px-0.5 pb-1.5 pt-2.5 sm:gap-3 sm:px-1 sm:pb-1 sm:pt-3">
+        {/* A phone's column is too narrow for the whole title: the name, then
+            what it is, each on its line. */}
+        <div className="min-w-0 sm:hidden">
+          <h3 className="truncate text-[15.5px] font-medium leading-5 tracking-[-0.02em] text-[#FAFAFA]">{item.title.split(" — ")[0]}</h3>
+          <p className="truncate text-[13px] leading-5 text-white/45">{item.title.split(" — ").slice(1).join(" — ") || item.category}</p>
+        </div>
+        <div className="hidden min-w-0 items-baseline gap-2.5 sm:flex">
           <h3 className="truncate text-[14px] font-medium tracking-[-0.015em] text-[#FAFAFA] sm:text-[14.5px]">{item.title}</h3>
           <p className="hidden flex-none font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/35 sm:block">{item.category}</p>
         </div>
@@ -4115,36 +4005,35 @@ function AuthGate() {
       setState({ loading: false, error: t("Not possible right now. Try again in a moment.", "Impossible pour le moment. Réessaie dans un instant.") });
     }
   };
-  const field = "w-full rounded-xl border border-white/10 bg-[#0A0A0B] px-3.5 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/30 focus:border-white/35";
+  const field = OFFER_FIELD;
   return (
-    <div data-auth-gate={ask.mode} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/80 backdrop-blur-md sm:items-center sm:p-6">
-      <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" className="w-full max-w-md rounded-t-[24px] border border-white/10 bg-[#121214] p-6 sm:rounded-[24px] sm:p-7">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-[#F0566B] to-[#7C8CFF] text-white"><Icon name="lock" className="h-5 w-5" /></span>
-        <h2 id="auth-gate-title" className="mt-4 text-2xl font-bold tracking-tight text-[#FAFAFA]">{setup ? t("Create your password", "Crée ton mot de passe") : t("Enter your password", "Entre ton mot de passe")}</h2>
-        <p className="mt-2 text-sm leading-6 text-white/60">
+    <div data-auth-gate={ask.mode} className="fixed inset-0 z-[90] flex items-end justify-center bg-black/80 sm:items-center sm:p-6">
+      <motion.form initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="auth-gate-title" className="w-full max-w-[460px] rounded-t-[26px] bg-[#101012] p-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] sm:rounded-[24px] sm:p-7 sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
+        <h2 id="auth-gate-title" className={OFFER_TITLE}>{setup ? t("Create your password.", "Crée ton mot de passe.") : t("Your password.", "Ton mot de passe.")}</h2>
+        <p className={OFFER_TEXT}>
           {setup
             ? t("Your Movento access is now protected by a password. Choose one for this email: you only do it once.", "Ton accès Movento est maintenant protégé par un mot de passe. Choisis-en un pour cet email : tu ne le fais qu'une fois.")
             : t("To open the access of this email.", "Pour ouvrir l'accès de cet email.")}
         </p>
-        <p className="mt-3 break-all rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-2.5 text-sm font-medium text-[#FAFAFA]">{ask.email}</p>
+        <p className="mt-1 break-all text-[15px] font-medium text-white">{ask.email}</p>
         {/* For password managers: the account the password belongs to. */}
         <input type="email" name="email" autoComplete="username" value={ask.email} readOnly hidden />
         <div className="mt-4 space-y-3">
           <div className="relative">
-            <input autoFocus type={show ? "text" : "password"} name="password" autoComplete={setup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={setup ? t("Password (8 characters or more)", "Mot de passe (8 caractères ou plus)") : t("Password", "Mot de passe")} aria-label={t("Password", "Mot de passe")} className={`${field} pr-20`} />
+            <input autoFocus type={show ? "text" : "password"} name="password" autoComplete={setup ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={setup ? t("8 characters or more", "8 caractères minimum") : t("Password", "Mot de passe")} aria-label={t("Password", "Mot de passe")} className={`${field} pr-20`} />
             <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/55 transition hover:text-white">{show ? t("Hide", "Masquer") : t("Show", "Afficher")}</button>
           </div>
           {setup && <input type={show ? "text" : "password"} name="confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={t("The same password again", "Le même mot de passe, encore")} aria-label={t("Confirm the password", "Confirme le mot de passe")} className={field} />}
         </div>
         {state.error && <p role="alert" className="mt-3 rounded-xl border border-red-400/25 bg-red-400/[0.07] px-3.5 py-2.5 text-sm text-red-200">{state.error}</p>}
-        <button type="submit" disabled={state.loading || !password} className="mt-5 flex w-full items-center justify-center rounded-full bg-[#FAFAFA] px-5 py-3.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="submit" disabled={state.loading || !password} className={`${OFFER_CTA} mt-4`}>
           {state.loading ? "…" : setup ? t("Create my password", "Créer mon mot de passe") : t("Sign in", "Me connecter")}
         </button>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
           <button type="button" onClick={signOut} className="font-semibold text-white/55 underline-offset-4 transition hover:text-white hover:underline">{t("Sign out / use another email", "Me déconnecter / utiliser un autre email")}</button>
           {!setup && <a href={supportUrl()} className="font-semibold text-white/55 underline-offset-4 transition hover:text-white hover:underline">{t("Forgot it? Write to us", "Oublié ? Écris-nous")}</a>}
         </div>
-      </form>
+      </motion.form>
     </div>
   );
 }
@@ -4196,6 +4085,9 @@ function MoventoPages() {
   // The options bought with the access (ADDONS). The prompt panel reads it to
   // offer the AI adaptation to those who hold it.
   const [myAddons, setMyAddons] = useState([]);
+  // On a plan with a few prompts a day (the 3 months): said before the MCP is
+  // bought, as it shares that count.
+  const [fairUse, setFairUse] = useState(false);
   // A buyer who has not said where they found Movento (asked on /success
   // since 11 Dec 2026): asked again on their visits until they answer.
   const [askDiscovery, setAskDiscovery] = useState(false);
@@ -4208,21 +4100,6 @@ function MoventoPages() {
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [previewItem, setPreviewItem] = useState(null); // prompt preview popup
-  // The Movento Studio announcement, for members (StudioAnnouncement): once,
-  // a moment after the access is recognised, never over another dialog or an
-  // open prompt; the nav's pill opens it again.
-  const [showStudio, setShowStudio] = useState(false);
-  const studioBusy = Boolean(previewItem || showUnlockModal || showLeadModal || checkoutPlan);
-  useEffect(() => {
-    if (!hasPremiumAccess || studioBusy || studioAnnounceSeen()) return undefined;
-    const timer = setTimeout(() => {
-      if (studioAnnounceSeen()) return;
-      setShowStudio(true);
-      track("studio_announce_shown");
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [hasPremiumAccess, studioBusy]);
-  const closeStudio = () => { markStudioAnnounceSeen(); setShowStudio(false); };
 
   // Each prompt still has its own /prompt/<slug> address, so the URL bar can be
   // shared even without a copy button. Opening the popup pushes that URL and
@@ -4231,6 +4108,14 @@ function MoventoPages() {
   const openPreview = (item) => {
     setPreviewItem(item);
     if (item && typeof window !== "undefined") window.history.pushState({}, "", promptPath(item));
+  };
+  // From one open prompt to its neighbour (a swipe, on a phone): the address
+  // follows, without a history entry per prompt.
+  const stepPreview = (d) => {
+    const next = filtered[filtered.indexOf(previewItem) + d];
+    if (!next) return;
+    setPreviewItem(next);
+    window.history.replaceState({}, "", promptPath(next));
   };
   // Read once, not on every render: opening a card pushes /prompt/<slug> onto
   // the URL, and a flag recomputed from the pathname would swap the page body
@@ -4332,8 +4217,13 @@ function MoventoPages() {
   const columnsForWidth = () =>
     typeof window === "undefined" ? 2 : window.innerWidth >= 1536 ? 5 : window.innerWidth >= 1024 ? 4 : window.innerWidth >= 768 ? 3 : 2;
   const [galleryColumns, setGalleryColumns] = useState(columnsForWidth);
+  const [phone, setPhone] = useState(onPhone);
+  // On a phone, one large preview a row or two small ones: theirs to pick,
+  // and remembered.
+  const [large, setLarge] = useState(() => { try { return window.localStorage.getItem("movento_gallery_large") === "1"; } catch { return false; } });
+  const pickLarge = (on) => { setLarge(on); track("gallery_size", { large: on }); try { window.localStorage.setItem("movento_gallery_large", on ? "1" : ""); } catch {} };
   useEffect(() => {
-    const sync = () => setGalleryColumns(columnsForWidth());
+    const sync = () => { setGalleryColumns(columnsForWidth()); setPhone(onPhone()); };
     sync();
     window.addEventListener("resize", sync);
     return () => window.removeEventListener("resize", sync);
@@ -4377,6 +4267,21 @@ function MoventoPages() {
     return lead ? [lead, ...ordered.filter((p) => p.file !== GALLERY_LEAD)] : ordered;
   }, [query, galleryFilter, galleryOrder, galleryPrompts]);
 
+  // The cards are put on the page as the reader comes to them, a screenful or
+  // two ahead: 273 at once was most of what a phone had to build on arrival.
+  const [shownCards, setShownCards] = useState(() => (onPhone() ? 16 : 40));
+  const moreRef = useRef(null);
+  useEffect(() => { setShownCards((n) => Math.min(n, onPhone() ? 16 : 40)); }, [query, galleryFilter, galleryOrder]);
+  const moreCards = shownCards < filtered.length;
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !moreCards) return undefined;
+    if (typeof IntersectionObserver === "undefined") { setShownCards(Infinity); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setShownCards((n) => n + (onPhone() ? 16 : 40)); }, { rootMargin: "1600px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [moreCards, shownCards]);
+
   async function verifyAccess(email = accessEmail, options = {}) {
     // Emails never contain whitespace, so strip every whitespace/zero-width char
     // (mobile autocomplete often injects a non-breaking or zero-width space that trim() misses).
@@ -4419,6 +4324,7 @@ function MoventoPages() {
       setOwnedPrompts(new Set(owned));
       setPromptCredits(credits);
       setMyAddons(Array.isArray(data.addons) ? data.addons : []);
+      setFairUse(Boolean(data.fairUse));
       setAskDiscovery(data.auth === "ok" && data.discovered === false && (Boolean(data.hasAccess) || (Array.isArray(data.owned) && data.owned.length > 0)));
 
       if (data.hasAccess) {
@@ -4636,35 +4542,40 @@ function MoventoPages() {
   if (isStartPage) return <StartQuiz />;
 
   return (
-    <main className="min-h-screen overflow-hidden bg-black text-[#FAFAFA]">
+    <main className="min-h-screen bg-black text-[#FAFAFA] [overflow:clip]">
       <WinbackOffer />
+      {showLeadModal && (
+        <Sheet onClose={() => setShowLeadModal(false)} label={t("Free prompt", "Prompt gratuit")} z="z-50">
+          {/* Opened by a copy click on a free prompt, never on its own. The
+              prompt is named: the visitor clicked something specific and the
+              form should say what it is handing over. */}
+          <div className="px-5 pt-4 sm:px-7 sm:pb-4 sm:pt-7">
+            <h2 className={OFFER_TITLE}>{pendingFreeItem?.title}</h2>
+            <p className={OFFER_TEXT}>{t("Enter your email and the whole prompt is yours, free.", "Entre ton email et le prompt entier est à toi, gratuitement.")}</p>
+            <form onSubmit={submitLeadEmail} className="mt-6 grid gap-3">
+              <input autoFocus value={leadEmailInput} onChange={(e) => setLeadEmailInput(e.target.value)} type="email" inputMode="email" autoComplete="email" required placeholder="email@example.com" aria-label="Email" className={OFFER_FIELD} />
+              <button type="submit" disabled={leadSubmitting} className={OFFER_CTA}>{leadSubmitting ? t("Just a moment…", "Un instant…") : t("Copy the prompt", "Copier le prompt")}</button>
+            </form>
+            <p className="mt-3 text-center text-[13px] leading-5 text-white/45">{t("We keep your email to send you new prompts. Never shared.", "On garde ton email pour t'envoyer les nouveaux prompts. Jamais partagé.")}</p>
+            <button type="button" onClick={() => { setShowLeadModal(false); setShowUnlockModal(true); }} className={OFFER_NO}>{t("Already a customer? Open your access", "Déjà client ? Ouvre ton accès")}</button>
+          </div>
+        </Sheet>
+      )}
+      {showUnlockModal && (
+        <Sheet onClose={() => setShowUnlockModal(false)} label={t("Open your access", "Ouvre ton accès")} z="z-50">
+          <div className="px-5 pt-4 sm:px-7 sm:pb-4 sm:pt-7">
+            <h2 className={OFFER_TITLE}>{t("Open your access.", "Ouvre ton accès.")}</h2>
+            <p className={OFFER_TEXT}>{t("Enter the email used at checkout.", "Entre l'email utilisé lors de l'achat.")}</p>
+            <form onSubmit={async (e) => { e.preventDefault(); const ok = await verifyAccess(); if (ok) setShowUnlockModal(false); }} className="mt-6 grid gap-3">
+              <input autoFocus value={accessEmail} onChange={(e) => setAccessEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="email@example.com" aria-label="Email" className={OFFER_FIELD} />
+              <button type="submit" disabled={accessStatus.loading} className={OFFER_CTA}>{accessStatus.loading ? t("Checking…", "Vérification…") : t("Open", "Ouvrir")}</button>
+            </form>
+            {accessStatus.error && <p role="alert" className="mt-3 text-center text-[13px] leading-5 text-rose-300">{accessStatus.error}</p>}
+            <a href="/pricing" className={`${OFFER_NO} grid w-fit place-items-center`}>{t("Not a customer yet? See the offer", "Pas encore client ? Voir l'offre")}</a>
+          </div>
+        </Sheet>
+      )}
       <AnimatePresence>
-        {showLeadModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center px-4" onClick={() => setShowLeadModal(false)}>
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }} className="relative w-full max-w-md rounded-[28px] border border-white/10 bg-[#121214] p-8 shadow-2xl shadow-black/60" onClick={(e) => e.stopPropagation()}>
-              <button onClick={() => setShowLeadModal(false)} className="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-[#121214] text-white/40 transition hover:text-[#FAFAFA]"><Icon name="close" className="h-4 w-4" /></button>
-              <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-[#FAFAFA] shadow-none"><Icon name="sparkles" className="h-5 w-5" /></div>
-              {/* Opened by a copy click on a free prompt, never on its own.
-                  The prompt is named: the visitor clicked something specific
-                  and the form should say what it is handing over. */}
-              <h2 className="text-2xl font-bold tracking-tight text-[#FAFAFA]">{t("Free prompt — one step", "Prompt gratuit — une étape")}</h2>
-              <p className="mt-2 text-sm leading-6 text-white/55">
-                {t("Enter your email and ", "Entre ton email et ")}
-                <span className="text-white/80">{pendingFreeItem?.title}</span>
-                {t(" is yours — the whole prompt, free, nothing to pay.", " est à toi — le prompt entier, gratuit, rien à payer.")}
-              </p>
-              <form onSubmit={submitLeadEmail} className="mt-6 flex flex-col gap-3">
-                <input autoFocus value={leadEmailInput} onChange={(e) => setLeadEmailInput(e.target.value)} type="email" required placeholder="you@example.com" className="w-full rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
-                <button type="submit" disabled={leadSubmitting} className="w-full rounded-2xl bg-[#08080A] py-3 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.01] disabled:opacity-60">{leadSubmitting ? t("Just a moment...", "Un instant...") : t("Copy the free prompt →", "Copier le prompt gratuit →")}</button>
-              </form>
-              <p className="mt-4 text-center text-xs text-white/40">{t("We keep your email to send you new Movento prompts. Never shared.", "On garde ton email pour t'envoyer les nouveaux prompts Movento. Jamais partagé.")}</p>
-              <div className="mt-5 border-t border-white/[0.07] pt-4 text-center">
-                <button onClick={() => { setShowLeadModal(false); setShowUnlockModal(true); }} className="text-xs text-white/40 transition hover:text-white/75">{t("Already purchased? Unlock your access", "Déjà client ? Déverrouille ton accès")}</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
         {checkoutPlan && (
           <CheckoutOverlay
             plan={checkoutPlan}
@@ -4672,25 +4583,6 @@ function MoventoPages() {
             onClose={() => setCheckoutPlan(null)}
             onUnlocked={handleUnlocked}
           />
-        )}
-        {showUnlockModal && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center px-4" onClick={() => setShowUnlockModal(false)}>
-            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} transition={{ type: "spring", stiffness: 300, damping: 25 }} className="relative w-full max-w-md rounded-[28px] border border-white/10 bg-[#121214] p-8 shadow-2xl shadow-black/60" onClick={(e) => e.stopPropagation()}>
-              <button onClick={() => setShowUnlockModal(false)} className="absolute right-5 top-5 grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-[#121214] text-white/40 transition hover:text-[#FAFAFA]"><Icon name="close" className="h-4 w-4" /></button>
-              <div className="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-white/[0.05] text-white/70"><Icon name="lock" className="h-5 w-5" /></div>
-              <h2 className="text-2xl font-bold tracking-tight text-[#FAFAFA]">{t("Unlock your access", "Déverrouille ton accès")}</h2>
-              <p className="mt-2 text-sm leading-6 text-white/55">{t("For customers who already purchased. Enter the email used at checkout.", "Réservé aux clients ayant déjà payé. Entre l'email utilisé lors de l'achat.")}</p>
-              <form onSubmit={async (e) => { e.preventDefault(); const ok = await verifyAccess(); if (ok) setShowUnlockModal(false); }} className="mt-6 flex flex-col gap-3">
-                <input autoFocus value={accessEmail} onChange={(e) => setAccessEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required placeholder="email@example.com" className="w-full rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
-                <button type="submit" disabled={accessStatus.loading} className="w-full rounded-2xl bg-[#08080A] py-3 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.01] disabled:opacity-60">{accessStatus.loading ? t("Verifying...", "Vérification...") : t("Unlock", "Déverrouiller")}</button>
-              </form>
-              {accessStatus.error && <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-red-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{accessStatus.error}</p>}
-              <div className="mt-5 border-t border-white/[0.07] pt-4 text-center">
-                <a href="/pricing" className="text-xs text-white/40 transition hover:text-white/75">{t("Not a customer yet? See the offer", "Pas encore client ? Voir l'offre")}</a>
-              </div>
-            </motion.div>
-          </motion.div>
         )}
       </AnimatePresence>
       {/* One line, no buttons, gone in a second and a half. Above the checkout
@@ -4718,11 +4610,8 @@ function MoventoPages() {
           </motion.div>
         )}
       </AnimatePresence>
-      <SiteNav query={query} setQuery={setQuery} onStudio={hasPremiumAccess ? () => setShowStudio(true) : undefined} />
-      {/* Off: the Studio is no longer sold as a subscription; members get the
-          two options instead (PostPurchaseStudio, the account page). */}
-      {STUDIO_ANNOUNCE_ON && <StudioAnnouncement open={showStudio && hasPremiumAccess} onClose={closeStudio} email={accessEmail} />}
-      <MemberUpsellPopup email={accessEmail} held={myAddons} active={hasPremiumAccess && !trialActive} />
+      <SiteNav query={query} setQuery={setQuery} member={hasPremiumAccess && !trialActive} hasMcp={myAddons.includes("mcp")} />
+      <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive} />
       <DiscoveryPrompt active={askDiscovery && !trialActive} />
 
       <LandingHero />
@@ -4781,16 +4670,44 @@ function MoventoPages() {
             on a mouse). Stacked on a phone. */}
         {/* The gallery's own title, like a section of a magazine: an eyebrow,
             a light title in two tones, the count on the right. */}
-        <div data-gallery-head className="mb-7 mt-4 flex flex-col gap-4 px-1 sm:mb-9 sm:mt-8 sm:flex-row sm:items-end sm:justify-between">
+        <div data-gallery-head className="mb-4 mt-1 flex flex-col gap-4 px-1 sm:mb-9 sm:mt-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="mv-eyebrow"><Icon name="sparkles" className="h-3 w-3 text-white/50" /> {t("The gallery", "La galerie")}</span>
-            <h2 className="mt-4 text-[clamp(2rem,4.6vw,3.7rem)] font-[380] leading-[1] tracking-[-0.05em] text-[#FAFAFA]">
+            <h2 className="text-[clamp(2rem,4.6vw,3.7rem)] font-[380] leading-[1] tracking-[-0.05em] text-[#FAFAFA]">
               {t("Every design,", "Tous les designs,")} <span className="text-white/38">{t("ready to paste.", "prêts à coller.")}</span>
             </h2>
           </div>
-          <p className="flex-none font-mono text-[11px] uppercase tracking-[0.14em] text-white/40">{filtered.length === availablePrompts.length ? t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`) : `${filtered.length} / ${availablePrompts.length} prompts`}</p>
+          <p className="hidden flex-none font-mono text-[11px] uppercase tracking-[0.14em] text-white/40 sm:block">{filtered.length === availablePrompts.length ? t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`) : `${filtered.length} / ${availablePrompts.length} prompts`}</p>
         </div>
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        {/* On a phone: how many, in which order, at which size; then the
+            categories, which stay in reach at the top while scrolling. */}
+        <div className="flex items-center justify-between px-1 sm:hidden">
+          <button type="button" onClick={() => { const key = galleryOrder === "recent" ? "featured" : "recent"; setGalleryOrder(key); track("gallery_order", { order: key }); }} className="flex h-11 items-center gap-2 text-[15px] tracking-[-0.01em] text-white/55">
+            {filtered.length} prompts, <span className="font-medium text-white underline decoration-white/30 underline-offset-4">{galleryOrder === "recent" ? t("newest first", "les plus récents") : t("featured first", "à la une")}</span>
+          </button>
+          <span className="-mr-2 flex">
+            {[[false, t("Small previews", "Petits aperçus"), <path key="p" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />], [true, t("Large previews", "Grands aperçus"), <path key="p" d="M4 4h16v7H4zM4 13h16v7H4z" />]].map(([on, label, shape]) => (
+              <button key={label} type="button" onClick={() => pickLarge(on)} aria-pressed={large === on} aria-label={label} className={`grid h-11 w-10 place-items-center transition-colors ${large === on ? "text-white" : "text-white/30"}`}><svg viewBox="0 0 24 24" fill="currentColor" className="h-[19px] w-[19px]">{shape}</svg></button>
+            ))}
+          </span>
+        </div>
+        <div data-gallery-bar className="sticky top-[70px] z-20 -mx-4 mb-4 bg-black sm:hidden">
+          <div role="tablist" aria-label={t("Categories", "Catégories")} className="flex gap-6 overflow-x-auto border-b border-white/[0.09] px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[["all", t("All", "Tout")], ...GALLERY_CATEGORIES.map((c) => [c, c])].map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={galleryFilter === key}
+                onClick={(e) => {
+                  setGalleryFilter(key); track("gallery_filter", { filter: key });
+                  e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+                  // Deep in the list, the new one starts at its first card.
+                  const bar = e.currentTarget.closest("[data-gallery-bar]"), top = document.querySelector("[data-gallery-head]");
+                  if (bar && top && bar.getBoundingClientRect().top < 90 && top.getBoundingClientRect().bottom < 0) window.scrollTo({ top: window.scrollY + top.getBoundingClientRect().top - 84 });
+                }}
+                className={`relative h-12 flex-none whitespace-nowrap text-[16px] tracking-[-0.02em] transition-colors ${galleryFilter === key ? "font-medium text-white" : "text-white/50"}`}>
+                {label}{galleryFilter === key && <motion.span layoutId="gallery-tab" aria-hidden="true" transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-x-0 -bottom-px h-[2px] bg-white" />}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mb-6 hidden flex-col gap-3 sm:flex sm:flex-row sm:items-center">
           <div className="flex flex-none items-center gap-1 self-start rounded-full bg-white/[0.02] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
             {[["recent", t("Recent", "Récents")], ["featured", t("Featured", "À la une")]].map(([key, label]) => (
               <button
@@ -4856,7 +4773,7 @@ function MoventoPages() {
                         : item.link ? ["arrow", t("Open", "Ouvrir"), "text-white/60 group-hover:bg-white/[0.08] group-hover:text-white"]
                         : ["copy", t("Copy", "Copier"), "text-white/60 group-hover:bg-white/[0.08] group-hover:text-white"];
                       return (
-                        <span title={state[1]} aria-label={state[1]} className={`grid h-8 w-8 flex-none place-items-center rounded-full transition ${state[2]}`}>
+                        <span title={state[1]} aria-label={state[1]} className={`h-8 w-8 flex-none place-items-center rounded-full transition ${state[0] === "lock" ? "hidden sm:grid" : "grid"} ${state[2]}`}>
                           <Icon name={state[0]} className="h-4 w-4" />
                         </span>
                       );
@@ -4873,13 +4790,17 @@ function MoventoPages() {
           // The open prompt is a window over the gallery (PromptFeature): the
           // cards stay where they are, the one clicked included, so the grid
           // never reflows when one is opened or closed.
-          const rest = filtered;
-          const cols = galleryColumns;
+          const rest = moreCards ? filtered.slice(0, shownCards) : filtered;
+          const cols = phone && large ? 1 : galleryColumns;
           const span = 0;
           const dealt = Array.from({ length: cols }, (_, col) => rest.filter((_, i) => i % cols === col));
           const panel = previewItem && (
             <PromptFeature
-              key={previewItem.file}
+              key={phone ? "phone" : previewItem.file}
+              phone={phone}
+              index={filtered.indexOf(previewItem)}
+              count={filtered.indexOf(previewItem) < 0 ? 0 : filtered.length}
+              onStep={stepPreview}
               item={previewItem}
               onClose={closePreview}
               onCopy={() => copyPrompt(previewItem)}
@@ -4910,6 +4831,7 @@ function MoventoPages() {
             </div>
           );
         })()}
+        <div ref={moreRef} aria-hidden="true" className="h-px" />
       </section>
 
       {!hasPremiumAccess && <StickyOffer hidden={Boolean(previewItem)} />}
@@ -4941,27 +4863,15 @@ function earnedSupport(info) {
 // link.
 function SupportCard({ className = "" }) {
   return (
-    <div className={`rounded-[28px] border border-emerald-400/25 bg-emerald-400/[0.06] p-6 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] md:p-7 ${className}`}>
-      <div className="flex items-center gap-3">
-        <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-emerald-400 text-[#04150d]"><Icon name="mail" className="h-4 w-4" /></span>
-        <h2 className="text-lg font-semibold text-[#FAFAFA]">{t("Your direct support", "Ton support direct")}</h2>
+    <div className={`rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-7 ${className}`}>
+      <div>
+        <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-[#FAFAFA]">{t("Your direct support", "Ton support direct")}</h2>
+        <p className="mt-1.5 text-[14.5px] leading-[1.5] text-white/55">{t("Stuck on a prompt, a site, a question: write, a real person answers.", "Bloqué sur un prompt, un site, une question : écris, une vraie personne te répond.")}</p>
+        {/* Written out as well as linked: a mailto opens nothing on a machine
+            with no mail client, and the address still has to be copyable. */}
+        <p className="mt-1.5 text-[14.5px] text-white/80">{SUPPORT_EMAIL}</p>
       </div>
-      <p className="mt-3 text-sm leading-6 text-white/60">
-        {t(
-          "Write whenever you're stuck — a prompt that won't behave, a site to review, a question about the catalogue. A real person answers.",
-          "Écris dès que tu bloques — un prompt qui ne veut pas, un site à relire, une question sur le catalogue. Une vraie personne te répond.",
-        )}
-      </p>
-      <a
-        href={supportUrl()}
-        onClick={() => track("support_opened", { ...refProps() })}
-        className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-6 py-3 text-sm font-bold text-[#04150d] transition hover:bg-emerald-300 hover:scale-[1.02]"
-      >
-        <Icon name="mail" className="h-4 w-4" /> {t("Email me", "M'écrire par email")}
-      </a>
-      {/* Written out as well as linked: a mailto opens nothing on a machine
-          with no mail client, and the address still has to be copyable. */}
-      <p className="mt-3 text-xs text-white/40">{SUPPORT_EMAIL}</p>
+      <a href={supportUrl()} onClick={() => track("support_opened", { ...refProps() })} className="mt-5 flex h-11 flex-none items-center justify-center rounded-full px-5 text-[15px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] transition hover:bg-white hover:text-black sm:mt-0">{t("Email me", "M'écrire")}</a>
     </div>
   );
 }
@@ -4974,28 +4884,15 @@ function AddonCards({ addons, email, className = "" }) {
   const owned = ADDONS.filter((a) => (addons || []).includes(a.id));
   if (!owned.length) return null;
   return (
-    <div className={`grid gap-3 sm:grid-cols-2 ${className}`}>
-      {owned.map((addon, i) => (
-        <motion.a
-          key={addon.id}
-          href={`${addon.href}${email ? `?email=${encodeURIComponent(email)}` : ""}`}
-          onClick={() => track("addon_opened", { addon: addon.id })}
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-          className="group relative flex flex-col overflow-hidden rounded-[24px] bg-[#0a0a0c] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.24),0_30px_60px_-34px_rgba(0,0,0,1)]"
-        >
-          <span aria-hidden="true" className={`absolute -right-10 -top-12 h-32 w-32 rounded-full bg-gradient-to-br ${addon.tint} opacity-[0.16] blur-2xl transition duration-300 group-hover:opacity-30`} />
-          <span className="flex items-center justify-between">
-            <span className={`grid h-11 w-11 place-items-center rounded-[14px] bg-gradient-to-br ${addon.tint} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_10px_22px_-12px_rgba(0,0,0,0.9)]`}><Icon name={addon.icon} className="h-5 w-5" /></span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{t("Active", "Active")}</span>
+    <div className={`rounded-[24px] bg-[#101012] px-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:px-7 ${className}`}>
+      {owned.map((addon) => (
+        <a key={addon.id} href={addon.href.includes("#") ? addon.href : `${addon.href}${email ? `?email=${encodeURIComponent(email)}` : ""}`} onClick={() => track("addon_opened", { addon: addon.id })} className="group flex items-center gap-5 border-b border-white/[0.09] py-5 last:border-0">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{addon.name}</span>
+            <span className="mt-1 block max-w-[38rem] text-[14px] leading-[1.45] text-white/50">{addon.desc}</span>
           </span>
-          <span className="mt-5 block text-[17px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{addon.name}</span>
-          <span className="mt-1.5 block flex-1 text-[13.5px] leading-6 text-white/50">{addon.desc}</span>
-          <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-white">
-            {addon.open} <span className="grid h-7 w-7 place-items-center rounded-full bg-white text-black transition group-hover:translate-x-0.5"><Icon name="arrow" className="h-3.5 w-3.5" /></span>
-          </span>
-        </motion.a>
+          <span className="flex flex-none items-center gap-3 text-[14.5px] font-semibold text-white"><span className="hidden sm:inline">{addon.open}</span> <span className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.08] transition group-hover:bg-white group-hover:text-black"><Icon name="arrow" className="h-4 w-4" /></span></span>
+        </a>
       ))}
     </div>
   );
@@ -5913,6 +5810,13 @@ function AccountContent({ email }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email]);
 
+  const ready = Boolean(state.data);
+  useEffect(() => {
+    if (!ready || window.location.hash !== "#mcp") return undefined;
+    const timer = setTimeout(() => document.getElementById("mcp")?.scrollIntoView({ behavior: "smooth", block: "start" }), 500);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
   const data = state.data;
   if (state.loading && !data) return <p className="mt-8 text-sm text-white/50">{t("Loading…", "Chargement…")}</p>;
   if (!data) return <AddonMissing message={state.error} />;
@@ -5950,8 +5854,8 @@ function AccountContent({ email }) {
       : kindName || t("Catalogue open", "Catalogue ouvert")
     : t("No access on this email", "Aucun accès sur cet email");
   const stats = [
-    [t("Access", "Accès"), data.hasAccess ? (lifetime ? t("For life", "À vie") : data.memberOf ? t("Team", "Équipe") : t("Subscription", "Abonnement")) : "—"],
-    [t("Options", "Options"), `${held.length} / ${ADDONS.length}`],
+    [t("Access", "Accès"), data.hasAccess ? (lifetime ? t("For life", "À vie") : data.memberOf ? t("Team", "Équipe") : { m1: t("Monthly", "Mensuel"), m3: t("3 months", "3 mois"), m12: t("Yearly", "Annuel") }[data.kind] || t("Active", "Actif")) : "—"],
+    [t("Options", "Options"), String(held.length)],
     [t("Prompts", "Prompts"), data.hasAccess ? String(availablePrompts.length) : "—"],
   ];
   return (
@@ -6011,8 +5915,15 @@ function AccountContent({ email }) {
       )}
 
       {data.hasAccess && !data.memberOf && (
-        <motion.div {...rise(2)}>
-          <McpPanel email={email} refresh={paid?.status} />
+        <motion.div {...rise(2)} id="mcp" className="scroll-mt-24">
+          {held.includes("mcp") ? <McpPanel email={email} refresh={paid?.status} /> : null}
+          {upsellLeft(held).length > 0 && (
+            <div className={held.includes("mcp") ? "mt-10" : ""}>
+              <div className="max-w-[560px] rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
+                <React.Suspense fallback={<div className="h-[400px]" />}><UpsellOptions key={held.join()} email={email} held={held} source="account" title={t("Add to your access.", "Ajoute à ton accès.")} onSettled={(how) => how === "added" && setTimeout(load, 2500)} /></React.Suspense>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
 
@@ -6052,16 +5963,15 @@ function AccountContent({ email }) {
   );
 }
 
-// Movento MCP (api/mcp.js): the library inside Codex, Claude Code or Cursor.
-// Lifetime members buy it here, once; then make their key (shown once, a new
-// one cuts the old) and copy the setup for their tool.
+// Movento MCP (api/mcp.js) for the emails that hold it: their key (shown
+// once, a new one cuts the old) and how to plug it into each tool.
 const MCP_ENDPOINT = "https://movento.dev/api/mcp";
 function McpPanel({ email, refresh }) {
   const [state, setState] = useState({ loading: true });
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [key, setKey] = useState("");
-  const [tool, setTool] = useState("codex");
+  const [tool, setTool] = useState("lovable");
   const [copied, setCopied] = useState("");
   const call = (action) => fetch(`${API_BASE_URL}/api/mcp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, email }) }).then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }));
   useEffect(() => {
@@ -6070,96 +5980,70 @@ function McpPanel({ email, refresh }) {
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [email, refresh]);
-  useEffect(() => {
-    if (state.loading || typeof window === "undefined" || window.location.hash !== "#mcp") return;
-    document.getElementById("mcp")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [state.loading]);
-  if (state.loading || state.failed) return null;
-  const run = async (action) => {
+  if (state.loading || state.failed || !state.owned) return null;
+  const makeKey = async () => {
     if (busy) return;
-    setBusy(action); setError("");
+    setBusy(true); setError("");
     try {
-      const { ok, d } = await call(action);
+      const { ok, d } = await call("key");
       if (!ok) throw new Error(apiError(d, t("Not possible right now.", "Impossible pour le moment.")));
-      if (action === "checkout" && d.checkoutUrl) { track("mcp_checkout"); window.location.assign(d.checkoutUrl); return; }
-      if (action === "key") { setKey(d.key); setState((s) => ({ ...s, hasKey: true })); track("mcp_key_created"); }
+      setKey(d.key); setState((s) => ({ ...s, hasKey: true })); track("mcp_key_created");
     } catch (err) { setError(err.message); }
-    setBusy("");
+    setBusy(false);
   };
   const copy = async (id, value) => { try { await navigator.clipboard.writeText(value); setCopied(id); setTimeout(() => setCopied(""), 1600); } catch { /* select by hand */ } };
-  const shown = key || "TA_CLE_MOVENTO";
+  const shown = key || t("YOUR_MOVENTO_KEY", "TA_CLE_MOVENTO");
+  // Each tool in its own steps: a sentence, and what to paste when there is.
   const setups = {
-    codex: { label: "Codex", file: "~/.codex/config.toml", code: `[mcp_servers.movento]\nurl = "${MCP_ENDPOINT}"\nbearer_token_env_var = "MOVENTO_MCP_KEY"`, extra: `export MOVENTO_MCP_KEY="${shown}"` },
-    claude: { label: "Claude Code", file: t("Terminal", "Terminal"), code: `claude mcp add --transport http movento ${MCP_ENDPOINT} --header "Authorization: Bearer ${shown}"` },
-    cursor: { label: "Cursor", file: "~/.cursor/mcp.json", code: JSON.stringify({ mcpServers: { movento: { url: MCP_ENDPOINT, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2) },
+    lovable: { label: "Lovable", steps: [
+      [t("In Lovable, open Connectors, then Add custom, then MCP server. Paste this address:", "Dans Lovable, ouvre Connectors, puis Add custom, puis MCP server. Colle cette adresse :"), MCP_ENDPOINT],
+      [t("For the authentication, choose the token (Bearer) and paste your key:", "Pour l'authentification, choisis le jeton (Bearer) et colle ta clé :"), shown],
+    ] },
+    claude: { label: "Claude", steps: [
+      [t("In Claude (site or app), open Customize, then Connectors, then Add custom connector. Paste this address, your key is in it:", "Dans Claude (site ou appli), ouvre Personnaliser, puis Connecteurs, puis Ajouter un connecteur personnalisé. Colle cette adresse, ta clé est dedans :"), `${MCP_ENDPOINT}?key=${shown}`],
+    ] },
+    cursor: { label: "Cursor", steps: [
+      [t("Put this in the file ~/.cursor/mcp.json:", "Mets ceci dans le fichier ~/.cursor/mcp.json :"), JSON.stringify({ mcpServers: { movento: { url: MCP_ENDPOINT, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2)],
+    ] },
+    code: { label: "Claude Code", steps: [
+      [t("In your terminal:", "Dans ton terminal :"), `claude mcp add --transport http movento ${MCP_ENDPOINT} --header "Authorization: Bearer ${shown}"`],
+    ] },
+    codex: { label: "Codex", steps: [
+      [t("Put this in the file ~/.codex/config.toml:", "Mets ceci dans le fichier ~/.codex/config.toml :"), `[mcp_servers.movento]\nurl = "${MCP_ENDPOINT}"\nbearer_token_env_var = "MOVENTO_MCP_KEY"`],
+      [t("Then, in your terminal or your shell profile:", "Puis, dans ton terminal ou ton profil shell :"), `export MOVENTO_MCP_KEY="${shown}"`],
+    ] },
   };
-  const setup = setups[tool];
-  const panel = "rounded-[26px] bg-[#0a0a0c] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]";
   const codeBox = (id, value) => (
-    <div className="relative mt-2">
-      <pre className="overflow-x-auto rounded-2xl bg-black px-4 pb-3.5 pt-12 text-[12.5px] sm:pr-20 sm:pt-3.5 leading-5 text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><code>{value}</code></pre>
-      <button type="button" onClick={() => copy(id, value)} className="absolute right-2.5 top-2.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-white/75 hover:bg-white/[0.14] hover:text-white">{copied === id ? t("Copied", "Copié") : t("Copy", "Copier")}</button>
+    <div className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-black p-2 pl-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
+      <pre className="min-w-0 flex-1 overflow-x-auto py-2.5 text-[13px] leading-5 text-white/85 [scrollbar-width:none]"><code>{value}</code></pre>
+      <button type="button" onClick={() => copy(id, value)} className="h-10 flex-none rounded-[10px] bg-white/[0.1] px-3.5 text-[13.5px] font-semibold text-white transition hover:bg-white hover:text-black">{copied === id ? t("Copied", "Copié") : t("Copy", "Copier")}</button>
     </div>
   );
   return (
-    <div id="mcp" className="scroll-mt-24">
-      <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">Movento MCP <span className="text-white/40">{t("in Codex, Claude & Cursor.", "dans Codex, Claude et Cursor.")}</span></h2>
-      <div className={`${panel} mt-5 p-6 sm:p-7`}>
-        {!state.owned ? (
-          <>
-            <p className="max-w-2xl text-[15px] leading-7 text-white/65">{t("Search and pull Movento prompts straight from your AI coding tool: ask Codex, Claude Code or Cursor for \"a 3D restaurant site\", it finds the prompt and builds the site. For agencies and freelancers who ship sites every week.", "Cherche et récupère les prompts Movento directement depuis ton outil de code IA : demande à Codex, Claude Code ou Cursor « un site de restaurant en 3D », il trouve le prompt et construit le site. Pour les agences et freelances qui livrent des sites chaque semaine.")}</p>
-            <ul className="mt-4 grid gap-2 text-[14px] text-white/60 sm:grid-cols-2">
-              {[t("Works with Codex, Claude Code, Cursor and any MCP client", "Marche avec Codex, Claude Code, Cursor et tout client MCP"), t(`Up to ${state.limit} prompts a day, every new prompt included`, `Jusqu'à ${state.limit} prompts par jour, toutes les nouveautés incluses`), t("Your personal key, renewable at any time", "Ta clé personnelle, renouvelable à tout moment"), t("Paid once, no subscription", "Payé une fois, sans abonnement")].map((item) => (
-                <li key={item} className="flex items-start gap-2"><Icon name="check" className="mt-1 h-3.5 w-3.5 flex-none text-emerald-300" />{item}</li>
-              ))}
-            </ul>
-            <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white/[0.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] sm:flex-row sm:items-center sm:justify-between">
-              {state.lifetime ? (
-                <>
-                  <p className="text-sm text-white/50"><strong className="text-[19px] font-semibold tracking-[-0.02em] text-white">{eur(state.price)}</strong> · {t("one payment, for your lifetime access", "un seul paiement, pour ton accès à vie")}</p>
-                  <button type="button" onClick={() => run("checkout")} disabled={Boolean(busy)} className="group inline-flex flex-none items-center justify-center gap-2.5 rounded-full bg-white py-1.5 pl-6 pr-1.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-50">
-                    {busy === "checkout" ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Add Movento MCP · ${eur(state.price)}`, `Ajouter Movento MCP · ${eur(state.price)}`)}
-                    <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm text-white/50">{t("Movento MCP is for lifetime members.", "Movento MCP est réservé à l'accès à vie.")}</p>
-                  <a href="/pricing" className="inline-flex flex-none items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-white/90">{t("See the lifetime access", "Voir l'accès à vie")}</a>
-                </>
-              )}
-            </div>
-            {state.lifetime && <p className="mt-3 text-xs text-white/35">{t("Secure payment by Mollie. VAT not applicable (art. 293 B of the French tax code).", "Paiement sécurisé par Mollie. TVA non applicable, art. 293 B du CGI.")}</p>}
-          </>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="inline-flex items-center gap-2 text-sm text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" /> {t("Movento MCP active", "Movento MCP actif")} · {t(`${state.usedToday}/${state.limit} prompts today`, `${state.usedToday}/${state.limit} prompts aujourd'hui`)}</p>
-              <button type="button" onClick={() => run("key")} disabled={Boolean(busy)} className="rounded-full px-4 py-2 text-sm font-semibold text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] hover:text-white disabled:opacity-50">
-                {busy === "key" ? "…" : state.hasKey ? t("New key (cuts the old one)", "Nouvelle clé (coupe l'ancienne)") : t("Create my key", "Créer ma clé")}
-              </button>
-            </div>
-            {key && (
-              <div className="mt-5">
-                <p className="text-sm font-semibold text-white">{t("Your key: copy it now, it will not be shown again.", "Ta clé : copie-la maintenant, elle ne sera plus affichée.")}</p>
-                {codeBox("key", key)}
-              </div>
-            )}
-            {!key && state.hasKey && <p className="mt-3 text-sm text-white/45">{t("Your key was shown when you created it. Lost it? Create a new one.", "Ta clé a été affichée à sa création. Perdue ? Crées-en une nouvelle.")}</p>}
-            <div className="mt-6">
-              <div role="tablist" className="inline-flex rounded-full bg-white/[0.05] p-1">
-                {Object.entries(setups).map(([id, s]) => (
-                  <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)} className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${tool === id ? "bg-white text-black" : "text-white/60 hover:text-white"}`}>{s.label}</button>
-                ))}
-              </div>
-              <p className="mt-4 text-[13px] text-white/45">{setup.file}</p>
-              {codeBox(`setup-${tool}`, setup.code)}
-              {setup.extra && <><p className="mt-3 text-[13px] text-white/45">{t("Then, in your terminal (or your shell profile):", "Puis, dans ton terminal (ou ton profil shell) :")}</p>{codeBox(`extra-${tool}`, setup.extra)}</>}
-              <p className="mt-4 text-[13px] leading-6 text-white/45">{t(`Then ask your tool, for example: "Find a Movento prompt for a 3D restaurant site and build it." Up to ${state.limit} different prompts a day; searching is unlimited.`, `Ensuite, demande à ton outil par exemple : « Trouve un prompt Movento pour un site de restaurant en 3D et construis-le. » Jusqu'à ${state.limit} prompts différents par jour ; la recherche est illimitée.`)}</p>
-            </div>
-          </>
-        )}
-        {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
+    <div>
+      <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">Movento MCP <span className="text-white/40">{t("in your AI.", "dans ton IA.")}</span></h2>
+      <div className="mt-5 rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div>
+            <p className="text-[19px] font-semibold tracking-[-0.025em]">{key ? t("Your key, to copy now.", "Ta clé, à copier maintenant.") : state.hasKey ? t("Your key is active.", "Ta clé est active.") : t("First, create your key.", "D'abord, crée ta clé.")}</p>
+            <p className="mt-1 text-[14px] leading-5 text-white/55">{key ? t("It will not be shown again. It is already in the steps below.", "Elle ne sera plus affichée. Elle est déjà dans les étapes ci-dessous.") : state.hasKey ? t("Lost it? Make a new one, it cuts the old one.", "Perdue ? Crées-en une autre, elle coupe l'ancienne.") : t("It is personal, and connects your AI to your access.", "Elle est personnelle, et relie ton IA à ton accès.")}</p>
+          </div>
+          {!key && <button type="button" onClick={makeKey} disabled={busy} className={state.hasKey ? "h-11 rounded-full px-5 text-[15px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] transition hover:bg-white hover:text-black disabled:opacity-50" : "h-[52px] rounded-full bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-50 max-sm:w-full"}>{busy ? "…" : state.hasKey ? t("New key", "Nouvelle clé") : t("Create my key", "Créer ma clé")}</button>}
+        </div>
+        {key && codeBox("key", key)}
+        <div role="tablist" className="-mx-5 mt-6 flex gap-5 overflow-x-auto border-b border-white/[0.09] px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
+          {Object.entries(setups).map(([id, x]) => (
+            <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)} className={`relative h-12 flex-none text-[15.5px] font-medium tracking-[-0.015em] transition ${tool === id ? "text-white" : "text-white/45 hover:text-white"}`}>{x.label}{tool === id && <motion.span layoutId="mcp-tab" aria-hidden="true" className="absolute inset-x-0 -bottom-px h-[2px] bg-white" />}</button>
+          ))}
+        </div>
+        {setups[tool].steps.map(([say, paste], i) => (
+          <div key={tool + i} className="mt-5">
+            <p className="max-w-[34rem] text-[15px] leading-6 text-white/75">{say}</p>
+            {codeBox(`${tool}-${i}`, paste)}
+          </div>
+        ))}
+        <p className="mt-6 border-t border-white/[0.09] pt-5 text-[15px] leading-6 text-white/75">{t("Then just ask: \"Find a Movento prompt for a 3D restaurant site and build it.\"", "Ensuite, demande simplement : « Trouve un prompt Movento pour un site de restaurant en 3D et construis-le. »")} <span className="text-white/45">{t(`${state.usedToday} of ${state.limit} prompts taken today, searching is unlimited.`, `${state.usedToday} prompt${state.usedToday > 1 ? "s" : ""} sur ${state.limit} pris aujourd'hui, la recherche est illimitée.`)}</span></p>
+        {error && <p role="alert" className="mt-3 text-[14px] text-rose-300">{error}</p>}
       </div>
     </div>
   );
@@ -6546,21 +6430,12 @@ function LeadsPage() {
 
 function EbookCard({ className = "" }) {
   return (
-    <div className={`rounded-[28px] border border-amber-400/25 bg-amber-400/[0.06] p-6 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] md:p-7 ${className}`}>
-      <div className="flex items-center gap-3">
-        <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-amber-400 text-[#1a1400]"><Icon name="gift" className="h-4 w-4" /></span>
-        <h2 className="text-lg font-semibold text-[#FAFAFA]">{t("Your free bonus ebook", "Ton ebook bonus offert")}</h2>
+    <div className={`rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-7 ${className}`}>
+      <div>
+        <h2 className="text-[19px] font-semibold tracking-[-0.025em] text-[#FAFAFA]">{t("Your bonus ebook", "Ton ebook offert")}</h2>
+        <p className="mt-1.5 text-[14.5px] leading-[1.5] text-white/55">{t("Build your site, sell it, find clients and manage it all, from A to Z.", "Créer ton site, le vendre, trouver des clients et tout gérer, de A à Z.")}</p>
       </div>
-      <p className="mt-3 text-sm leading-6 text-white/60">{t("The full playbook: build your site, sell it, find clients and manage everything — from A to Z.", "Le guide complet : créer ton site, le vendre, trouver des clients et tout gérer — de A à Z.")}</p>
-      <a
-        href={EBOOK_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => track("ebook_opened", { ...refProps() })}
-        className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-6 py-3 text-sm font-semibold text-[#1a1400] transition hover:bg-amber-300 hover:scale-[1.02]"
-      >
-        <Icon name="download" className="h-4 w-4" /> {t("Download the ebook", "Télécharger l'ebook")}
-      </a>
+      <a href={EBOOK_URL} target="_blank" rel="noopener noreferrer" onClick={() => track("ebook_opened", { ...refProps() })} className="mt-5 flex h-11 flex-none items-center justify-center rounded-full px-5 text-[15px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] transition hover:bg-white hover:text-black sm:mt-0">{t("Download it", "Le télécharger")}</a>
     </div>
   );
 }
@@ -6686,8 +6561,8 @@ function LandingHero() {
         <div className="mv-hero-frame flex flex-col items-center px-5 pb-8 pt-12 text-center sm:px-10 sm:pb-9 sm:pt-[72px]">
           <ChromeRibbons />
           <div aria-hidden="true" className="mv-hero-scrim" />
-          <motion.span {...rise(0)} className="mv-eyebrow"><DropDot /> {t(`${availablePrompts.length} prompts · new ones every day`, `${availablePrompts.length} prompts · des nouveaux chaque jour`)}</motion.span>
-          <motion.h1 {...rise(0.08)} className="mt-7 max-w-[16ch] text-[clamp(2.5rem,7vw,5.6rem)] font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
+          <div className="hidden sm:block"><motion.span {...rise(0)} className="mv-eyebrow"><DropDot /> {t(`${availablePrompts.length} prompts · new ones every day`, `${availablePrompts.length} prompts · des nouveaux chaque jour`)}</motion.span></div>
+          <motion.h1 {...rise(0.08)} className="max-w-[16ch] text-[clamp(2.5rem,7vw,5.6rem)] sm:mt-7 font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
             {t("Premium websites,", "Des sites premium,")} <span className="text-white/38">{t("built with AI.", "créés avec l'IA.")}</span>
           </motion.h1>
           <motion.p {...rise(0.16)} className="mt-6 max-w-[34rem] text-[16px] leading-7 text-white/52 sm:text-[17.5px]">
@@ -7250,146 +7125,9 @@ function StickyOffer({ hidden }) {
 }
 
 // ---------------------------------------------------------------------------
-// Movento Studio, announced to the prompt library's members: the founding
-// members. Opened once, on the gallery, when the access is recognised
-// (hasPremiumAccess); the dismissal is remembered on this browser, and the
-// "New: Movento Studio" pill in the nav opens it again. The discount itself
-// is decided by the server at the Studio's checkout, from the email the
-// member signs up with (api/_saas-billing.js); nothing here grants it.
-const STUDIO_ANNOUNCE_KEY = "movento_studio_announce_seen";
-const STUDIO_ANNOUNCE_ON = false;
-const STUDIO_URL = "/tarifs?fondateur=1";
-function studioAnnounceSeen() {
-  try { return window.localStorage.getItem(STUDIO_ANNOUNCE_KEY) === "1"; } catch { return false; }
-}
-function markStudioAnnounceSeen() {
-  try { window.localStorage.setItem(STUDIO_ANNOUNCE_KEY, "1"); } catch { /* shown again next visit */ }
-}
-const studioEuro = (n) => (lang === "fr" ? `${Number(n).toFixed(2).replace(".", ",")} €` : `€${Number(n).toFixed(2)}`);
-const STUDIO_POINTS = () => [
-  ["search", t("Find the businesses without a website in any town, on the map.", "Trouve sur la carte les commerces sans site d'une ville.")],
-  ["sparkles", t("Create their site in one click: the AI builds it from our premium designs.", "Crée leur site en un clic : l'IA le construit à partir de nos designs premium.")],
-  ["chat", t("Change it by simply asking the AI assistant.", "Modifie-le en demandant simplement à l'assistant IA.")],
-  ["mail", t("Send the preview, the email and the call script, put it online and sell it.", "Envoie l'aperçu, l'email et le script d'appel, mets-le en ligne et vends-le.")],
-];
-
-function StudioAnnouncement({ open, onClose, email }) {
-  const panel = useRef(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-  useEffect(() => {
-    if (!open) return undefined;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e) => { if (e.key === "Escape") close.current(); };
-    document.addEventListener("keydown", onKey);
-    panel.current?.focus({ preventScroll: true });
-    return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:px-4" onClick={onClose}>
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
-          <motion.div
-            ref={panel}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="studio-announce-title"
-            initial={{ opacity: 0, scale: 0.97, y: 24 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 24 }}
-            transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[92dvh] w-full max-w-[620px] overflow-y-auto overscroll-contain rounded-t-[28px] border border-white/10 bg-[#121214] px-5 pt-6 shadow-2xl shadow-black/60 outline-none sm:rounded-[28px] sm:px-8 sm:pt-7"
-          >
-            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[linear-gradient(120deg,#FF6A7D,#C25BF5_50%,#7C8CFF)] opacity-[0.16] blur-3xl" />
-            <button type="button" onClick={onClose} aria-label={t("Close", "Fermer")} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-[#121214] text-white/45 transition hover:text-[#FAFAFA] sm:right-5 sm:top-5">
-              <Icon name="close" className="h-4 w-4" />
-            </button>
-
-            <p className="relative inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-semibold text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C77DFF] shadow-[0_0_8px_rgba(199,125,255,0.9)]" />
-              {t("New: Movento Studio", "Nouveau : Movento Studio")}
-            </p>
-            <h2 id="studio-announce-title" className="relative mt-4 pr-8 text-[25px] font-bold leading-[1.12] tracking-tight text-[#FAFAFA] [text-wrap:balance] sm:text-[27px]">
-              {t("Movento is evolving", "Movento évolue")} <span className="text-white/45">{t("— and you're one of the first.", "— et tu fais partie des premiers.")}</span>
-            </h2>
-            <p className="relative mt-2.5 text-sm leading-6 text-white/60">
-              {t("Thank you for being one of Movento's very first members. You're the reason it can grow into something bigger.", "Merci d'être l'un des tout premiers membres de Movento. C'est grâce à toi que le projet peut grandir.")}
-            </p>
-
-            <div className="relative mt-4 flex gap-3 rounded-2xl bg-emerald-400/[0.06] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.2)]">
-              <span className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-full bg-emerald-400/15 text-emerald-300"><Icon name="check" className="h-3.5 w-3.5" /></span>
-              <p className="text-sm leading-6 text-white/80">
-                <span className="font-semibold text-white">{t("Your prompt access doesn't change:", "Ton accès aux prompts ne change pas :")}</span>{" "}
-                {t("every prompt, and the new ones each day, stay yours.", "tous les prompts, et les nouveaux chaque jour, restent à toi.")}
-              </p>
-            </div>
-
-            <h3 className="relative mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/45">{t("What's new: Movento Studio", "Ce qui arrive : Movento Studio")}</h3>
-            <ul className="relative mt-3 grid gap-x-5 gap-y-2.5 sm:grid-cols-2">
-              {STUDIO_POINTS().map(([icon, text]) => (
-                <li key={icon} className="flex items-start gap-3 text-[13.5px] leading-[1.45rem] text-white/75">
-                  <span className="mt-0.5 grid h-6 w-6 flex-none place-items-center rounded-lg bg-white/[0.06] text-white/70"><Icon name={icon} className="h-3.5 w-3.5" /></span>
-                  {text}
-                </li>
-              ))}
-            </ul>
-
-            <div className="relative mt-5 rounded-2xl bg-white/[0.05] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-              <p className="text-[14px] font-semibold text-white">{t("Try finding clients in your city", "Teste la recherche de clients dans ta ville")}</p>
-              <p className="mt-1 text-[13px] leading-5 text-white/55">{t("The free plan shows 3 businesses per search. Enter your city to start.", "L'offre gratuite affiche 3 commerces par recherche. Entre ta ville pour commencer.")}</p>
-              <CityTrialForm source="studio_popup" />
-            </div>
-
-            <div className="relative mt-5 rounded-2xl bg-[linear-gradient(120deg,rgba(255,106,125,0.5),rgba(194,91,245,0.5)_50%,rgba(124,140,255,0.5))] p-px">
-              <div className="rounded-[15px] bg-[#141416] p-4">
-                <p className="text-sm leading-6 text-white/80">
-                  <span className="font-semibold text-white">{t("As a founding member:", "En tant que membre fondateur :")}</span>{" "}
-                  {t(`−${FOUNDER_DISCOUNT}% on your Studio subscription, for as long as you stay subscribed.`, `−${FOUNDER_DISCOUNT} % sur ton abonnement Studio, tant que tu restes abonné.`)}
-                </p>
-                <ul className="mt-3 grid gap-1.5">
-                  {PAID_PLANS.map((id) => (
-                    <li key={id} className="flex items-baseline justify-between gap-3 text-[13px]">
-                      <span className="font-semibold text-white/85">{SAAS_PLANS[id].name}</span>
-                      <span className="text-right text-white/55">
-                        <span className="font-semibold text-white">{studioEuro(founderPrice(id))}</span> {t("instead of", "au lieu de")} <s>{studioEuro(referencePrice(id))}</s>{t("/month", "/mois")}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-xs leading-5 text-white/45">
-                  {email
-                    ? <>{t("Sign up to the Studio with this same email, ", "Inscris-toi au Studio avec ce même email, ")}<span className="text-white/70 [overflow-wrap:anywhere]">{email}</span>{t(": the discount applies by itself.", " : la remise s'applique toute seule.")}</>
-                    : t("Sign up to the Studio with the email of your prompt access: the discount applies by itself.", "Inscris-toi au Studio avec l'email de ton accès aux prompts : la remise s'applique toute seule.")}
-                </p>
-              </div>
-            </div>
-
-            {/* Kept in view at the bottom while the rest scrolls (phones). */}
-            <div className="sticky bottom-0 z-10 -mx-5 mt-5 flex flex-col gap-2.5 bg-[linear-gradient(180deg,rgba(18,18,20,0),#121214_14px)] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 sm:-mx-8 sm:flex-row-reverse sm:px-8 sm:pb-7">
-              <a href={STUDIO_URL} onClick={() => { track("studio_announce_clicked"); markStudioAnnounceSeen(); }} className="group inline-flex h-12 flex-none items-center sm:flex-1 justify-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-black transition hover:bg-white/90">
-                {t("Discover the Studio", "Découvrir le Studio")} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </a>
-              <button type="button" onClick={onClose} className="inline-flex h-12 flex-none items-center sm:flex-1 justify-center rounded-full px-5 text-sm font-semibold text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.3)]">
-                {t("Later", "Plus tard")}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-
-function SiteNav({ query, setQuery, searchLabel, onStudio }) {
+function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false }) {
+  // The MCP, for members: its launch when they do not have it, else its setup.
+  const openMcp = () => { track("nav_mcp"); if (hasMcp) window.location.assign("/account#mcp"); else window.dispatchEvent(new Event(OPEN_MCP)); };
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(Boolean(query));
   const [draft, setDraft] = useState("");
@@ -7398,10 +7136,23 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
   const isActive = (link) => (link.match ? link.match(path) : path === link.href);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    // On a phone the bar steps aside while reading down and is back at the
+    // first move up (index.css, html[data-nav]).
+    const root = document.documentElement;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      // Never while something is being searched: the field is in it.
+      if (y < 240 || document.querySelector("[data-nav-bar] form")) delete root.dataset.nav;
+      else if (y > last + 6) root.dataset.nav = "off";
+      else if (y < last - 6) delete root.dataset.nav;
+      else return;
+      last = y;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); delete root.dataset.nav; };
   }, []);
   const live = typeof setQuery === "function";
   const value = live ? query : draft;
@@ -7439,9 +7190,9 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
   // spacer under it keeps the page where it was.
   return (
     <>
-    <header className="fixed inset-x-0 top-0 z-30 w-full px-3 pt-3 sm:px-5">
-      <div className={`mx-auto flex h-[58px] max-w-[1320px] items-center gap-6 rounded-full pl-5 pr-2 backdrop-blur-xl transition-[background-color,box-shadow] duration-300 sm:pl-6 ${scrolled ? "bg-[#0a0a0b]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),inset_0_1px_0_rgba(255,255,255,0.05),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-[#0a0a0b]/40 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_rgba(255,255,255,0.04)]"}`}>
-        <a href="/" className="flex-none transition hover:opacity-85" aria-label="Movento"><Logo /></a>
+    <header data-nav-bar className="fixed inset-x-0 top-0 z-30 w-full px-3 pt-3 sm:px-5">
+      <div className={`mx-auto flex h-[58px] max-w-[1320px] items-center gap-6 rounded-full pl-5 pr-2 transition-[background-color,box-shadow] duration-300 max-md:!bg-[#0c0c0e] sm:pl-6 md:backdrop-blur-xl ${scrolled ? "bg-[#0a0a0b]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),inset_0_1px_0_rgba(255,255,255,0.05),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-[#0a0a0b]/40 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_rgba(255,255,255,0.04)]"}`}>
+        <a href="/" className={`flex-none transition hover:opacity-85 ${searchOpen ? "max-sm:hidden" : ""}`} aria-label="Movento"><Logo /></a>
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("Sections", "Sections")}>
           {NAV_PRIMARY().map((link) => (
             <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
@@ -7450,7 +7201,7 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className={`ml-auto flex items-center gap-1 ${searchOpen ? "max-sm:min-w-0 max-sm:flex-1" : ""}`}>
           <nav className="hidden items-center gap-1 lg:flex" aria-label={t("Account", "Compte")}>
             {NAV_SECONDARY().map((link) => (
               <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
@@ -7461,26 +7212,28 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
               <button type="button" onClick={signOut} className="rounded-full px-3 py-1.5 text-[14px] font-[450] text-white/55 transition hover:text-[#FAFAFA]">{t("Sign out", "Se déconnecter")}</button>
             )}
           </nav>
-          {/* Members only (the gallery passes onStudio once the access is
-              recognised): opens the Movento Studio announcement again. */}
-          {onStudio && !searchOpen && (
-            <button type="button" onClick={onStudio} className="mr-1 inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-white/[0.06] px-3 text-[13px] font-semibold text-white/85 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1] hover:text-white">
-              <span className="h-1.5 w-1.5 flex-none rounded-full bg-[#C77DFF] shadow-[0_0_8px_rgba(199,125,255,0.9)]" />
-              <span className="hidden sm:inline">{t("New:", "Nouveau :")}</span><span className="whitespace-nowrap"><span className="hidden min-[400px]:inline">Movento </span>Studio</span>
-            </button>
+          {member && !searchOpen && (
+            <button type="button" onClick={openMcp} className="hidden h-9 flex-none items-center rounded-full px-3.5 text-[14px] font-medium tracking-[-0.01em] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] transition hover:bg-white hover:text-black md:inline-flex">MCP</button>
           )}
           <LangSwitch className="mx-2 hidden md:inline-block" />
           {searchOpen ? (
-            <form onSubmit={submit} role="search" className="flex h-10 items-center gap-2 rounded-full border border-white/10 bg-[#1A1A1D] pl-3.5 pr-1.5">
+            <form onSubmit={submit} role="search" className="flex h-10 items-center gap-2 rounded-full border border-white/10 bg-[#1A1A1D] pl-3.5 pr-1.5 max-sm:-ml-3 max-sm:h-11 max-sm:min-w-0 max-sm:flex-1">
               <Icon name="search" className="h-4 w-4 flex-none text-white/45" />
               <input
                 ref={inputRef}
                 value={value}
-                onChange={(e) => (live ? setQuery(e.target.value) : setDraft(e.target.value))}
+                onChange={(e) => {
+                  if (!live) { setDraft(e.target.value); return; }
+                  setQuery(e.target.value);
+                  // What is found is in the gallery: brought into view.
+                  const el = document.getElementById("prompts");
+                  if (el && onPhone() && el.getBoundingClientRect().top > 90) el.scrollIntoView({ block: "start" });
+                }}
                 onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }}
                 placeholder={searchLabel || t("Search a prompt…", "Chercher un prompt…")}
                 aria-label={searchLabel || t("Search a prompt", "Chercher un prompt")}
-                className="w-32 bg-transparent text-sm text-[#FAFAFA] placeholder:text-white/35 focus:outline-none sm:w-48"
+                enterKeyHint="search"
+                className="bg-transparent text-sm text-[#FAFAFA] placeholder:text-white/35 focus:outline-none max-sm:min-w-0 max-sm:flex-1 sm:w-48"
               />
               <button type="button" onClick={closeSearch} aria-label={t("Close search", "Fermer la recherche")} className="grid h-7 w-7 place-items-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-[#FAFAFA]">
                 <Icon name="close" className="h-3.5 w-3.5" />
@@ -7528,6 +7281,13 @@ function SiteNav({ query, setQuery, searchLabel, onStudio }) {
                     </a>
                   </motion.li>
                 ))}
+                {member && (
+                  <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, delay: 0.22, ease: [0.22, 1, 0.36, 1] }} className="border-b border-white/[0.07]">
+                    <button type="button" onClick={() => { setMenuOpen(false); openMcp(); }} className="flex h-[60px] w-full items-center justify-between px-1 text-[26px] font-semibold tracking-[-0.035em] text-white/75">
+                      MCP <span className="text-[14px] font-normal tracking-[-0.01em] text-white/45">{hasMcp ? t("Set it up", "Le brancher") : t("Movento in your AI", "Movento dans ton IA")}</span>
+                    </button>
+                  </motion.li>
+                )}
               </ul>
             </nav>
             <div className="relative mt-auto pt-10">
@@ -7717,8 +7477,8 @@ function SuccessPage() {
   const [supportEarned, setSupportEarned] = useState(false);
   // The add-ons paid with the access (freelance kit, agency licence).
   const [addons, setAddons] = useState([]);
-  // What was bought: once the access is open, the options it lacks are offered.
-  const [accessInfo, setAccessInfo] = useState(null);
+  const [upsellDone, setUpsellDone] = useState(false);
+  const [fairUse, setFairUse] = useState(false);
 
   // What Whop says happened. The embedded checkout sends every finished
   // checkout here, not only the paid ones: an off-site step that was declined
@@ -7840,6 +7600,7 @@ function SuccessPage() {
         window.localStorage.setItem("movento_access_email", normalized);
         forgetStartedPayment();
         setAddons(Array.isArray(data.addons) ? data.addons : []);
+        setFairUse(Boolean(data.fairUse));
         setStatus({ loading: false, ok: true, error: "" });
         try {
           const sub = await fetch(`${API_BASE_URL}/api/subscription-status`, {
@@ -7850,7 +7611,6 @@ function SuccessPage() {
           const subData = await sub.json().catch(() => ({}));
           setEbookEarned(earnedEbook(subData));
           setSupportEarned(earnedSupport(subData));
-          setAccessInfo(subData);
         } catch { setEbookEarned(true); }
       } else if (Number(data.credits) > 0) {
         // A pack: nothing to unlock here, prompts to pick. Straight to the
@@ -7883,6 +7643,8 @@ function SuccessPage() {
     <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
       {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
+      {/* The MCP, shown to a new member once their access is open. */}
+      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} />
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-5%] h-[400px] w-[400px] rounded-full bg-white/[0.04] blur-[120px]" />
@@ -7891,8 +7653,8 @@ function SuccessPage() {
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
         <a href="/"><Logo /></a>
         <div className="flex items-center gap-3">
-          <LangSwitch />
-          <a href="/#prompts" className="rounded-full border border-white/10 bg-[#121214] px-5 py-2.5 text-sm font-medium text-white/75 shadow-sm transition hover:border-white/25 hover:text-[#FAFAFA]">{t("Go to the gallery", "Aller à la galerie")} →</a>
+          <LangSwitch className="max-sm:hidden" />
+          <a href="/#prompts" className="flex h-11 items-center whitespace-nowrap rounded-full px-5 text-[14.5px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] transition hover:bg-white hover:text-black">{t("The prompts", "Les prompts")}</a>
         </div>
       </header>
 
@@ -7923,40 +7685,40 @@ function SuccessPage() {
       ) : (
       <section className="relative z-10 mx-auto max-w-2xl px-6 pb-24 pt-8 lg:px-8">
         <div className="text-center">
-          <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-400/[0.1]0 text-white shadow-lg shadow-emerald-500/25"><Icon name="check" className="h-6 w-6" /></div>
-          <h1 className="text-3xl font-bold tracking-tight text-[#FAFAFA] md:text-5xl">{t("Payment confirmed 🎉", "Paiement confirmé 🎉")}</h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/55 md:text-base">{t("Thank you for your purchase! Unlock your access below.", "Merci pour ton achat ! Débloque ton accès ci-dessous.")}</p>
+          <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-white text-black"><Icon name="check" className="h-6 w-6" /></div>
+          <h1 className="text-[clamp(2.5rem,10vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">{status.ok ? t("Your access is open.", "Ton accès est ouvert.") : t("Payment confirmed.", "Paiement confirmé.")}</h1>
+          <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.5] text-white/60">{status.ok ? t("Thank you. Your prompts are ready to copy, here and on any device.", "Merci. Tes prompts sont prêts à copier, ici et sur tous tes appareils.") : t("Thank you. One last step to open your access.", "Merci. Encore une étape pour ouvrir ton accès.")}</p>
+          {status.ok && <a href="/#prompts" className="mx-auto mt-7 flex h-[54px] w-full max-w-[340px] items-center justify-center gap-2.5 rounded-full bg-white text-[16px] font-semibold tracking-[-0.015em] text-black transition hover:bg-white/90">{t("See my prompts", "Voir mes prompts")} <Icon name="arrow" className="h-4 w-4" /></a>}
         </div>
 
-        {/* Step 1 — unlock access */}
-        <div className="mt-8 rounded-[28px] border border-white/10 bg-[#121214] p-6 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] md:p-7">
-          <div className="flex items-center gap-3">
-            <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[#08080A] text-sm font-bold text-white">1</span>
+        {/* The access to open: gone once it is. */}
+        {!status.ok && <div className="mt-8 rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
+          <div>
             <h2 className="text-lg font-semibold text-[#FAFAFA]">{mollieClaim ? t("Where should we send your access?", "Où envoyer ton accès ?") : t("Unlock your prompts", "Débloque tes prompts")}</h2>
           </div>
           <p className="mt-3 text-sm leading-6 text-white/55">{mollieClaim
             ? t("Last step: enter your email. Your access is tied to it — it unlocks the full catalog here and on any device, anytime.", "Dernière étape : entre ton email. Ton accès y est lié — il débloque tout le catalogue ici et sur n'importe quel appareil, à tout moment.")
             : t("Enter the email you used at checkout. It unlocks the full catalog on this device — and on any device, anytime.", "Entre l'email que tu as utilisé au paiement. Il débloque tout le catalogue sur cet appareil — et sur n'importe quel appareil, à tout moment.")}</p>
-          {status.ok ? (
-            <div className="mt-5 flex flex-col items-start gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.07] p-4 text-sm leading-6 text-emerald-300 sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 flex-none" /> {t("Access unlocked on this device!", "Accès débloqué sur cet appareil !")}</span>
-              <a href="/#prompts" className="inline-flex flex-none items-center gap-2 rounded-full bg-[#08080A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.02]">{t("Copy prompts", "Copier les prompts")} <Icon name="arrow" className="h-4 w-4" /></a>
-            </div>
-          ) : (
             <>
               {!discAnswered && <DiscoveryChoice value={disc} onChange={setDisc} />}
               <form onSubmit={unlock} className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
-                <button type="submit" disabled={status.loading} className="rounded-2xl bg-[#08080A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60">{status.loading ? t("Checking...", "Vérification...") : t("Unlock", "Débloquer")}</button>
+                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className={`${OFFER_FIELD} min-w-0 flex-none sm:w-auto sm:flex-1`} />
+                <button type="submit" disabled={status.loading} className="h-[52px] flex-none rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60">{status.loading ? t("Checking…", "Vérification…") : t("Unlock", "Débloquer")}</button>
               </form>
               {status.error && <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{status.error}</p>}
             </>
-          )}
-        </div>
+        </div>}
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && <PostPurchaseStudio email={clean(email)} held={addons} className="mt-4" />}
+        {/* What the access can still be given, in one payment. */}
+        {status.ok && upsellLeft(addons).length > 0 && !upsellDone && (
+          <div className="mt-4 rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
+            <React.Suspense fallback={<div className="h-[420px]" />}>
+              <UpsellOptions email={clean(email)} held={addons} source="success" title={t("Go faster.", "Va plus vite.")} onClose={() => setUpsellDone(true)} />
+            </React.Suspense>
+          </div>
+        )}
 
         {/* Opened without the form (back from the payment with the email, or
             after the password step) and not answered there: the same question,
@@ -8653,7 +8415,8 @@ function CgvPage() {
           <li><strong className="text-white/75">Packs de prompts</strong> : {PROMPT_PACKS.map((p) => `${p.size} prompts pour ${eur(p.price)}`).join(", ")}, en un seul paiement, sans abonnement. Tu choisis les prompts dans la bibliothèque juste après le paiement et tu les gardes sans limite de durée.</li>
           <li>L'abonnement mensuel n'est plus proposé à l'achat depuis le 18 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
-          <li><strong className="text-white/75">Option Movento MCP</strong> ({eur(MCP_PRICE)}, payée une seule fois, réservée aux titulaires de l'accès à vie), proposée depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : une clé personnelle qui donne accès au catalogue depuis un outil compatible MCP (par exemple Codex, Claude Code ou Cursor), dans la limite de {MCP_DAILY_PROMPTS} prompts différents par jour. La clé est strictement personnelle : la partager, ou s'en servir pour extraire, publier ou redistribuer les prompts, entraîne sa désactivation. Elle ne fonctionne qu'avec l'accès à vie actif, et l'option est retirée si son paiement est remboursé.</li>
+          <li><strong className="text-white/75">Option Movento MCP</strong> ({eur(MCP_PRICE)}, payée une seule fois, en plus d'un accès au catalogue), proposée après le paiement d'un accès, aux membres et depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : une clé personnelle qui donne accès au catalogue depuis un outil compatible MCP (par exemple Lovable, Claude, Cursor ou Codex), dans la limite de {MCP_DAILY_PROMPTS} prompts différents par jour avec l'accès à vie, et des {MONTHLY_DAILY_COPIES} copies par jour de l'abonnement 3 mois, décomptées en commun avec celles faites sur le site. La clé est strictement personnelle : la partager, ou s'en servir pour extraire, publier ou redistribuer les prompts, entraîne sa désactivation. Elle ne fonctionne qu'avec un accès actif, et l'option est retirée si son paiement est remboursé. L'option a été vendue 149€ et réservée à l'accès à vie jusqu'au 22 décembre 2026.</li>
+          <li>Plusieurs options prises en un seul paiement : « On adapte le prompt » et « On trouve tes clients » ensemble pour {eur(UPSELL_PAIR_PRICE)} ; ces deux options et Movento MCP ensemble pour {eur(UPSELL_ALL_PRICE)}.</li>
           <li>Abonnement 3 mois : {eur(PRICE_QUARTER)}, renouvelé tous les 3 mois jusqu'à résiliation, avec un usage raisonnable de {MONTHLY_DAILY_COPIES} copies de prompt par jour. Les abonnements 3 mois souscrits avant le 22 décembre 2026, ou à un prix d'offre, se renouvellent au prix de leur souscription.</li>
         </ul>
         <p>Les prix sont indiqués en euros, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
