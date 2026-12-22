@@ -132,7 +132,14 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
             : added.ids.map((id) => OPTIONS[id].title).join(", ") + "."}
           {" "}{eur(added.amount)}{added.card ? ` · ${added.card}` : ""}
         </p>
-        <a href={added.pending ? "/account" : next.href} className="mt-6 flex h-[54px] w-full items-center justify-center rounded-full bg-white text-[16px] font-semibold tracking-[-0.015em] text-black transition hover:bg-white/90">{added.pending ? t("Open my account", "Voir mon compte") : next.done}</a>
+        <a href={added.pending ? "/account" : next.href} onClick={(e) => {
+          // Already on that page: read again, with the options open.
+          const to = added.pending ? "/account" : next.href;
+          if (window.location.pathname !== to.split("#")[0]) return;
+          e.preventDefault();
+          window.history.replaceState(null, "", to);
+          window.location.reload();
+        }} className="mt-6 flex h-[54px] w-full items-center justify-center rounded-full bg-white text-[16px] font-semibold tracking-[-0.015em] text-black transition hover:bg-white/90">{added.pending ? t("Open my account", "Voir mon compte") : next.done}</a>
         {onClose && <button type="button" onClick={onClose} className="mx-auto mt-1 block h-11 px-4 text-[14px] text-white/50 hover:text-white">{t("Close", "Fermer")}</button>}
       </motion.div>
     );
@@ -140,7 +147,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
 
   // The options left to take: pick one or more, or all of them in one go. The
   // price under the finger is always the one charged (upsellTotal).
-  function OptionsPanel({ email, held = [], title, text, source = "panel", onClose, onSettled }) {
+  function OptionsPanel({ email, held = [], title, text, source = "panel", large = false, onClose, onSettled }) {
     const offers = useMemo(() => UPSELL_IDS.filter((id) => !held.includes(id)), []); // eslint-disable-line react-hooks/exhaustive-deps
     const [picked, setPicked] = useState([]);
     const { card, busy, error, added, buy } = useBuy(email);
@@ -164,7 +171,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
 
     return (
       <div data-post-purchase>
-        <h2 className="text-[29px] font-medium leading-[1.05] tracking-[-0.045em] [text-wrap:balance]">{title || t("Go faster.", "Va plus vite.")}</h2>
+        <h2 className={`font-medium [text-wrap:balance] ${large ? "text-[clamp(1.95rem,8.6vw,2.4rem)] leading-[1] tracking-[-0.055em] min-[900px]:text-[clamp(2.4rem,3.5vw,3.7rem)]" : "text-[29px] leading-[1.05] tracking-[-0.045em]"}`}>{title || t("Go faster.", "Va plus vite.")}</h2>
         {text && <p className="mt-2.5 text-[15px] leading-6 text-white/60">{text}</p>}
         <div className="mt-5 border-t border-white/[0.09]">
           {offers.map((id) => {
@@ -206,11 +213,12 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
 
   // The launch, full screen. First what it does, as it happens: a site asked
   // for in plain words, Movento going through its prompts, the one it stops on
-  // opening as the finished site. Then the offer, with that site still running.
+  // opening as the finished site. Then the offer, with that site still running:
+  // the MCP alone, or with `all` every option this member does not have yet.
   const ASK = t("Make me a site for my brownie brand", "Fais-moi un site pour ma marque de brownies");
   const REEL = [3, 9, 4, 14, 1, 10, 6, 16, 2, 12, 8, 5, 13, 11, 7, 17, 0, 15, 18];
   const STOP = REEL.indexOf(0);
-  function McpLaunch({ email, held = [], fairUse = false, onClose }) {
+  function McpLaunch({ email, held = [], fairUse = false, all = false, onClose, onSettled }) {
     const still = useReducedMotion();
     const [scene, setScene] = useState(still ? 3 : 0); // 0 the request, 1 the search, 2 the site, 3 the offer
     const [typed, setTyped] = useState(0);
@@ -223,9 +231,11 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     usePageLock();
     const others = UPSELL_IDS.filter((id) => id !== "mcp" && !held.includes(id));
     const total = upsellTotal(["mcp", ...others], priceOf);
+    const list = all && others.length > 0;
+    useEffect(() => { if (added) onSettled?.("added"); }, [added]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
-      track("mcp_launch_shown");
+      track("mcp_launch_shown", { offer: list ? "all" : "mcp", left: 1 + others.length });
       root.current?.focus({ preventScroll: true });
       const size = () => setBox({ w: window.innerWidth, h: window.innerHeight });
       window.addEventListener("resize", size);
@@ -263,6 +273,9 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     const end = wide
       ? (() => { const w = Math.min(box.w * 0.56, (box.h - 96) * (16 / 9)); const h = w * (9 / 16); return { w, h, x: box.w * 0.035, y: (box.h - h) / 2 }; })()
       : { w: box.w, h: Math.min(box.w * 0.72, box.h * 0.37), x: 0, y: 0 };
+    // On a phone the site keeps what the list of options leaves it.
+    const open = Boolean(added || more || list);
+    const strip = list && !added ? Math.round(Math.max(74, Math.min(end.h - 34, box.h - 340 - 88 * (others.length + 1)))) : 74;
     const cw = wide ? 400 : Math.round(box.w * 0.66);
     const ch = Math.round(cw * (294 / 560));
     const at = (s, cx, cy) => ({ scale: s, x: cx - (end.w * s) / 2, y: cy - (end.h * s) / 2 });
@@ -272,7 +285,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     const line = (i) => ({ initial: still ? false : { opacity: 0, y: 26 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.75, delay: 0.38 + i * 0.075, ease: EASE } });
 
     return (
-      <motion.div ref={root} data-mcp-launch={scene} role="dialog" aria-modal="true" aria-label={t("Movento MCP is out", "Le MCP Movento est sorti")} tabIndex={-1} initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ duration: leaving ? 0.22 : 0.35 }}
+      <motion.div ref={root} data-mcp-launch={scene} role="dialog" aria-modal="true" aria-label={list ? t("Options for your access", "Options pour ton accès") : t("Movento MCP is out", "Le MCP Movento est sorti")} tabIndex={-1} initial={{ opacity: 0 }} animate={{ opacity: leaving ? 0 : 1 }} transition={{ duration: leaving ? 0.22 : 0.35 }}
         className="fixed inset-0 z-[95] overflow-hidden bg-[#050506] text-[#FAFAFA] outline-none">
         {/* the prompts going by */}
         <AnimatePresence>
@@ -317,11 +330,17 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
         {/* the offer */}
         {scene === 3 && (
           <div className="absolute inset-0 overflow-y-auto overscroll-contain" style={wide ? { left: end.x + end.w } : undefined}>
-            {!wide && <motion.div aria-hidden="true" initial={false} animate={{ height: added || more ? 74 : end.h - 34 }} transition={{ duration: 0.6, ease: EASE }} />}
-            <div className={`flex flex-col ${wide ? "min-h-full justify-center px-[clamp(32px,4.4vw,76px)] py-12" : `px-5 pb-[max(14px,env(safe-area-inset-bottom))] ${added || more ? "bg-[linear-gradient(transparent,#050506_96px)] pt-8" : ""}`}`} style={{ "--sheet": "#050506", minHeight: wide ? undefined : added || more ? box.h - 74 : box.h - end.h + 34 }}>
-              {added || more ? (
+            {!wide && <motion.div aria-hidden="true" initial={false} animate={{ height: open ? strip : end.h - 34 }} transition={{ duration: 0.6, ease: EASE }} />}
+            <div className={`flex flex-col ${wide ? "min-h-full justify-center px-[clamp(32px,4.4vw,76px)] py-12" : `px-5 pb-[max(14px,env(safe-area-inset-bottom))] ${open ? "bg-[linear-gradient(transparent,#050506_78px)] pt-8" : ""}`}`} style={{ "--sheet": "#050506", minHeight: wide ? undefined : open ? box.h - strip : box.h - end.h + 34 }}>
+              {open ? (
                 <div className={wide ? "" : "relative z-10 pt-4"}>
-                  {added ? <Added added={added} onClose={() => close("done")} /> : <OptionsPanel email={email} held={held} source="mcp_launch" title={t("All three, one price.", "Les trois, un seul prix.")} onClose={() => setMore(false)} />}
+                  {added ? <Added added={added} onClose={() => close("done")} /> : (
+                    <motion.div {...(list ? line(0) : {})}>
+                      <OptionsPanel email={email} held={held} source="mcp_launch" large={list} onSettled={onSettled}
+                        title={!list ? t("All three, one price.", "Les trois, un seul prix.") : others.length === 2 ? t("Three options to go faster.", "Trois options pour aller plus vite.") : t("Two options to go faster.", "Deux options pour aller plus vite.")}
+                        onClose={() => (list ? close("later") : setMore(false))} />
+                    </motion.div>
+                  )}
                 </div>
               ) : (
                 <>

@@ -1,4 +1,4 @@
-import { customerAccessLevel, hasFairUse, redisGetAccessRecord, redisGetAddons, methodNotAllowed, normalizeEmail, redisGetOwnedPrompts, redisGetPromptCredits, redisIsBlocked, syncPackCreditsFromWhop, TRIAL_PROMPT_FILES } from "./_shared.js";
+import { customerAccessLevel, hasFairUse, teamOwnerFor, redisGetAccessRecord, redisGetAddons, methodNotAllowed, normalizeEmail, redisGetOwnedPrompts, redisGetPromptCredits, redisIsBlocked, syncPackCreditsFromWhop, TRIAL_PROMPT_FILES } from "./_shared.js";
 import { authHeaders, hasPassword, sessionEmail } from "./_auth.js";
 import { hasDiscovery } from "./_onboarding-track.js";
 
@@ -39,7 +39,9 @@ export default async function handler(req, res) {
     // agency licence), so the page can link to them.
     if (level === "full") {
       const [addons, record] = await Promise.all([redisGetAddons(email), redisGetAccessRecord(email)]);
-      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record) });
+      // `team`: here through someone else's access, which buys its own options.
+      const team = !record && Boolean(await teamOwnerFor(email));
+      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record), team });
     }
 
     const onTrial = level === "trial";

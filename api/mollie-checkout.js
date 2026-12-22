@@ -25,7 +25,7 @@ import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
-import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
+import { CHECKOUT_PROVIDER, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
 import { abTag, recordAbStart } from "./_onboarding-track.js";
 import { recordRefCheckout } from "./_refs.js";
@@ -145,7 +145,9 @@ async function addonsCheckout(req, res, email) {
   const site = `https://${host}`;
   try {
     const [level, record, held] = await Promise.all([customerAccessLevel(email), redisGetAccessRecord(email), redisGetAddons(email)]);
-    if (level !== "full" || !record) {
+    // Without a record, the access is a teammate's seat, or a payment only
+    // Whop knows of: the second is a buyer like any other.
+    if (level !== "full" || (!record && (await teamOwnerFor(email)))) {
       return res.status(403).json({ error: "Les options s'ajoutent à un accès Movento. Cet email n'en a pas.", errorEn: "The options are added to a Movento access. This email has none.", needsAccess: true });
     }
     // Prompts made to order are counted in requests: bought again at will.
