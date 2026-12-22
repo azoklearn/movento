@@ -95,19 +95,19 @@ export default function AdminOnboarding({ token, base = "" }) {
             </div>
           )}
 
-          {data.ab && (
-            <div className="mt-5">
-              <p className="text-[13px] font-semibold text-white/75">Test A/B du pricing {data.ab.active ? `(en cours depuis le ${data.ab.started})` : "(arrêté)"}</p>
-              <p className="mt-1 text-[12px] text-white/45">A : à vie + mensuel (prix normaux) · B : mensuel seul à 29,99 €. Visiteurs tirés au hasard, 50/50.</p>
+          {(data.ab || []).map((ab) => (
+            <div key={ab.id} className="mt-5">
+              <p className="text-[13px] font-semibold text-white/75">Test A/B · {ab.title} ({ab.state})</p>
+              <p className="mt-1 text-[12px] text-white/45">A : {ab.labels.A} · B : {ab.labels.B}. Visiteurs tirés au hasard, 50/50.</p>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left text-[13px]">
                   <thead className="text-white/45"><tr><th className="py-1.5 pr-3 font-medium">Version</th><th className="pr-3 font-medium">Ont vu les offres</th><th className="pr-3 font-medium">Paiements commencés</th><th className="pr-3 font-medium">Ventes</th><th className="pr-3 font-medium">Conversion</th><th className="pr-3 font-medium">CA</th><th className="font-medium">CA / visiteur</th></tr></thead>
                   <tbody>
                     {["A", "B"].map((v) => {
-                      const r = data.ab.variants?.[v] || {};
+                      const r = ab.variants?.[v] || {};
                       const pct = r.views ? `${(Math.round((r.sales / r.views) * 1000) / 10).toString().replace(".", ",")} %` : "—";
                       const per = r.views ? `${(r.revenue / r.views).toFixed(2).replace(".", ",")} €` : "—";
-                      const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${k === "lifetime" ? "à vie" : k === "m1" ? "mensuel" : k}`).join(", ");
+                      const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${{ lifetime: "à vie", m1: "mensuel", m3: "3 mois", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10" }[k] || k}`).join(", ");
                       return (
                         <tr key={v} className="border-t border-white/[0.06] align-top text-white/75">
                           <td className="py-2 pr-3 font-semibold text-white">{v}</td>
@@ -124,7 +124,7 @@ export default function AdminOnboarding({ token, base = "" }) {
                 </table>
               </div>
             </div>
-          )}
+          ))}
 
           <p className="mt-5 text-[13px] font-semibold text-white/75">Inscrits sur l'onboarding ({fmt(data.accountsCount || 0)})</p>
           <div className="mt-2 overflow-x-auto">

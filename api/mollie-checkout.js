@@ -26,8 +26,8 @@ import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, customerAccessLevel, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
-import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
-import { recordAbStart } from "./_onboarding-track.js";
+import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
+import { abTag, recordAbStart } from "./_onboarding-track.js";
 import { recordRefCheckout } from "./_refs.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -429,6 +429,9 @@ export default async function handler(req, res) {
   const amount = (Number(base) + (plan === "m1" ? addons.reduce((sum, a) => sum + Number(MOLLIE_ADDONS[a].price), 0) : 0)).toFixed(2);
   const addonText = addons.map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("");
 
+  // The variant this visitor was shown, when a test of the page is running.
+  const ab = testCode ? "" : await abTag(req.body?.visitor);
+
   // The site's own address, as this request reached it.
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const site = `https://${host}`;
@@ -456,12 +459,12 @@ export default async function handler(req, res) {
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
         // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(PRICING_TEST.active ? { ab: `${PRICING_TEST.id}:${variant}` } : {}), ...(plan === "m1" || plan === "m3" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+        metadata: { plan, claim, base: String(base), ...(ab ? { ab } : {}), ...(plan === "m1" || plan === "m3" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
       },
     });
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan }, { ex: 60 * 86400 });
-    if (PRICING_TEST.active && !testCode) await recordAbStart(variant, plan, req.body?.visitor);
+    if (ab) await recordAbStart(ab, req.body?.visitor);
     await recordRefCheckout(req.body?.ref, req.body?.visitor);
     const checkoutUrl = payment?._links?.checkout?.href;
     if (!checkoutUrl) throw new Error("Mollie returned no checkout link");

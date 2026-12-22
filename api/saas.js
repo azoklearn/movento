@@ -144,9 +144,9 @@ export default async function handler(req, res) {
     return res.json({ ok: true });
   }
   // The plans were shown to this visitor: counted for their variant of the
-  // pricing A/B test (shared/pricing-test.js), once per visitor.
+  // pricing A/B test (`test`: shared/card-test.js), once per visitor.
   if (action === "ab-view") {
-    try { await recordAbView(body.visitor); } catch (error) { console.error("A/B view failed:", error?.message || error); }
+    try { await recordAbView(body.visitor, String(body.test || "") || undefined); } catch (error) { console.error("A/B view failed:", error?.message || error); }
     return res.json({ ok: true });
   }
   // The onboarding's screens, from anyone (no account): api/_onboarding-track.js.
