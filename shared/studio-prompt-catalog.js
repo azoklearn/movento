@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Noir_Co_Midnight_Fudge_Scroll_Story.md",
+    "title": "Noir & Co — Midnight Fudge Scroll Story",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4",
+    "tags": [
+      "Scroll-Scrubbed Keyed Film",
+      "Four-Section Slide Stack",
+      "Frosted Ingredient Tags"
+    ]
+  },
+  {
     "file": "Arene_Solstice_3D_Seat_Ticketing.md",
     "title": "Arène Solstice — 3D Seat-Picking Ticketing",
     "category": "Landing Page",

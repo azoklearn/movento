@@ -141,6 +141,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Noir & Co — Midnight Fudge Scroll Story", category: "E-commerce", type: "Landing", file: "Noir_Co_Midnight_Fudge_Scroll_Story.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4", tags: ["Scroll-Scrubbed Keyed Film", "Four-Section Slide Stack", "Frosted Ingredient Tags"], gradient: "from-[#EFDFCD] via-[#75272F] to-[#3A1D11]" },
   { title: "Arène Solstice — 3D Seat-Picking Ticketing", category: "Landing Page", type: "Landing", file: "Arene_Solstice_3D_Seat_Ticketing.md", demo: "https://galerie-movento.vercel.app/solstice-arena/", preview: "https://movento.dev/prompt-assets/solstice-arena/preview.mp4", tags: ["3D Arena Seat Picker", "Camera Fly-in", "QR Ticket Reveal"], gradient: "from-[#05060f] via-[#d81e5b] to-[#1f4fe0]" },
   { title: "Loophole — Draw-a-Loop Story", category: "Landing Page", type: "Landing", file: "Loophole_Draw_A_Loop_Story.md", demo: "https://galerie-movento.vercel.app/loophole/", preview: "https://movento.dev/prompt-assets/loophole/preview.mp4", tags: ["Draw-to-Enter Gate", "Hold-to-Continue Beats", "XP Reward Timeline"], gradient: "from-[#1c4839] via-[#8af0b8] to-[#b0121c]" },
   { title: "Noor Halvik — Laser Thread Portfolio", category: "Portfolio", type: "Landing", file: "Noor_Halvik_Laser_Thread_Portfolio.md", demo: "https://galerie-movento.vercel.app/halvik/", preview: "https://movento.dev/prompt-assets/halvik/preview.mp4", tags: ["Scroll-Scrubbed Laser Film", "Chapter Rail & Counter", "Glass Project Panels"], gradient: "from-[#0a0506] via-[#e0102a] to-[#1e5c3a]" },
@@ -554,6 +555,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Noir_Co_Midnight_Fudge_Scroll_Story.md",
   "Arene_Solstice_3D_Seat_Ticketing.md",
   "Loophole_Draw_A_Loop_Story.md",
   "Axis_02_Controller_Teardown.md",
