@@ -1244,7 +1244,7 @@ const FEATURE_APPS = t("Access to apps", "Accès aux apps");
 // Fair use on the month (and the old 3-month plan), enforced by api/prompt.js
 // from the same MONTHLY_DAILY_COPIES (shared/prompt-pricing.js).
 const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
-const FEATURE_FAIR_USE = t(`${FAIR_USE_DAILY_COPIES} prompt copies / day`, `${FAIR_USE_DAILY_COPIES} copies de prompts / jour`);
+const FEATURE_FAIR_USE = t(`${FAIR_USE_DAILY_COPIES} prompts of your choice a day`, `${FAIR_USE_DAILY_COPIES} prompts au choix par jour`);
 const FEATURE_UNLIMITED = t("Unlimited prompts access", "Accès illimité aux prompts");
 const FEATURE_CLIENT_WORK = t("For personal & client work", "Pour tes projets perso & clients");
 const CATALOGUE_FEATURES = [
@@ -2388,9 +2388,9 @@ function WinbackOffer({ claim: explicit = "" }) {
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
   { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
-  { id: "m3", name: ["3 months", "3 mois"], per: ["every 3 months", "tous les 3 mois"], what: [`${MONTHLY_DAILY_COPIES} prompts a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts par jour, résiliable`] },
-  { id: "m12", name: ["Yearly", "Annuel"], per: ["a year", "par an"], what: [`${MONTHLY_DAILY_COPIES} prompts a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts par jour, résiliable`] },
-  { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: [`${MONTHLY_DAILY_COPIES} prompts a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts par jour, résiliable`] },
+  { id: "m3", name: ["3 months", "3 mois"], per: ["every 3 months", "tous les 3 mois"], what: [`${MONTHLY_DAILY_COPIES} prompts of your choice a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts au choix par jour, résiliable`] },
+  { id: "m12", name: ["Yearly", "Annuel"], per: ["a year", "par an"], what: [`${MONTHLY_DAILY_COPIES} prompts of your choice a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts au choix par jour, résiliable`] },
+  { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: [`${MONTHLY_DAILY_COPIES} prompts of your choice a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts au choix par jour, résiliable`] },
 ];
 function ExitOffer({ blocked = false }) {
   const [offer, setOffer] = useState(null);
@@ -2486,11 +2486,14 @@ function ExitOffer({ blocked = false }) {
                     <span className="block text-[15px] font-semibold">{t(...p.name)}</span>
                     <span className={`block text-[12.5px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.what)}</span>
                   </span>
-                  <span className="flex items-baseline gap-1.5">
+                  {/* On a phone the period goes under the price: beside it, "every 3 months" broke over four lines. */}
+                  <span className="flex flex-none flex-col items-end sm:flex-row sm:items-baseline sm:gap-1.5">
                     {busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <>
-                      <span className={`text-[13px] line-through ${p.featured ? "text-black/40" : "text-white/40"}`}>{eur(regular)}</span>
-                      <span className="text-[22px] font-bold tracking-[-0.03em]">{eur(price)}</span>
-                      <span className={`text-[12px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.per)}</span>
+                      <span className="flex items-baseline gap-1.5">
+                        <span className={`text-[13px] line-through ${p.featured ? "text-black/40" : "text-white/40"}`}>{eur(regular)}</span>
+                        <span className="text-[22px] font-bold leading-7 tracking-[-0.03em]">{eur(price)}</span>
+                      </span>
+                      <span className={`whitespace-nowrap text-[12px] ${p.featured ? "text-black/55" : "text-white/50"}`}>{t(...p.per)}</span>
                     </>}
                   </span>
                 </button>
@@ -9495,7 +9498,7 @@ function PricingPage() {
               })()
             : isSinglePlan
             ? soloTerm
-              ? t(`All ${availablePrompts.length} premium prompts and every one added next, ${MONTHLY_DAILY_COPIES} a day. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir, ${MONTHLY_DAILY_COPIES} par jour. Résiliation quand tu veux, sans engagement.`)
+              ? t(`All ${availablePrompts.length} premium prompts and every one added next, ${MONTHLY_DAILY_COPIES} of your choice a day. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir, ${MONTHLY_DAILY_COPIES} au choix par jour. Résiliation quand tu veux, sans engagement.`)
               : t(`All ${availablePrompts.length} premium prompts and every one added next. One payment, no subscription, no renewal.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Un seul paiement, pas d'abonnement, pas de renouvellement.`)
             : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take it for 3 months, or keep it for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-le pour 3 mois, ou garde-le pour toujours.`)}</p>
           {noelActive && (
