@@ -9,7 +9,7 @@ import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
 const EASE = [0.22, 1, 0.36, 1];
 const FILM = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4";
 
-export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, promptCount, aiEdits, prices }) {
+export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, promptCount, aiEdits, prices }) {
   const priceOf = (id) => (id === "mcp" ? MCP_PRICE : prices[id] || 0);
   const OPTIONS = {
     mcp: {
@@ -19,7 +19,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     },
     ai: {
       title: t("The prompt in your brand", "Le prompt à ta marque"),
-      text: t(`Rewritten with your business, your copy, your colours. ${aiEdits} times.`, `Réécrit avec ton activité, tes textes, tes couleurs. ${aiEdits} fois.`),
+      text: t(`Rewritten with your business, your copy, your colors. ${aiEdits} times.`, `Réécrit avec ton activité, tes textes, tes couleurs. ${aiEdits} fois.`),
       done: t("Adapt a prompt", "Adapter un prompt"), href: "/ai",
     },
     leads: {
@@ -51,7 +51,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
       setError("");
       track(card ? "upsell_oneclick" : "upsell_checkout", { addons: ids.join(","), source });
       try {
-        const r = await post({ visitor: visitorId(), plan: "addons", email, addons: ids, oneClick: Boolean(card) });
+        const r = await post({ lang, visitor: visitorId(), plan: "addons", email, addons: ids, oneClick: Boolean(card) });
         const d = await r.json().catch(() => ({}));
         if (d.declined) { setCard(null); throw new Error(REFUSED()); }
         if (r.ok && d.charged) {
@@ -158,14 +158,16 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
 
     const all = upsellTotal(offers, priceOf);
     const some = upsellTotal(picked, priceOf);
-    // Two options at the price of the three: the third comes along.
-    const topped = picked.length > 0 && picked.length < offers.length && some.total >= all.total;
-    const ids = !picked.length || topped ? offers : picked;
+    // The ticks are the choice, nothing else ever moves them. Nothing ticked,
+    // the button takes them all, as it says.
+    const ids = picked.length ? picked : offers;
+    // Two at the price of the three: the line under the button says so.
+    const free = picked.length > 0 && picked.length < offers.length && some.total >= all.total;
     const sum = upsellTotal(ids, priceOf);
     const every = offers.length > 1 && ids.length === offers.length;
     const name = every ? (offers.length === 2 ? t("both", "les 2") : t("all 3", "les 3")) : "";
     const hint = offers.length === 1 ? t("Paid once, no subscription.", "Payé une fois, sans abonnement.")
-      : topped ? t(`Same price as all three: ${OPTIONS[offers.find((id) => !picked.includes(id))].title.toLowerCase()} is included.`, `C'est le prix des trois : tu as aussi « ${OPTIONS[offers.find((id) => !picked.includes(id))].title} ».`)
+      : free ? t("Same price if you take all three.", "Au même prix, tu peux prendre les trois.")
       : every ? (sum.total < sum.separate ? t(`Together instead of ${eur(sum.separate)} separately. Paid once.`, `Ensemble, au lieu de ${eur(sum.separate)} séparément. Payé une fois.`) : t("Paid once, no subscription.", "Payé une fois, sans abonnement."))
       : t(`${eur(all.total - sum.total)} more and you have ${offers.length === 2 ? "both" : "all three"}.`, `Pour ${eur(all.total - sum.total)} de plus, tu as ${offers.length === 2 ? "les deux" : "les trois"}.`);
 
@@ -175,7 +177,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
         {text && <p className="mt-2.5 text-[15px] leading-6 text-white/60">{text}</p>}
         <div className="mt-5 border-t border-white/[0.09]">
           {offers.map((id) => {
-            const on = ids.includes(id) && picked.length > 0;
+            const on = picked.includes(id);
             return (
               <button key={id} type="button" role="checkbox" aria-checked={on} disabled={busy} onClick={() => setPicked((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))}
                 className="group flex w-full items-center gap-3.5 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70">
@@ -193,7 +195,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
         </div>
         <div className={source === "popup" || source === "mcp_launch" ? "sticky bottom-0 -mx-1 bg-[linear-gradient(transparent,var(--sheet,#101012)_22px)] px-1 pt-5" : "pt-5"}>
           <Pay busy={busy} onClick={() => buy(ids, source)}>
-            <span>{card ? t(`Pay ${eur(sum.total)} in 1 click`, `Payer ${eur(sum.total)} en 1 clic`) : every ? t(`Take ${name} · ${eur(sum.total)}`, `Prendre ${name} · ${eur(sum.total)}`) : t(`Add · ${eur(sum.total)}`, `Ajouter · ${eur(sum.total)}`)}</span>
+            <span>{card ? t(`Pay ${eur(sum.total)} in 1 click`, `Payer ${eur(sum.total)} en 1 clic`) : every ? t(`Take ${name} · ${eur(sum.total)}`, `Prendre ${name} · ${eur(sum.total)}`) : ids.length > 1 ? t(`Add these ${ids.length} · ${eur(sum.total)}`, `Ajouter les ${ids.length} · ${eur(sum.total)}`) : t(`Add · ${eur(sum.total)}`, `Ajouter · ${eur(sum.total)}`)}</span>
           </Pay>
           <p className="mt-3 text-center text-[13px] leading-5 text-white/50">{hint}{card && <><br />{t(`Charged to your ${card.label}.`, `Débité sur ta ${card.label}.`)}</>}</p>
         </div>

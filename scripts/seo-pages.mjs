@@ -14,7 +14,7 @@
 //
 // It also rewrites dist/sitemap.xml with every prompt page. Prompt texts are
 // the product, so a prompt page carries its name, category and tags only.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { GUIDES, writeGuides } from "./seo-landings.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,7 +46,7 @@ const wrap = (inner) => `<div id="seo-static" style="max-width:860px;margin:0 au
 // has an image of its own (a prompt's still).
 const SHARE_TITLE = "Movento — Premium AI prompts for animated websites";
 const SHARE_DESC = "Copy a premium prompt, paste it into Lovable, Cursor or Claude, and get a complete animated website in minutes. No code needed.";
-function page(path, { title, description, body, jsonLd, image, shareTitle = SHARE_TITLE, shareDesc = SHARE_DESC }) {
+function page(path, { title, description, body, jsonLd, image, head = "", shareTitle = SHARE_TITLE, shareDesc = SHARE_DESC }) {
   const url = `${SITE}${path === "/" ? "/" : path}`;
   let html = shell
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -67,6 +67,7 @@ function page(path, { title, description, body, jsonLd, image, shareTitle = SHAR
       .replace(/<meta property="og:image:height" content="[^"]*"\s*\/?>\s*/, "")
       .replace(/<meta name="twitter:image" content="[^"]*"\s*\/?>/, `<meta name="twitter:image" content="${SITE}${image}" />`);
   }
+  if (head) html = html.replace("</head>", `${head}\n</head>`);
   if (jsonLd) html = html.replace("</head>", `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>\n</head>`);
   if (!html.includes(`<div id="root"><div id="seo-static"`)) throw new Error(`seo-pages: #root not filled for ${path}`);
   const file = path === "/" ? join(dist, "index.html") : join(dist, path.slice(1), "index.html");
@@ -96,7 +97,11 @@ page("/prompts", {
   jsonLd: crumbs([["Movento", "/"], ["Prompts", "/prompts"]]),
 });
 
+// What a phone sees first on /pricing (src/PricingCard.jsx) is in a file of its
+// own: asked for along with the app rather than once the app has run.
+const cardFiles = readdirSync(join(dist, "assets")).filter((f) => /^PricingCard-.*\.(js|css)$/.test(f));
 page("/pricing", {
+  head: cardFiles.map((f) => `<link rel="${f.endsWith(".js") ? "modulepreload" : 'preload" as="style'}" href="/assets/${f}" media="(max-width: 767px)" crossorigin />`).join("\n"),
   title: "Tarifs — Movento",
   description: "Les tarifs de Movento : l'accès à vie à tous les prompts IA, payé une fois, ou des packs de 2, 5 ou 10 prompts.",
   body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement. Tu peux aussi prendre un pack de 2, 5 ou 10 prompts au choix.</p><p><a href="/prompts">Voir les prompts</a></p>`,

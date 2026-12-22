@@ -53,6 +53,13 @@ async function customerFor(email) {
 
 // What Mollie's checkout shows for lifetime: the offer, the struck price and
 // the price paid, e.g. "Movento — Accès à vie · Offre 3̶4̶9̶€ → 249€" when MOLLIE_LIFETIME_ANCHOR is set.
+// The language of the page the buyer comes from: Mollie's own page follows it,
+// and so does what the payment is called there.
+const inEnglish = (req) => req.body?.lang === "en";
+const localeOf = (req) => (inEnglish(req) ? "en_US" : "fr_FR");
+const PLAN_EN = { lifetime: "Lifetime access", lifetime_plus: "Lifetime access + options", m1: "Monthly", m3: "3 months", m12: "Yearly" };
+const ADDON_EN = { mcp: "Movento MCP", ai: "The prompt in your brand (AI)", leads: "Clients to contact" };
+
 function lifetimeDescription(amount, offer) {
   const paid = `${Number(amount).toFixed(2).replace(/\.00$/, "").replace(".", ",")}€`;
   const { anchor, label } = MOLLIE_LIFETIME_PROMO;
@@ -160,7 +167,7 @@ async function addonsCheckout(req, res, email) {
     const { separate, total } = addons.every((a) => UPSELL_ADDONS.includes(a)) ? upsellTotal(addons, (a) => MOLLIE_ADDONS[a].price) : { separate: sum, total: sum };
     const bundle = total < separate;
     const amount = total.toFixed(2);
-    const description = bundle
+    const description = inEnglish(req) ? `Movento — ${addons.map((a) => ADDON_EN[a] || MOLLIE_ADDONS[a].label).join(" + ")}` : bundle
       ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${total}€`
       : `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`;
     const metadata = { plan: "addons", addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}) };
@@ -181,7 +188,7 @@ async function addonsCheckout(req, res, email) {
         redirectUrl: `${back}&paid=${claim}${addons.includes("mcp") ? "#mcp" : ""}`,
         cancelUrl: back,
         webhookUrl: `${site}/api/mollie-webhook`,
-        locale: "fr_FR",
+        locale: localeOf(req),
         metadata: { ...metadata, claim },
       },
     });
@@ -265,7 +272,7 @@ async function upgradeCheckout(req, res, email, { pay }) {
         redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}&upgrade=1`,
         cancelUrl: `${site}/upgrade`,
         webhookUrl: `${site}/api/mollie-webhook`,
-        locale: "fr_FR",
+        locale: localeOf(req),
         metadata: { plan: "lifetime", claim, base: price.toFixed(2), upgrade: "1", credit: credit.toFixed(2), email },
       },
     });
@@ -444,7 +451,7 @@ export default async function handler(req, res) {
       method: "POST",
       body: {
         amount: { currency: "EUR", value: amount },
-        description: MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : emailPromo ? `Movento — Accès à vie · offre de Noël ${strikeText(`${Number(MOLLIE_PRICES.lifetime)}€`)} → ${EMAIL_PROMO.price}€` : lifetimeDescription(base, offer || downsell)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
+        description: inEnglish(req) ? `Movento — ${MOLLIE_PACK_SIZES[plan] ? `${MOLLIE_PACK_SIZES[plan]} prompts` : PLAN_EN[plan] || MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailPromo ? " · special offer" : ""}` : MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : emailPromo ? `Movento — Accès à vie · offre de Noël ${strikeText(`${Number(MOLLIE_PRICES.lifetime)}€`)} → ${EMAIL_PROMO.price}€` : lifetimeDescription(base, offer || downsell)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
         customerId,
         // "first" stores the card as a mandate: for a subscription (the
         // month, the year) the charges that follow; for lifetime, the options
@@ -456,7 +463,7 @@ export default async function handler(req, res) {
         // offer the year at the win-back price to someone who left.
         cancelUrl: `${site}/pricing?left=${claim}`,
         webhookUrl: `${site}/api/mollie-webhook`,
-        locale: "fr_FR",
+        locale: localeOf(req),
         // `base`: the plan's own price, which the renewals charge; the
         // options are paid once, with this first payment only.
         // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt

@@ -12,21 +12,21 @@ import "./pricing-card.css";
 // and a line on the site, shown on the back. Never the prompt itself.
 const SITES = [
   ["Noir & Co", "A brownie house. You scroll: ice cream, hot fudge and raspberries land on the brownie.", "Une maison de brownies. Tu fais défiler : glace, chocolat chaud et framboises se posent sur le brownie."],
-  ["Tidewake", "Yachts on the Riviera, by night. The page opens on a plane's view and dives to the harbour.", "Des yachts sur la Riviera, de nuit. La page s'ouvre vue du ciel et plonge vers le port."],
-  ["Moo-Moo", "An oat milk brand. The carton turns in 3D and each flavour changes the whole scene.", "Une marque de lait d'avoine. La brique tourne en 3D et chaque goût change tout le décor."],
+  ["Tidewake", "Yachts on the Riviera, by night. The page opens high in the sky and dives to the harbor.", "Des yachts sur la Riviera, de nuit. La page s'ouvre vue du ciel et plonge vers le port."],
+  ["Moo-Moo", "An oat milk brand. The carton turns in 3D and each flavor changes the whole scene.", "Une marque de lait d'avoine. La brique tourne en 3D et chaque goût change tout le décor."],
   ["Halden", "A ceramics shop in the dark. Four vases glow, one by one.", "Une boutique de céramique dans le noir. Quatre vases s'allument, un par un."],
   ["Figgo", "Vinyl figures lined up like a street poster, loud and flat.", "Des figurines en vinyle, alignées comme sur une affiche de rue."],
   ["Gelato Lab", "Five bowls of ice cream on a marble ring that turns by itself.", "Cinq coupes de glace sur un anneau de marbre qui tourne tout seul."],
-  ["Nordhaven", "A builder of timber homes. A tower goes up as you scroll.", "Un constructeur de maisons en bois. La tour se monte pendant que tu fais défiler."],
+  ["Nordhaven", "A timber-home builder. A tower goes up as you scroll.", "Un constructeur de maisons en bois. La tour se monte pendant que tu fais défiler."],
   ["Maison Stack", "A smash burger restaurant. The burger builds itself on the griddle.", "Un restaurant de smash burgers. Le burger se monte tout seul sur la plaque."],
   ["Oda Nobunaga", "A warlord's portrait. His armour closes on him piece by piece.", "Le portrait d'un seigneur de guerre. Son armure se referme sur lui, pièce par pièce."],
-  ["Koko", "Coconut water on a turquoise set. The nut cracks open in slow motion.", "De l'eau de coco sur fond turquoise. La noix s'ouvre au ralenti."],
+  ["Koko", "Coconut water on a turquoise backdrop. The nut cracks open in slow motion.", "De l'eau de coco sur fond turquoise. La noix s'ouvre au ralenti."],
   ["Noème", "A perfume. Rose gold pours down the page onto the bottle.", "Un parfum. L'or rose coule du haut de la page jusqu'au flacon."],
   ["Harlow & Sons", "A barbershop. You push the door and walk to the chair.", "Un barbier. Tu pousses la porte et tu avances jusqu'au fauteuil."],
   ["Found", "A collection of odd objects, floating on electric blue.", "Une collection d'objets étranges, qui flottent sur un bleu électrique."],
   ["Noccio", "Peanut butter pasta. One stream of sauce runs down the whole page.", "Des pâtes au beurre de cacahuète. Un filet de sauce descend toute la page."],
   ["Halden Peaks", "A tower in the Alps. The page is a lift ride to the top.", "Une tour dans les Alpes. La page est un ascenseur jusqu'au sommet."],
-  ["Blendy", "Four smoothies. Each flavour floods the screen with its colour.", "Quatre smoothies. Chaque goût remplit l'écran de sa couleur."],
+  ["Blendy", "Four smoothies. Each flavor floods the screen with its color.", "Quatre smoothies. Chaque goût remplit l'écran de sa couleur."],
   ["Mons", "Rainwear. Your finger wipes the mask off the model's face.", "Des vêtements de pluie. Ton doigt efface le masque du mannequin."],
   ["Oat & Ember", "A coffee roaster. The pour turns into a ring, then into the page.", "Un torréfacteur. Le café devient un anneau, puis la page."],
   ["Copperline", "A gym. The camera flies down the aisle to the squat rack.", "Une salle de sport. La caméra traverse l'allée jusqu'au rack à squat."],
@@ -40,11 +40,11 @@ const FULL = ["life", "m3"];
 const nbsp = "\u00a0";
 
 // `count`: prompts in the library; `prices`: { life, m3, packs: { 2: 49 } };
-// `lifeNext`: the lifetime price to come and its day, while one is announced;
+// `lifeNote`: the lifetime price to come and its day, while one is announced;
 // `from`: { name, src }, the site of the prompt the visitor was copying;
 // `names`: every site's name, for the engraving; `onBuy(offer)` resolves once
 // the checkout is open, or throws with the message to show.
-export default function PricingCard({ t, eur, count, daily, refundDays, prices, lifeNext, from, names, onBuy, onPick, busy = false }) {
+export default function PricingCard({ t, eur, count, daily, refundDays, prices, lifeNote, from, names, onBuy, onPick, busy = false }) {
   const packs = Object.keys(prices.packs || {});
   const [offer, setOffer] = useState("life");
   const [buying, setBuying] = useState(false);
@@ -61,20 +61,20 @@ export default function PricingCard({ t, eur, count, daily, refundDays, prices, 
   const texts = {
     life: {
       name: t("Lifetime", "À vie"), price: prices.life,
-      notes: [t("paid once", "payé une fois"), lifeNext ? t(`${eur(lifeNext.price)} on ${lifeNext.day}`, `${euro(lifeNext.price)} le ${lifeNext.day}`) : t("yours for good", "à toi pour toujours")],
+      notes: [t("paid once", "payé une fois"), lifeNote || t("yours for good", "à toi pour toujours")],
       get: [t("You get", "Tu reçois"), t(`${count} prompts, and every new one`, `${count} prompts, et tous les prochains`)],
       buy: t("Get lifetime access", "Prendre l'accès à vie"),
     },
     m3: {
       name: t("3 months", "3 mois"), price: prices.m3,
-      notes: [t("every 3 months", "tous les 3 mois"), t("stop whenever you like", "tu arrêtes quand tu veux")],
-      get: [t("You pick", "Tu choisis"), t(`${daily} prompts a day, from all ${count}`, `${daily} prompts par jour, parmi les ${count}`)],
+      notes: [t("every 3 months", "tous les 3 mois"), t("cancel anytime", "tu arrêtes quand tu veux")],
+      get: [t("You pick", "Tu choisis"), t(`any ${daily} prompts a day, from all ${count}`, `${daily} prompts par jour, parmi les ${count}`)],
       buy: t("Get 3 months", "Prendre 3 mois"),
     },
     ...Object.fromEntries(packs.map((n) => [n, {
       name: t(`${n} prompts`, `${n} prompts`), price: prices.packs[n],
       notes: [t("paid once", "payé une fois"), t(`${eur(prices.packs[n] / n)} each`, `${euro(prices.packs[n] / n)} pièce`)],
-      get: [t("You pick", "Tu choisis"), t(`${n} prompts from all ${count}, yours for life`, `${n} prompts parmi les ${count}, à toi à vie`)],
+      get: [t("You pick", "Tu choisis"), t(`any ${n} of the ${count} prompts, for life`, `${n} prompts parmi les ${count}, à toi à vie`)],
       buy: t(`Get ${n} prompts`, `Prendre ${n} prompts`),
     }])),
   };
@@ -95,7 +95,7 @@ export default function PricingCard({ t, eur, count, daily, refundDays, prices, 
 
   const deck = useMemo(() => SITES.map(([name, en, fr], i) => ({ name, text: t(en, fr), src: `/prints/${String(i).padStart(2, "0")}.webp` })), [t]);
   useEffect(() => {
-    const front = from ? { name: from.name, src: from.src, text: t("The prompt you wanted to copy. It makes this site.", "Le prompt que tu voulais copier. C'est ce site qu'il donne.") } : null;
+    const front = from ? { name: from.name, src: from.src, text: t("The prompt you wanted to copy. It builds this site.", "Le prompt que tu voulais copier. C'est ce site qu'il donne.") } : null;
     const metal = { life: 0, m3: 1 };
     const start = { life: 0, m3: 24 };
     table.current = mountCard({
@@ -166,17 +166,17 @@ export default function PricingCard({ t, eur, count, daily, refundDays, prices, 
           <dd key={`d-${offer}`} className="pcard-sw">{now.get[1]}</dd>
           <dt>{t("You paste", "Tu colles")}</dt>
           <dd>{t("into Lovable, Cursor or Claude", "dans Lovable, Cursor ou Claude")}</dd>
-          <dt>{t("It makes", "Tu obtiens")}</dt>
+          <dt>{t("It builds", "Tu obtiens")}</dt>
           <dd>{t("the site in the picture, ready to edit", "le site de la photo, prêt à modifier")}</dd>
         </dl>
         <button type="button" className="pcard-go" onClick={buy} disabled={buying || busy}>
           <span key={buying ? "wait" : offer} className="pcard-sw">{buying ? t("One moment…", "Un instant…") : now.buy}</span>
         </button>
         <div className="pcard-ln">
-          {error ? <span role="alert">{error}</span> : <span>{t(`Money back within ${refundDays} days`, `Remboursé sous ${refundDays}${nbsp}jours`)}</span>}
+          {error ? <span role="alert">{error}</span> : <span>{t(`${refundDays}-day refund`, `Remboursé sous ${refundDays}${nbsp}jours`)}</span>}
           {packs.length > 0 && (
             <button type="button" onClick={() => pick(isPack ? "life" : lastPack.current)}>
-              {isPack ? t("See full access", "Voir l'accès complet") : t(`Rather a pack? From ${eur(prices.packs[packs[0]])}`, `Plutôt un pack ? Dès ${euro(prices.packs[packs[0]])}`)}
+              {isPack ? t("See full access", "Voir l'accès complet") : t(`Just a few? Packs from ${eur(prices.packs[packs[0]])}`, `Plutôt un pack ? Dès ${euro(prices.packs[packs[0]])}`)}
             </button>
           )}
         </div>
