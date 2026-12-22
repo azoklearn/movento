@@ -146,6 +146,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "PLIP — Kids Raincoat Rail", category: "E-commerce", type: "Landing", file: "PLIP_Kids_Raincoat_Rail.md", demo: "https://galerie-movento.vercel.app/plip/", preview: "https://movento.dev/prompt-assets/plip/preview.mp4", tags: ["Swinging Hanger Rail", "Turning Coat Product View", "Add-to-Bag Size Picker"], gradient: "from-[#f4dccf] via-[#f2b630] to-[#f26b4f]" },
   { title: "NULLGRID — Holographic Forensics Console", category: "Landing Page", type: "Landing", file: "NULLGRID_Holographic_Forensics_Console.md", demo: "https://galerie-movento.vercel.app/nullgrid/", preview: "https://movento.dev/prompt-assets/nullgrid/preview.mp4", tags: ["Point-Cloud Holograms", "Live HUD Counters", "Glitch Case Switcher"], gradient: "from-[#050505] via-[#7fd6e8] to-[#ff4a2e]" },
   { title: "Noir & Co — Midnight Fudge Scroll Story", category: "E-commerce", type: "Landing", file: "Noir_Co_Midnight_Fudge_Scroll_Story.md", demo: "https://galerie-movento.vercel.app/noir-co/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4", tags: ["Scroll-Scrubbed Keyed Film", "Four-Section Slide Stack", "Frosted Ingredient Tags"], gradient: "from-[#EFDFCD] via-[#75272F] to-[#3A1D11]" },
   { title: "Arène Solstice — 3D Seat-Picking Ticketing", category: "Landing Page", type: "Landing", file: "Arene_Solstice_3D_Seat_Ticketing.md", demo: "https://galerie-movento.vercel.app/solstice-arena/", preview: "https://movento.dev/prompt-assets/solstice-arena/preview.mp4", tags: ["3D Arena Seat Picker", "Camera Fly-in", "QR Ticket Reveal"], gradient: "from-[#05060f] via-[#d81e5b] to-[#1f4fe0]" },
@@ -561,6 +562,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "PLIP_Kids_Raincoat_Rail.md",
   "NULLGRID_Holographic_Forensics_Console.md",
   "Noir_Co_Midnight_Fudge_Scroll_Story.md",
   "Arene_Solstice_3D_Seat_Ticketing.md",
