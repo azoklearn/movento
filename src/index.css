@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* The prompts sold are pages of CSS and class names of their own: not ours. */
+@source not "../prompts";
+@source not "../templates";
+@source not "../docs";
 
 /* The pricing page's backdrop, in the premium monochrome (Dec 2026): a
    faint white blueprint grid fading down, and a soft light from above. */
@@ -174,10 +178,14 @@ html {
   }
 }
 
-:focus-visible {
-  outline: 2px solid rgba(250, 250, 250, 0.7);
-  outline-offset: 2px;
-  border-radius: 4px;
+/* In the base layer, so a field or a window that draws its own focus
+   (outline-none) is not given a second ring, and nothing loses its shape. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid rgba(250, 250, 250, 0.7);
+    outline-offset: 2px;
+  }
+  [tabindex="-1"]:focus-visible { outline: none; }
 }
 
 button:active:not(:disabled),
@@ -631,3 +639,14 @@ body::before {
 }
 /* The corner marks read as stray squares on a phone: from tablet width only. */
 @media (max-width: 767px) { .mv-node { display: none; } }
+
+/* The phone's top bar steps aside while the page is read down (SiteNav sets
+   html[data-nav]); the gallery's categories take its place at the top. */
+@media (max-width: 767px) {
+  [data-nav-bar] { transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-gallery-bar] { transition: top 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+  html[data-nav="off"] [data-nav-bar] { transform: translateY(-84px); }
+  html[data-nav="off"] [data-gallery-bar] { top: 0; }
+  /* Under 16px, iOS zooms the page in when a field is tapped. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}
