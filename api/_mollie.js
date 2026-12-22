@@ -161,6 +161,11 @@ export async function grantPaid(payment, email) {
     await recordRefSale(payment, plan, email);
     return { plan, renewal: false };
   }
+  // The MCP option (api/mcp.js): kept for the email, the access untouched.
+  if (plan === "mcp") {
+    await redis().set(`mcp:owner:${email}`, payment.id);
+    return { plan, renewal: false };
+  }
   const previous = await redisGetAccessRecord(email);
   const renewal = payment.sequenceType === "recurring" || Boolean(payment.subscriptionId);
   // Remembered for the customer, so the monthly charges that follow find

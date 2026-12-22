@@ -9,7 +9,7 @@ import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_BUNDLE_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTER_FRAMES from "./posters.json";
 import BACKGROUND_CLIPS from "./backgrounds.json";
@@ -6003,6 +6003,12 @@ function AccountContent({ email }) {
         </motion.div>
       )}
 
+      {data.hasAccess && !data.memberOf && (
+        <motion.div {...rise(2)}>
+          <McpPanel email={email} refresh={paid?.status} />
+        </motion.div>
+      )}
+
       {ADDONS_ON_SALE && toAdd.length > 0 && (
         <motion.div {...rise(2)}>
           <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">{held.length ? t("Add an option,", "Ajoute une option,") : t("The options,", "Les options,")} <span className="text-white/40">{canBuy ? t("paid once.", "payée une seule fois.") : t("with a Movento access.", "avec un accès Movento.")}</span></h2>
@@ -6035,6 +6041,119 @@ function AccountContent({ email }) {
           {pay.error && <p className="mt-3 text-sm text-red-300">{pay.error}</p>}
         </motion.div>
       )}
+    </div>
+  );
+}
+
+// Movento MCP (api/mcp.js): the library inside Codex, Claude Code or Cursor.
+// Lifetime members buy it here, once; then make their key (shown once, a new
+// one cuts the old) and copy the setup for their tool.
+const MCP_ENDPOINT = "https://movento.dev/api/mcp";
+function McpPanel({ email, refresh }) {
+  const [state, setState] = useState({ loading: true });
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [key, setKey] = useState("");
+  const [tool, setTool] = useState("codex");
+  const [copied, setCopied] = useState("");
+  const call = (action) => fetch(`${API_BASE_URL}/api/mcp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, email }) }).then(async (r) => ({ ok: r.ok, d: await r.json().catch(() => ({})) }));
+  useEffect(() => {
+    let live = true;
+    call("status").then(({ ok, d }) => { if (live) setState(ok ? { loading: false, ...d } : { loading: false, failed: true }); }).catch(() => live && setState({ loading: false, failed: true }));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, refresh]);
+  useEffect(() => {
+    if (state.loading || typeof window === "undefined" || window.location.hash !== "#mcp") return;
+    document.getElementById("mcp")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [state.loading]);
+  if (state.loading || state.failed) return null;
+  const run = async (action) => {
+    if (busy) return;
+    setBusy(action); setError("");
+    try {
+      const { ok, d } = await call(action);
+      if (!ok) throw new Error(apiError(d, t("Not possible right now.", "Impossible pour le moment.")));
+      if (action === "checkout" && d.checkoutUrl) { track("mcp_checkout"); window.location.assign(d.checkoutUrl); return; }
+      if (action === "key") { setKey(d.key); setState((s) => ({ ...s, hasKey: true })); track("mcp_key_created"); }
+    } catch (err) { setError(err.message); }
+    setBusy("");
+  };
+  const copy = async (id, value) => { try { await navigator.clipboard.writeText(value); setCopied(id); setTimeout(() => setCopied(""), 1600); } catch { /* select by hand */ } };
+  const shown = key || "TA_CLE_MOVENTO";
+  const setups = {
+    codex: { label: "Codex", file: "~/.codex/config.toml", code: `[mcp_servers.movento]\nurl = "${MCP_ENDPOINT}"\nbearer_token_env_var = "MOVENTO_MCP_KEY"`, extra: `export MOVENTO_MCP_KEY="${shown}"` },
+    claude: { label: "Claude Code", file: t("Terminal", "Terminal"), code: `claude mcp add --transport http movento ${MCP_ENDPOINT} --header "Authorization: Bearer ${shown}"` },
+    cursor: { label: "Cursor", file: "~/.cursor/mcp.json", code: JSON.stringify({ mcpServers: { movento: { url: MCP_ENDPOINT, headers: { Authorization: `Bearer ${shown}` } } } }, null, 2) },
+  };
+  const setup = setups[tool];
+  const panel = "rounded-[26px] bg-[#0a0a0c] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]";
+  const codeBox = (id, value) => (
+    <div className="relative mt-2">
+      <pre className="overflow-x-auto rounded-2xl bg-black px-4 pb-3.5 pt-12 text-[12.5px] sm:pr-20 sm:pt-3.5 leading-5 text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><code>{value}</code></pre>
+      <button type="button" onClick={() => copy(id, value)} className="absolute right-2.5 top-2.5 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-white/75 hover:bg-white/[0.14] hover:text-white">{copied === id ? t("Copied", "Copié") : t("Copy", "Copier")}</button>
+    </div>
+  );
+  return (
+    <div id="mcp" className="scroll-mt-24">
+      <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">Movento MCP <span className="text-white/40">{t("in Codex, Claude & Cursor.", "dans Codex, Claude et Cursor.")}</span></h2>
+      <div className={`${panel} mt-5 p-6 sm:p-7`}>
+        {!state.owned ? (
+          <>
+            <p className="max-w-2xl text-[15px] leading-7 text-white/65">{t("Search and pull Movento prompts straight from your AI coding tool: ask Codex, Claude Code or Cursor for \"a 3D restaurant site\", it finds the prompt and builds the site. For agencies and freelancers who ship sites every week.", "Cherche et récupère les prompts Movento directement depuis ton outil de code IA : demande à Codex, Claude Code ou Cursor « un site de restaurant en 3D », il trouve le prompt et construit le site. Pour les agences et freelances qui livrent des sites chaque semaine.")}</p>
+            <ul className="mt-4 grid gap-2 text-[14px] text-white/60 sm:grid-cols-2">
+              {[t("Works with Codex, Claude Code, Cursor and any MCP client", "Marche avec Codex, Claude Code, Cursor et tout client MCP"), t(`Up to ${state.limit} prompts a day, every new prompt included`, `Jusqu'à ${state.limit} prompts par jour, toutes les nouveautés incluses`), t("Your personal key, renewable at any time", "Ta clé personnelle, renouvelable à tout moment"), t("Paid once, no subscription", "Payé une fois, sans abonnement")].map((item) => (
+                <li key={item} className="flex items-start gap-2"><Icon name="check" className="mt-1 h-3.5 w-3.5 flex-none text-emerald-300" />{item}</li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white/[0.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] sm:flex-row sm:items-center sm:justify-between">
+              {state.lifetime ? (
+                <>
+                  <p className="text-sm text-white/50"><strong className="text-[19px] font-semibold tracking-[-0.02em] text-white">{eur(state.price)}</strong> · {t("one payment, for your lifetime access", "un seul paiement, pour ton accès à vie")}</p>
+                  <button type="button" onClick={() => run("checkout")} disabled={Boolean(busy)} className="group inline-flex flex-none items-center justify-center gap-2.5 rounded-full bg-white py-1.5 pl-6 pr-1.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-50">
+                    {busy === "checkout" ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Add Movento MCP · ${eur(state.price)}`, `Ajouter Movento MCP · ${eur(state.price)}`)}
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-white/50">{t("Movento MCP is for lifetime members.", "Movento MCP est réservé à l'accès à vie.")}</p>
+                  <a href="/pricing" className="inline-flex flex-none items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-white/90">{t("See the lifetime access", "Voir l'accès à vie")}</a>
+                </>
+              )}
+            </div>
+            {state.lifetime && <p className="mt-3 text-xs text-white/35">{t("Secure payment by Mollie. VAT not applicable (art. 293 B of the French tax code).", "Paiement sécurisé par Mollie. TVA non applicable, art. 293 B du CGI.")}</p>}
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="inline-flex items-center gap-2 text-sm text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" /> {t("Movento MCP active", "Movento MCP actif")} · {t(`${state.usedToday}/${state.limit} prompts today`, `${state.usedToday}/${state.limit} prompts aujourd'hui`)}</p>
+              <button type="button" onClick={() => run("key")} disabled={Boolean(busy)} className="rounded-full px-4 py-2 text-sm font-semibold text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] hover:text-white disabled:opacity-50">
+                {busy === "key" ? "…" : state.hasKey ? t("New key (cuts the old one)", "Nouvelle clé (coupe l'ancienne)") : t("Create my key", "Créer ma clé")}
+              </button>
+            </div>
+            {key && (
+              <div className="mt-5">
+                <p className="text-sm font-semibold text-white">{t("Your key: copy it now, it will not be shown again.", "Ta clé : copie-la maintenant, elle ne sera plus affichée.")}</p>
+                {codeBox("key", key)}
+              </div>
+            )}
+            {!key && state.hasKey && <p className="mt-3 text-sm text-white/45">{t("Your key was shown when you created it. Lost it? Create a new one.", "Ta clé a été affichée à sa création. Perdue ? Crées-en une nouvelle.")}</p>}
+            <div className="mt-6">
+              <div role="tablist" className="inline-flex rounded-full bg-white/[0.05] p-1">
+                {Object.entries(setups).map(([id, s]) => (
+                  <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)} className={`rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${tool === id ? "bg-white text-black" : "text-white/60 hover:text-white"}`}>{s.label}</button>
+                ))}
+              </div>
+              <p className="mt-4 text-[13px] text-white/45">{setup.file}</p>
+              {codeBox(`setup-${tool}`, setup.code)}
+              {setup.extra && <><p className="mt-3 text-[13px] text-white/45">{t("Then, in your terminal (or your shell profile):", "Puis, dans ton terminal (ou ton profil shell) :")}</p>{codeBox(`extra-${tool}`, setup.extra)}</>}
+              <p className="mt-4 text-[13px] leading-6 text-white/45">{t(`Then ask your tool, for example: "Find a Movento prompt for a 3D restaurant site and build it." Up to ${state.limit} different prompts a day; searching is unlimited.`, `Ensuite, demande à ton outil par exemple : « Trouve un prompt Movento pour un site de restaurant en 3D et construis-le. » Jusqu'à ${state.limit} prompts différents par jour ; la recherche est illimitée.`)}</p>
+            </div>
+          </>
+        )}
+        {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
+      </div>
     </div>
   );
 }
@@ -8527,6 +8646,7 @@ function CgvPage() {
           <li><strong className="text-white/75">Packs de prompts</strong> : {PROMPT_PACKS.map((p) => `${p.size} prompts pour ${eur(p.price)}`).join(", ")}, en un seul paiement, sans abonnement. Tu choisis les prompts dans la bibliothèque juste après le paiement et tu les gardes sans limite de durée.</li>
           <li>L'abonnement mensuel n'est plus proposé à l'achat depuis le 18 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
           <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
+          <li><strong className="text-white/75">Option Movento MCP</strong> ({eur(MCP_PRICE)}, payée une seule fois, réservée aux titulaires de l'accès à vie), proposée depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : une clé personnelle qui donne accès au catalogue depuis un outil compatible MCP (par exemple Codex, Claude Code ou Cursor), dans la limite de {MCP_DAILY_PROMPTS} prompts différents par jour. La clé est strictement personnelle : la partager, ou s'en servir pour extraire, publier ou redistribuer les prompts, entraîne sa désactivation. Elle ne fonctionne qu'avec l'accès à vie actif, et l'option est retirée si son paiement est remboursé.</li>
           <li>Abonnement 3 mois : {eur(PRICE_QUARTER)}, renouvelé tous les 3 mois jusqu'à résiliation, avec un usage raisonnable de {MONTHLY_DAILY_COPIES} copies de prompt par jour. Les abonnements 3 mois souscrits avant le 20 décembre 2026 se renouvellent au prix de leur souscription.</li>
         </ul>
         <p>Les prix sont indiqués en euros, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>

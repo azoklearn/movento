@@ -64,7 +64,7 @@ export default async function handler(req, res) {
 
   // Options added from the account page were paid for one account: the claim
   // cannot move them to another.
-  if (payment.metadata?.plan === "addons" && normalizeEmail(payment.metadata?.email) !== email) {
+  if ((payment.metadata?.plan === "addons" || payment.metadata?.plan === "mcp") && normalizeEmail(payment.metadata?.email) !== email) {
     return res.status(409).json({ error: "Ces options ont été payées pour une autre adresse.", errorEn: "These options were paid for another address." });
   }
 
