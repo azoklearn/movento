@@ -9,7 +9,7 @@ export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
 export const PRICE_LIFETIME_CHRISTMAS = 145;
 export const PRICE_LIFETIME_STANDARD = 399;
 // The 3 months, renewed every 3 months, with fair use (3 prompt copies a day).
-export const PRICE_QUARTER = 129;
+export const PRICE_QUARTER = 99;
 export const PRICE_MONTHLY = 19.99;
 export const PRICE_YEARLY = 149.99;
 // The prompt packs, paid once: the same figures on the card (src/App.jsx
