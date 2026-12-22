@@ -146,6 +146,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "NULLGRID — Holographic Forensics Console", category: "Landing Page", type: "Landing", file: "NULLGRID_Holographic_Forensics_Console.md", demo: "https://galerie-movento.vercel.app/nullgrid/", preview: "https://movento.dev/prompt-assets/nullgrid/preview.mp4", tags: ["Point-Cloud Holograms", "Live HUD Counters", "Glitch Case Switcher"], gradient: "from-[#050505] via-[#7fd6e8] to-[#ff4a2e]" },
   { title: "Noir & Co — Midnight Fudge Scroll Story", category: "E-commerce", type: "Landing", file: "Noir_Co_Midnight_Fudge_Scroll_Story.md", demo: "https://galerie-movento.vercel.app/noir-co/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4", tags: ["Scroll-Scrubbed Keyed Film", "Four-Section Slide Stack", "Frosted Ingredient Tags"], gradient: "from-[#EFDFCD] via-[#75272F] to-[#3A1D11]" },
   { title: "Arène Solstice — 3D Seat-Picking Ticketing", category: "Landing Page", type: "Landing", file: "Arene_Solstice_3D_Seat_Ticketing.md", demo: "https://galerie-movento.vercel.app/solstice-arena/", preview: "https://movento.dev/prompt-assets/solstice-arena/preview.mp4", tags: ["3D Arena Seat Picker", "Camera Fly-in", "QR Ticket Reveal"], gradient: "from-[#05060f] via-[#d81e5b] to-[#1f4fe0]" },
   { title: "Loophole — Draw-a-Loop Story", category: "Landing Page", type: "Landing", file: "Loophole_Draw_A_Loop_Story.md", demo: "https://galerie-movento.vercel.app/loophole/", preview: "https://movento.dev/prompt-assets/loophole/preview.mp4", tags: ["Draw-to-Enter Gate", "Hold-to-Continue Beats", "XP Reward Timeline"], gradient: "from-[#1c4839] via-[#8af0b8] to-[#b0121c]" },
@@ -560,6 +561,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "NULLGRID_Holographic_Forensics_Console.md",
   "Noir_Co_Midnight_Fudge_Scroll_Story.md",
   "Arene_Solstice_3D_Seat_Ticketing.md",
   "Loophole_Draw_A_Loop_Story.md",
@@ -2663,12 +2665,16 @@ function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200,
     let seen = { n: 0, at: 0 };
     try { seen = JSON.parse(window.localStorage.getItem(MEMBER_OFFER_KEY)) || seen; } catch {}
     let timer = 0;
-    if (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN) {
+    // The links of the email to members open it whatever was seen: ?options=1
+    // on all of them, ?options=mcp on the MCP.
+    const invited = new URLSearchParams(window.location.search).get("options");
+    if (invited || (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN)) {
       timer = setTimeout(function tryOpen() {
         // Not over a window the page opened first, nor over an open prompt.
         if (document.querySelector("[role=dialog][aria-modal=true]")) { timer = setTimeout(tryOpen, 1500); return; }
         try { window.localStorage.setItem(MEMBER_OFFER_KEY, JSON.stringify({ n: seen.n + 1, at: Date.now() })); } catch {}
-        open("all");
+        if (invited) { const u = new URL(window.location.href); u.searchParams.delete("options"); window.history.replaceState(window.history.state, "", u); }
+        open(invited === "mcp" ? "mcp" : "all");
       }, delay);
     }
     return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, asked); };
@@ -10173,22 +10179,26 @@ function AdminLeadsPage() {
 
   // Everyone known without a paid access today (api/leads.js ?export=prospects),
   // for a follow-up mailing: leads, onboarding accounts, Studio users.
-  const [prospectBusy, setProspectBusy] = useState(false);
-  async function exportProspects() {
-    setProspectBusy(true);
+  // And everyone with a running access and an option left to take (api/
+  // admin-access.js ?export=members), with which ones.
+  const [prospectBusy, setProspectBusy] = useState("");
+  const exportProspects = () => downloadList("prospects", "/api/leads?export=prospects&format=csv", "movento-emails-sans-acces");
+  const exportMembers = () => downloadList("members", "/api/admin-access?export=members", "movento-abonnes-options");
+  async function downloadList(id, path, name) {
+    setProspectBusy(id);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/leads?export=prospects&format=csv`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error(response.status === 401 ? "Token refusé." : "Export impossible.");
       const url = URL.createObjectURL(await response.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = `movento-emails-sans-acces-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
       window.alert(error.message);
     } finally {
-      setProspectBusy(false);
+      setProspectBusy("");
     }
   }
 
@@ -10249,13 +10259,14 @@ function AdminLeadsPage() {
       <header className="sticky top-0 z-20 border-b border-white/10 bg-white/[0.05] backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-4">
           <a href="/" className="transition hover:opacity-80"><Logo /></a>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button onClick={() => setLive((v) => !v)} className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${live ? "border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-300" : "border-white/10 bg-[#121214] text-white/55"}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-emerald-400/[0.1]0" : "bg-slate-300"}`} />
               {live ? "En direct" : "En pause"}
             </button>
             <button onClick={exportCsv} className="rounded-full border border-white/10 bg-[#121214] px-3.5 py-2 text-xs font-semibold text-white/60 transition hover:text-[#FAFAFA]">CSV</button>
-            <button onClick={exportProspects} disabled={prospectBusy} title="Tous les emails connus sans accès payant : prompts gratuits, roue, paiements non aboutis, questionnaire, Studio" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy ? "…" : "Emails sans accès (CSV)"}</button>
+            <button onClick={exportProspects} disabled={Boolean(prospectBusy)} title="Tous les emails connus sans accès payant : prompts gratuits, roue, paiements non aboutis, questionnaire, Studio" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy === "prospects" ? "…" : "Emails sans accès (CSV)"}</button>
+            <button onClick={exportMembers} disabled={Boolean(prospectBusy)} title="Tous les abonnés à qui il manque au moins une option, avec les options à leur proposer" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy === "members" ? "…" : "Abonnés (CSV)"}</button>
             <button onClick={forget} className="rounded-full border border-white/10 bg-[#121214] px-3.5 py-2 text-xs font-semibold text-white/40 transition hover:text-[#FAFAFA]">Quitter</button>
           </div>
         </div>
