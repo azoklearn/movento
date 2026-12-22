@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "NULLGRID_Holographic_Forensics_Console.md",
+    "title": "NULLGRID — Holographic Forensics Console",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/nullgrid/preview.mp4",
+    "tags": [
+      "Point-Cloud Holograms",
+      "Live HUD Counters",
+      "Glitch Case Switcher"
+    ]
+  },
+  {
     "file": "Noir_Co_Midnight_Fudge_Scroll_Story.md",
     "title": "Noir & Co — Midnight Fudge Scroll Story",
     "category": "E-commerce",

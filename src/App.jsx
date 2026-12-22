@@ -146,6 +146,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "NULLGRID — Holographic Forensics Console", category: "Landing Page", type: "Landing", file: "NULLGRID_Holographic_Forensics_Console.md", demo: "https://galerie-movento.vercel.app/nullgrid/", preview: "https://movento.dev/prompt-assets/nullgrid/preview.mp4", tags: ["Point-Cloud Holograms", "Live HUD Counters", "Glitch Case Switcher"], gradient: "from-[#050505] via-[#7fd6e8] to-[#ff4a2e]" },
   { title: "Noir & Co — Midnight Fudge Scroll Story", category: "E-commerce", type: "Landing", file: "Noir_Co_Midnight_Fudge_Scroll_Story.md", demo: "https://galerie-movento.vercel.app/noir-co/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4", tags: ["Scroll-Scrubbed Keyed Film", "Four-Section Slide Stack", "Frosted Ingredient Tags"], gradient: "from-[#EFDFCD] via-[#75272F] to-[#3A1D11]" },
   { title: "Arène Solstice — 3D Seat-Picking Ticketing", category: "Landing Page", type: "Landing", file: "Arene_Solstice_3D_Seat_Ticketing.md", demo: "https://galerie-movento.vercel.app/solstice-arena/", preview: "https://movento.dev/prompt-assets/solstice-arena/preview.mp4", tags: ["3D Arena Seat Picker", "Camera Fly-in", "QR Ticket Reveal"], gradient: "from-[#05060f] via-[#d81e5b] to-[#1f4fe0]" },
   { title: "Loophole — Draw-a-Loop Story", category: "Landing Page", type: "Landing", file: "Loophole_Draw_A_Loop_Story.md", demo: "https://galerie-movento.vercel.app/loophole/", preview: "https://movento.dev/prompt-assets/loophole/preview.mp4", tags: ["Draw-to-Enter Gate", "Hold-to-Continue Beats", "XP Reward Timeline"], gradient: "from-[#1c4839] via-[#8af0b8] to-[#b0121c]" },
@@ -560,6 +561,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "NULLGRID_Holographic_Forensics_Console.md",
   "Noir_Co_Midnight_Fudge_Scroll_Story.md",
   "Arene_Solstice_3D_Seat_Ticketing.md",
   "Loophole_Draw_A_Loop_Story.md",
