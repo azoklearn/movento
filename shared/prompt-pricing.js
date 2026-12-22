@@ -24,15 +24,25 @@ export const lifetimePromptPrice = (now = Date.now()) => christmasPromoActive(no
 // Historic prompt add-ons remain usable for their owners; new sales are retired.
 export const PROMPT_ADDONS_ON_SALE = false;
 
-// Movento MCP (api/mcp.js): the library inside Codex, Claude Code, Cursor…
-// for lifetime members, paid once. Different prompts a member can read
-// through it in a day (Paris time).
-export const MCP_PRICE = 149;
+// Movento MCP (api/mcp.js): the library inside Lovable, Claude, Cursor,
+// Codex… for anyone with an access, paid once (149 € and lifetime only until
+// 22 Dec 2026). Different prompts a member can read through it in a day (Paris
+// time); on the 3 months it shares that plan's own MONTHLY_DAILY_COPIES.
+export const MCP_PRICE = 49;
 export const MCP_DAILY_PROMPTS = 30;
 
-// The two options sold after the prompts (UPSELL_ADDONS in api/_shared.js),
-// taken together: one price for both, instead of 29 € + 39 €.
-export const UPSELL_BUNDLE_PRICE = 45;
+// The options sold after the prompts (UPSELL_ADDONS in api/_shared.js) and
+// what they cost together: the AI and the clients, 45 € instead of 29 + 39;
+// the three with the MCP, 70 € instead of 117. Never more than the three.
+export const UPSELL_IDS = ["mcp", "ai", "leads"];
+export const UPSELL_PAIR_PRICE = 45;
+export const UPSELL_ALL_PRICE = 70;
+export function upsellTotal(ids, priceOf) {
+  const list = UPSELL_IDS.filter((id) => ids.includes(id));
+  const separate = list.reduce((sum, id) => sum + Number(priceOf(id)), 0);
+  const pair = list.length === 2 && !list.includes("mcp") ? UPSELL_PAIR_PRICE : separate;
+  return { separate, total: Math.min(separate, pair, UPSELL_ALL_PRICE) };
+}
 
 // The Christmas email's offer: lifetime at 99 € for whoever follows the link
 // in that email (/pricing?noel=<key>), until 25 December 2026 23:59 Paris

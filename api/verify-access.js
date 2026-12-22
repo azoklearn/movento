@@ -1,4 +1,4 @@
-import { customerAccessLevel, redisGetAddons, methodNotAllowed, normalizeEmail, redisGetOwnedPrompts, redisGetPromptCredits, redisIsBlocked, syncPackCreditsFromWhop, TRIAL_PROMPT_FILES } from "./_shared.js";
+import { customerAccessLevel, hasFairUse, redisGetAccessRecord, redisGetAddons, methodNotAllowed, normalizeEmail, redisGetOwnedPrompts, redisGetPromptCredits, redisIsBlocked, syncPackCreditsFromWhop, TRIAL_PROMPT_FILES } from "./_shared.js";
 import { authHeaders, hasPassword, sessionEmail } from "./_auth.js";
 import { hasDiscovery } from "./_onboarding-track.js";
 
@@ -37,7 +37,10 @@ export default async function handler(req, res) {
     // claim to a buyer who paid but has not picked their prompt yet.
     // `addons` lists what was bought with the access (the freelance kit, the
     // agency licence), so the page can link to them.
-    if (level === "full") return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons: await redisGetAddons(email) });
+    if (level === "full") {
+      const [addons, record] = await Promise.all([redisGetAddons(email), redisGetAccessRecord(email)]);
+      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record) });
+    }
 
     const onTrial = level === "trial";
     let [owned, credits] = await Promise.all([redisGetOwnedPrompts(email), redisGetPromptCredits(email)]);

@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, lifetimePromptPrice } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, lifetimePromptPrice, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
 export const CUSTOM_PROMPTS_REPO = "https://raw.githubusercontent.com/azoklearn/movento/main/prompts/";
@@ -584,13 +584,16 @@ export const MOLLIE_ADDONS = {
   leads: { price: Number(process.env.MOLLIE_ADDON_LEADS_PRICE || 39).toFixed(2), label: "On trouve tes clients" },
   ai: { price: Number(process.env.MOLLIE_ADDON_AI_PRICE || 29).toFixed(2), label: "On adapte le prompt pour toi (IA)" },
   custom: { price: (49).toFixed(2), label: "2 prompts sur mesure", credits: 2 },
+  // Movento MCP (api/mcp.js). `separate`: never part of "every option", so
+  // the lifetimes that hold them all do not get it for free.
+  mcp: { price: MCP_PRICE.toFixed(2), label: "Movento MCP", separate: true },
 };
-// The two options sold after the prompts, the upsell: on the success page,
-// one click to Mollie's checkout. The other options stay off sale.
-export const UPSELL_ADDONS = ["ai", "leads"];
+// The options sold after the prompts, the upsell: on the success page and to
+// members, one click to Mollie's checkout. The other options stay off sale.
+export const UPSELL_ADDONS = UPSELL_IDS;
 // What "every option" means: lifetime members from before the prompts-only
 // lifetime, and lifetime + options. Options counted in requests stay out.
-export const INCLUDED_ADDONS = Object.keys(MOLLIE_ADDONS).filter((a) => !MOLLIE_ADDONS[a].credits);
+export const INCLUDED_ADDONS = Object.keys(MOLLIE_ADDONS).filter((a) => !MOLLIE_ADDONS[a].credits && !MOLLIE_ADDONS[a].separate);
 // A prompt made to order is delivered within this many hours of its request.
 export const CUSTOM_PROMPT_HOURS = 24;
 // A prompt made to order bought on its own (api/custom-order.js): its price
@@ -635,7 +638,10 @@ export async function redisClearAddons(email) {
 // or revoked takes its options with it.
 export async function redisGetAddons(email) {
   try {
-    const [stored, record] = await Promise.all([Redis.fromEnv().smembers(`addons:${email}`), redisGetAccessRecord(email)]);
+    const redis = Redis.fromEnv();
+    // The MCP bought on its own before it joined the options (mcp:owner).
+    const [members, record, mcpOwner] = await Promise.all([redis.smembers(`addons:${email}`), redisGetAccessRecord(email), redis.get(`mcp:owner:${email}`).catch(() => null)]);
+    const stored = [...(members || []), ...(mcpOwner ? ["mcp"] : [])];
     const granted = Date.parse(record?.grantedAt || "");
     const before = !Number.isFinite(granted) || granted < LIFETIME_ALL_OPTIONS_BEFORE;
     if (record?.kind === "lifetime" && before && !(await redisIsBlocked(email))) return [...new Set([...INCLUDED_ADDONS, ...parseAddons(stored)])];
@@ -721,6 +727,46 @@ export const MOLLIE_GRACE_DAYS = 5;
 // (its records carry fairUse: true; the month taken at 29 € stays unlimited).
 export const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 export const FAIR_USE_KINDS = new Set(["m3"]);
+// The day in Paris, so the allowance resets at the buyer's midnight.
+export const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+// Fair use on the 3-month plan and the month at 39 € (record.fairUse):
+// FAIR_USE_DAILY_COPIES different prompts a day.
+// Copying one already taken today again is free. Answers null when the copy
+// may go ahead, or the refusal to send. A Redis failure lets the copy through:
+// a paying customer is not refused because the counter could not be read.
+// Shared by the copy button (api/prompt.js) and the MCP (api/mcp.js): one
+// count for both.
+// Only the 3 months sold from now on. The older 3-month plan sold on Whop
+// (its records carry a Whop plan id) was bought as unlimited and stays so.
+export const hasFairUse = (record) => record?.fairUse === true || (FAIR_USE_KINDS.has(record?.kind) && /^(mollie|paddle|gumroad|admin_grant)_/.test(String(record.plan || "")));
+export const fairUseKey = (email) => `fairuse:${email}:${parisDay()}`;
+export async function fairUseRefusal(email, file) {
+  let record;
+  try { record = await redisGetAccessRecord(email); } catch { return null; }
+  if (!hasFairUse(record)) return null;
+  const monthly = record?.fairUse === true;
+  try {
+    const redis = Redis.fromEnv();
+    const key = fairUseKey(email);
+    if (await redis.sismember(key, file)) return null;
+    if ((await redis.scard(key)) >= FAIR_USE_DAILY_COPIES) {
+      return {
+        error: monthly
+          ? `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre ${record?.kind === "m12" ? "annuelle" : "mensuelle"}). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`
+          : `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre 3 mois). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`,
+        errorEn: monthly
+          ? `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (${record?.kind === "m12" ? "yearly" : "monthly"} plan). Come back tomorrow, or move to lifetime access for unlimited copies.`
+          : `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (3-month plan). Come back tomorrow, or move to lifetime access for unlimited copies.`,
+        fairUse: true,
+      };
+    }
+    await redis.sadd(key, file);
+    await redis.expire(key, 2 * 86400);
+  } catch (error) {
+    console.error("Fair use counter failed:", error);
+  }
+  return null;
+}
 
 // The win-back offer: someone who opened a Mollie payment and left without
 // paying is offered the same plan at a lower price when they come back to
