@@ -13,7 +13,8 @@
 // It then belongs to whoever comes back with its claim code (api/mollie-
 // claim.js), which records the email against the payment here.
 import { Redis } from "@upstash/redis";
-import { linkBuyer, recordAbSale, recordRefSale } from "./_onboarding-track.js";
+import { linkBuyer, recordAbSale } from "./_onboarding-track.js";
+import { trackRefPayment } from "./_refs.js";
 import { markOrderPaid } from "./_custom.js";
 import {
   MOLLIE_PACK_SIZES,
@@ -154,11 +155,14 @@ export async function grantPaid(payment, email) {
     const studio = await grantSaasPayment(payment, email);
     return { plan, renewal: studio.renewal, subscriptionId: null, studio: true };
   }
+  // Bought through a tracked link (?ref=CODE), or by someone one brought:
+  // counted for that link. An option charged in one click is "recurring" for
+  // Mollie, not a renewal.
+  await trackRefPayment(payment, plan, email, plan !== "addons" && plan !== "mcp" && (payment.sequenceType === "recurring" || Boolean(payment.subscriptionId)));
   // A prompt made to order bought on its own: no library access, the brief
   // joins the requests to deliver (api/_custom.js).
   if (plan === "custom_order") {
     await markOrderPaid(redis(), String(payment.metadata?.order || ""), payment.id);
-    await recordRefSale(payment, plan, email);
     return { plan, renewal: false };
   }
   // The MCP option (api/mcp.js): kept for the email, the access untouched.
@@ -180,8 +184,6 @@ export async function grantPaid(payment, email) {
   // Who bought, and did they go through the onboarding (api/_onboarding-track.js):
   // the first payment of the prompts, not a renewal nor an option.
   if (!renewal && plan !== "addons") await linkBuyer(email, payment, plan);
-  // Bought through a tracked link (?ref=CODE): counted for that link.
-  if (!renewal && plan !== "addons") await recordRefSale(payment, plan, email);
   // Counted for its variant of the pricing A/B test (shared/pricing-test.js).
   if (!renewal && plan !== "addons") await recordAbSale(payment, plan);
 

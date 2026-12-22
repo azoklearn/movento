@@ -17,6 +17,7 @@ import { FOUNDER_DISCOUNT, PAID_PLANS, SAAS_PLANS, founderPrice, referencePrice 
 
 // The users' journeys of /admin, loaded with that page only.
 const AdminJourney = React.lazy(() => import("./AdminJourney.jsx"));
+const AdminRefs = React.lazy(() => import("./AdminRefs.jsx"));
 const AdminOnboarding = React.lazy(() => import("./AdminOnboarding.jsx"));
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -8726,6 +8727,7 @@ function PrivacyPage() {
           <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
           <li>Pour un <strong className="text-white/75">prompt sur mesure</strong> : ton email, la description et les images que tu envoies, pour réaliser et livrer ton prompt. Les images sont conservées 120 jours.</li>
           <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
+          <li>Si tu arrives par le <strong className="text-white/75">lien d'un partenaire</strong> (adresse en « ?ref= ») : le pays et la ville approximatifs, le type d'appareil, le navigateur, la langue, le site d'où tu viens, les étapes atteintes et l'achat éventuel, rattachés à un identifiant aléatoire, pour mesurer ce que ce lien apporte et rémunérer le partenaire, à qui ton email n'est pas transmis. Aucune adresse IP n'est conservée ; le détail par visiteur est effacé après 180 jours.</li>
           <li>Ton <strong className="text-white/75">prénom, ton email et ton mot de passe</strong> (chiffré, jamais lisible) quand tu crées ton compte au début du questionnaire d'accueil, pour te connecter et retrouver ton accès.</li>
           <li>Ton <strong className="text-white/75">parcours dans le questionnaire d'accueil</strong> : les écrans atteints, tes réponses et la source de ta visite, rattachés à un identifiant aléatoire gardé par ton navigateur, puis à ton compte et à ton achat, pour savoir ce qui t'a amené et améliorer le parcours. Aucune adresse IP n'est conservée.</li>
           <li>L'<strong className="text-white/75">historique de ton utilisation du Studio</strong> (connexions, pages ouvertes, recherches, prospects, sites créés et modifiés), rattaché à ton compte, pour te dépanner et améliorer le service.</li>
@@ -9350,6 +9352,7 @@ function PricingPage() {
   useEffect(() => { verifiedEmailPromo().then((key) => { setNoelKey(key); if (key) track("email_promo_seen", { offer: "noel" }); }); }, []);
   const noelActive = Boolean(noelKey) && emailPromoActive();
   const noelPlan = (plan) => ({ ...plan, price: eur(EMAIL_PROMO.price), originalPrice: eur(PRICE_LIFETIME), nextPrice: undefined, noelKey, welcomeToken: undefined, billedNote: t("Christmas offer from your email, until 25 December 11:59 pm. Paid once.", "Offre de Noël de ton email, jusqu'au 25 décembre 23 h 59. Payé une fois.") });
+  useEffect(() => { track("pricing_seen", refProps()); }, []);
   // The plans were seen: counted once per visitor for their variant of the
   // pricing test (api/saas.js "ab-view"), the base of its conversion rate.
   useEffect(() => {
@@ -10419,6 +10422,7 @@ function AdminLeadsPage() {
 
         {state.error && <div className="mt-6 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm text-red-300">{state.error}</div>}
 
+        <React.Suspense fallback={null}><AdminRefs token={token} base={API_BASE_URL} /></React.Suspense>
         <AdminOverview token={token} />
         <React.Suspense fallback={null}><AdminOnboarding token={token} base={API_BASE_URL} /></React.Suspense>
         <React.Suspense fallback={null}><AdminJourney token={token} base={API_BASE_URL} /></React.Suspense>
