@@ -24,6 +24,7 @@
 //   ref:sale:<payment>, ref:sales:<code>   the sales of before ref:sold
 import { Redis } from "@upstash/redis";
 import { DEFAULT_LINKS, commissionRate } from "../shared/ref-links.js";
+import { inEuros } from "../shared/currency.js";
 
 let client;
 const redis = () => (client ||= Redis.fromEnv());
@@ -41,7 +42,6 @@ const parse = (v) => { if (v && typeof v === "object") return v; try { return JS
 const text = (v, max = 60) => String(v || "").replace(/[\u0000-\u001f<>|]/g, "").trim().slice(0, max);
 const parisDay = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
 const parisHour = (t) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(new Date(t)).slice(0, 2);
-const cents = (amount) => Math.round((Number(amount?.value) || 0) * 100);
 
 export function describeVisitor(headers = {}, body = {}) {
   const ua = String(headers["user-agent"] || "");
@@ -147,7 +147,7 @@ export async function trackRefPayment(payment, plan, email, renewal = false) {
     const known = parse(await r.hget(key, payment.id));
     if (known && (known.email || !email)) return ref;
     const vid = VISITOR_RE.test(String(payment.metadata?.visitor || "")) ? String(payment.metadata.visitor) : "";
-    const line = { at: Date.parse(payment.paidAt || payment.createdAt || "") || Date.now(), plan: plan || "", amount: cents(payment.amount) / 100, vid, ...known, email: email || "", ...(direct ? {} : { kind: renewal ? "renewal" : plan === "addons" || plan === "mcp" ? "option" : "purchase" }) };
+    const line = { at: Date.parse(payment.paidAt || payment.createdAt || "") || Date.now(), plan: plan || "", amount: inEuros(payment), vid, ...known, email: email || "", ...(direct ? {} : { kind: renewal ? "renewal" : plan === "addons" || plan === "mcp" ? "option" : "purchase" }) };
     const p = r.pipeline();
     p.sadd("ref:codes", ref);
     // Without an email, never over a line that has one (the claim may have
@@ -166,7 +166,7 @@ export async function trackRefPayment(payment, plan, email, renewal = false) {
 // commission. Written as the payment's total, so a repeated call is harmless.
 export async function trackRefRefund(payment) {
   try {
-    const back = Math.min(cents(payment?.amount), cents(payment?.amountRefunded) + cents(payment?.amountChargedBack));
+    const back = Math.round(Math.min(inEuros(payment), inEuros(payment, payment?.amountRefunded) + inEuros(payment, payment?.amountChargedBack)) * 100);
     if (!payment?.id || back <= 0) return;
     const ref = cleanRef((await redis().get(`ref:pay:${payment.id}`)) || (await redis().get(`ref:sale:${payment.id}`)));
     if (REF_RE.test(ref)) await redis().hset(`ref:refunds:${ref}`, { [payment.id]: back });

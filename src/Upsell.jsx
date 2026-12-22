@@ -9,7 +9,7 @@ import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
 const EASE = [0.22, 1, 0.36, 1];
 const FILM = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4";
 
-export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, promptCount, aiEdits, prices }) {
+export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, promptCount, aiEdits, prices }) {
   const priceOf = (id) => (id === "mcp" ? MCP_PRICE : prices[id] || 0);
   const OPTIONS = {
     mcp: {
@@ -51,7 +51,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
       setError("");
       track(card ? "upsell_oneclick" : "upsell_checkout", { addons: ids.join(","), source });
       try {
-        const r = await post({ lang, visitor: visitorId(), plan: "addons", email, addons: ids, oneClick: Boolean(card) });
+        const r = await post({ lang, currency, visitor: visitorId(), plan: "addons", email, addons: ids, oneClick: Boolean(card) });
         const d = await r.json().catch(() => ({}));
         if (d.declined) { setCard(null); throw new Error(REFUSED()); }
         if (r.ok && d.charged) {

@@ -37,6 +37,7 @@ import {
   redisUncreditCustomPrompts,
   redisGetCustomCredits,
 } from "./_shared.js";
+import { inEuros } from "../shared/currency.js";
 import { Redis } from "@upstash/redis";
 import { isSaasMolliePlan, SAAS_PLANS, saasPlanOfMollie } from "../shared/saas-config.js";
 import { grantSaasPayment, revokeSaasPayment } from "./_saas-billing.js";
@@ -206,7 +207,7 @@ export default async function handler(req, res) {
           const redis = Redis.fromEnv();
           const key = `lead:${email}`;
           const lead = (await redis.get(key)) || { email, registeredAt: new Date().toISOString(), source: "checkout" };
-          lead.lastAttempt = { status: payment.status, plan, amount: payment.amount?.value || "", at: new Date().toISOString(), payment: payment.id };
+          lead.lastAttempt = { status: payment.status, plan, amount: payment.amount ? inEuros(payment).toFixed(2) : "", at: new Date().toISOString(), payment: payment.id };
           await redis.set(key, lead);
           await redis.zadd("leads", { score: Date.now(), member: email });
         } catch (error) {

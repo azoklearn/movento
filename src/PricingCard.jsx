@@ -57,7 +57,7 @@ export default function PricingCard({ t, eur, count, daily, refundDays, prices, 
   const lastPack = useRef(packs.includes("5") ? "5" : packs[0]);
   if (isPack) lastPack.current = offer;
 
-  const euro = (n) => t(eur(n), `${String(eur(n)).replace("€", "")}${nbsp}€`);
+  const euro = (n) => t(eur(n), String(eur(n)).replace(/\s?([€$])/, `${nbsp}$1`));
   const texts = {
     life: {
       name: t("Lifetime", "À vie"), price: prices.life,
