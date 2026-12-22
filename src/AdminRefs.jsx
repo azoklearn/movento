@@ -17,7 +17,7 @@ const named = (list, code) => { try { return list?.of(code) || code; } catch { r
 const flag = (code) => (/^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0))) : "");
 const country = (code) => (code ? `${flag(code)} ${named(regions, code)}` : "Pays inconnu");
 const place = (v) => (v.city ? `${flag(v.country)} ${v.city.replace(/, [A-Z]{2}$/, "")}` : country(v.country));
-const source = (host) => (/^(t\.co|x\.com|twitter\.com|mobile\.twitter\.com)$/.test(host) ? "X (Twitter)" : host);
+const source = (host) => (host === "x.com" ? "X (Twitter)" : host);
 
 function Tile({ label, value, note, strong }) {
   return (

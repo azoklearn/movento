@@ -57,7 +57,7 @@ export function describeVisitor(headers = {}, body = {}) {
     os,
     browser,
     lang: (/^[a-z]{2,3}/i.exec(String(body.lang || "")) || [""])[0].toLowerCase(),
-    from: /^[a-z0-9.-]{3,60}$/i.test(String(body.from || "")) ? String(body.from).toLowerCase().replace(/^www\./, "") : "",
+    from: /^[a-z0-9.-]{3,60}$/i.test(String(body.from || "")) ? String(body.from).toLowerCase().replace(/^www\./, "").replace(/^(t\.co|(mobile\.)?twitter\.com)$/, "x.com") : "",
   };
 }
 
