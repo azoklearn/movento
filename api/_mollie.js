@@ -25,6 +25,7 @@ import {
   mollieAccessRecord,
   mollieAccessUntil,
   mollieApi,
+  mollieRefusal,
   mollieSubscriptionPlans,
   normalizeEmail,
   parseAddons,
@@ -33,6 +34,7 @@ import {
   redisAddPromptCredit,
   redisGetAccessRecord,
   redisSetAccess,
+  notifyTelegramOnce,
 } from "./_shared.js";
 import { isSaasMolliePlan } from "../shared/saas-config.js";
 import { grantSaasPayment, saasMolliePlanFromDescription } from "./_saas-billing.js";
@@ -141,6 +143,13 @@ export async function ensureSubscription(payment, email) {
     await r.set(doneKey, sub.id).catch(() => {});
     await r.set(`mollie:subplan:${sub.id}`, plan).catch(() => {});
     return sub.id;
+  } catch (error) {
+    // In dollars and refused: the buyer has paid, so the access opens for the
+    // time paid, and the owner sorts the renewal out.
+    if ((payment.amount?.currency || "EUR") === "EUR" || !mollieRefusal(error)) throw error;
+    console.error("Mollie refused a subscription in dollars:", error?.message || error);
+    await notifyTelegramOnce(`usd-sub-refused:${payment.id}`, `⚠️ Mollie a refusé le renouvellement automatique en ${payment.amount.currency} de ${email || payment.id}.\nSon accès est ouvert pour la durée payée, mais il ne sera pas renouvelé tout seul.\n${String(error?.message || error).slice(0, 300)}`).catch(() => {});
+    return null;
   } finally {
     await r.del(lock).catch(() => {});
   }
