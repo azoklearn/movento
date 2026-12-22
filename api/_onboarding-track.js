@@ -24,6 +24,7 @@
 //   disc:counts         hash source -> buyers who said so
 import { Redis } from "@upstash/redis";
 import { PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { inEuros } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 
 let client;
@@ -93,7 +94,7 @@ export async function linkBuyer(email, payment, plan) {
     // fills in a visitor id the first lacked.
     if (known && (known.vid || !vid)) return;
     const paidAt = Date.parse(payment?.paidAt || payment?.createdAt || "") || Date.now();
-    const buyer = { email, vid: vid || known?.vid || "", plan, amount: payment?.amount?.value || "", paidAt: known?.paidAt || paidAt, payment: known?.payment || payment?.id || "" };
+    const buyer = { email, vid: vid || known?.vid || "", plan, amount: payment?.amount ? inEuros(payment).toFixed(2) : "", paidAt: known?.paidAt || paidAt, payment: known?.payment || payment?.id || "" };
     const p = redis().pipeline();
     p.set(key, JSON.stringify(buyer));
     p.zadd("ob:buyers", { nx: true }, { score: buyer.paidAt, member: email });
@@ -267,7 +268,7 @@ export async function recordAbSale(payment, plan) {
     const key = abKey(ab.test, ab.variant);
     const p = redis().pipeline();
     p.hincrby(key, "sales", 1);
-    p.hincrby(key, "cents", Math.round((Number(payment?.amount?.value) || 0) * 100));
+    p.hincrby(key, "cents", Math.round(inEuros(payment) * 100));
     p.hincrby(key, `plan:${plan || "?"}`, 1);
     await p.exec();
   } catch (error) {

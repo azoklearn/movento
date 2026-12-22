@@ -25,8 +25,9 @@ import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
-import { CHECKOUT_PROVIDER, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
+import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
+import { currencyAsked, priceIn } from "../shared/currency.js";
 import { abTag, recordAbStart } from "./_onboarding-track.js";
 import { recordRefCheckout } from "./_refs.js";
 
@@ -57,10 +58,13 @@ async function customerFor(email) {
 // and so does what the payment is called there.
 const inEnglish = (req) => req.body?.lang === "en";
 const localeOf = (req) => (inEnglish(req) ? "en_US" : "fr_FR");
+const currencyOf = (req) => currencyAsked(req.body?.currency);
 const PLAN_EN = { lifetime: "Lifetime access", lifetime_plus: "Lifetime access + options", m1: "Monthly", m3: "3 months", m12: "Yearly" };
 const ADDON_EN = { mcp: "Movento MCP", ai: "The prompt in your brand (AI)", leads: "Clients to contact" };
 
-function lifetimeDescription(amount, offer) {
+function lifetimeDescription(amount, offer, currency = "EUR") {
+  // In dollars, no price in the wording: Mollie writes the one it charges.
+  if (currency !== "EUR") return `Movento — Accès à vie${offer ? " · offre spéciale" : ""}`;
   const paid = `${Number(amount).toFixed(2).replace(/\.00$/, "").replace(".", ",")}€`;
   const { anchor, label } = MOLLIE_LIFETIME_PROMO;
   // The win-back is struck against the regular lifetime price, which is real.
@@ -110,7 +114,7 @@ async function chargeSavedCard(req, res, email, { addons, amount, description, m
     payment = await mollieApi("/payments", {
       method: "POST",
       body: {
-        amount: { currency: "EUR", value: amount },
+        amount: amountIn(amount, currencyOf(req)),
         description,
         customerId: card.customerId,
         mandateId: card.mandateId,
@@ -167,7 +171,7 @@ async function addonsCheckout(req, res, email) {
     const { separate, total } = addons.every((a) => UPSELL_ADDONS.includes(a)) ? upsellTotal(addons, (a) => MOLLIE_ADDONS[a].price) : { separate: sum, total: sum };
     const bundle = total < separate;
     const amount = total.toFixed(2);
-    const description = inEnglish(req) ? `Movento — ${addons.map((a) => ADDON_EN[a] || MOLLIE_ADDONS[a].label).join(" + ")}` : bundle
+    const description = inEnglish(req) ? `Movento — ${addons.map((a) => ADDON_EN[a] || MOLLIE_ADDONS[a].label).join(" + ")}` : bundle && currencyOf(req) === "EUR"
       ? `Movento — Pack : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")} · ${strikeText(`${separate}€`)} → ${total}€`
       : `Movento — ${addons.length > 1 ? "Options" : "Option"} : ${addons.map((a) => MOLLIE_ADDONS[a].label).join(" + ")}`;
     const metadata = { plan: "addons", addons: addons.join(","), email, ...(bundle ? { bundle: "1" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}) };
@@ -178,20 +182,17 @@ async function addonsCheckout(req, res, email) {
     const customerId = await customerFor(email);
     const claim = randomBytes(18).toString("base64url");
     const back = `${site}/account?email=${encodeURIComponent(email)}`;
-    const payment = await mollieApi("/payments", {
-      method: "POST",
-      body: {
-        amount: { currency: "EUR", value: amount },
-        description,
-        customerId,
-        sequenceType: "oneoff",
-        redirectUrl: `${back}&paid=${claim}${addons.includes("mcp") ? "#mcp" : ""}`,
-        cancelUrl: back,
-        webhookUrl: `${site}/api/mollie-webhook`,
-        locale: localeOf(req),
-        metadata: { ...metadata, claim },
-      },
-    });
+    const payment = await openPayment(currencyOf(req), (currency) => ({
+      amount: amountIn(amount, currency),
+      description,
+      customerId,
+      sequenceType: "oneoff",
+      redirectUrl: `${back}&paid=${claim}${addons.includes("mcp") ? "#mcp" : ""}`,
+      cancelUrl: back,
+      webhookUrl: `${site}/api/mollie-webhook`,
+      locale: localeOf(req),
+      metadata: { ...metadata, claim },
+    }));
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "addons" }, { ex: 60 * 86400 });
     const checkoutUrl = payment?._links?.checkout?.href;
     if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
@@ -235,14 +236,15 @@ async function packsPaidBy(email) {
   }
   return packs.sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt)));
 }
-async function upgradeQuote(email) {
+// A pack paid in one currency counts for the same figure in the other.
+async function upgradeQuote(email, currency) {
   if (RETIRED_PLANS.has("lifetime") || checkoutProviderFor("lifetime") !== "mollie" || !mollieReady()) return { status: 410, body: { error: "L'accès à vie n'est pas en vente en ce moment.", errorEn: "Lifetime access is not on sale right now." } };
   const record = await redisGetAccessRecord(email);
   if (record?.kind === "lifetime") return { status: 409, body: { already: true, error: "Tu as déjà l'accès à vie.", errorEn: "You already have lifetime access." } };
   // A subscription running on the email would keep charging after the switch:
   // that one is done by hand, with the subscription stopped.
   if (record?.subscriptionId) return { status: 409, body: { error: "Ton email a un abonnement en cours : écris-nous, on passe ton accès à vie à la main.", errorEn: "Your email has a running subscription: write to us and we will switch you to lifetime by hand.", contact: true } };
-  const lifetime = Number(MOLLIE_PRICES.lifetime);
+  const lifetime = priceIn(MOLLIE_PRICES.lifetime, currency);
   const packs = await packsPaidBy(email);
   const credit = Number(packs.reduce((sum, p) => sum + p.amount, 0).toFixed(2));
   const price = Number((lifetime - credit).toFixed(2));
@@ -253,7 +255,7 @@ async function upgradeCheckout(req, res, email, { pay }) {
   if (!looksLikeEmail(email)) return res.status(400).json({ error: "Entre une adresse email valide.", errorEn: "Enter a valid email address." });
   if (!(await requireSession(req, res, email))) return undefined;
   try {
-    const quote = await upgradeQuote(email);
+    const quote = await upgradeQuote(email, currencyOf(req));
     if (quote.status !== 200 || !pay) return res.status(quote.status).json(quote.body);
     const { lifetime, credit, price } = quote.body;
     if (!credit) return res.status(409).json({ error: "Aucun pack trouvé pour cet email : l'accès à vie est au prix affiché sur la page Tarifs.", errorEn: "No pack found for this email: lifetime access is at the price shown on Pricing.", noPacks: true });
@@ -261,12 +263,12 @@ async function upgradeCheckout(req, res, email, { pay }) {
     const site = `https://${host}`;
     const customerId = await customerFor(email);
     const claim = randomBytes(18).toString("base64url");
-    const money = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")}€`;
+    const money = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")}${currencyOf(req) === "USD" ? " $" : "€"}`;
     const payment = await mollieApi("/payments", {
       method: "POST",
       body: {
-        amount: { currency: "EUR", value: price.toFixed(2) },
-        description: `Movento — Passage à l'accès à vie (${money(lifetime)} − ${money(credit)} déjà payés)`,
+        amount: { currency: currencyOf(req), value: price.toFixed(2) },
+        description: inEnglish(req) ? "Movento — Upgrade to lifetime access" : `Movento — Passage à l'accès à vie (${money(lifetime)} − ${money(credit)} déjà payés)`,
         customerId,
         sequenceType: "first",
         redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}&upgrade=1`,
@@ -447,37 +449,34 @@ export default async function handler(req, res) {
   try {
     const customerId = await customerFor(knownEmail);
     const claim = randomBytes(18).toString("base64url");
-    const payment = await mollieApi("/payments", {
-      method: "POST",
-      body: {
-        amount: { currency: "EUR", value: amount },
-        description: inEnglish(req) ? `Movento — ${MOLLIE_PACK_SIZES[plan] ? `${MOLLIE_PACK_SIZES[plan]} prompts` : PLAN_EN[plan] || MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailPromo ? " · special offer" : ""}` : MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : emailPromo ? `Movento — Accès à vie · offre de Noël ${strikeText(`${Number(MOLLIE_PRICES.lifetime)}€`)} → ${EMAIL_PROMO.price}€` : lifetimeDescription(base, offer || downsell)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
-        customerId,
-        // "first" stores the card as a mandate: for a subscription (the
-        // month, the year) the charges that follow; for lifetime, the options
-        // the upsell then charges in one click (chargeSavedCard). Lifetime is
-        // still charged once: no subscription is made for it (_mollie.js).
-        sequenceType: MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first",
-        redirectUrl: `${site}/success?provider=mollie&claim=${claim}${knownEmail ? `&email=${encodeURIComponent(knownEmail)}` : ""}`,
-        // Back on the pricing page with the claim, which is what lets the page
-        // offer the year at the win-back price to someone who left.
-        cancelUrl: `${site}/pricing?left=${claim}`,
-        webhookUrl: `${site}/api/mollie-webhook`,
-        locale: localeOf(req),
-        // `base`: the plan's own price, which the renewals charge; the
-        // options are paid once, with this first payment only.
-        // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
-        // copies a day (api/prompt.js), carried to the subscription.
-        metadata: { plan, claim, base: String(base), ...(ab ? { ab } : {}), ...(plan === "m1" || plan === "m3" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
-      },
-    });
+    const payment = await openPayment(currencyOf(req), (currency) => ({
+      amount: amountIn(amount, currency),
+      description: inEnglish(req) ? `Movento — ${MOLLIE_PACK_SIZES[plan] ? `${MOLLIE_PACK_SIZES[plan]} prompts` : PLAN_EN[plan] || MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailPromo ? " · special offer" : ""}` : MOLLIE_PACK_SIZES[plan] ? `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts` : plan === "lifetime" ? (testCode ? "Movento — Accès à vie · code de test" : emailPromo && currency === "EUR" ? `Movento — Accès à vie · offre de Noël ${strikeText(`${Number(MOLLIE_PRICES.lifetime)}€`)} → ${EMAIL_PROMO.price}€` : lifetimeDescription(base, offer || downsell || emailPromo, currency)) : plan === "lifetime_plus" ? lifetimeDescription(base, offer, currency).replace("Accès à vie", "Accès à vie + options") : `Movento — ${MOLLIE_PLAN_LABELS[plan]}${offer || downsell ? " · offre spéciale" : ""}${addonText}`,
+      customerId,
+      // "first" stores the card as a mandate: for a subscription (the
+      // month, the year) the charges that follow; for lifetime, the options
+      // the upsell then charges in one click (chargeSavedCard). Lifetime is
+      // still charged once: no subscription is made for it (_mollie.js).
+      sequenceType: MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first",
+      redirectUrl: `${site}/success?provider=mollie&claim=${claim}${knownEmail ? `&email=${encodeURIComponent(knownEmail)}` : ""}`,
+      // Back on the pricing page with the claim, which is what lets the page
+      // offer the year at the win-back price to someone who left.
+      cancelUrl: `${site}/pricing?left=${claim}`,
+      webhookUrl: `${site}/api/mollie-webhook`,
+      locale: localeOf(req),
+      // `base`: the plan's own price, which the renewals charge; the
+      // options are paid once, with this first payment only.
+      // fairUse: the month sold from 7 Dec 2026 comes with 3 prompt
+      // copies a day (api/prompt.js), carried to the subscription.
+      metadata: { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === "m1" || plan === "m3" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) },
+    }));
     // Kept 60 days: long enough for a buyer who closes the tab and comes back.
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan }, { ex: 60 * 86400 });
     if (ab) await recordAbStart(ab, req.body?.visitor);
     await recordRefCheckout(req.body?.ref, req.body?.visitor);
     const checkoutUrl = payment?._links?.checkout?.href;
     if (!checkoutUrl) throw new Error("Mollie returned no checkout link");
-    return res.json({ checkoutUrl, claim });
+    return res.json({ checkoutUrl, claim, currency: payment.amount?.currency });
   } catch (error) {
     console.error("Mollie checkout failed:", error);
     return res.status(502).json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant.", errorEn: "The payment could not start. Try again in a moment." });

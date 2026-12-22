@@ -1,6 +1,7 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
 import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, lifetimePromptPrice, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
 export const CUSTOM_PROMPTS_REPO = "https://raw.githubusercontent.com/azoklearn/movento/main/prompts/";
@@ -835,6 +836,24 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
   const endsAt = (Number(await redis.get(shownKey)) || now) + MOLLIE_WINBACK.minutes * 60 * 1000;
   if (now > endsAt + grace) return { eligible: false, reason: "offer ended" };
   return { eligible: true, payment, plan, price, regular, expiresAt: new Date(endsAt).toISOString(), endsIn: Math.max(0, Math.round((endsAt - now) / 1000)) };
+}
+
+// A price of ours (in euros) as Mollie takes it, in the currency asked for.
+export const amountIn = (euros, currency) => ({ currency: currencyAsked(currency), value: priceIn(euros, currencyAsked(currency)).toFixed(2) });
+
+// A payment opened in the visitor's currency. Should Mollie refuse the dollars
+// (an account or a method that only takes euros), the same payment in euros
+// rather than none: Mollie's page names the price before it is paid.
+export async function openPayment(currency, bodyIn) {
+  if (currencyAsked(currency) === "USD") {
+    try {
+      return await mollieApi("/payments", { method: "POST", body: bodyIn("USD") });
+    } catch (error) {
+      console.error("Mollie refused a payment in dollars, opened in euros:", error?.message || error);
+      await notifyTelegramOnce(`usd-refused:${new Date().toISOString().slice(0, 10)}`, `⚠️ Mollie a refusé un paiement en dollars : ouvert en euros à la place.\n${String(error?.message || error).slice(0, 300)}`).catch(() => {});
+    }
+  }
+  return mollieApi("/payments", { method: "POST", body: bodyIn("EUR") });
 }
 
 export async function mollieApi(path, { method = "GET", body, fetchImpl = fetch, idempotencyKey } = {}) {

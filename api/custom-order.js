@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { ORDER_MAX_IMAGES, cleanSiteUrl, createOrderDraft, markOrderPaid, publicRequest, readOrder, saveOrderImage } from "./_custom.js";
 import { recordRefCheckout } from "./_refs.js";
-import { CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, methodNotAllowed, mollieApi, mollieReady, normalizeEmail } from "./_shared.js";
+import { CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, amountIn, methodNotAllowed, mollieApi, openPayment, mollieReady, normalizeEmail } from "./_shared.js";
 
 const looksLikeEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
 const IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -60,18 +60,15 @@ export default async function handler(req, res) {
       const site = `https://${host}`;
       const claim = randomBytes(18).toString("base64url");
       const ref = /^[a-z0-9_-]{1,64}$/i.test(String(body.ref || "")) ? String(body.ref).toLowerCase() : "";
-      const payment = await mollieApi("/payments", {
-        method: "POST",
-        body: {
-          amount: { currency: "EUR", value: CUSTOM_ORDER_PRICE.toFixed(2) },
-          description: `Movento — Prompt sur mesure (${order.kind === "brand" ? order.brand : new URL(order.url).hostname})`.slice(0, 250),
-          redirectUrl: `${site}/prompt-sur-mesure?order=${order.id}&k=${order.key}`,
-          cancelUrl: `${site}/prompt-sur-mesure?order=${order.id}&k=${order.key}&left=1`,
-          webhookUrl: `${site}/api/mollie-webhook`,
-          locale: "fr_FR",
-          metadata: { plan: "custom_order", order: order.id, email: order.email, claim, ...(ref ? { ref } : {}), ...(/^[A-Za-z0-9_-]{16,40}$/.test(String(body.visitor || "")) ? { visitor: String(body.visitor) } : {}) },
-        },
-      });
+      const payment = await openPayment(body.currency, (currency) => ({
+        amount: amountIn(CUSTOM_ORDER_PRICE, currency),
+        description: `Movento — ${body.lang === "en" ? "Prompt made to order" : "Prompt sur mesure"} (${order.kind === "brand" ? order.brand : new URL(order.url).hostname})`.slice(0, 250),
+        redirectUrl: `${site}/prompt-sur-mesure?order=${order.id}&k=${order.key}`,
+        cancelUrl: `${site}/prompt-sur-mesure?order=${order.id}&k=${order.key}&left=1`,
+        webhookUrl: `${site}/api/mollie-webhook`,
+        locale: body.lang === "en" ? "en_US" : "fr_FR",
+        metadata: { plan: "custom_order", order: order.id, email: order.email, claim, ...(ref ? { ref } : {}), ...(/^[A-Za-z0-9_-]{16,40}$/.test(String(body.visitor || "")) ? { visitor: String(body.visitor) } : {}) },
+      }));
       await redis.set(`customorder:${order.id}`, { ...order, payment: payment.id }, { ex: 120 * 86400 });
       await recordRefCheckout(ref, body.visitor);
       const checkoutUrl = payment?._links?.checkout?.href;

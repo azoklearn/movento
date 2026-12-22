@@ -11,6 +11,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { abReport } from "./_onboarding-track.js";
+import { inEuros } from "../shared/currency.js";
 import { formatMinorAmount, methodNotAllowed, MOLLIE_PLAN_LABELS, mollieApi, normalizeEmail, paddleApi, paddlePlanOfItems, paddlePriceIds } from "./_shared.js";
 
 export function telegramWebhookSecret(botToken = process.env.TELEGRAM_BOT_TOKEN) {
@@ -155,13 +156,13 @@ export function mollieSubscribersReport(subs, payments = [], now = new Date()) {
   // Charged this month by a subscription (not refunded, not an option).
   const charged = payments
     .filter((p) => p.status === "paid" && p.subscriptionId && !isStudio(p) && p.metadata?.plan !== "addons" && day(p.paidAt || p.createdAt).slice(0, 7) === month)
-    .map((p) => ({ at: day(p.paidAt || p.createdAt), cents: Math.round((Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0)) * 100), plan: planOf(p), email: p.metadata?.email || "" }))
+    .map((p) => ({ at: day(p.paidAt || p.createdAt), cents: Math.round((inEuros(p) - inEuros(p, p.amountRefunded)) * 100), plan: planOf(p), email: p.metadata?.email || "" }))
     .filter((p) => p.cents > 0)
     .sort((a, b) => a.at.localeCompare(b.at));
   // Still to be charged before the month ends.
   const coming = active
     .filter((s) => s.nextPaymentDate && s.nextPaymentDate >= today && s.nextPaymentDate.slice(0, 7) === month)
-    .map((s) => ({ at: s.nextPaymentDate, cents: Math.round(Number(s.amount?.value || 0) * 100), plan: planOf(s), email: s.metadata?.email || "" }))
+    .map((s) => ({ at: s.nextPaymentDate, cents: Math.round(inEuros(s) * 100), plan: planOf(s), email: s.metadata?.email || "" }))
     .sort((a, b) => a.at.localeCompare(b.at));
   const sum = (rows) => rows.reduce((t, r) => t + r.cents, 0);
   const line = (r) => `• ${ddmm(r.at)} · ${r.plan} · ${euros(r.cents)}${r.email ? ` · ${r.email}` : ""}`;
@@ -227,8 +228,8 @@ export function clientReport({ email, access, discovery, payments = [], subscrip
     for (const p of paid) {
       const amount = Number(p.amount?.value || 0);
       const back = Number(p.amountRefunded?.value || 0);
-      total += amount;
-      refunded += back;
+      total += inEuros(p);
+      refunded += inEuros(p, p.amountRefunded);
       const plan = MOLLIE_PLAN_LABELS[p.metadata?.plan] || (p.subscriptionId ? "Renouvellement" : p.metadata?.plan || p.description || "?");
       lines.push(`• ${atParis(p.paidAt || p.createdAt)} · ${plan}${p.sequenceType === "recurring" ? " 🔁" : ""} · ${euros(amount, p.amount?.currency)}${back ? ` · remboursé ${euros(back, p.amount?.currency)}` : ""}`);
     }

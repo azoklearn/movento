@@ -10,6 +10,7 @@ import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
 import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
@@ -120,6 +121,24 @@ const lang = (() => {
 // Keep the declared language in step with what is actually rendered.
 try { document.documentElement.lang = lang; } catch { /* no DOM (SSR/tests) */ }
 function t(en, fr) { return lang === "fr" ? fr : en; }
+// The visitor's currency: dollars in the United States, euros elsewhere
+// (shared/currency.js). ?devise=usd or ?devise=eur shows the other one for as
+// long as the tab is open. Robots read euros, as declared in index.html.
+const CURRENCY = (() => {
+  try {
+    if (window.location.pathname === "/admin") return "EUR";
+    let asked = String(new URLSearchParams(window.location.search).get("devise") || "").toUpperCase();
+    if (asked === "USD" || asked === "EUR") window.sessionStorage.setItem("movento_devise", asked);
+    else asked = window.sessionStorage.getItem("movento_devise") || "";
+    if (asked) return asked;
+  } catch { /* no storage: by the place */ }
+  try {
+    if (/bot|crawl|spider|lighthouse|google-inspection/i.test(window.navigator.userAgent)) return "EUR";
+    return inUnitedStates(Intl.DateTimeFormat().resolvedOptions().timeZone) ? "USD" : "EUR";
+  } catch { return "EUR"; }
+})();
+// The round figures of a sentence ("€800 to €2,000"), in that currency.
+const inTheirs = (text) => (CURRENCY === "USD" ? text.replace(/€/g, "$") : text);
 // API errors ship in both languages; show the visitor theirs.
 function apiError(data, fallback) {
   const message = lang === "fr" ? data?.error : data?.errorEn || data?.error;
@@ -1202,8 +1221,10 @@ const PRICE_MONTHLY = 21.99;
 // A price the way an invoice writes it: two decimals when the figure has any,
 // none when it is round. 29.9 has to read "29,90€" — a price a digit short
 // reads as a typo, which is the last thing a buy button should look like.
-const eur = (n) => {
-  const s = Number.isInteger(Number(n)) ? String(Number(n)) : Number(n).toFixed(2);
+const eur = (euros) => {
+  const n = priceIn(euros, CURRENCY);
+  const s = Number.isInteger(n) ? String(n) : n.toFixed(2);
+  if (CURRENCY === "USD") return t(`$${s}`, `${s.replace(".", ",")} $`);
   return t(`€${s}`, `${s.replace(".", ",")}€`);
 };
 // "soit 0,63€ par jour" — the smallest way to read a price, and the reason a
@@ -2345,7 +2366,7 @@ function WinbackOffer({ claim: explicit = "" }) {
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan: offer.plan, offer: claim, ...(cameBack ? { left: true } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan: offer.plan, offer: claim, ...(cameBack ? { left: true } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("winback_taken", { plan: offer.plan });
@@ -2453,7 +2474,7 @@ function ExitOffer({ blocked = false }) {
     setError("");
     try {
       const known = getStoredLeadEmail() || getStoredAccessEmail();
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("exit_offer_taken", { plan });
@@ -2636,7 +2657,7 @@ const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).re
 // the account page, and to members as they arrive. In their own file, loaded
 // only when one of these is shown.
 let upsellKit = null;
-const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
+const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
 const UpsellOptions = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsPanel })));
 const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsSheet })));
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
@@ -2862,7 +2883,7 @@ const PROMPT_PACKS = [
 
 // To Mollie's page for a pack; throws with the message to show.
 async function openPackCheckout(id) {
-  const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan: id }) });
+  const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan: id }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
   track("pack_checkout_opened", { pack: id });
@@ -2939,7 +2960,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
     setSt({ loading: true, error: "" });
     try {
       const known = cleanEmail(prefillEmail || "");
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitor: visitorId(), plan: plan.id, ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.noelKey ? { promo: plan.noelKey } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), plan: plan.id, ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(plan.addons?.length ? { addons: plan.addons } : {}), ...(plan.welcomeToken ? { welcome: plan.welcomeToken } : {}), ...(plan.noelKey ? { promo: plan.noelKey } : {}), ...(plan.id === "lifetime" && testCode() ? { code: testCode() } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       track("checkout_opened_on_mollie", { plan: plan.id, addons: (plan.addons || []).join("+") || "none" });
@@ -5447,7 +5468,7 @@ function UpgradeOffer({ email }) {
     let live = true;
     (async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email }) });
+        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY }) });
         const d = await r.json().catch(() => ({}));
         if (!live) return;
         if (r.status === 401) return setQuote({ loading: false, signIn: true });
@@ -5463,7 +5484,7 @@ function UpgradeOffer({ email }) {
     if (paying.loading) return;
     setPaying({ loading: true, error: "" });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency: CURRENCY }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.checkoutUrl) { track("upgrade_checkout", { price: d.price }); window.location.assign(d.checkoutUrl); return; }
       setPaying({ loading: false, error: apiError(d, t("The payment could not start.", "Le paiement n'a pas pu démarrer.")) });
@@ -5564,7 +5585,7 @@ function CustomOrderForm() {
         window.localStorage.setItem(CUSTOM_ORDERS_KEY, JSON.stringify([{ order, key, at: Date.now(), what: kind === "brand" ? brand : url }, ...saved].slice(0, 10)));
         window.localStorage.setItem("movento_lead_email", cleanEmail(email));
       } catch {}
-      const { checkoutUrl } = await post({ action: "checkout", order, key, visitor: visitorId(), ref: getRef() || undefined });
+      const { checkoutUrl } = await post({ action: "checkout", lang, currency: CURRENCY, order, key, visitor: visitorId(), ref: getRef() || undefined });
       track("custom_order_checkout", { kind, images: images.length, ...refProps() });
       window.location.assign(checkoutUrl);
     } catch (err) {
@@ -5708,7 +5729,7 @@ function CustomOrderStatus({ id, k, left }) {
   async function retry() {
     setBusy(true);
     try {
-      const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "checkout", order: id, key: k, visitor: visitorId() }) });
+      const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "checkout", lang, currency: CURRENCY, order: id, key: k, visitor: visitorId() }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start.", "Le paiement n'a pas pu démarrer.")));
       window.location.assign(d.checkoutUrl);
@@ -5867,7 +5888,7 @@ function AccountContent({ email }) {
     setPay({ loading: true, error: "" });
     track("addons_checkout_after", { addons: chosen.join("+") });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, visitor: visitorId(), plan: "addons", email, addons: chosen }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), plan: "addons", email, addons: chosen }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
       window.location.assign(d.checkoutUrl);
@@ -6887,7 +6908,7 @@ function StartQuiz() {
   // QUIZ_SITE_PRICE each.
   const monthly = answers.income;
   const sites = quizSitesFor(answers.income);
-  const euros = (n) => `${new Intl.NumberFormat(lang === "en" ? "en-GB" : "fr-FR").format(n)} €`;
+  const euros = (n) => inTheirs(lang === "en" ? `€${new Intl.NumberFormat("en-US").format(n)}` : `${new Intl.NumberFormat("fr-FR").format(n)} €`);
   const sells = answers.goal === "clients" || answers.goal === "agency";
   const reaction = answers.income <= 1000 ? t("A good start.", "Un bon début.") : answers.income <= 3000 ? t("A real side income.", "Un vrai complément de revenu.") : answers.income <= 6000 ? t("Ambitious. We like it.", "Ambitieux, on aime.") : t("An agency's pace.", "Un rythme d'agence.");
 
@@ -6979,7 +7000,7 @@ function StartQuiz() {
           {/* Then the same goal counted in sites: what it takes. */}
           <div className="mt-6 flex items-center justify-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
             <span className="text-[28px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white">{sites}</span>
-            <span className="text-left text-[13.5px] leading-5 text-white/60">{sites > 1 ? t("sites a month", "sites par mois") : t("site a month", "site par mois")}<br /><span className="text-white/40">{t(`at €${QUIZ_SITE_PRICE} a site (an estimate)`, `à ${QUIZ_SITE_PRICE} € le site (estimation)`)}</span></span>
+            <span className="text-left text-[13.5px] leading-5 text-white/60">{sites > 1 ? t("sites a month", "sites par mois") : t("site a month", "site par mois")}<br /><span className="text-white/40">{t(`at ${inTheirs("€")}${QUIZ_SITE_PRICE} a site (an estimate)`, `à ${QUIZ_SITE_PRICE} ${inTheirs("€")} le site (estimation)`)}</span></span>
           </div>
         </motion.div>
         <button type="button" onClick={() => { track("quiz_answer", { question: "income", answer: answers.income, sites }); next(); }} className={bigButton}>{t("Continue", "Continuer")} <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
@@ -6992,7 +7013,7 @@ function StartQuiz() {
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.1 }} className="mt-8 rounded-[22px] bg-[#0a0a0c] px-5 py-4 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">{t("Your goal", "Ton objectif")}</p>
           <p className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-white">{t(`${euros(answers.income)} a month`, `${euros(answers.income)} par mois`)}</p>
-          <p className="mt-1 text-[13.5px] text-white/50">{t(`${sites} site${sites > 1 ? "s" : ""} at €${QUIZ_SITE_PRICE}`, `${sites} site${sites > 1 ? "s" : ""} à ${QUIZ_SITE_PRICE} €`)}{type ? ` · ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}` : ""}</p>
+          <p className="mt-1 text-[13.5px] text-white/50">{t(`${sites} site${sites > 1 ? "s" : ""} at ${inTheirs("€")}${QUIZ_SITE_PRICE}`, `${sites} site${sites > 1 ? "s" : ""} à ${QUIZ_SITE_PRICE} ${inTheirs("€")}`)}{type ? ` · ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}` : ""}</p>
         </motion.div>
         <QuizCommit onDone={() => { track("quiz_committed", { income: answers.income, sites }); next(); }} />
       </>
@@ -7079,7 +7100,7 @@ function StartQuiz() {
                     : t(`${availablePrompts.length} designs: landing pages, shops, portfolios`, `${availablePrompts.length} designs : landing pages, boutiques, portfolios`),
                   t("Every new prompt included, for life", "Tous les nouveaux prompts inclus, à vie"),
                   answers.level === "dev" ? t("Clean code you can take further", "Un code propre que tu peux pousser plus loin") : t("Not a line of code to write", "Aucune ligne de code à écrire"),
-                  t(`Your goal: ${euros(monthly)} a month, ${sites} site${sites > 1 ? "s" : ""} at €${QUIZ_SITE_PRICE}`, `Ton objectif : ${euros(monthly)} par mois, soit ${sites} site${sites > 1 ? "s" : ""} à ${QUIZ_SITE_PRICE} €`),
+                  t(`Your goal: ${euros(monthly)} a month, ${sites} site${sites > 1 ? "s" : ""} at ${inTheirs("€")}${QUIZ_SITE_PRICE}`, `Ton objectif : ${euros(monthly)} par mois, soit ${sites} site${sites > 1 ? "s" : ""} à ${QUIZ_SITE_PRICE} ${inTheirs("€")}`),
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3 text-[14.5px] leading-6 text-white/75"><span className="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-white/10 text-white"><Icon name="tick" className="h-3 w-3" /></span>{line}</li>
                 ))}
@@ -8449,7 +8470,7 @@ function CgvPage() {
           <li>Plusieurs options prises en un seul paiement : « On adapte le prompt » et « On trouve tes clients » ensemble pour {eur(UPSELL_PAIR_PRICE)} ; ces deux options et Movento MCP ensemble pour {eur(UPSELL_ALL_PRICE)}.</li>
           <li>Abonnement 3 mois : {eur(PRICE_QUARTER)}, renouvelé tous les 3 mois jusqu'à résiliation, avec un usage raisonnable de {MONTHLY_DAILY_COPIES} copies de prompt par jour. Les abonnements 3 mois souscrits avant le 22 décembre 2026, ou à un prix d'offre, se renouvellent au prix de leur souscription.</li>
         </ul>
-        <p>Les prix sont indiqués en euros, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
+        <p>Les prix sont indiqués en euros, ou en dollars américains pour les visiteurs situés aux États-Unis, qui paient alors dans cette monnaie (les mêmes montants, sauf l'accès à vie de Noël, à 149 $), toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
       </div>
       <div>
         <h2>4. Commande et paiement</h2>
@@ -8732,7 +8753,7 @@ function PriceAnchor({ onPick }) {
       <SectionHead
         eyebrow={t("The math", "Le calcul")}
         title={t("A website sells", "Un site se vend")}
-        tail={t("for €800 to €2,000.", "entre 800 et 2 000 €.")}
+        tail={inTheirs(t("for €800 to €2,000.", "entre 800 et 2 000 €."))}
         stack
         lede={t("That is what a freelancer or a small agency charges for one showcase site. Movento costs a fraction of it, and you can deliver as many as you like.", "C'est ce qu'un freelance ou une petite agence facture pour un seul site vitrine. Movento coûte une fraction de ce prix, et tu en livres autant que tu veux.")}
       />
@@ -8740,7 +8761,7 @@ function PriceAnchor({ onPick }) {
       <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} className="mt-12 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-4">
         <div className="flex flex-col rounded-[24px] bg-[#0c0c0e] p-7 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] md:p-8">
           <p className="text-[12.5px] font-medium text-white/45">{t("One custom-made site", "Un site fait sur mesure")}</p>
-          <p className="mt-4 text-4xl font-semibold tracking-[-0.045em] text-white/55 md:text-5xl">{t("€800 – €2,000", "800 – 2 000 €")}</p>
+          <p className="mt-4 text-4xl font-semibold tracking-[-0.045em] text-white/55 md:text-5xl">{inTheirs(t("€800 – €2,000", "800 – 2 000 €"))}</p>
           <ul className="mt-5 space-y-2 text-sm leading-6 text-white/45">
             <li className="flex items-start gap-2"><Icon name="close" className="mt-1.5 h-3.5 w-3.5 flex-none text-white/30" /> {t("Per site, every time", "Par site, à chaque fois")}</li>
             <li className="flex items-start gap-2"><Icon name="close" className="mt-1.5 h-3.5 w-3.5 flex-none text-white/30" /> {t("Two to six weeks of back-and-forth", "Deux à six semaines d'allers-retours")}</li>
@@ -9231,7 +9252,7 @@ function PricingPage() {
     track("card_test_view", { variant: page.variant });
   }, [page]);
   const packsOnSale = PROMPT_PACKS_ON_SALE && CHECKOUT_PROVIDER_PUBLIC === "mollie";
-  const frEuros = (n) => `${new Intl.NumberFormat("fr-FR").format(n)}\u00a0€`;
+  const frEuros = (n) => inTheirs(`${new Intl.NumberFormat("fr-FR").format(n)}\u00a0€`);
 
   function onUnlocked(email, info = {}) {
     window.localStorage.setItem("movento_access_email", email);
@@ -9255,13 +9276,13 @@ function PricingPage() {
   // against. With one offer left there is no comparison to draw, so the line
   // states what you get and what you are committing to.
   const lede = !MONTH_ONLY && fromOnboarding?.pour === "shop"
-            ? t(`No need for €${new Intl.NumberFormat("en-US").format(fromOnboarding.budget || 2000)}: all ${availablePrompts.length} premium designs, for life, paid once.`, `Pas besoin de ${frEuros(fromOnboarding.budget || 2000)} : les ${availablePrompts.length} designs premium, à vie, payés une fois.`)
+            ? t(`No need for ${inTheirs("€")}${new Intl.NumberFormat("en-US").format(fromOnboarding.budget || 2000)}: all ${availablePrompts.length} premium designs, for life, paid once.`, `Pas besoin de ${frEuros(fromOnboarding.budget || 2000)} : les ${availablePrompts.length} designs premium, à vie, payés une fois.`)
             : !MONTH_ONLY && fromOnboarding?.pour === "pro"
-            ? t(`To reach €${new Intl.NumberFormat("en-US").format(fromOnboarding.income || 3000)} a month: all ${availablePrompts.length} premium designs and every one added next, for life. One payment.`, `Pour viser ${frEuros(fromOnboarding.income || 3000)} par mois : les ${availablePrompts.length} designs premium et tous ceux à venir, à vie. Un seul paiement.`)
+            ? t(`To reach ${inTheirs("€")}${new Intl.NumberFormat("en-US").format(fromOnboarding.income || 3000)} a month: all ${availablePrompts.length} premium designs and every one added next, for life. One payment.`, `Pour viser ${frEuros(fromOnboarding.income || 3000)} par mois : les ${availablePrompts.length} designs premium et tous ceux à venir, à vie. Un seul paiement.`)
             : !MONTH_ONLY && fromQuiz
             ? (() => {
                 const forType = fromQuiz.type ? ` ${t("building sites", "avec des sites")} ${fromQuiz.type.label.charAt(0).toLowerCase() + fromQuiz.type.label.slice(1)}` : "";
-                const goal = fromQuiz.income ? t(`To reach €${new Intl.NumberFormat("en-US").format(fromQuiz.income)} a month${forType}`, `Pour viser ${new Intl.NumberFormat("fr-FR").format(fromQuiz.income)} € par mois${forType}`) : t(`For your goal${forType}`, `Pour ton objectif${forType}`);
+                const goal = fromQuiz.income ? t(`To reach ${inTheirs("€")}${new Intl.NumberFormat("en-US").format(fromQuiz.income)} a month${forType}`, `Pour viser ${frEuros(fromQuiz.income)} par mois${forType}`) : t(`For your goal${forType}`, `Pour ton objectif${forType}`);
                 return t(`${goal}: lifetime access. All ${availablePrompts.length} prompts and every one added next, and you can add the options that find your clients. You pay once and keep it all.`, `${goal} : l'accès à vie. Les ${availablePrompts.length} prompts et tous ceux à venir, et tu peux y ajouter les options qui te trouvent tes clients. Tu paies une fois et tu gardes tout.`);
               })()
             : isSinglePlan
@@ -9304,7 +9325,7 @@ function PricingPage() {
             <PricingCard
               t={t} eur={eur} count={availablePrompts.length} daily={MONTHLY_DAILY_COPIES} refundDays={LEGAL.refundDays} names={siteNames()}
               prices={{ life: noelActive ? EMAIL_PROMO.price : welcomeActive ? PRICE_LIFETIME - 10 : PRICE_LIFETIME, m3: termOf("m3").price, packs: packsOnSale ? Object.fromEntries(PROMPT_PACKS.map((p) => [p.size, p.price])) : {} }}
-              lifeNote={noelActive ? t("your price until December 25", "jusqu'au 25 décembre") : LIFETIME_RISES ? t(`${eur(PRICE_LIFETIME_STANDARD)} on December 26`, `${String(eur(PRICE_LIFETIME_STANDARD)).replace("€", "\u00a0€")} le 26 décembre`) : ""}
+              lifeNote={noelActive ? t("your price until December 25", "jusqu'au 25 décembre") : LIFETIME_RISES ? t(`${eur(PRICE_LIFETIME_STANDARD)} on December 26`, `${String(eur(PRICE_LIFETIME_STANDARD)).replace(/\s?([€$])/, "\u00a0$1")} le 26 décembre`) : ""}
               from={fromPrompt ? { name: fromPrompt.title.split(/ [—–] /)[0], src: `/seo-img/${slugify(fromPrompt.title)}.webp` } : null}
               busy={Boolean(checkoutPlan)}
               onPick={(offer) => track("card_offer_picked", { offer })}
@@ -9365,7 +9386,7 @@ function PricingPage() {
           </h1>
           <p className="mx-auto mt-3 max-w-[30rem] sm:mt-5 text-[16px] leading-7 text-white/55 sm:text-[17px]">{lede}</p>
           {noelActive && (
-            <p className="mx-auto mt-4 w-fit max-w-full rounded-full border border-emerald-300/30 bg-emerald-300/[0.08] px-4 py-1.5 text-center text-xs font-medium text-emerald-100">{t(`Your Christmas offer is applied: lifetime access at €${EMAIL_PROMO.price} instead of €${PRICE_LIFETIME}, until December 25.`, `Ton offre de Noël est appliquée : l'accès à vie à ${EMAIL_PROMO.price} € au lieu de ${PRICE_LIFETIME} €, jusqu'au 25 décembre.`)}</p>
+            <p className="mx-auto mt-4 w-fit max-w-full rounded-full border border-emerald-300/30 bg-emerald-300/[0.08] px-4 py-1.5 text-center text-xs font-medium text-emerald-100">{t(`Your Christmas offer is applied: lifetime access at ${eur(EMAIL_PROMO.price)} instead of ${eur(PRICE_LIFETIME)}, until December 25.`, `Ton offre de Noël est appliquée : l'accès à vie à ${eur(EMAIL_PROMO.price)} au lieu de ${eur(PRICE_LIFETIME)}, jusqu'au 25 décembre.`)}</p>
           )}
           {typeof window !== "undefined" && testCode() && (
             <p className="mx-auto mt-4 w-fit rounded-full border border-amber-300/30 bg-amber-300/[0.08] px-4 py-1.5 text-xs font-medium text-amber-100">{t("Test code: lifetime access is charged €1 at checkout.", "Code de test : l'accès à vie est facturé 1 € au paiement.")}</p>
