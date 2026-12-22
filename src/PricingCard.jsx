@@ -44,7 +44,7 @@ const nbsp = "\u00a0";
 // `from`: { name, src }, the site of the prompt the visitor was copying;
 // `names`: every site's name, for the engraving; `onBuy(offer)` resolves once
 // the checkout is open, or throws with the message to show.
-export default function PricingCard({ t, eur, count, daily, refundDays, prices, lifeNote, from, names, onBuy, onPick, busy = false }) {
+export default function PricingCard({ t, eur, each, count, daily, refundDays, prices, lifeNote, from, names, onBuy, onPick, busy = false }) {
   const packs = Object.keys(prices.packs || {});
   const [offer, setOffer] = useState("life");
   const [buying, setBuying] = useState(false);
@@ -57,7 +57,8 @@ export default function PricingCard({ t, eur, count, daily, refundDays, prices, 
   const lastPack = useRef(packs.includes("5") ? "5" : packs[0]);
   if (isPack) lastPack.current = offer;
 
-  const euro = (n) => t(eur(n), String(eur(n)).replace(/\s?([€$])/, `${nbsp}$1`));
+  const spaced = (tag) => t(tag, String(tag).replace(/\s?([€$])/, `${nbsp}$1`));
+  const euro = (n) => spaced(eur(n));
   const texts = {
     life: {
       name: t("Lifetime", "À vie"), price: prices.life,
@@ -73,7 +74,7 @@ export default function PricingCard({ t, eur, count, daily, refundDays, prices, 
     },
     ...Object.fromEntries(packs.map((n) => [n, {
       name: t(`${n} prompts`, `${n} prompts`), price: prices.packs[n],
-      notes: [t("paid once", "payé une fois"), t(`${eur(prices.packs[n] / n)} each`, `${euro(prices.packs[n] / n)} pièce`)],
+      notes: [t("paid once", "payé une fois"), t(`${each(prices.packs[n], n)} each`, `${spaced(each(prices.packs[n], n))} pièce`)],
       get: [t("You pick", "Tu choisis"), t(`any ${n} of the ${count} prompts, for life`, `${n} prompts parmi les ${count}, à toi à vie`)],
       buy: t(`Get ${n} prompts`, `Prendre ${n} prompts`),
     }])),
