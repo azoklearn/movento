@@ -2638,43 +2638,48 @@ const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
 const upsellLeft = (held) => UPSELL_IDS.filter((id) => !(held || []).includes(id));
 
-// The launch of the MCP, full screen, for members who do not have it; the
-// other options, in a sheet, for those who do. By itself once, then once more
-// a week later; the "MCP" of the bar opens it whenever it is asked for.
-const MEMBER_OFFER_KEY = "movento_member_offer:";
+// The options, offered to everyone with a paid access, less those they have:
+// the full-screen launch while the MCP is one of them, a sheet once it is not.
+// By itself on whatever page they come to, then once more a week later; the
+// "MCP" of the bar opens the launch on the MCP whenever it is asked for.
+const MEMBER_OFFER_KEY = "movento_member_options";
 const MEMBER_OFFER_AGAIN = 7 * 86400000;
 const OPEN_MCP = "movento:open-mcp";
-function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200 }) {
+function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200, onBought = () => window.location.reload() }) {
   const [show, setShow] = useState("");
+  const bought = useRef(false);
   const left = upsellLeft(held);
-  const what = !active || !email || !left.length ? "" : left.includes("mcp") ? "mcp" : "options";
+  const what = !active || !email || !left.length ? "" : left.includes("mcp") ? "launch" : "options";
   useEffect(() => {
     if (!what) return undefined;
     let alive = true;
-    const open = async () => {
+    const open = async (how) => {
       // The first images in hand, so nothing appears half drawn.
-      await Promise.race([Promise.all([loadUpsell(), ...(what === "mcp" ? SHOTS : SHOTS.slice(0, 10)).map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })]), new Promise((ok) => setTimeout(ok, 2500))]);
-      if (alive) setShow(what);
+      await Promise.race([Promise.all([loadUpsell(), ...(what === "launch" ? SHOTS : SHOTS.slice(0, 10)).map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })]), new Promise((ok) => setTimeout(ok, 2500))]);
+      if (alive) setShow(what === "launch" ? how : what);
     };
-    window.addEventListener(OPEN_MCP, open);
+    const asked = () => open("mcp");
+    window.addEventListener(OPEN_MCP, asked);
     let seen = { n: 0, at: 0 };
-    try { seen = JSON.parse(window.localStorage.getItem(MEMBER_OFFER_KEY + what)) || seen; } catch {}
+    try { seen = JSON.parse(window.localStorage.getItem(MEMBER_OFFER_KEY)) || seen; } catch {}
     let timer = 0;
     if (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN) {
-      timer = setTimeout(() => {
+      timer = setTimeout(function tryOpen() {
         // Not over a window the page opened first, nor over an open prompt.
-        if (document.querySelector("[role=dialog][aria-modal=true]")) return;
-        try { window.localStorage.setItem(MEMBER_OFFER_KEY + what, JSON.stringify({ n: seen.n + 1, at: Date.now() })); } catch {}
-        open();
+        if (document.querySelector("[role=dialog][aria-modal=true]")) { timer = setTimeout(tryOpen, 1500); return; }
+        try { window.localStorage.setItem(MEMBER_OFFER_KEY, JSON.stringify({ n: seen.n + 1, at: Date.now() })); } catch {}
+        open("all");
       }, delay);
     }
-    return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, open); };
+    return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, asked); };
   }, [what, delay]);
   if (!show) return null;
-  const close = () => setShow("");
+  // Something was bought: by default the page is read again, with it open.
+  const close = () => { setShow(""); if (bought.current) onBought(); };
+  const settled = (how) => { if (how === "added") bought.current = true; };
   return (
     <React.Suspense fallback={null}>
-      {show === "mcp" ? <McpLaunch email={email} held={held} fairUse={fairUse} onClose={close} /> : <OptionsSheet email={email} held={held} onClose={close} />}
+      {show === "options" ? <OptionsSheet email={email} held={held} onClose={close} onSettled={settled} /> : <McpLaunch all={show === "all"} email={email} held={held} fairUse={fairUse} onClose={close} onSettled={settled} />}
     </React.Suspense>
   );
 }
@@ -4096,6 +4101,10 @@ function MoventoPages() {
   // On a plan with a few prompts a day (the 3 months): said before the MCP is
   // bought, as it shares that count.
   const [fairUse, setFairUse] = useState(false);
+  // On a seat of someone else's access: the options are theirs to buy.
+  const [inTeam, setInTeam] = useState(false);
+  // Back from paying for an option: read once, the account page clears it.
+  const [backFromPaying] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("paid"));
   // A buyer who has not said where they found Movento (asked on /success
   // since 11 Dec 2026): asked again on their visits until they answer.
   const [askDiscovery, setAskDiscovery] = useState(false);
@@ -4333,6 +4342,7 @@ function MoventoPages() {
       setPromptCredits(credits);
       setMyAddons(Array.isArray(data.addons) ? data.addons : []);
       setFairUse(Boolean(data.fairUse));
+      setInTeam(Boolean(data.team));
       setAskDiscovery(data.auth === "ok" && data.discovered === false && (Boolean(data.hasAccess) || (Array.isArray(data.owned) && data.owned.length > 0)));
 
       if (data.hasAccess) {
@@ -4532,20 +4542,24 @@ function MoventoPages() {
   if (legalPath === "/cgv") return <CgvPage />;
   if (legalPath === "/remboursement") return <RefundPage />;
   if (legalPath === "/confidentialite") return <PrivacyPage />;
-  if (isPricingPage) return <PricingPage />;
-  if (isCustomOrderPage) return <CustomOrderPage />;
-  if (isTikTokPage) return <TikTokPage />;
-  if (isChoosePage) return <ChoosePromptsPage />;
+  // On every page a member comes to. Not when back from paying for an option
+  // (?paid=), nor on /success, which waits for the access to open.
+  const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} />;
+  const withOffers = (page) => <>{page}{memberOffers}</>;
+  if (isPricingPage) return withOffers(<PricingPage />);
+  if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
+  if (isTikTokPage) return withOffers(<TikTokPage />);
+  if (isChoosePage) return withOffers(<ChoosePromptsPage />);
   if (isSubscriptionPage) return <SubscriptionPage />;
   if (isPaddleTestPage) return <PaddleTestPage />;
   if (isSuccessPage) return <SuccessPage />;
-  if (isBackgroundsPage) return <BackgroundsPage hasAccess={hasPremiumAccess} />;
-  if (isKitPage) return <KitPage />;
-  if (isTeamPage) return <TeamPage />;
-  if (isLeadsPage) return <LeadsPage />;
-  if (isAiPage) return <AiPage />;
-  if (isCustomPage) return <CustomPage />;
-  if (isAccountPage) return <AccountPage />;
+  if (isBackgroundsPage) return withOffers(<BackgroundsPage hasAccess={hasPremiumAccess} />);
+  if (isKitPage) return withOffers(<KitPage />);
+  if (isTeamPage) return withOffers(<TeamPage />);
+  if (isLeadsPage) return withOffers(<LeadsPage />);
+  if (isAiPage) return withOffers(<AiPage />);
+  if (isCustomPage) return withOffers(<CustomPage />);
+  if (isAccountPage) return withOffers(<AccountPage />);
   if (isUpgradePage) return <UpgradePage />;
   if (isStartPage) return <StartQuiz />;
 
@@ -4619,7 +4633,7 @@ function MoventoPages() {
         )}
       </AnimatePresence>
       <SiteNav query={query} setQuery={setQuery} member={hasPremiumAccess && !trialActive} hasMcp={myAddons.includes("mcp")} />
-      <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive} />
+      {memberOffers}
       <DiscoveryPrompt active={askDiscovery && !trialActive} />
 
       <LandingHero />
@@ -7652,7 +7666,7 @@ function SuccessPage() {
       {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
       {/* The MCP, shown to a new member once their access is open. */}
-      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} />
+      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => setUpsellDone(true)} />
       <div className="pointer-events-none fixed inset-0">
         <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-5%] h-[400px] w-[400px] rounded-full bg-white/[0.04] blur-[120px]" />
