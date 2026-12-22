@@ -9,7 +9,7 @@ import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
 const EASE = [0.22, 1, 0.36, 1];
 const FILM = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4";
 
-export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, promptCount, aiEdits, prices }) {
+export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, gap, promptCount, aiEdits, prices }) {
   const priceOf = (id) => (id === "mcp" ? MCP_PRICE : prices[id] || 0);
   const OPTIONS = {
     mcp: {
@@ -169,7 +169,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     const hint = offers.length === 1 ? t("Paid once, no subscription.", "Payé une fois, sans abonnement.")
       : free ? t("Same price if you take all three.", "Au même prix, tu peux prendre les trois.")
       : every ? (sum.total < sum.separate ? t(`Together instead of ${eur(sum.separate)} separately. Paid once.`, `Ensemble, au lieu de ${eur(sum.separate)} séparément. Payé une fois.`) : t("Paid once, no subscription.", "Payé une fois, sans abonnement."))
-      : t(`${eur(all.total - sum.total)} more and you have ${offers.length === 2 ? "both" : "all three"}.`, `Pour ${eur(all.total - sum.total)} de plus, tu as ${offers.length === 2 ? "les deux" : "les trois"}.`);
+      : t(`${gap(all.total, sum.total)} more and you have ${offers.length === 2 ? "both" : "all three"}.`, `Pour ${gap(all.total, sum.total)} de plus, tu as ${offers.length === 2 ? "les deux" : "les trois"}.`);
 
     return (
       <div data-post-purchase>

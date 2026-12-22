@@ -27,7 +27,7 @@ import { Redis } from "@upstash/redis";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, INCLUDED_ADDONS, parseAddons, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, mollieWinbackEligibility, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
-import { currencyAsked, priceIn } from "../shared/currency.js";
+import { EUR_USD, currencyAsked, priceIn } from "../shared/currency.js";
 import { abTag, recordAbStart } from "./_onboarding-track.js";
 import { recordRefCheckout } from "./_refs.js";
 
@@ -210,7 +210,7 @@ async function addonsCheckout(req, res, email) {
 // Mollie customers and those recorded for it since (mollie:packpaid:<email>,
 // api/_mollie.js), each one only if it was credited to this same email.
 const UPGRADE_MIN = 1;
-async function packsPaidBy(email) {
+async function packsPaidBy(email, currency) {
   const r = Redis.fromEnv();
   const record = await redisGetAccessRecord(email).catch(() => null);
   const customers = [...new Set([String((await r.get(`mollie:customer:${email}`).catch(() => "")) || ""), String(record?.customerId || "")])].filter((c) => /^cst_[A-Za-z0-9]+$/.test(c));
@@ -231,12 +231,14 @@ async function packsPaidBy(email) {
     const size = MOLLIE_PACK_SIZES[p.metadata?.plan];
     if (!size || p.status !== "paid") continue;
     if (normalizeEmail(await r.get(`mollie:packdone:${p.id}`).catch(() => "")) !== email) continue;
-    const net = Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0);
+    const paidIn = p.amount?.currency || "EUR";
+    const left = Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0);
+    // Bought in one currency, upgraded in the other: at the site's rate.
+    const net = paidIn === currency ? left : currency === "USD" ? priceIn(left, "USD") : left / EUR_USD;
     if (net > 0) packs.push({ size, amount: Number(net.toFixed(2)), paidAt: p.paidAt || p.createdAt || null });
   }
   return packs.sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt)));
 }
-// A pack paid in one currency counts for the same figure in the other.
 async function upgradeQuote(email, currency) {
   if (RETIRED_PLANS.has("lifetime") || checkoutProviderFor("lifetime") !== "mollie" || !mollieReady()) return { status: 410, body: { error: "L'accès à vie n'est pas en vente en ce moment.", errorEn: "Lifetime access is not on sale right now." } };
   const record = await redisGetAccessRecord(email);
@@ -245,7 +247,7 @@ async function upgradeQuote(email, currency) {
   // that one is done by hand, with the subscription stopped.
   if (record?.subscriptionId) return { status: 409, body: { error: "Ton email a un abonnement en cours : écris-nous, on passe ton accès à vie à la main.", errorEn: "Your email has a running subscription: write to us and we will switch you to lifetime by hand.", contact: true } };
   const lifetime = priceIn(MOLLIE_PRICES.lifetime, currency);
-  const packs = await packsPaidBy(email);
+  const packs = await packsPaidBy(email, currency);
   const credit = Number(packs.reduce((sum, p) => sum + p.amount, 0).toFixed(2));
   const price = Number((lifetime - credit).toFixed(2));
   if (credit > 0 && price < UPGRADE_MIN) return { status: 409, body: { error: "Écris-nous : on passe ton accès à vie à la main.", errorEn: "Write to us: we will switch your access to lifetime by hand.", contact: true } };

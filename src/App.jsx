@@ -10,7 +10,7 @@ import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
-import { inUnitedStates, priceIn } from "../shared/currency.js";
+import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
 import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
@@ -125,6 +125,7 @@ function t(en, fr) { return lang === "fr" ? fr : en; }
 // (shared/currency.js). ?devise=usd or ?devise=eur shows the other one for as
 // long as the tab is open. Robots read euros, as declared in index.html.
 const CURRENCY = (() => {
+  if (!DOLLARS_ON) return "EUR";
   try {
     if (window.location.pathname === "/admin") return "EUR";
     let asked = String(new URLSearchParams(window.location.search).get("devise") || "").toUpperCase();
@@ -1221,8 +1222,10 @@ const PRICE_MONTHLY = 21.99;
 // A price the way an invoice writes it: two decimals when the figure has any,
 // none when it is round. 29.9 has to read "29,90€" — a price a digit short
 // reads as a typo, which is the last thing a buy button should look like.
-const eur = (euros) => {
-  const n = priceIn(euros, CURRENCY);
+const eur = (euros) => amountTag(priceIn(euros, CURRENCY));
+// A figure already in the visitor's currency (a price split in ten, the gap
+// between two prices): converted once, never twice.
+const amountTag = (n) => {
   const s = Number.isInteger(n) ? String(n) : n.toFixed(2);
   if (CURRENCY === "USD") return t(`$${s}`, `${s.replace(".", ",")} $`);
   return t(`€${s}`, `${s.replace(".", ",")}€`);
@@ -2657,7 +2660,7 @@ const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).re
 // the account page, and to members as they arrive. In their own file, loaded
 // only when one of these is shown.
 let upsellKit = null;
-const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
+const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
 const UpsellOptions = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsPanel })));
 const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsSheet })));
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
@@ -8470,7 +8473,7 @@ function CgvPage() {
           <li>Plusieurs options prises en un seul paiement : « On adapte le prompt » et « On trouve tes clients » ensemble pour {eur(UPSELL_PAIR_PRICE)} ; ces deux options et Movento MCP ensemble pour {eur(UPSELL_ALL_PRICE)}.</li>
           <li>Abonnement 3 mois : {eur(PRICE_QUARTER)}, renouvelé tous les 3 mois jusqu'à résiliation, avec un usage raisonnable de {MONTHLY_DAILY_COPIES} copies de prompt par jour. Les abonnements 3 mois souscrits avant le 22 décembre 2026, ou à un prix d'offre, se renouvellent au prix de leur souscription.</li>
         </ul>
-        <p>Les prix sont indiqués en euros, ou en dollars américains pour les visiteurs situés aux États-Unis, qui paient alors dans cette monnaie (les mêmes montants, sauf l'accès à vie de Noël, à 149 $), toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
+        <p>Les prix sont indiqués en euros{DOLLARS_ON ? ", ou en dollars américains pour les visiteurs situés aux États-Unis, qui paient alors dans cette monnaie (le prix en euros, converti et arrondi au dollar)" : ""}, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
       </div>
       <div>
         <h2>4. Commande et paiement</h2>
@@ -9323,7 +9326,7 @@ function PricingPage() {
           {/* The same light, the same height, while the card loads. */}
           <React.Suspense fallback={<div className="relative z-10 -mt-[84px] h-[calc(100svh-14px)] max-h-[860px] min-h-[580px] rounded-b-[26px] bg-[#e7e7e5]" />}>
             <PricingCard
-              t={t} eur={eur} count={availablePrompts.length} daily={MONTHLY_DAILY_COPIES} refundDays={LEGAL.refundDays} names={siteNames()}
+              t={t} eur={eur} each={(euros, n) => amountTag(priceIn(euros, CURRENCY) / n)} count={availablePrompts.length} daily={MONTHLY_DAILY_COPIES} refundDays={LEGAL.refundDays} names={siteNames()}
               prices={{ life: noelActive ? EMAIL_PROMO.price : welcomeActive ? PRICE_LIFETIME - 10 : PRICE_LIFETIME, m3: termOf("m3").price, packs: packsOnSale ? Object.fromEntries(PROMPT_PACKS.map((p) => [p.size, p.price])) : {} }}
               lifeNote={noelActive ? t("your price until December 25", "jusqu'au 25 décembre") : LIFETIME_RISES ? t(`${eur(PRICE_LIFETIME_STANDARD)} on December 26`, `${String(eur(PRICE_LIFETIME_STANDARD)).replace(/\s?([€$])/, "\u00a0$1")} le 26 décembre`) : ""}
               from={fromPrompt ? { name: fromPrompt.title.split(/ [—–] /)[0], src: `/seo-img/${slugify(fromPrompt.title)}.webp` } : null}
