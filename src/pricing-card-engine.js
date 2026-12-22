@@ -402,7 +402,8 @@ export function mountCard({ stage, logo, deck, front, offers, names, onSwipe }) 
     if (id === current && !first && dir !== 0) return;
     current = id;
     queue = queue.filter((q) => !q.offer);
-    if (first) { face(id); at(330, () => spread(id), true); return; }
+    // The card is there at once; its prints follow as soon as they are loaded.
+    if (first) { face(id); photos.then(() => { if (!dead && current === id && !prints.length) at(330, () => spread(id), true); }); return; }
     gather();
     if (still) { face(id); spread(id); wake(); return; }
     if (card.swapped) { card.from = card.to; card.to += (dir || 1) * PI; card.swapped = false; }
@@ -460,10 +461,9 @@ export function mountCard({ stage, logo, deck, front, offers, names, onSwipe }) 
   document.addEventListener("visibilitychange", back);
 
   const load = (s) => { const i = new Image(); i.src = s.src; return i.decode().catch(() => {}); };
-  Promise.race([
-    Promise.all([document.fonts.load(`500 20px ${FONT}`).catch(() => {}), ...(front ? [front] : []).concat(deck.slice(0, HEAP)).map(load)]),
-    new Promise((ok) => setTimeout(ok, 2500)),
-  ]).then(() => {
+  const within = (ms, work) => Promise.race([work, new Promise((ok) => setTimeout(ok, ms))]);
+  const photos = within(4000, Promise.all((front ? [front] : []).concat(deck.slice(0, HEAP)).map(load)));
+  within(1200, document.fonts.load(`500 20px ${FONT}`).catch(() => {})).then(() => {
     if (dead) return;
     size();
     initGL();

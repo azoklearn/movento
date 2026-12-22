@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "PLIP_Kids_Raincoat_Rail.md",
+    "title": "PLIP — Kids Raincoat Rail",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/plip/preview.mp4",
+    "tags": [
+      "Swinging Hanger Rail",
+      "Turning Coat Product View",
+      "Add-to-Bag Size Picker"
+    ]
+  },
+  {
     "file": "NULLGRID_Holographic_Forensics_Console.md",
     "title": "NULLGRID — Holographic Forensics Console",
     "category": "Landing Page",
