@@ -2665,12 +2665,16 @@ function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200,
     let seen = { n: 0, at: 0 };
     try { seen = JSON.parse(window.localStorage.getItem(MEMBER_OFFER_KEY)) || seen; } catch {}
     let timer = 0;
-    if (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN) {
+    // The links of the email to members open it whatever was seen: ?options=1
+    // on all of them, ?options=mcp on the MCP.
+    const invited = new URLSearchParams(window.location.search).get("options");
+    if (invited || (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN)) {
       timer = setTimeout(function tryOpen() {
         // Not over a window the page opened first, nor over an open prompt.
         if (document.querySelector("[role=dialog][aria-modal=true]")) { timer = setTimeout(tryOpen, 1500); return; }
         try { window.localStorage.setItem(MEMBER_OFFER_KEY, JSON.stringify({ n: seen.n + 1, at: Date.now() })); } catch {}
-        open("all");
+        if (invited) { const u = new URL(window.location.href); u.searchParams.delete("options"); window.history.replaceState(window.history.state, "", u); }
+        open(invited === "mcp" ? "mcp" : "all");
       }, delay);
     }
     return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, asked); };
@@ -10175,22 +10179,26 @@ function AdminLeadsPage() {
 
   // Everyone known without a paid access today (api/leads.js ?export=prospects),
   // for a follow-up mailing: leads, onboarding accounts, Studio users.
-  const [prospectBusy, setProspectBusy] = useState(false);
-  async function exportProspects() {
-    setProspectBusy(true);
+  // And everyone with a running access and an option left to take (api/
+  // admin-access.js ?export=members), with which ones.
+  const [prospectBusy, setProspectBusy] = useState("");
+  const exportProspects = () => downloadList("prospects", "/api/leads?export=prospects&format=csv", "movento-emails-sans-acces");
+  const exportMembers = () => downloadList("members", "/api/admin-access?export=members", "movento-abonnes-options");
+  async function downloadList(id, path, name) {
+    setProspectBusy(id);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/leads?export=prospects&format=csv`, { headers: { Authorization: `Bearer ${token}` } });
+      const response = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error(response.status === 401 ? "Token refusé." : "Export impossible.");
       const url = URL.createObjectURL(await response.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = `movento-emails-sans-acces-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
       window.alert(error.message);
     } finally {
-      setProspectBusy(false);
+      setProspectBusy("");
     }
   }
 
@@ -10251,13 +10259,14 @@ function AdminLeadsPage() {
       <header className="sticky top-0 z-20 border-b border-white/10 bg-white/[0.05] backdrop-blur-xl">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-4">
           <a href="/" className="transition hover:opacity-80"><Logo /></a>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button onClick={() => setLive((v) => !v)} className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${live ? "border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-300" : "border-white/10 bg-[#121214] text-white/55"}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${live ? "animate-pulse bg-emerald-400/[0.1]0" : "bg-slate-300"}`} />
               {live ? "En direct" : "En pause"}
             </button>
             <button onClick={exportCsv} className="rounded-full border border-white/10 bg-[#121214] px-3.5 py-2 text-xs font-semibold text-white/60 transition hover:text-[#FAFAFA]">CSV</button>
-            <button onClick={exportProspects} disabled={prospectBusy} title="Tous les emails connus sans accès payant : prompts gratuits, roue, paiements non aboutis, questionnaire, Studio" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy ? "…" : "Emails sans accès (CSV)"}</button>
+            <button onClick={exportProspects} disabled={Boolean(prospectBusy)} title="Tous les emails connus sans accès payant : prompts gratuits, roue, paiements non aboutis, questionnaire, Studio" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy === "prospects" ? "…" : "Emails sans accès (CSV)"}</button>
+            <button onClick={exportMembers} disabled={Boolean(prospectBusy)} title="Tous les abonnés à qui il manque au moins une option, avec les options à leur proposer" className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:text-white disabled:opacity-50">{prospectBusy === "members" ? "…" : "Abonnés (CSV)"}</button>
             <button onClick={forget} className="rounded-full border border-white/10 bg-[#121214] px-3.5 py-2 text-xs font-semibold text-white/40 transition hover:text-[#FAFAFA]">Quitter</button>
           </div>
         </div>
