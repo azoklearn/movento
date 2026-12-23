@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Do_Not_Open_Android_Behind_The_Glass.md",
+    "title": "Do Not Open — Android Behind the Glass",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/do-not-open/preview.mp4",
+    "tags": [
+      "Cursor-Following 3D Android",
+      "Foggy Glass You Can Wipe",
+      "Hold-to-Shatter Pane"
+    ]
+  },
+  {
     "file": "PLIP_Kids_Raincoat_Rail.md",
     "title": "PLIP — Kids Raincoat Rail",
     "category": "E-commerce",
