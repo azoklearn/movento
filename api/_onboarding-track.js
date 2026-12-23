@@ -291,7 +291,7 @@ async function abCounts(test) {
 export async function abReport() {
   const [card, month] = await Promise.all([abCounts(CARD_TEST.id), abCounts(PRICING_TEST.id)]);
   return [
-    { id: CARD_TEST.id, title: "Page de tarifs sur mobile", labels: { A: "page actuelle", B: "carte et tirages" }, state: !CARD_TEST.active ? "arrêté" : CARD_FOR_ALL ? "la carte pour tous depuis le 22 décembre" : cardTestOn() ? "en cours depuis le 26 décembre" : "commence le 26 décembre à minuit", variants: card },
+    { id: CARD_TEST.id, title: "Page de tarifs sur mobile", labels: { A: "page actuelle", B: "carte et tirages" }, state: !CARD_TEST.active ? "arrêté le 23 décembre" : CARD_FOR_ALL ? "la carte pour tous depuis le 22 décembre" : cardTestOn() ? "en cours depuis le 26 décembre" : "commence le 26 décembre à minuit", variants: card },
     { id: PRICING_TEST.id, title: "Offres du pricing", labels: { A: "à vie + mensuel", B: "mensuel seul 29,99 €" }, state: PRICING_TEST.active ? `en cours depuis le ${PRICING_TEST.started}` : "arrêté le 17 décembre", variants: month },
   ];
 }
