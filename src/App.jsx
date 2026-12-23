@@ -17,6 +17,7 @@ import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, P
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTERS from "./posters.json";
 import { applyPageMeta, isKnownPath } from "./pageMeta.js";
+import { searchIn } from "./search.js";
 import BACKGROUND_CLIPS from "./backgrounds.json";
 
 // The users' journeys of /admin, loaded with that page only.
@@ -4318,16 +4319,12 @@ function MoventoPages() {
   );
   const filtered = useMemo(() => {
     // galleryPrompts is already in display order: newest first by git date.
-    const q = query.toLowerCase();
-    const list = galleryPrompts.filter((p) => {
-      if (galleryFilter !== "all" && p.category !== galleryFilter) return false;
-      return `${p.title} ${p.category} ${p.tags.join(" ")}`.toLowerCase().includes(q);
-    });
+    const list = searchIn(galleryPrompts.filter((p) => galleryFilter === "all" || p.category === galleryFilter), query);
     // Stable: same-day additions keep the catalogue's order between them.
     const ordered = galleryOrder !== "recent" ? list : list.map((p, i) => ({ p, i })).sort((a, b) => (addedAt(b.p) - addedAt(a.p)) || (a.i - b.i)).map(({ p }) => p);
     // Ciao Energy leads the gallery whatever the filter or the order, unless
     // a search is typed (then only what matches it).
-    if (q.trim()) return ordered;
+    if (query.trim()) return ordered;
     const lead = galleryPrompts.find((p) => p.file === GALLERY_LEAD);
     return lead ? [lead, ...ordered.filter((p) => p.file !== GALLERY_LEAD)] : ordered;
   }, [query, galleryFilter, galleryOrder, galleryPrompts]);
@@ -4683,9 +4680,9 @@ function MoventoPages() {
       {memberOffers}
       <DiscoveryPrompt active={askDiscovery && !trialActive} />
 
-      {/* The pitch is for who does not know the site: a member lands on the
-          prompts. */}
-      {knownMember ? <h1 className="sr-only">{t("Your Movento prompts", "Tes prompts Movento")}</h1> : <LandingHero />}
+      {/* The pitch is for who does not know the site: a member, and whoever
+          asked for the list or searched for something, land on the prompts. */}
+      {knownMember || isPromptsPage ? <h1 className="sr-only">{t("The Movento prompts", "Les prompts Movento")}</h1> : <LandingHero />}
 
       {/* Full width, no max: the gallery is the page, and a capped row left a
           band of empty background down each side on anything above 1560. */}
@@ -4813,7 +4810,11 @@ function MoventoPages() {
           </div>
         </div>
         {filtered.length === 0 && (
-          <p className="py-16 text-center text-sm text-white/55">{t("Nothing here yet.", "Rien ici pour l'instant.")}</p>
+          <div className="px-1 py-14 sm:py-20">
+            <p className="text-[clamp(1.5rem,3.4vw,2.1rem)] font-[380] leading-[1.1] tracking-[-0.04em] text-[#FAFAFA]">{query.trim() ? t(`No prompt for “${query.trim()}”.`, `Aucun prompt pour « ${query.trim()} ».`) : t("Nothing here yet.", "Rien ici pour l'instant.")}</p>
+            <p className="mt-2 max-w-md text-[16px] leading-6 text-white/65">{t("Try one word: coffee, 3D, fashion, portfolio…", "Essaie un seul mot : café, 3D, mode, portfolio…")}</p>
+            <button type="button" onClick={() => { setQuery(""); setGalleryFilter("all"); }} className="mt-6 h-12 rounded-[13px] bg-white px-6 text-[15px] font-semibold text-black transition hover:bg-white/90">{t("See all the prompts", "Voir tous les prompts")}</button>
+          </div>
         )}
         {/* Masonry, not a grid: each tile is as tall as its own preview, so the
             columns fall out of step with each other instead of lining up in
@@ -7127,7 +7128,7 @@ function StartQuiz() {
       <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[420px]" />
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
         <a href="/" aria-label="Movento"><Logo /></a>
-        <a href="/" className="inline-flex items-center gap-2 text-sm font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> {t("Quit", "Quitter")}</a>
+        <a href="/" className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-white/60 transition hover:text-white"><Icon name="close" className="h-4 w-4" /> {t("Quit", "Quitter")}</a>
       </header>
       <div className={`relative z-10 mx-auto px-5 pb-20 pt-4 sm:px-8 ${isPlan ? "max-w-5xl" : "max-w-[600px]"}`}>
         {!isPlan && (
@@ -7253,7 +7254,7 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
     <>
     <header data-nav-bar className="fixed inset-x-0 top-0 z-30 w-full px-3 pt-3 sm:px-5">
       <div className={`mx-auto flex h-[58px] max-w-[1320px] items-center gap-6 rounded-full pl-5 pr-2 transition-[background-color,box-shadow] duration-300 max-md:!bg-[#0c0c0e] sm:pl-6 md:backdrop-blur-xl ${scrolled ? "bg-[#0a0a0b]/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),inset_0_1px_0_rgba(255,255,255,0.05),0_20px_50px_-24px_rgba(0,0,0,0.95)]" : "bg-[#0a0a0b]/40 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_rgba(255,255,255,0.04)]"}`}>
-        <a href="/" className={`flex-none transition hover:opacity-85 ${searchOpen ? "max-sm:hidden" : ""}`} aria-label="Movento"><Logo /></a>
+        <a href="/" className={`flex h-11 flex-none items-center transition hover:opacity-85 ${searchOpen ? "max-sm:hidden" : ""}`} aria-label="Movento"><Logo /></a>
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("Sections", "Sections")}>
           {NAV_PRIMARY().map((link) => (
             <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
@@ -7361,9 +7362,9 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
                 </a>
               </div>
               <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-5 text-[12px] text-white/55">
-                <span className="flex items-center gap-2"><Icon name="lock" className="h-3 w-3" /> {t("Secure payment · Money back 14 days", "Paiement sécurisé · Remboursé 14 jours")}</span>
+                <span className="min-w-0 truncate text-[13px]">{known ? getStoredAccessEmail() : t("Secure payment, money back 14 days", "Paiement sécurisé, remboursé 14 jours")}</span>
                 <div className="flex items-center gap-3">
-                  {getStoredAccessEmail() && <button type="button" onClick={signOut} className="font-semibold text-white/55 transition-colors hover:text-white">{t("Sign out", "Déconnexion")}</button>}
+                  {getStoredAccessEmail() && <button type="button" onClick={signOut} className="min-h-11 flex-none text-[14px] font-medium text-white/75 transition-colors hover:text-white">{t("Sign out", "Déconnexion")}</button>}
                   <LangSwitch />
                 </div>
               </div>
@@ -7491,9 +7492,7 @@ function BackgroundsPage({ hasAccess }) {
     return [...all.filter((c) => clipStill(c.url)), ...all.filter((c) => !clipStill(c.url))];
   }, []);
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return clips;
-    return clips.filter(({ item }) => `${item.title} ${item.category} ${(item.tags || []).join(" ")}`.toLowerCase().includes(q));
+    return searchIn(clips, query, ({ item }) => item);
   }, [clips, query]);
 
   return (
@@ -8006,9 +8005,7 @@ function ChoosePromptsPage({ hasAccess = false }) {
   // Never offer a prompt they already own — it would look like a slot spent on
   // something they can already copy.
   const pickable = availablePrompts.filter((p) => !owned.has(p.file));
-  const shown = query.trim()
-    ? pickable.filter((p) => `${p.title} ${p.category} ${(p.tags || []).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()))
-    : pickable;
+  const shown = searchIn(pickable, query);
 
   const [count, more] = useMore(shown.length);
 
