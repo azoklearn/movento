@@ -52,6 +52,17 @@
       "src": "^/(?!api/).*$",
       "status": 404,
       "dest": "/index.html"
+    },
+    { "handle": "hit" },
+    {
+      "src": "^/assets/.*$",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "continue": true
+    },
+    {
+      "src": "^/(posters|seo-img|fonts|prints)/.*$",
+      "headers": { "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000" },
+      "continue": true
     }
   ],
   "functions": {
