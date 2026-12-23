@@ -129,6 +129,8 @@ try { document.documentElement.lang = lang; } catch { /* no DOM (SSR/tests) */ }
 // once for every text of the site.
 const glue = (text) => (typeof text === "string" ? text.replace(/ ([?!:;%€»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : text);
 function t(en, fr) { return lang === "fr" ? glue(fr) : en; }
+// "1 place", "2 places": the word with its number.
+const many = (n, one, more = `${one}s`) => `${n} ${n > 1 || (lang !== "fr" && n === 0) ? more : one}`;
 // The visitor's currency: dollars in the United States, euros elsewhere
 // (shared/currency.js). ?devise=usd or ?devise=eur shows the other one for as
 // long as the tab is open. Robots read euros, as declared in index.html.
@@ -3823,8 +3825,8 @@ function PreviewCard({ item, badge, onClick, onPreview, held, pressed }) {
           <p className="truncate text-[13px] leading-5 text-white/60">{item.title.split(" — ").slice(1).join(" — ") || item.category}</p>
         </div>
         <div className="hidden min-w-0 items-baseline gap-2.5 sm:flex">
-          <h3 className="truncate text-[14px] font-medium tracking-[-0.015em] text-[#FAFAFA] sm:text-[14.5px]">{item.title}</h3>
-          <p className="hidden flex-none text-[13px] tracking-[-0.01em] text-white/55 sm:block">{item.category}</p>
+          <h3 className="max-w-[78%] flex-none truncate text-[15px] font-medium tracking-[-0.015em] text-[#FAFAFA]">{item.title.split(" — ")[0]}</h3>
+          <p className="truncate text-[13.5px] tracking-[-0.01em] text-white/55">{item.title.split(" — ").slice(1).join(" — ") || item.category}</p>
         </div>
         {badge}
       </div>
@@ -5369,7 +5371,7 @@ function CustomContent({ email }) {
       <div data-custom-form className={`${panel} p-6 md:p-7`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold text-[#FAFAFA]">{t("Ask for a prompt", "Demander un prompt")}</h2>
-          <p data-custom-credits className="text-sm text-white/55">{t(`${data.credits} request(s) left`, `${data.credits} demande(s) restante(s)`)}</p>
+          <p data-custom-credits className="text-sm text-white/55">{t(`${many(data.credits, "request")} left`, many(data.credits, "demande restante", "demandes restantes"))}</p>
         </div>
         {data.credits > 0 ? (
           <form onSubmit={send} className="mt-5 space-y-3">
@@ -5392,7 +5394,7 @@ function CustomContent({ email }) {
           </form>
         ) : (
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm leading-6 text-white/55">{t("You have used all your requests.", "Tu as utilisé toutes tes demandes.")}</p>
+            <p className="text-sm leading-6 text-white/55">{t("You have used all your requests.", "Tu as utilisé toutes tes demandes.")} <a href="/prompt-sur-mesure" className="text-white underline decoration-white/40 underline-offset-4">{t("Order one more", "En commander un autre")}</a></p>
             {ADDONS_ON_SALE && <a href={accountUrl(email, "custom")} className="inline-flex flex-none items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90">{t(`Add ${CUSTOM_PROMPTS_INCLUDED} more`, `En ajouter ${CUSTOM_PROMPTS_INCLUDED}`)} · {eur(ADDONS.find((a) => a.id === "custom").price)}</a>}
           </div>
         )}
@@ -5816,7 +5818,7 @@ function CustomOrderStatus({ id, k, left }) {
         <div className="mt-6 border-t border-white/[0.08] pt-5 text-[13.5px] leading-6 text-white/50">
           <p className="break-all"><span className="text-white/70">{req.kind === "brand" ? t("Your site", "Ton site") : t("Inspiration", "Inspiration")} :</span> {req.url}</p>
           <p className="mt-1.5 whitespace-pre-wrap">{req.notes}</p>
-          {req.images > 0 && <p className="mt-1.5">{t(`${req.images} picture(s) attached`, `${req.images} image${req.images > 1 ? "s" : ""} jointe${req.images > 1 ? "s" : ""}`)}</p>}
+          {req.images > 0 && <p className="mt-1.5">{t(`${many(req.images, "picture")} attached`, `${req.images} image${req.images > 1 ? "s" : ""} jointe${req.images > 1 ? "s" : ""}`)}</p>}
         </div>
       )}
     </div>
@@ -5927,7 +5929,7 @@ function AccountContent({ email }) {
     : t("No access on this email", "Aucun accès sur cet email");
   const stats = [
     [t("Access", "Accès"), data.memberOf ? statusLine : data.hasAccess ? (lifetime ? t("For life", "À vie") : data.memberOf ? t("Team", "Équipe") : { m1: t("Monthly", "Mensuel"), m3: t("3 months", "3 mois"), m12: t("Yearly", "Annuel") }[data.kind] || t("Active", "Actif")) : statusLine],
-    [t("Options", "Options"), held.length ? held.map((id) => ADDONS.find((a) => a.id === id)?.name || "").filter(Boolean).join(", ") : t("None yet", "Aucune pour l'instant")],
+    [t("Options", "Options"), held.length > 2 ? many(held.length, "option") : held.length ? held.map((id) => ADDONS.find((a) => a.id === id)?.name || "").filter(Boolean).join(", ") : t("None yet", "Aucune pour l'instant")],
     ...(data.hasAccess ? [[t("Prompts open", "Prompts ouverts"), String(availablePrompts.length)]] : []),
   ];
   return (
@@ -6073,7 +6075,7 @@ function McpPanel({ email, refresh }) {
   };
   const codeBox = (id, value) => (
     <div className="mt-2.5 flex items-start gap-2 rounded-[14px] bg-black p-2 pl-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
-      <pre className="min-w-0 flex-1 overflow-x-auto py-2.5 text-[13px] leading-5 text-white/85 [scrollbar-width:none]"><code>{value}</code></pre>
+      <pre tabIndex={0} className="min-w-0 flex-1 overflow-x-auto py-2.5 text-[13px] leading-5 text-white/85 [scrollbar-width:none]"><code>{value}</code></pre>
       <button type="button" onClick={() => copy(id, value)} className="h-10 flex-none rounded-[10px] bg-white/[0.1] px-3.5 text-[13.5px] font-semibold text-white transition hover:bg-white hover:text-black">{copied === id ? t("Copied", "Copié") : t("Copy", "Copier")}</button>
     </div>
   );
@@ -6270,7 +6272,7 @@ function TeamContent({ email }) {
     <div className="mt-8 rounded-[28px] border border-white/10 bg-[#121214] p-6 md:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{t("Your team", "Ton équipe")}</h2>
-        <p className="text-sm text-white/55">{t(`${team.members.length} of ${team.seats} seats used`, `${team.members.length} place(s) sur ${team.seats} utilisée(s)`)}</p>
+        <p className="text-sm text-white/55">{t(`${team.members.length} of ${team.seats} seats used`, `${many(team.members.length, "place utilisée", "places utilisées")} sur ${team.seats}`)}</p>
       </div>
       <ul className="mt-4 divide-y divide-white/[0.07] rounded-2xl border border-white/[0.07]">
         <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
@@ -6295,7 +6297,7 @@ function TeamContent({ email }) {
           : t("All seats are taken. Remove someone to free one.", "Toutes les places sont prises. Retire quelqu'un pour en libérer une.")}</p>
       )}
       {error && <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{error}</p>}
-      <p className="mt-5 text-xs leading-5 text-white/55">{t(`Each teammate opens movento.dev, clicks "Already purchased? Unlock your access" and enters their own email. No password, nothing to install. A seat can be given to someone else ${team.invitesLeft} more time(s).`, `Chaque membre ouvre movento.dev, clique sur « Déjà client ? Déverrouille ton accès » et entre son propre email. Pas de mot de passe, rien à installer. Une place peut encore être attribuée ${team.invitesLeft} fois.`)}</p>
+      <p className="mt-5 text-xs leading-5 text-white/55">{t(`Each teammate opens movento.dev/account, enters their own email and chooses a password. A seat can be given to someone else ${many(team.invitesLeft, "more time", "more times")}.`, `Chaque membre ouvre movento.dev/account, entre son propre email et choisit son mot de passe. Une place peut encore être attribuée ${team.invitesLeft} fois.`)}</p>
     </div>
   );
 }
@@ -6418,7 +6420,7 @@ function LeadsContent({ email }) {
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="submit" disabled={search.loading} className="rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:opacity-60">{search.loading ? t("Searching…", "Recherche en cours…") : t("Find my prospects", "Trouver mes prospects")}</button>
-          {left !== null && <span className="text-xs text-white/55">{t(`${left} new searches left today`, `${left} nouvelle(s) recherche(s) possible(s) aujourd'hui`)}</span>}
+          {left !== null && <span className="text-xs text-white/55">{t(`${left} new searches left today`, `${many(left, "nouvelle recherche possible", "nouvelles recherches possibles")} aujourd'hui`)}</span>}
         </div>
         {search.loading && <p className="mt-4 text-xs leading-5 text-white/50">{t("Reading the map of the city. It can take up to a minute.", "Lecture de la carte de la ville. Ça peut prendre jusqu'à une minute.")}</p>}
         {search.error && <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{search.error}</p>}
@@ -8458,7 +8460,7 @@ function PricingBanner({ onPick }) {
           <div className="pointer-events-auto flex w-full max-w-[600px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
               {/* The plan the page puts forward, priced exactly as its card is. */}
-              {MONTH_ONLY ? <>{t("Every prompt", "Tous les prompts")} · <span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")}</> : <>{LIFETIME_RISES && <><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span></>}{LIFETIME_RISES && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
+              {MONTH_ONLY ? <>{t("Every prompt", "Tous les prompts")} · <span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")}</> : <>{LIFETIME_RISES && <span className="hidden sm:inline"><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </span>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span></>}{LIFETIME_RISES && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
             </p>
             <button
               onClick={() => {
