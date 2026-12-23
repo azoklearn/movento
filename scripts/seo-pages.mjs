@@ -19,6 +19,7 @@ import { GUIDES, writeGuides } from "./seo-landings.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STUDIO_PROMPT_CATALOG } from "../shared/studio-prompt-catalog.js";
+import { CARD_TEST } from "../shared/card-test.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -99,7 +100,8 @@ page("/prompts", {
 
 // What a phone sees first on /pricing (src/PricingCard.jsx) is in a file of its
 // own: asked for along with the app rather than once the app has run.
-const cardFiles = readdirSync(join(dist, "assets")).filter((f) => /^PricingCard-.*\.(js|css)$/.test(f));
+// Only while phones get it (shared/card-test.js).
+const cardFiles = !CARD_TEST.active ? [] : readdirSync(join(dist, "assets")).filter((f) => /^PricingCard-.*\.(js|css)$/.test(f));
 page("/pricing", {
   head: cardFiles.map((f) => `<link rel="${f.endsWith(".js") ? "modulepreload" : 'preload" as="style'}" href="/assets/${f}" media="(max-width: 767px)" crossorigin />`).join("\n"),
   title: "Tarifs — Movento",

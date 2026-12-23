@@ -1,15 +1,18 @@
-// The pricing page on phones: written as an A/B test, then given to every phone
-// on 22 December 2026 at the owner's request, before the test began.
+// The pricing page on phones: the page as it is, or the engraved card and its
+// prints first.
 //   A: the page as it is.
-//   B: the first screen is the engraved card and its prints
-//      (src/PricingCard.jsx). Same offers, same prices, same page under it.
-// Each visitor is drawn once, from the anonymous id their browser keeps
-// (src/visitor.js), with the same function on the page and on the server.
-// CARD_FOR_ALL: every phone is B, still counted (/admin, /abtest). Set it to
-// false to run the test: each visitor is then drawn, from `start`. active:
-// false puts the page back as it was for everyone.
-export const CARD_TEST = { id: "carte1", active: true, start: Date.parse("2026-12-26T00:00:00+01:00"), started: "2026-12-26" };
-export const CARD_FOR_ALL = true;
+//   B: the first screen is the card (src/PricingCard.jsx). Same offers, same
+//      prices, same page under it.
+// Every phone had B from 22 to 23 December 2026, then the owner put the page
+// back as it was, to test the card later. While active is false nobody gets
+// the card, nor is counted; ?carte=1 still shows it to whoever asks.
+//
+// To run the test: a new id (the counts of "carte1" are those two days'), the
+// start and started dates, active: true. Each visitor is then drawn once, from
+// the anonymous id their browser keeps (src/visitor.js), with the same function
+// on the page and on the server. CARD_FOR_ALL: every phone is B, still counted.
+export const CARD_TEST = { id: "carte1", active: false, start: Date.parse("2026-12-22T20:05:00+01:00"), started: "2026-12-22" };
+export const CARD_FOR_ALL = false;
 
 export const cardTestOn = (now = Date.now()) => CARD_TEST.active && (CARD_FOR_ALL || now >= CARD_TEST.start);
 
