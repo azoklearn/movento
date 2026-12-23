@@ -2665,10 +2665,29 @@ const upsellLeft = (held) => UPSELL_IDS.filter((id) => !(held || []).includes(id
 
 // The options, offered to everyone with a paid access, less those they have:
 // the full-screen launch while the MCP is one of them, a sheet once it is not.
-// By itself on whatever page they come to, then once more a week later; the
-// "MCP" of the bar opens the launch on the MCP whenever it is asked for.
-const MEMBER_OFFER_KEY = "movento_member_options";
-const MEMBER_OFFER_AGAIN = 7 * 86400000;
+// By itself every time they come to the site: a new visit, a page read again,
+// the return to a tab left for half an hour. Not from one page of the site to
+// the next, which is the same visit, nor on the page read again because an
+// option was just bought. The "MCP" of the bar opens the launch on the MCP
+// whenever it is asked for.
+const MEMBER_OFFER_KEY = "movento_member_offer"; // this tab: "seen", or "bought" for the next page only
+const MEMBER_OFFER_AWAY = 30 * 60000;
+const memberOfferMark = (value) => { try { window.sessionStorage.setItem(MEMBER_OFFER_KEY, value); } catch { /* storage off */ } };
+// Read once per page, whatever renders after.
+const memberArrives = (() => {
+  let arrives;
+  return () => {
+    if (arrives !== undefined) return arrives;
+    const inside = document.referrer.startsWith(`${window.location.origin}/`);
+    const how = performance.getEntriesByType?.("navigation")[0]?.type;
+    let mark = inside ? "seen" : "";
+    try { mark = window.sessionStorage.getItem(MEMBER_OFFER_KEY) || ""; } catch { /* storage off */ }
+    if (mark === "bought") { memberOfferMark("seen"); arrives = false; }
+    else arrives = !mark || how === "reload" || (!inside && how !== "back_forward");
+    return arrives;
+  };
+})();
+let memberOffered = false; // on this page already
 const OPEN_MCP = "movento:open-mcp";
 function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200, onBought = () => window.location.reload() }) {
   const [show, setShow] = useState("");
@@ -2685,26 +2704,35 @@ function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200,
     };
     const asked = () => open("mcp");
     window.addEventListener(OPEN_MCP, asked);
-    let seen = { n: 0, at: 0 };
-    try { seen = JSON.parse(window.localStorage.getItem(MEMBER_OFFER_KEY)) || seen; } catch {}
     let timer = 0;
-    // The links of the email to members open it whatever was seen: ?options=1
-    // on all of them, ?options=mcp on the MCP.
+    // The links of the email to members open it too: ?options=1 on all of
+    // them, ?options=mcp on the MCP.
     const invited = new URLSearchParams(window.location.search).get("options");
-    if (invited || (seen.n < 2 && Date.now() - seen.at > MEMBER_OFFER_AGAIN)) {
+    const offer = (wait) => {
+      clearTimeout(timer);
       timer = setTimeout(function tryOpen() {
         // Not over a window the page opened first, nor over an open prompt.
         if (document.querySelector("[role=dialog][aria-modal=true]")) { timer = setTimeout(tryOpen, 1500); return; }
-        try { window.localStorage.setItem(MEMBER_OFFER_KEY, JSON.stringify({ n: seen.n + 1, at: Date.now() })); } catch {}
+        memberOffered = true;
+        memberOfferMark("seen");
         if (invited) { const u = new URL(window.location.href); u.searchParams.delete("options"); window.history.replaceState(window.history.state, "", u); }
         open(invited === "mcp" ? "mcp" : "all");
-      }, delay);
-    }
-    return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, asked); };
+      }, wait);
+    };
+    if (!memberOffered && (invited || memberArrives())) offer(delay);
+    let leftAt = 0;
+    const onTab = () => {
+      if (document.hidden) { leftAt = Date.now(); return; }
+      // Already up: it waited for them.
+      if (leftAt && Date.now() - leftAt > MEMBER_OFFER_AWAY && !document.querySelector("[data-mcp-launch],[data-member-upsell]")) offer(600);
+      leftAt = 0;
+    };
+    document.addEventListener("visibilitychange", onTab);
+    return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, asked); document.removeEventListener("visibilitychange", onTab); };
   }, [what, delay]);
   if (!show) return null;
   // Something was bought: by default the page is read again, with it open.
-  const close = () => { setShow(""); if (bought.current) onBought(); };
+  const close = () => { setShow(""); if (bought.current) { memberOfferMark("bought"); onBought(); } };
   const settled = (how) => { if (how === "added") bought.current = true; };
   return (
     <React.Suspense fallback={null}>
