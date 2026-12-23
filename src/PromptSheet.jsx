@@ -118,7 +118,7 @@ export default function PromptSheet({ item, index, count, onStep, onClose, actio
             <p className="mt-4 text-[15px] leading-[1.5] text-white/70">{how}</p>
             <div className="mt-5 border-t border-white/[0.09]">
               {links.filter(Boolean).map((l) => {
-                const inside = <>{l.label}<Icon name="arrow" className={`h-4 w-4 text-white/45 ${l.out ? "-rotate-45" : ""}`} /></>;
+                const inside = <>{l.label}<Icon name="arrow" className={`h-4 w-4 text-white/55 ${l.out ? "-rotate-45" : ""}`} /></>;
                 const look = "flex h-[54px] w-full items-center justify-between border-b border-white/[0.09] text-left text-[16px] font-medium tracking-[-0.015em]";
                 return l.href ? <a key={l.id} href={l.href} target="_blank" rel="noopener noreferrer" onClick={l.onClick} className={look}>{inside}</a> : <button key={l.id} type="button" onClick={l.onClick} className={look}>{inside}</button>;
               })}

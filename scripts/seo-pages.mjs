@@ -108,6 +108,20 @@ page("/pricing", {
   jsonLd: crumbs([["Movento", "/"], ["Tarifs", "/pricing"]]),
 });
 
+// The other public pages, with what they are about in plain HTML. Their titles
+// are the ones the app sets (src/pageMeta.js).
+const clips = JSON.parse(readFileSync(join(root, "src/backgrounds.json"), "utf8")).length;
+const PLAIN = [
+  ["/backgrounds", "Vidéos de fond pour sites web — Movento", "Des vidéos de fond en boucle tirées des prompts Movento, prêtes à mettre dans un site : 3D, abstrait, produits, paysages.", "Vidéos de fond pour sites web", `Plus de ${Math.floor(clips / 10) * 10} vidéos de fond en boucle, tirées des prompts Movento. Copie le lien d'une vidéo et mets-la dans ton propre site.`],
+  ["/tiktok", "Sois payé pour parler de Movento sur TikTok", "Filme-toi, poste sur ton propre compte TikTok et sois payé 0,50 € pour 1 000 vues. Pas besoin d'audience pour commencer.", "Sois payé pour parler de Movento sur TikTok", "Tu te filmes face caméra, tu postes sur ton propre compte, et tu es payé 0,50 € pour 1 000 vues."],
+  ["/prompt-sur-mesure", "Ton prompt de site web sur mesure — Movento", "Un site qui t'inspire ou ta propre marque : on écrit son prompt à la main, livré en 48 h, prêt pour Lovable, Cursor ou Claude.", "Ton prompt, fait pour ton site", "Un site qui t'inspire, ou ton propre site avec ton logo et ta marque : on écrit son prompt à la main, livré en 48 h maximum, à coller dans Lovable, Cursor ou Claude."],
+  ["/cgv", "Conditions générales de vente — Movento", "Les conditions générales de vente de Movento : offres, prix, accès, résiliation, licence.", "Conditions générales de vente", "Les conditions de vente de Movento : offres et prix, commande, accès, abonnement et résiliation, remboursement, licence d'utilisation."],
+  ["/remboursement", "Remboursement — Movento", "Satisfait ou remboursé pendant 14 jours, sans justification : comment le demander.", "Politique de remboursement", "Tu peux demander le remboursement de ton premier achat dans les 14 jours, sans te justifier, en écrivant à movento.dev@gmail.com."],
+  ["/confidentialite", "Confidentialité — Movento", "Ce que Movento collecte, pourquoi, combien de temps, et tes droits.", "Politique de confidentialité", "Les données collectées par Movento, leur usage, leur durée de conservation et tes droits."],
+  ["/mentions-legales", "Mentions légales — Movento", "Qui édite movento.dev, qui l'héberge, et comment nous joindre.", "Mentions légales", "movento.dev est édité par Movento (movento.dev@gmail.com) et hébergé par Vercel Inc."],
+];
+for (const [path, title, description, h1, text] of PLAIN) page(path, { title, description, body: `<h1>${esc(h1)}</h1><p>${esc(text)}</p><p><a href="/prompts">Voir les prompts</a></p>`, jsonLd: crumbs([["Movento", "/"], [h1, path]]) });
+
 for (const p of unique) {
   const tags = (p.tags || []).filter(Boolean);
   const related = unique.filter((q) => q.slug !== p.slug && q.category === p.category).slice(0, 8);
@@ -137,6 +151,12 @@ const urls = [
   ["/prompts", "daily", "0.9", newest],
   ...guidePages.map((path) => [path, "weekly", "0.9", today, alternates(keyOf(path))]),
   ["/pricing", "monthly", "0.8"],
+  ["/backgrounds", "weekly", "0.7"],
+  ["/prompt-sur-mesure", "monthly", "0.7"],
+  ["/tiktok", "monthly", "0.5"],
+  ["/cgv", "yearly", "0.1"],
+  ["/remboursement", "yearly", "0.1"],
+  ["/confidentialite", "yearly", "0.1"],
   ["/mentions-legales", "yearly", "0.1"],
   ...unique.map((p) => {
     const still = stillOf(p.slug);

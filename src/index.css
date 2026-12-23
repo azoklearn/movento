@@ -20,8 +20,7 @@
 .pricing-light {
   overflow: hidden;
   background:
-    radial-gradient(ellipse 50% 38% at 50% 0%, rgba(255, 255, 255, .09), transparent 75%),
-    radial-gradient(ellipse 40% 30% at 70% 40%, rgba(150, 120, 255, .06), transparent 80%);
+    radial-gradient(ellipse 50% 38% at 50% 0%, rgba(255, 255, 255, .09), transparent 75%);
 }
 
 .pricing-title {
@@ -31,7 +30,7 @@
 /* The second line of the pricing title, in the site's quiet grey (Dec 2026:
    the pink neon went with the light, premium type). */
 .pricing-title-accent {
-  color: rgba(255, 255, 255, .38);
+  color: rgba(255, 255, 255, .5);
 }
 
 @theme {

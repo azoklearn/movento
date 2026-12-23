@@ -61,7 +61,7 @@ export default function Login() {
   const next = safeNext(param("next"));
 
   useEffect(() => {
-    document.title = "Connexion · movento.dev";
+    document.title = "Connexion au Studio — Movento";
     let live = true;
     auth("me").then((d) => { if (live && d?.email) setSignedIn(d.email); }).catch(() => {});
     return () => { live = false; };
@@ -87,9 +87,9 @@ export default function Login() {
     <MotionConfig reducedMotion="user">
       <AuthStage>
         <h1 className="text-[clamp(1.9rem,4.2vw,2.5rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
-          Content de <span className="text-white/45">te revoir.</span>
+          Content de <span className="text-white/55">te revoir.</span>
         </h1>
-        <p className="mt-2.5 text-[14.5px] leading-6 text-white/55">Tes prospects, tes sites et tes messages t'attendent là où tu les as laissés.</p>
+        <p className="mt-2.5 text-[14.5px] leading-6 text-white/65">Tes prospects, tes sites et tes messages t'attendent là où tu les as laissés.</p>
 
         {signedIn && (
           <div className="mt-6 flex flex-col gap-3 rounded-2xl bg-white/[0.04] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:flex-row sm:items-center sm:justify-between">
@@ -106,12 +106,12 @@ export default function Login() {
             {busy && <Spinner className="border-white/25 border-t-white" />}Se connecter
           </button>
         </form>
-        <p className="mt-5 text-center text-[12.5px] leading-5 text-white/40">
-          Mot de passe oublié ? Écris-nous depuis la <a href="/account" className="font-semibold text-white/65 underline-offset-4 hover:text-white hover:underline">page Contact</a>.
+        <p className="mt-5 text-center text-[13.5px] leading-6 text-white/60">
+          Mot de passe oublié ? Écris-nous : <a href="mailto:movento.dev@gmail.com?subject=Mot%20de%20passe" className="text-white underline decoration-white/40 underline-offset-4">movento.dev@gmail.com</a>
         </p>
         <p className="mt-3 text-center text-[14px] text-white/55">
-          Pas encore de compte ?{" "}
-          <a href="/onboarding" className="inline-flex min-h-[40px] items-center font-semibold text-[#7cbcff] underline-offset-4 hover:text-white hover:underline">Commencer</a>
+          Tu cherches tes prompts ?{" "}
+          <a href="/account" className="inline-flex min-h-[40px] items-center font-semibold text-white underline decoration-white/40 underline-offset-4">Mon compte</a>
         </p>
       </AuthStage>
     </MotionConfig>
