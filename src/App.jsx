@@ -15,7 +15,8 @@ import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card
 import { getRef, refProps } from "./affiliate.js";
 import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
-import POSTER_FRAMES from "./posters.json";
+import POSTERS from "./posters.json";
+import { applyPageMeta, isKnownPath } from "./pageMeta.js";
 import BACKGROUND_CLIPS from "./backgrounds.json";
 
 // The users' journeys of /admin, loaded with that page only.
@@ -24,6 +25,8 @@ const AdminRefs = React.lazy(() => import("./AdminRefs.jsx"));
 const AdminOnboarding = React.lazy(() => import("./AdminOnboarding.jsx"));
 // The first screen of the pricing page for half the phones (cardPage).
 const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
+const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
+const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:4242" : "");
@@ -120,7 +123,11 @@ const lang = (() => {
 })();
 // Keep the declared language in step with what is actually rendered.
 try { document.documentElement.lang = lang; } catch { /* no DOM (SSR/tests) */ }
-function t(en, fr) { return lang === "fr" ? fr : en; }
+// French puts a space before ? ! : ; % € and inside « », and that space must
+// never let the sign fall alone on the next line: it is made unbreakable here,
+// once for every text of the site.
+const glue = (text) => (typeof text === "string" ? text.replace(/ ([?!:;%€»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : text);
+function t(en, fr) { return lang === "fr" ? glue(fr) : en; }
 // The visitor's currency: dollars in the United States, euros elsewhere
 // (shared/currency.js). ?devise=usd or ?devise=eur shows the other one for as
 // long as the tab is open. Robots read euros, as declared in index.html.
@@ -156,7 +163,7 @@ function LangSwitch({ className = "" }) {
       href={`?lang=${other}`}
       hrefLang={other}
       aria-label={lang === "fr" ? "Switch to English" : "Passer en français"}
-      className={`rounded-full border border-white/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/45 transition hover:border-white/25 hover:text-[#FAFAFA] ${className}`}
+      className={`inline-grid h-9 min-w-10 place-items-center rounded-full px-2.5 text-[13px] font-medium uppercase text-white/65 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:text-[#FAFAFA] ${className}`}
     >
       {other}
     </a>
@@ -481,7 +488,6 @@ const prompts = [
   { title: "Veldara Hero", category: "Landing Page", type: "Landing", file: "Veldara_Hero.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/animated%20(21).webp", tags: ["Scroll", "3D", "Dark"], gradient: "from-blue-400 via-cyan-600 to-black" },
   { title: "Aurelion Blog", category: "Component", type: "Component", file: "Aurelion_Blog_Carousel.md", preview: "https://cdn.sceneai.art/landing-pages/e00d1c5d-731a-48b2-b363-7a6db9cb4027.mov", tags: ["Blog", "Carousel", "Yellow"], gradient: "from-yellow-200 via-yellow-500 to-[#1c1c1c]" },
   { title: "Creative Studio Showcase", category: "Portfolio", type: "Landing", file: "Creative_Studio_Showcase.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/hero%20sections/newpsotArea.mp4", tags: ["Studio", "Creative", "Spotlight"], gradient: "from-sky-200 via-cyan-400 to-slate-900" },
-  { title: "Wisa Space", category: "Hero Section", type: "Hero", file: "Wisa_Space.md", link: "https://aistudio.google.com/u/1/apps/857d4bc5-1fa0-482d-9bdd-64327801c864?showPreview=true&showAssistant=true", preview: "https://motionsites.ai/assets/hero-wisa-space-preview-CAIFtU8c.gif", tags: ["Space", "3D", "Dark"], gradient: "from-slate-600 via-blue-900 to-black" },
   { title: "PureFlow Air Hero", category: "Landing Page", type: "Landing", file: "PureFlow_Air_Hero.md", preview: "https://image.mux.com/WuNDVUgyyrxFhrn2QxrF1LjMS3nBwrD7xjMNnIEn6nU/animated.webp?width=640&fps=15", tags: ["Product", "Clean", "Spotlight"], gradient: "from-gray-200 via-slate-400 to-black" },
   { title: "AI Automation Hero", category: "AI / SaaS", type: "Hero", file: "AI_Automation_Hero.md", preview: "https://motionsites.ai/assets/hero-synapse-ai-preview-BjBuH68i.gif", tags: ["AI", "Hero", "Dark"], gradient: "from-indigo-500 via-violet-500 to-cyan-400" },
   { title: "AI Designer Agency", category: "Landing Page", type: "Landing", file: "AI_Designer_Agency.md", preview: "https://motionsites.ai/assets/hero-ai-designer-agency-preview-vrAje6Od.gif", tags: ["Agency", "AI", "Premium"], gradient: "from-purple-400 via-fuchsia-500 to-black" },
@@ -1227,8 +1233,8 @@ const eur = (euros) => amountTag(priceIn(euros, CURRENCY));
 // between two prices): converted once, never twice.
 const amountTag = (n) => {
   const s = Number.isInteger(n) ? String(n) : n.toFixed(2);
-  if (CURRENCY === "USD") return t(`$${s}`, `${s.replace(".", ",")} $`);
-  return t(`€${s}`, `${s.replace(".", ",")}€`);
+  if (CURRENCY === "USD") return t(`$${s}`, `${s.replace(".", ",")}\u00a0$`);
+  return t(`€${s}`, `${s.replace(".", ",")}\u00a0€`);
 };
 // "soit 0,63€ par jour" — the smallest way to read a price, and the reason a
 // three-month term reads as cheaper than a monthly one at a glance.
@@ -1558,18 +1564,6 @@ const isSinglePlan = gridPlans.length === 1;
 // long as the lifetime was the single offer.
 const soloTerm = isSinglePlan ? termOf(gridPlans[0].id) : null;
 
-// Which plans on sale carry the bonus ebook. The ladder used to say "annual
-// only", which stopped being true the day the annual was retired — a label
-// that names a plan has to be derived from the plans, or it goes stale the
-// next time the line-up changes.
-const plansWithoutEbook = visiblePlans.filter((plan) => !EBOOK_KINDS.has(plan.id));
-const ebookExceptions = plansWithoutEbook.map((plan) => plan.name).join(", ");
-const EBOOK_TAG = plansWithoutEbook.length === 0
-  ? t("Included too", "Inclus aussi")
-  : t(`Every plan but ${ebookExceptions}`, `Toutes les offres sauf ${ebookExceptions}`);
-const EBOOK_NOTE = plansWithoutEbook.length === 0
-  ? t("The prompts and the ebook come with every plan.", "Les prompts et l'ebook sont dans toutes les offres.")
-  : t(`The prompts come with every plan. The ebook with all but ${ebookExceptions}.`, `Les prompts sont dans toutes les offres. L'ebook dans toutes sauf ${ebookExceptions}.`);
 // Looked up by id rather than taken from visiblePlans: the popup and the
 // paywall trip offer it on their own, whether or not it is currently in the
 // grid.
@@ -1606,7 +1600,7 @@ function PromoCountdown({ end, className = "", festive = false }) {
         {cells.map(([v, label]) => (
           <div key={label} className="rounded-xl bg-black/30 py-2.5 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
             <span className="block text-[20px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-white">{v}</span>
-            <span className="mt-1 block text-[10.5px] font-medium text-white/45">{label}</span>
+            <span className="mt-1 block text-[10.5px] font-medium text-white/55">{label}</span>
           </div>
         ))}
       </div>
@@ -1668,7 +1662,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
           pill stay on one line as on the reference card. */}
       {festive && <span className="mb-3 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full border border-[#eed99f]/35 bg-[#f7e1a3]/10 px-3 py-[3px] text-xs font-semibold text-[#fbe6b2]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-xl font-bold leading-7 text-[#F5F5F5]">{plan.name}</h3>
+        <h2 className="text-xl font-bold leading-7 text-[#F5F5F5]">{plan.name}</h2>
         {/* On the Christmas card the gold badge says it; only a personal one
             ("Recommandé pour toi") is added beside it. */}
         {(festive ? plan.badge && !isSinglePlan && !/no[eë]l|christmas/i.test(plan.badge) : (highlight || pricingPage && plan.badge)) && <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-3 py-1 text-xs font-semibold text-white">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
@@ -1903,7 +1897,7 @@ function CheckoutSuccess({ plan, prefillEmail, onUnlocked }) {
       <h3 className="text-xl font-semibold tracking-tight text-[#FAFAFA]">{t("Payment confirmed.", "Paiement confirmé.")}</h3>
       <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-white/55">{pack ? t(`Confirm the email you paid with, then pick your ${PROMPT_PACK_SIZE} prompts.`, `Confirme l'email utilisé au paiement, puis choisis tes ${PROMPT_PACK_SIZE} prompts.`) : t("Confirm the email you paid with to unlock the full catalog on this device.", "Confirme l'email utilisé au paiement pour débloquer tout le catalogue sur cet appareil.")}</p>
       <form onSubmit={submit} className="mx-auto mt-5 flex max-w-sm flex-col gap-3 sm:flex-row">
-        <input autoFocus value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
+        <input autoFocus value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
         <button type="submit" disabled={st.loading} className="rounded-2xl bg-[#08080A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.01] disabled:opacity-60">{st.loading ? t("Checking…", "Vérification…") : t("Unlock", "Débloquer")}</button>
       </form>
       {st.error && <p className="mx-auto mt-3 flex max-w-sm items-start gap-2 text-left text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{st.error}</p>}
@@ -1981,7 +1975,7 @@ function GumroadCheckout({ url, plan, onPaid }) {
     <div className="flex min-h-[320px] flex-col items-center justify-center gap-5 px-5 py-10 text-center">
       <div className="grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/70"><Icon name="shield" className="h-5 w-5" /></div>
       <div>
-        <p className="text-lg font-semibold tracking-tight text-[#FAFAFA]">{plan.name} · {plan.price} <span className="text-sm font-normal text-white/45">{plan.period}</span></p>
+        <p className="text-lg font-semibold tracking-tight text-[#FAFAFA]">{plan.name} · {plan.price} <span className="text-sm font-normal text-white/55">{plan.period}</span></p>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-white/55">
           {script === "loading"
             ? t("Opening the secure checkout…", "Ouverture du paiement sécurisé…")
@@ -1991,7 +1985,7 @@ function GumroadCheckout({ url, plan, onPaid }) {
             product is priced in, and no setting changes that. Said here, before
             the overlay, so a buyer who was quoted euros is not surprised by a
             dollar total and does not take it for a different price. */}
-        <p className="mx-auto mt-3 max-w-sm text-xs leading-5 text-white/40">
+        <p className="mx-auto mt-3 max-w-sm text-xs leading-5 text-white/55">
           {t(`Gumroad shows the total in US dollars: it is the dollar equivalent of ${plan.price}, and your bank charges you in euros.`, `Gumroad affiche le total en dollars : c'est l'équivalent de ${plan.price}, et ta banque te débite en euros.`)}
         </p>
       </div>
@@ -2057,24 +2051,24 @@ function OrderSummary({ plan, totals, provider, priceNote }) {
   return (
       <aside className="relative self-start overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-4 sm:p-6">
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffa582]/[0.08] blur-3xl" />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">{t("Your order", "Ta commande")}</p>
+        <p className="text-[13px] text-white/55">{t("Your order", "Ta commande")}</p>
         <div className="mt-3 flex items-baseline justify-between gap-3">
           <h3 className="text-xl font-semibold tracking-tight text-[#FAFAFA]">Movento · {plan.name}</h3>
           {plan.discountBadge && <span className="rounded-full border border-[#ffa582]/25 bg-[#ffa582]/[0.08] px-2 py-0.5 text-[11px] font-semibold text-[#ffb89c]">{plan.discountBadge}</span>}
         </div>
         <div className="mt-2 flex items-baseline gap-2">
-          {plan.originalPrice && <span className="text-2xl font-bold tracking-[-0.03em] text-white/30 line-through decoration-2">{plan.originalPrice}</span>}
+          {plan.originalPrice && <span className="text-2xl font-bold tracking-[-0.03em] text-white/55 line-through decoration-2">{plan.originalPrice}</span>}
           <span className="text-4xl font-bold tracking-[-0.03em] text-[#FAFAFA]">{plan.price}</span>
-          <span className="text-sm text-white/45">{plan.period}</span>
+          <span className="text-sm text-white/55">{plan.period}</span>
         </div>
-        <p className="mt-1 text-xs text-white/45">
+        <p className="mt-1 text-xs text-white/55">
           {lifetime ? t("One payment, never renewed.", "Un seul paiement, jamais renouvelé.") : t("Renewed every month. Cancel anytime from your account.", "Renouvelé chaque mois. Résiliable à tout moment depuis ton compte.")}
         </p>
 
         {/* Open on a wide screen; folded on a phone, where the list would
             push the payment form below the first screen. */}
         <details className="group mt-4 border-t border-white/[0.07] pt-4 md:mt-5 md:pt-5" open={typeof window !== "undefined" && window.innerWidth >= 768}>
-          <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold uppercase tracking-[0.16em] text-white/45 md:pointer-events-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] text-white/55 md:pointer-events-none [&::-webkit-details-marker]:hidden">
             {t("What's included", "Ce qui est inclus")}
             <Icon name="arrow" className="h-3.5 w-3.5 rotate-90 transition group-open:-rotate-90 md:hidden" />
           </summary>
@@ -2106,15 +2100,15 @@ function OrderSummary({ plan, totals, provider, priceNote }) {
             <dt className="font-semibold">{t("Total today", "Total aujourd'hui")}</dt>
             <dd className="text-lg font-bold">{total || (addons.length ? eur(money(planBasePrice(plan) + addonsTotal(plan.addons))) : plan.price)}</dd>
           </div>
-          {!total && <p className="text-xs text-white/40">{priceNote || t("VAT included, worked out for your country.", "TVA incluse, calculée selon ton pays.")}</p>}
+          {!total && <p className="text-xs text-white/55">{priceNote || t("VAT included, worked out for your country.", "TVA incluse, calculée selon ton pays.")}</p>}
           <p className="flex items-center gap-1.5 pt-1 text-xs font-medium text-emerald-300/90"><Icon name="shield" className="h-3.5 w-3.5" /> {t(`Money back within ${LEGAL.refundDays} days, no questions asked`, `Satisfait ou remboursé ${LEGAL.refundDays} jours, sans justification`)}</p>
         </dl>
 
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/45 md:mt-5">
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[11px] text-white/55 md:mt-5">
           <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3 w-3" />{t(`Secure payment by ${provider}`, `Paiement sécurisé par ${provider}`)}</span>
           <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3 w-3 text-amber-400" />{t("Instant access", "Accès immédiat")}</span>
         </div>
-        <p className="mt-3 text-[11px] leading-4 text-white/35">
+        <p className="mt-3 text-[11px] leading-4 text-white/55">
           {t("By paying you accept the", "En payant, tu acceptes les")} <a href="/cgv" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/60">{t("terms of sale", "CGV")}</a> {t("and the", "et la")} <a href="/remboursement" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-white/60">{t("refund policy", "politique de remboursement")}</a>.
         </p>
       </aside>
@@ -2216,7 +2210,7 @@ function PaddleCheckout({ cfg, plan, prefillEmail, onPaid, fallbackUrl }) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-2xl bg-[#0d0d10] px-6 text-center">
             <div className="grid h-11 w-11 place-items-center rounded-full border border-white/12 bg-white/[0.05] text-white/70"><Icon name="alert" className="h-5 w-5" /></div>
             <p className="max-w-xs text-sm leading-6 text-white/65">{t("The payment form could not load. Check your connection and try again.", "Le formulaire de paiement n'a pas pu se charger. Vérifie ta connexion et réessaie.")}</p>
-            {failure && <p className="max-w-xs break-all font-mono text-[11px] text-white/35">{failure}</p>}
+            {failure && <p className="max-w-xs break-all font-mono text-[11px] text-white/55">{failure}</p>}
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-[#FAFAFA] px-5 py-2.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("Retry", "Réessayer")}</button>
               {fallbackUrl && (
@@ -2233,7 +2227,7 @@ function PaddleCheckout({ cfg, plan, prefillEmail, onPaid, fallbackUrl }) {
           way to pay. It opens Gumroad in a new tab, so this layer stays to
           unlock the access once they have paid there. */}
       {fallbackUrl && (
-        <div className="flex flex-col items-center gap-1.5 text-center text-xs text-white/45 md:col-span-2 md:flex-row md:justify-center md:gap-3">
+        <div className="flex flex-col items-center gap-1.5 text-center text-xs text-white/55 md:col-span-2 md:flex-row md:justify-center md:gap-3">
           <span>{t("Payment not going through?", "Le paiement ne passe pas ?")}</span>
           <a href={gumroadCheckoutHref(fallbackUrl)} target="_blank" rel="noopener noreferrer" onClick={() => track("checkout_fallback_gumroad", { plan: plan.id, reason: "buyer_choice" })} className="font-semibold text-white/70 underline underline-offset-4 transition hover:text-white">
             {t("Use the backup payment link (Gumroad)", "Utilise le lien de secours (Gumroad)")}
@@ -2286,7 +2280,7 @@ const OFFER_TITLE = "text-[31px] font-medium leading-[1.02] tracking-[-0.05em] [
 const OFFER_TEXT = "mt-3 text-[15px] leading-[1.5] text-white/60";
 const OFFER_CTA = "flex h-[54px] w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-[16px] font-semibold tracking-[-0.015em] text-black transition-[transform,background-color] duration-200 hover:bg-white/90 active:scale-[0.985] disabled:opacity-60";
 const OFFER_NO = "mx-auto mt-1 block h-11 px-5 text-[14px] text-white/50 transition hover:text-white";
-const OFFER_FIELD = "h-[52px] w-full rounded-[14px] bg-white/[0.05] px-4 text-[16px] text-[#FAFAFA] outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/35 focus:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.7)]";
+const OFFER_FIELD = "h-[52px] w-full rounded-[14px] bg-white/[0.05] px-4 text-[16px] text-[#FAFAFA] outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] placeholder:text-white/50 focus:shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.7)]";
 function OfferClock({ left, ...rest }) {
   return <p role="timer" {...rest} className="flex-none text-right text-[13.5px] leading-[1.35] text-white/55">{t("ends in", "se termine dans")}<br /><span className="text-[17px] font-medium tabular-nums tracking-[-0.02em] text-white">{Math.floor(left / 60)}:{pad2(left % 60)}</span></p>;
 }
@@ -2508,7 +2502,7 @@ function ExitOffer({ blocked = false }) {
                     <span className="mt-0.5 block text-[13.5px] leading-[1.42] text-white/55">{t(...p.what)}</span>
                   </span>
                   <span className="flex-none text-right">
-                    <span className="flex items-baseline justify-end gap-1.5"><s className="text-[14px] text-white/40">{eur(regular)}</s><span className="text-[26px] font-medium leading-none tracking-[-0.05em] tabular-nums">{eur(price)}</span></span>
+                    <span className="flex items-baseline justify-end gap-1.5"><s className="text-[14px] text-white/55">{eur(regular)}</s><span className="text-[26px] font-medium leading-none tracking-[-0.05em] tabular-nums">{eur(price)}</span></span>
                     <span className="mt-1 block whitespace-nowrap text-[12.5px] text-white/50">{t(...p.per)}</span>
                   </span>
                   <span aria-hidden="true" className={`grid h-10 w-10 flex-none place-items-center rounded-full transition ${p.featured ? "bg-white text-black" : "bg-white/[0.08] text-white group-hover:bg-white/[0.14]"}`}>{busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />}</span>
@@ -2765,7 +2759,7 @@ function DiscoverySurvey({ className = "", onDone, large = false, bare = false, 
                 onClick={() => (o.id === "other" ? setOther((v) => (v === null ? "" : v)) : send(o.id))}
                 className="group flex h-[54px] w-full items-center justify-between border-b border-white/[0.09] text-left text-[17px] font-medium tracking-[-0.02em] text-white transition-opacity active:opacity-60 disabled:opacity-50">
                 {Array.isArray(o.label) ? t(...o.label) : o.label}
-                {busy === o.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 text-white/35 transition group-hover:translate-x-0.5 group-hover:text-white" />}
+                {busy === o.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 text-white/55 transition group-hover:translate-x-0.5 group-hover:text-white" />}
               </button>
             ))}
           </div>
@@ -2806,7 +2800,7 @@ function DiscoveryChoice({ value, onChange }) {
       </div>
       {value.source === "other" && (
         <input value={value.other} onChange={(e) => onChange({ source: "other", other: e.target.value })} maxLength={80} placeholder={t("Google, a friend, YouTube…", "Google, un ami, YouTube…")} aria-label={t("Where?", "Où ?")}
-          className="mt-2.5 h-10 w-full rounded-2xl border border-white/10 bg-[#121214] px-4 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35" />
+          className="mt-2.5 h-10 w-full rounded-2xl border border-white/10 bg-[#121214] px-4 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35" />
       )}
     </div>
   );
@@ -2916,7 +2910,7 @@ function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 
   return (
     <section id="packs" className={`grid scroll-mt-24 grid-cols-1 items-center ${className}`}>
       <div>
-        <h2 className="text-3xl font-black uppercase leading-[1.05] tracking-[-0.03em] text-[#F5F5F5] sm:text-4xl md:text-[40px]">{t("Need prompts", "Besoin de prompts")}<br />{t("on your terms?", "à la carte ?")}</h2>
+        <h2 className="text-[clamp(1.9rem,4vw,2.6rem)] font-[380] leading-[1.03] tracking-[-0.045em] text-[#FAFAFA]">{t("Only a few prompts?", "Juste quelques prompts ?")}</h2>
         <p className="mt-4 max-w-[320px] text-sm text-[#ABABAB]">{t("Buy a pack for a one-off project: pick your prompts, keep them for good, no subscription.", "Prends un pack pour un projet ponctuel : tu choisis tes prompts, tu les gardes pour toujours, sans abonnement.")}</p>
       </div>
       <div data-pack-card className="flex w-full flex-col rounded-[24px] bg-[#262626] p-8">
@@ -2989,7 +2983,7 @@ function MollieCheckout({ cfg, plan, prefillEmail }) {
           <>
             <span className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-white/70" />
             <p className="text-sm text-white/60">{t("Taking you to the secure payment…", "Redirection vers le paiement sécurisé…")}</p>
-            <p className="max-w-xs text-xs text-white/35">{t("Card, Apple Pay and more, on Mollie's page. You'll give your email right after paying.", "Carte bancaire, Apple Pay et plus, sur la page de Mollie. Tu donneras ton email juste après le paiement.")}</p>
+            <p className="max-w-xs text-xs text-white/55">{t("Card, Apple Pay and more, on Mollie's page. You'll give your email right after paying.", "Carte bancaire, Apple Pay et plus, sur la page de Mollie. Tu donneras ton email juste après le paiement.")}</p>
           </>
         ) : (
           <>
@@ -3096,7 +3090,7 @@ function CheckoutOverlay({ plan, prefillEmail, onClose, onUnlocked }) {
         <div className={`mx-auto flex ${(load.paddle || load.mollie) && !done ? "max-w-4xl" : "max-w-xl"} items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4`}>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-[#FAFAFA]">{plan.name}</p>
-            <p className="text-xs text-white/55">{plan.price} <span className="text-white/40">{plan.period}</span></p>
+            <p className="text-xs text-white/55">{plan.price} <span className="text-white/55">{plan.period}</span></p>
           </div>
           <button onClick={onClose} aria-label={t("Close", "Fermer")} className="grid h-10 w-10 flex-none place-items-center rounded-full border border-white/10 bg-[#121214] text-white/55 transition hover:border-white/25 hover:text-[#FAFAFA]"><Icon name="close" className="h-4 w-4" /></button>
         </div>
@@ -3176,8 +3170,8 @@ function CheckoutOverlay({ plan, prefillEmail, onClose, onUnlocked }) {
             <Icon name="check" className="h-3 w-3" /> {t(`Code ${load.promoCode} applied automatically`, `Code ${load.promoCode} appliqué automatiquement`)}
           </div>
         )}
-        <div className="mt-4 flex flex-col items-center justify-center gap-2 text-[11px] text-white/40">
-          {!((load.paddle || load.mollie) && !done) && <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3 w-3 text-white/45" /> {t("Secure payment", "Paiement sécurisé")}</span>}
+        <div className="mt-4 flex flex-col items-center justify-center gap-2 text-[11px] text-white/55">
+          {!((load.paddle || load.mollie) && !done) && <span className="flex items-center gap-1.5"><Icon name="shield" className="h-3 w-3 text-white/55" /> {t("Secure payment", "Paiement sécurisé")}</span>}
           {/* The way out if the embed ever misbehaves on a device: the same
               plan, on Whop's own page, promo and affiliate already applied. */}
           {load.checkoutUrl && !load.gumroadUrl && !done && (
@@ -3261,11 +3255,10 @@ const SECURE_PAYMENT = () => (CHECKOUT_PROVIDER_PUBLIC === "mollie" ? t("Secure 
 function Reassurance({ className = "" }) {
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
-      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-white/60">
-        <a href="/remboursement" className="flex items-center gap-1.5 font-medium text-emerald-300 transition hover:text-emerald-200"><Icon name="shield" className="h-3.5 w-3.5" /> {t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}</a>
-        <span className="flex items-center gap-1.5"><Icon name="lock" className="h-3.5 w-3.5 text-white/50" /> {SECURE_PAYMENT()}</span>
-        <span className="flex items-center gap-1.5"><Icon name="zap" className="h-3.5 w-3.5 text-amber-400" /> {t("Instant access", "Accès immédiat")}</span>
-        <span className="flex items-center gap-1.5"><Icon name="check" className="h-3.5 w-3.5 text-emerald-400" /> {t("New prompts included", "Nouveaux prompts inclus")}</span>
+      <div className="flex flex-wrap items-center justify-center gap-x-6 text-[14px] text-white/65">
+        <a href="/remboursement" className="inline-flex min-h-11 items-center text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white">{t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}</a>
+        <span>{SECURE_PAYMENT()}</span>
+        <span>{t("Instant access", "Accès immédiat")}</span>
       </div>
       <PaymentMarks className="text-white/75" />
     </div>
@@ -3353,13 +3346,6 @@ function LoadingSweep({ done = false, transparent = false }) {
   return <div aria-hidden="true" className={`mv-loading pointer-events-none z-[1] ${done ? "is-done" : ""}`} style={transparent ? { background: "transparent" } : undefined} />;
 }
 
-// Local static poster (a frame grabbed at ~3s) for a video preview, generated
-// into /public/posters. Only 12 of the 100 video previews actually have one, so
-// this is a nicety on the <video>, never something the card depends on: the
-// SPA rewrite answers a missing poster with index.html, which no browser can
-// decode as an image, and the clip paints regardless.
-// Shared by the card and the popup so the two can never disagree on what a
-// given preview is.
 // Stable, readable identifier for a prompt's shareable URL. Accents are stripped
 // so "Jack — 3D Creator" becomes "jack-3d-creator".
 const slugify = (value) =>
@@ -3372,21 +3358,18 @@ const slugify = (value) =>
 const promptPath = (item) => `/prompt/${slugify(item.title)}`;
 
 
-// Generated by scripts/posters.mjs from what is actually in public/posters.
-const POSTER_SET = new Set(POSTER_FRAMES);
-
-function posterFor(previewUrl) {
-  // Name the poster after the real file, not after the proxy's option string.
-  const source = proxiedPreview(previewUrl) || previewUrl;
-  const base = decodeURIComponent(source.split("/").pop().split("?")[0]).replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
-  // undefined, never a path, when the frame is not on disk. A missing file
-  // under public/ is not a 404 here — the SPA rewrite answers it with
-  // index.html, 200 OK, text/html — and a <video> pointed at that downloads
-  // the markup, fails to decode it, and on iOS draws its own start-playback
-  // button over a blank frame. Only 12 of the 113 clips have a poster, so
-  // naming one unconditionally put a play glyph on most of the gallery.
-  return POSTER_SET.has(`${base}.jpg`) ? `/posters/${base}.jpg` : undefined;
-}
+// The still of a prompt's preview and its ratio (scripts/posters.mjs): the
+// picture a card shows at once, and until its clip really plays. undefined when
+// there is none on disk, never a path to a file that is not there.
+const slugOf = (() => { const known = new Map(); return (item) => { if (!known.has(item.title)) known.set(item.title, slugify(item.title)); return known.get(item.title); }; })();
+const posterFor = (item) => (POSTERS.p[slugOf(item)] ? `/posters/${slugOf(item)}.webp` : undefined);
+const posterRatio = (item) => POSTERS.p[slugOf(item)] || null;
+// The same for the clips of /backgrounds, named after their address.
+const CLIP_STILLS = new Set(POSTERS.bg);
+const clipId = (url) => { let h = 5381; for (const c of url) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const clipStill = (url) => (CLIP_STILLS.has(clipId(url)) ? `/posters/bg/${clipId(url)}.webp` : undefined);
+// Asked for less movement, or for less data: the stills are enough.
+const STILLS_ONLY = typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || Boolean(navigator.connection?.saveData));
 
 // The popup's media slot, at the ratio every preview is rendered at.
 const PREVIEW_RATIO = 1.35;
@@ -3470,7 +3453,7 @@ function PromptOnPhone({ item, index = 0, count = 1, onStep, onClose, onCopy, co
   const unlocked = access.hasPremiumAccess || access.owned || FREE_PROMPT_FILES.has(item.file);
   return createPortal(
     <PromptSheet item={item} index={index} count={count} onStep={onStep} onClose={onClose} t={t} Icon={Icon}
-      media={(x) => ({ poster: posterFor(x.preview), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
+      media={(x) => ({ poster: posterFor(x), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
       how={t("Copy the prompt, paste it into Lovable, Cursor or Claude, then ask for your changes.", "Copie le prompt, colle-le dans Lovable, Cursor ou Claude, puis demande tes modifs.")}
       action={{ onClick: onCopy, done: copied, label: copied ? t("Copied", "Copié") : unlocked ? t("Copy the prompt", "Copier le prompt") : access.credits > 0 ? t("Choose this one", "Choisir celui-ci") : t("Unlock this prompt", "Débloquer ce prompt") }}
       links={[
@@ -3561,7 +3544,7 @@ function PromptWindow({ item, onClose, onCopy, copied, access, live, aiEmail, ai
           </a>
         )}
         <div className="border-t border-white/[0.07] pt-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/35">{t("How to use it", "Comment l'utiliser")}</p>
+          <p className="text-[13px] text-white/55">{t("How to use it", "Comment l'utiliser")}</p>
           <ol className="mt-3 space-y-2">
             {[
               t("Copy the prompt.", "Copie le prompt."),
@@ -3611,13 +3594,13 @@ function PromptPopupMedia({ item, live }) {
   return (
     <div className="relative flex-none">
       {isVideoPreview(item.preview) ? (
-        <video key={item.file} src={item.preview} poster={posterFor(item.preview)} autoPlay loop muted playsInline disablePictureInPicture onLoadedData={() => setLoadedFile(item.file)} onError={() => setLoadedFile(item.file)} className="pointer-events-none w-full flex-none bg-[#0B0B0D] object-contain" style={{ aspectRatio: String(PREVIEW_RATIO), objectPosition: item.previewPosition || "center" }} />
+        <video key={item.file} src={item.preview} poster={posterFor(item)} autoPlay loop muted playsInline disablePictureInPicture onLoadedData={() => setLoadedFile(item.file)} onError={() => setLoadedFile(item.file)} className="pointer-events-none w-full flex-none bg-[#0B0B0D] object-contain" style={{ aspectRatio: String(PREVIEW_RATIO), objectPosition: item.previewPosition || "center" }} />
       ) : isImagePreview(item.preview) ? (
         <img key={item.file} src={item.preview} alt={`${item.title} preview`} onLoad={() => setLoadedFile(item.file)} onError={() => setLoadedFile(item.file)} className="w-full flex-none bg-[#0B0B0D] object-contain" style={{ aspectRatio: String(PREVIEW_RATIO), objectPosition: item.previewPosition || "center" }} />
       ) : (
         <div className="relative w-full flex-none overflow-hidden bg-[#0B0B0D]" style={{ aspectRatio: String(PREVIEW_RATIO) }}><GeneratedPreview item={item} /></div>
       )}
-      {(isVideoPreview(item.preview) || isImagePreview(item.preview)) && <LoadingSweep done={loaded} transparent={Boolean(posterFor(item.preview))} />}
+      {(isVideoPreview(item.preview) || isImagePreview(item.preview)) && <LoadingSweep done={loaded} transparent={Boolean(posterFor(item))} />}
       {live && (
         <button
           onClick={() => setMode("live")}
@@ -3671,17 +3654,21 @@ function rememberRatio(url, ratio) {
   }, 800);
 }
 
-function PreviewCard({ item, badge, onClick, onPreview, held }) {
+function PreviewCard({ item, badge, onClick, onPreview, held, pressed }) {
   const [previewFailed, setPreviewFailed] = useState(false);
   const [near, setNear] = useState(false);        // media is mounted
   const [visible, setVisible] = useState(false);  // media is playing
   // The preview's own ratio, measured once it loads. The tile has to keep its
   // height when the media unmounts, or every card above the viewport collapses
   // to the 1.35 fallback and the page scrolls out from under the reader.
-  const [ratio, setRatioState] = useState(() => PREVIEW_RATIOS.get(item.preview) || null);
+  const still = posterFor(item);
+  const known = posterRatio(item);
+  const [ratio, setRatioState] = useState(() => known || PREVIEW_RATIOS.get(item.preview) || null);
   const ratioRef = useRef(ratio);
   const inBandRef = useRef(false);
   const setRatio = (r) => {
+    // Known from the still: the card has its final height already.
+    if (known) return;
     rememberRatio(item.preview, r);
     ratioRef.current = PREVIEW_RATIOS.get(item.preview) || r;
     setRatioState(ratioRef.current);
@@ -3725,14 +3712,26 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
     // A card scrolled past before its media reported its size stays mounted
     // until it has (setRatio unmounts it then), so its height is settled
     // before anyone scrolls back to it.
+    //
+    // With a still in place nothing is empty, so the clip can wait until the
+    // card is almost there, and until the reader stops on it: a gallery flown
+    // through costs a few kilobytes a card instead of megabytes.
+    let dwell = 0;
     const mountIO = new IntersectionObserver(([e]) => {
       inBandRef.current = e.isIntersecting;
+      clearTimeout(dwell);
+      if (still) {
+        if (STILLS_ONLY) return;
+        if (e.isIntersecting) dwell = setTimeout(() => setNear(true), 220);
+        else setNear(false);
+        return;
+      }
       if (e.isIntersecting || ratioRef.current || !isVideoPreview(item.preview) && !isImagePreview(item.preview)) setNear(e.isIntersecting);
-    }, { rootMargin: "900px 0px", threshold: 0 });
+    }, { rootMargin: still ? "160px 0px" : "900px 0px", threshold: 0 });
     const playIO = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "0px", threshold: 0.01 });
     mountIO.observe(el);
     playIO.observe(el);
-    return () => { mountIO.disconnect(); playIO.disconnect(); };
+    return () => { clearTimeout(dwell); mountIO.disconnect(); playIO.disconnect(); };
   }, []);
 
   // Play only the previews on screen, so a phone never decodes 40 clips at once.
@@ -3763,7 +3762,7 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
   };
 
   return (
-    <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} onClick={handleClick} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleClick(); } }} className="group relative cursor-pointer transition-transform duration-200 max-sm:active:scale-[0.97]">
+    <motion.div whileHover={{ y: -4 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} onClick={handleClick} role="button" tabIndex={0} aria-pressed={pressed} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleClick(); } }} className="group relative cursor-pointer transition-transform duration-200 max-sm:active:scale-[0.97]">
       {/* The tile takes the preview's own ratio: a 16:9 clip is a short tile,
           a portrait one a tall tile, and none of them gets letterbox bars. The
           1.35 fallback only holds the space until the media reports its size,
@@ -3802,19 +3801,29 @@ function PreviewCard({ item, badge, onClick, onPreview, held }) {
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" /> {TRIAL_DAYS > 0 ? t(`${TRIAL_DAYS} days free`, `${TRIAL_DAYS} jours offerts`) : t("Free", "Gratuit")}
           </span>
         )}
-        {!near ? <div className="relative" style={{ aspectRatio: tileRatio }}><PreviewSkeleton item={item} /></div> : hasVideo ? <video ref={videoRef} src={item.preview} poster={posterFor(item.preview)} disablePictureInPicture className="pointer-events-none block h-auto w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03]" style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} autoPlay loop muted playsInline preload="metadata" onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onLoadedData={() => setLoaded(true)} onError={() => setPreviewFailed(true)} /> : hasImage ? <img className={`block h-auto w-full object-cover ${driftClass} transition duration-500`} style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} src={item.preview} alt={`${item.title} preview`} loading="lazy" decoding="async" onLoad={(e) => { const i = e.currentTarget; setLoaded(true); if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }} onError={() => setPreviewFailed(true)} /> : <div className="relative" style={{ aspectRatio: tileRatio }}><GeneratedPreview item={item} /></div>}
-        {near && (hasVideo || hasImage) && <LoadingSweep done={loaded} transparent={hasVideo && Boolean(posterFor(item.preview))} />}
+        {still ? (
+          // The still, then the clip over it once it plays: refused by the
+          // phone, or its host down, the card keeps its picture.
+          <div className="relative transition duration-700 ease-out group-hover:scale-[1.03]" style={{ aspectRatio: tileRatio }}>
+            <img src={still} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            {near && hasVideo && <video ref={videoRef} src={item.preview} disablePictureInPicture autoPlay loop muted playsInline preload="metadata" onPlaying={() => setLoaded(true)} onError={() => setPreviewFailed(true)} className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`} />}
+            {near && hasImage && <img src={item.preview} alt="" decoding="async" onLoad={() => setLoaded(true)} onError={() => setPreviewFailed(true)} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"} ${driftClass}`} />}
+          </div>
+        ) : <>
+        {!near ? <div className="relative" style={{ aspectRatio: tileRatio }}><PreviewSkeleton item={item} /></div> : hasVideo ? <video ref={videoRef} src={item.preview} disablePictureInPicture className="pointer-events-none block h-auto w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03]" style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} autoPlay loop muted playsInline preload="metadata" onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }} onLoadedData={() => setLoaded(true)} onError={() => setPreviewFailed(true)} /> : hasImage ? <img className={`block h-auto w-full object-cover ${driftClass} transition duration-500`} style={{ aspectRatio: ratio ? String(ratio) : "auto 1.35 / 1" }} src={item.preview} alt={`${item.title} preview`} loading="lazy" decoding="async" onLoad={(e) => { const i = e.currentTarget; setLoaded(true); if (i.naturalWidth && i.naturalHeight) setRatio(i.naturalWidth / i.naturalHeight); }} onError={() => setPreviewFailed(true)} /> : <div className="relative" style={{ aspectRatio: tileRatio }}><GeneratedPreview item={item} /></div>}
+        {near && (hasVideo || hasImage) && <LoadingSweep done={loaded} />}
+        </>}
       </div>
       <div className="flex items-center justify-between gap-2 px-0.5 pb-1.5 pt-2.5 sm:gap-3 sm:px-1 sm:pb-1 sm:pt-3">
         {/* A phone's column is too narrow for the whole title: the name, then
             what it is, each on its line. */}
         <div className="min-w-0 sm:hidden">
           <h3 className="truncate text-[15.5px] font-medium leading-5 tracking-[-0.02em] text-[#FAFAFA]">{item.title.split(" — ")[0]}</h3>
-          <p className="truncate text-[13px] leading-5 text-white/45">{item.title.split(" — ").slice(1).join(" — ") || item.category}</p>
+          <p className="truncate text-[13px] leading-5 text-white/60">{item.title.split(" — ").slice(1).join(" — ") || item.category}</p>
         </div>
         <div className="hidden min-w-0 items-baseline gap-2.5 sm:flex">
           <h3 className="truncate text-[14px] font-medium tracking-[-0.015em] text-[#FAFAFA] sm:text-[14.5px]">{item.title}</h3>
-          <p className="hidden flex-none font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/35 sm:block">{item.category}</p>
+          <p className="hidden flex-none text-[13px] tracking-[-0.01em] text-white/55 sm:block">{item.category}</p>
         </div>
         {badge}
       </div>
@@ -3933,7 +3942,6 @@ function runSelfTests() {
   // everything their plan granted them.
   console.assert(earnedEbook({ kind: "yearly" }) && !earnedEbook({ kind: "monthly" }), "annual subscribers keep the ebook, the retired 21.99 monthly never had it");
   console.assert(earnedSupport({ kind: "m1" }) && earnedSupport({ kind: "m12" }) && earnedSupport({ kind: "lifetime" }) && earnedSupport({ kind: "yearly" }), "support follows the month on sale, the twelve-month term, lifetime, and the plans sold with it");
-  console.assert(plansWithoutEbook.every((plan) => !EBOOK_KINDS.has(plan.id)), "the ladder must not tell a buyer the ebook is not theirs");
   console.assert(earnedSupport({ kind: "m3" }) && !earnedSupport({ kind: "monthly" }), "3 months carries the support; the old 18,99€ month never did");
   console.assert(!earnedSupport({}), "support must never be handed to an unidentified plan");
   console.assert(canSeeLivePreviews("teammoventoino1@gmail.com") && canSeeLivePreviews(" TeamMoventoino1@Gmail.COM "), "the live-preview address must match however it happens to be typed");
@@ -4169,6 +4177,7 @@ function MoventoPages() {
   // Read once, not on every render: opening a card pushes /prompt/<slug> onto
   // the URL, and a flag recomputed from the pathname would swap the page body
   // out from under the open popup.
+  const [knownMember] = useState(() => Boolean(getStoredAccessEmail()));
   const [isPromptsPage] = useState(() => typeof window !== "undefined" && window.location.pathname === "/prompts");
   const closePreview = () => {
     setPreviewItem(null);
@@ -4188,8 +4197,15 @@ function MoventoPages() {
   }, []);
 
   const isSuccessPage = typeof window !== "undefined" && window.location.pathname === "/success";
-  const isMentionsPage = typeof window !== "undefined" && window.location.pathname === "/mentions-legales";
   const legalPath = typeof window !== "undefined" ? window.location.pathname : "";
+  // The prompt the address names, when it names one.
+  const promptAt = legalPath.startsWith("/prompt/") ? availablePrompts.find((p) => promptPath(p) === decodeURI(legalPath).toLowerCase().replace(/\/$/, "")) : null;
+  const [promptGone] = useState(() => legalPath.startsWith("/prompt/") && !promptAt);
+  useEffect(() => {
+    const count = availablePrompts.length;
+    applyPageMeta(legalPath, lang, promptAt ? t(`${promptAt.title} — AI website prompt | Movento`, `${promptAt.title} — prompt IA de site web | Movento`)
+      : legalPath === "/prompts" ? t(`The ${count} AI website prompts — Movento`, `Les ${count} prompts IA pour sites web — Movento`) : "");
+  }, [legalPath]);
   const isPricingPage = typeof window !== "undefined" && window.location.pathname === "/pricing";
   const isSubscriptionPage = typeof window !== "undefined" && window.location.pathname === "/subscription";
   const isAdminPage = typeof window !== "undefined" && window.location.pathname === "/admin";
@@ -4557,7 +4573,6 @@ function MoventoPages() {
     window.localStorage.setItem("movento_access_email", email);
     setAccessEmail(email);
     setCheckoutPlan(null);
-    setPaywallItem(null);
     // A pack buyer must not be marked as having the catalogue, and has nothing
     // unlocked yet — take them to the screen where they pick their prompts.
     if (info.pack) {
@@ -4569,11 +4584,9 @@ function MoventoPages() {
     track("access_unlocked");
   }
 
+
   if (isAdminPage) return <AdminLeadsPage />;
-  if (isMentionsPage) return <MentionsLegales />;
-  if (legalPath === "/cgv") return <CgvPage />;
-  if (legalPath === "/remboursement") return <RefundPage />;
-  if (legalPath === "/confidentialite") return <PrivacyPage />;
+  if (LEGAL_PATHS.has(legalPath)) return <LegalRoute page={legalPath.slice(1)} />;
   // On every page a member comes to. Not when back from paying for an option
   // (?paid=), nor on /success, which waits for the access to open.
   const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} />;
@@ -4581,7 +4594,7 @@ function MoventoPages() {
   if (isPricingPage) return withOffers(<PricingPage />);
   if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
   if (isTikTokPage) return withOffers(<TikTokPage />);
-  if (isChoosePage) return withOffers(<ChoosePromptsPage />);
+  if (isChoosePage) return withOffers(<ChoosePromptsPage hasAccess={hasPremiumAccess && !trialActive} />);
   if (isSubscriptionPage) return <SubscriptionPage />;
   if (isPaddleTestPage) return <PaddleTestPage />;
   if (isSuccessPage) return <SuccessPage />;
@@ -4594,6 +4607,8 @@ function MoventoPages() {
   if (isAccountPage) return withOffers(<AccountPage />);
   if (isUpgradePage) return <UpgradePage />;
   if (isStartPage) return <StartQuiz />;
+  if (promptGone && legalPath.startsWith("/prompt/")) return <NotFoundPage prompt />;
+  if (!isKnownPath(legalPath)) return <NotFoundPage />;
 
   return (
     <main className="min-h-screen bg-black text-[#FAFAFA] [overflow:clip]">
@@ -4610,7 +4625,7 @@ function MoventoPages() {
               <input autoFocus value={leadEmailInput} onChange={(e) => setLeadEmailInput(e.target.value)} type="email" inputMode="email" autoComplete="email" required placeholder="email@example.com" aria-label="Email" className={OFFER_FIELD} />
               <button type="submit" disabled={leadSubmitting} className={OFFER_CTA}>{leadSubmitting ? t("Just a moment…", "Un instant…") : t("Copy the prompt", "Copier le prompt")}</button>
             </form>
-            <p className="mt-3 text-center text-[13px] leading-5 text-white/45">{t("We keep your email to send you new prompts. Never shared.", "On garde ton email pour t'envoyer les nouveaux prompts. Jamais partagé.")}</p>
+            <p className="mt-3 text-center text-[13px] leading-5 text-white/55">{t("We keep your email to send you new prompts. Never shared.", "On garde ton email pour t'envoyer les nouveaux prompts. Jamais partagé.")}</p>
             <button type="button" onClick={() => { setShowLeadModal(false); setShowUnlockModal(true); }} className={OFFER_NO}>{t("Already a customer? Open your access", "Déjà client ? Ouvre ton accès")}</button>
           </div>
         </Sheet>
@@ -4668,7 +4683,9 @@ function MoventoPages() {
       {memberOffers}
       <DiscoveryPrompt active={askDiscovery && !trialActive} />
 
-      <LandingHero />
+      {/* The pitch is for who does not know the site: a member lands on the
+          prompts. */}
+      {knownMember ? <h1 className="sr-only">{t("Your Movento prompts", "Tes prompts Movento")}</h1> : <LandingHero />}
 
       {/* Full width, no max: the gallery is the page, and a capped row left a
           band of empty background down each side on anything above 1560. */}
@@ -4727,10 +4744,10 @@ function MoventoPages() {
         <div data-gallery-head className="mb-4 mt-1 flex flex-col gap-4 px-1 sm:mb-9 sm:mt-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-[clamp(2rem,4.6vw,3.7rem)] font-[380] leading-[1] tracking-[-0.05em] text-[#FAFAFA]">
-              {t("Every design,", "Tous les designs,")} <span className="text-white/38">{t("ready to paste.", "prêts à coller.")}</span>
+              {t("Every design,", "Tous les designs,")} <span className="text-white/50">{t("ready to paste.", "prêts à coller.")}</span>
             </h2>
           </div>
-          <p className="hidden flex-none font-mono text-[11px] uppercase tracking-[0.14em] text-white/40 sm:block">{filtered.length === availablePrompts.length ? t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`) : `${filtered.length} / ${availablePrompts.length} prompts`}</p>
+          <p className="hidden flex-none text-[13px] text-white/55 sm:block">{filtered.length === availablePrompts.length ? t(`${availablePrompts.length} prompts`, `${availablePrompts.length} prompts`) : `${filtered.length} / ${availablePrompts.length} prompts`}</p>
         </div>
         {/* On a phone: how many, in which order, at which size; then the
             categories, which stay in reach at the top while scrolling. */}
@@ -4740,7 +4757,7 @@ function MoventoPages() {
           </button>
           <span className="-mr-2 flex">
             {[[false, t("Small previews", "Petits aperçus"), <path key="p" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />], [true, t("Large previews", "Grands aperçus"), <path key="p" d="M4 4h16v7H4zM4 13h16v7H4z" />]].map(([on, label, shape]) => (
-              <button key={label} type="button" onClick={() => pickLarge(on)} aria-pressed={large === on} aria-label={label} className={`grid h-11 w-10 place-items-center transition-colors ${large === on ? "text-white" : "text-white/30"}`}><svg viewBox="0 0 24 24" fill="currentColor" className="h-[19px] w-[19px]">{shape}</svg></button>
+              <button key={label} type="button" onClick={() => pickLarge(on)} aria-pressed={large === on} aria-label={label} className={`grid h-11 w-10 place-items-center transition-colors ${large === on ? "text-white" : "text-white/55"}`}><svg viewBox="0 0 24 24" fill="currentColor" className="h-[19px] w-[19px]">{shape}</svg></button>
             ))}
           </span>
         </div>
@@ -4796,7 +4813,7 @@ function MoventoPages() {
           </div>
         </div>
         {filtered.length === 0 && (
-          <p className="py-16 text-center text-sm text-white/45">{t("Nothing here yet.", "Rien ici pour l'instant.")}</p>
+          <p className="py-16 text-center text-sm text-white/55">{t("Nothing here yet.", "Rien ici pour l'instant.")}</p>
         )}
         {/* Masonry, not a grid: each tile is as tall as its own preview, so the
             columns fall out of step with each other instead of lining up in
@@ -4822,7 +4839,7 @@ function MoventoPages() {
                       const state = copiedCard === item.title ? ["check", t("Copied", "Copié"), "bg-emerald-400/15 text-emerald-300"]
                         : copiedCard === "Error" ? ["alert", t("Error", "Erreur"), "bg-red-400/15 text-red-300"]
                         : !unlocked && promptCredits > 0 ? ["gift", t("Choose it", "Le choisir"), "text-emerald-300 group-hover:bg-emerald-400/15"]
-                        : !unlocked ? ["lock", "Premium", "text-white/45 group-hover:bg-white/[0.08] group-hover:text-white/80"]
+                        : !unlocked ? ["lock", "Premium", "text-white/55 group-hover:bg-white/[0.08] group-hover:text-white/80"]
                         : isFree && !hasPremiumAccess ? ["gift", t("Free", "Gratuit"), "text-emerald-300 group-hover:bg-emerald-400/15"]
                         : item.link ? ["arrow", t("Open", "Ouvrir"), "text-white/60 group-hover:bg-white/[0.08] group-hover:text-white"]
                         : ["copy", t("Copy", "Copier"), "text-white/60 group-hover:bg-white/[0.08] group-hover:text-white"];
@@ -4955,7 +4972,7 @@ function AddonCards({ addons, email, className = "" }) {
 // The frame the two add-on pages share: the bar, a title, and the email the
 // page works for. The email comes from the link (?email=) or from the access
 // already unlocked on this device; with neither, the page asks for it.
-function AddonPage({ title, tail, lede, eyebrow, wide = false, children }) {
+function AddonPage({ title, tail, lede, wide = false, children }) {
   const [email, setEmail] = useState(() => {
     if (typeof window === "undefined") return "";
     const params = new URLSearchParams(window.location.search);
@@ -4964,35 +4981,32 @@ function AddonPage({ title, tail, lede, eyebrow, wide = false, children }) {
     return cleanEmail(params.get("email") || getStoredAccessEmail() || "");
   });
   const [typed, setTyped] = useState("");
-  // The site's own bar, a field of dots fading out behind the title, the title
-  // in two tones under a small pill: the same frame as the guided start.
+  // The site's own bar and foot, a field of dots fading out behind the title.
   return (
-    <main className="relative min-h-screen overflow-hidden bg-black text-[#FAFAFA]">
+    <main className="relative flex min-h-screen flex-col overflow-hidden bg-black text-[#FAFAFA]">
       <div aria-hidden="true" className="mv-dots pointer-events-none absolute inset-x-0 top-0 h-[440px]" />
-      <SiteNav />
-      <section className={`relative z-10 mx-auto px-5 pb-24 pt-10 sm:px-8 sm:pt-14 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
-        <motion.div initial={{ opacity: 0, y: 16, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {eyebrow || t("Your space", "Ton espace")}
-          </span>
-          <h1 className="mt-5 text-[clamp(2.2rem,6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA]">
-            {title}{tail && <> <span className="text-white/45">{tail}</span></>}
-          </h1>
-          {lede && <p className="mt-4 max-w-xl text-[16px] leading-7 text-white/55">{lede}</p>}
-        </motion.div>
+      <SiteNav countdown={false} />
+      <section className={`relative z-10 mx-auto min-h-[calc(100svh-84px)] w-full px-5 pb-20 pt-10 sm:px-8 sm:pt-16 ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
+        <h1 className={PAGE_TITLE}>
+          {title}{tail && <> <span className="text-white/50">{tail}</span></>}
+        </h1>
+        {lede && <p className="mt-4 max-w-xl text-[16px] leading-7 text-white/65">{lede}</p>}
         {email ? children(email) : (
-          <form onSubmit={(e) => { e.preventDefault(); setEmail(cleanEmail(typed)); }} className="mt-9 max-w-xl rounded-[26px] bg-[#0a0a0c] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] md:p-7">
-            <p className="text-[15px] leading-6 text-white/65">{t("Enter the email you bought with.", "Entre l'email utilisé lors de l'achat.")}</p>
-            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <input value={typed} onChange={(e) => setTyped(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-full border border-white/10 bg-black px-5 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/35 focus:border-white/35" />
-              <button type="submit" className="group inline-flex items-center justify-center gap-2 rounded-full bg-white py-2 pl-5 pr-2 text-sm font-semibold text-black transition hover:bg-white/90">{t("Continue", "Continuer")} <span className="grid h-8 w-8 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span></button>
+          <form onSubmit={(e) => { e.preventDefault(); setEmail(cleanEmail(typed)); }} className="mt-9 max-w-xl">
+            <label htmlFor="space-email" className="text-[15px] leading-6 text-white/65">{t("The email you bought with", "L'email utilisé lors de l'achat")}</label>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <input id="space-email" value={typed} onChange={(e) => setTyped(e.target.value)} type="email" required inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="h-[52px] w-full min-w-0 flex-none rounded-[14px] border border-white/15 bg-[#0c0c0e] px-4 text-[16px] text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/45 sm:w-auto sm:flex-1" />
+              <button type="submit" className="h-[52px] rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Continue", "Continuer")}</button>
             </div>
           </form>
         )}
       </section>
+      <SiteFooter />
     </main>
   );
 }
+// One title for every page of the site: light, large, tight.
+const PAGE_TITLE = "text-balance text-[clamp(2.3rem,6vw,3.9rem)] font-[380] leading-[1] tracking-[-0.055em] text-[#FAFAFA]";
 
 // The account page, for this email, with one option already ticked.
 const accountUrl = (email, addon) => `/account?${new URLSearchParams({ ...(email ? { email } : {}), ...(addon ? { add: addon } : {}) })}`;
@@ -5001,14 +5015,18 @@ const accountUrl = (email, addon) => `/account?${new URLSearchParams({ ...(email
 // `addon` and `email`, when given, turn the first button into the way to add
 // that option from the account page.
 function AddonMissing({ message, addon, email }) {
+  // The three options sold today are added from the account page; the others
+  // are not on sale any more, and their pages only serve who bought them.
+  const sold = addon && (ADDONS_ON_SALE || UPSELL_IDS.includes(addon));
   return (
-    <div className="mt-9 max-w-xl rounded-[26px] bg-[#0a0a0c] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] md:p-7">
-      <p className="text-[15px] leading-7 text-white/65">{message}</p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        {addon && ADDONS_ON_SALE
-          ? <a href={accountUrl(email, addon)} className="rounded-full bg-[#FAFAFA] px-5 py-2.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("Add this option", "Ajouter cette option")}</a>
-          : <a href="/pricing" className="rounded-full bg-[#FAFAFA] px-5 py-2.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("See the offer", "Voir l'offre")}</a>}
-        <a href={supportUrl()} className="rounded-full border border-white/15 px-5 py-2.5 text-sm font-semibold text-white/75 transition hover:border-white/35 hover:text-[#FAFAFA]">{t("Write to us", "Nous écrire")}</a>
+    <div className="mt-9 max-w-xl border-t border-white/12 pt-6">
+      <p className="text-[16.5px] leading-7 text-white/75">{message}</p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+        {sold
+          ? <a href={accountUrl(email, addon)} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Add this option", "Ajouter cette option")}</a>
+          : <a href="/account" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("My account", "Mon compte")}</a>}
+        <a href={supportUrl()} className={ACCOUNT_LINK}>{t("Write to us", "Nous écrire")}</a>
+        <a href="?change=1" className={ACCOUNT_LINK}>{t("Use another email", "Utiliser un autre email")}</a>
       </div>
     </div>
   );
@@ -5150,14 +5168,14 @@ function AiCustomizer({ item, email, onClose }) {
     if (await copyTextToClipboard(text)) { setCopied(true); setTimeout(() => setCopied(false), 1600); track("ai_adaptation_copied", { prompt: item.title }); }
   };
 
-  const field = "w-full rounded-xl border border-white/10 bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/30 focus:border-white/30";
+  const field = "w-full rounded-xl border border-white/10 bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/30";
   const label = "mb-1.5 block text-xs font-semibold text-white/60";
   return (
     <div data-ai-panel className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-6" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-label={t("Adapt this prompt with AI", "Adapter ce prompt avec l'IA")} className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] border border-white/10 bg-[#121214] sm:rounded-[24px]">
         <div className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">{t("Custom prompt (AI)", "Prompt sur mesure (IA)")}</p>
+            <p className="text-[13px] text-white/55">{t("Custom prompt (AI)", "Prompt sur mesure (IA)")}</p>
             <h2 className="mt-1 truncate text-lg font-bold tracking-tight text-[#FAFAFA]">{item.title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label={t("Close", "Fermer")} className="grid h-9 w-9 flex-none place-items-center rounded-full border border-white/12 text-white/70 transition hover:border-white/30 hover:text-white"><Icon name="close" className="h-4 w-4" /></button>
@@ -5171,7 +5189,7 @@ function AiCustomizer({ item, email, onClose }) {
                   is written: the server's instructions hold the same line. */}
               <ul className="grid gap-2 rounded-xl bg-white/[0.03] p-3 text-[13px] leading-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] sm:grid-cols-2">
                 <li className="flex items-start gap-2 text-white/75"><Icon name="check" className="mt-0.5 h-3.5 w-3.5 flex-none text-emerald-300" /><span><strong className="font-semibold text-white">{t("Changes:", "Ça change :")}</strong> {t("brand, business, copy, colors, language, section content.", "marque, activité, textes, couleurs, langue, contenu des sections.")}</span></li>
-                <li className="flex items-start gap-2 text-white/75"><Icon name="lock" className="mt-0.5 h-3.5 w-3.5 flex-none text-white/45" /><span><strong className="font-semibold text-white">{t("Stays the same:", "Ça reste pareil :")}</strong> {t("the base design (layout, animations) and the assets (images, videos).", "le design de base (mise en page, animations) et les assets (images, vidéos).")}</span></li>
+                <li className="flex items-start gap-2 text-white/75"><Icon name="lock" className="mt-0.5 h-3.5 w-3.5 flex-none text-white/55" /><span><strong className="font-semibold text-white">{t("Stays the same:", "Ça reste pareil :")}</strong> {t("the base design (layout, animations) and the assets (images, videos).", "le design de base (mise en page, animations) et les assets (images, vidéos).")}</span></li>
               </ul>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block"><span className={label}>{t("Brand name", "Nom de ta marque")}</span><input value={brief.brand} onChange={set("brand")} maxLength={80} placeholder={t("e.g. Maison Lune", "ex. Maison Lune")} className={field} /></label>
@@ -5200,7 +5218,7 @@ function AiCustomizer({ item, email, onClose }) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] px-5 py-4 sm:px-6">
-          <p className="text-xs text-white/45">{left === null ? "" : t(`${left} of ${AI_EDITS_INCLUDED} adaptations left`, `${left} adaptation${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""} sur ${AI_EDITS_INCLUDED}`)}</p>
+          <p className="text-xs text-white/55">{left === null ? "" : t(`${left} of ${AI_EDITS_INCLUDED} adaptations left`, `${left} adaptation${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""} sur ${AI_EDITS_INCLUDED}`)}</p>
           <div className="flex flex-wrap items-center gap-2">
             {phase === "form" && (
               <button type="button" onClick={run} disabled={empty || left === 0} className="inline-flex items-center gap-2 rounded-full bg-[#FAFAFA] px-5 py-2.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40">
@@ -5254,14 +5272,14 @@ function AiContent({ email }) {
   return (
     <div className="mt-8 space-y-6">
       <div className="rounded-[28px] border border-white/10 bg-[#121214] p-6 md:p-7">
-        <p className="text-4xl font-bold tracking-tight text-[#FAFAFA]">{left} <span className="text-lg font-semibold text-white/45">{t(`of ${total} adaptations left`, `adaptation${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""} sur ${total}`)}</span></p>
+        <p className="text-4xl font-bold tracking-tight text-[#FAFAFA]">{left} <span className="text-lg font-semibold text-white/55">{t(`of ${total} adaptations left`, `adaptation${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""} sur ${total}`)}</span></p>
         <ol className="mt-5 space-y-2 text-sm leading-6 text-white/65">
           <li>1. {t("Open any prompt in the gallery.", "Ouvre n'importe quel prompt de la galerie.")}</li>
           <li>2. {t("Click “Adapt it with AI” under the copy button.", "Clique sur « Adapter avec l'IA », sous le bouton de copie.")}</li>
           <li>3. {t("Give your brand, your business, your colors, and copy your version.", "Donne ta marque, ton activité, tes couleurs, et copie ta version.")}</li>
         </ol>
         <a href="/#prompts" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#FAFAFA] px-5 py-2.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("Choose a prompt", "Choisir un prompt")} <Icon name="arrow" className="h-4 w-4" /></a>
-        <p className="mt-4 text-xs leading-5 text-white/40">{t("An adaptation that fails is not counted. The text is written by an AI: read it once before you build with it.", "Une adaptation qui échoue n'est pas décomptée. Le texte est écrit par une IA : relis-le une fois avant de construire avec.")}</p>
+        <p className="mt-4 text-xs leading-5 text-white/55">{t("An adaptation that fails is not counted. The text is written by an AI: read it once before you build with it.", "Une adaptation qui échoue n'est pas décomptée. Le texte est écrit par une IA : relis-le une fois avant de construire avec.")}</p>
       </div>
       {results.length > 0 && (
         <div>
@@ -5274,7 +5292,7 @@ function AiContent({ email }) {
                 <li key={r.file} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/10 bg-[#121214] px-5 py-4">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-[#FAFAFA]">{item?.title || r.file}</p>
-                    <p className="mt-0.5 truncate text-xs text-white/45">{[r.brief?.brand, r.brief?.business, r.at ? dateOf(r.at) : ""].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-0.5 truncate text-xs text-white/55">{[r.brief?.brand, r.brief?.business, r.at ? dateOf(r.at) : ""].filter(Boolean).join(" · ")}</p>
                   </div>
                   <div className="flex flex-none items-center gap-2">
                     {item && <a href={promptPath(item)} className="rounded-full border border-white/12 px-3.5 py-1.5 text-xs font-semibold text-white/65 transition hover:border-white/30 hover:text-[#FAFAFA]">{t("Open the prompt", "Ouvrir le prompt")}</a>}
@@ -5339,12 +5357,12 @@ function CustomContent({ email }) {
   if (state.loading && !data) return <p className="mt-8 text-sm text-white/50">{t("Loading…", "Chargement…")}</p>;
   if (!data) {
     return <AddonMissing message={state.status === 403
-      ? t(`Prompts made to order are not on ${email}. You can add them from your account.`, `Les prompts sur mesure ne sont pas sur ${email}. Tu peux les ajouter depuis ton compte.`)
+      ? <>{t(`There are no made-to-order prompts on ${email}.`, `Il n'y a pas de prompts sur mesure sur ${email}.`)} <a href="/prompt-sur-mesure" className="text-white underline decoration-white/40 underline-offset-4">{t("Order one", "En commander un")}</a></>
       : state.error} addon={state.status === 403 ? "custom" : undefined} email={email} />;
   }
   const hours = data.hours || CUSTOM_PROMPT_HOURS;
   const panel = "rounded-[26px] bg-[#0a0a0c] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]";
-  const field = "w-full rounded-2xl border border-white/10 bg-black px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/35 focus:border-white/35";
+  const field = "w-full rounded-2xl border border-white/10 bg-black px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35";
   return (
     <div className="mt-9 space-y-8">
       <div data-custom-form className={`${panel} p-6 md:p-7`}>
@@ -5363,7 +5381,7 @@ function CustomContent({ email }) {
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={800} placeholder={t("For example: only the top of the page, with its scroll animation.", "Par exemple : seulement le haut de la page, avec son animation au défilement.")} className={`mt-1.5 resize-y ${field}`} />
             </label>
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-white/40">{t(`One page per request. Your prompt shows on this page in under ${hours} h.`, `Une page par demande. Ton prompt apparaît sur cette page en moins de ${hours} h.`)}</p>
+              <p className="text-xs leading-5 text-white/55">{t(`One page per request. Your prompt shows on this page in under ${hours} h.`, `Une page par demande. Ton prompt apparaît sur cette page en moins de ${hours} h.`)}</p>
               <button type="submit" disabled={busy || !url.trim()} className="group inline-flex flex-none items-center justify-center gap-2.5 rounded-full bg-white py-1.5 pl-6 pr-1.5 text-sm font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40">
                 {busy ? t("Sending…", "Envoi…") : t("Send my request", "Envoyer ma demande")}
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
@@ -5394,13 +5412,13 @@ function CustomContent({ email }) {
                     {req.status === "done" ? t("Ready", "Prêt") : req.status === "refused" ? t("Not done", "Non réalisé") : t("Being written", "En cours d'écriture")}
                   </span>
                 </div>
-                {req.notes && <p className="mt-2 text-xs leading-5 text-white/45">{req.notes}</p>}
+                {req.notes && <p className="mt-2 text-xs leading-5 text-white/55">{req.notes}</p>}
                 {req.status === "pending" && <p className="mt-3 text-sm leading-6 text-white/60">{t(`Asked on ${customDate(req.createdAt)}. Your prompt will be here before ${customDate(req.dueAt)}: come back to this page.`, `Demandé le ${customDate(req.createdAt)}. Ton prompt sera ici avant le ${customDate(req.dueAt)} : reviens sur cette page.`)}</p>}
                 {req.status === "refused" && <p className="mt-3 text-sm leading-6 text-white/60">{req.reason} {t("This request was given back to you.", "Cette demande t'a été rendue.")}</p>}
                 {req.status === "done" && (
                   <>
                     <div className="mt-4 flex items-center justify-between gap-3">
-                      <p className="text-xs text-white/40">{t(`Delivered on ${customDate(req.deliveredAt)}`, `Livré le ${customDate(req.deliveredAt)}`)}</p>
+                      <p className="text-xs text-white/55">{t(`Delivered on ${customDate(req.deliveredAt)}`, `Livré le ${customDate(req.deliveredAt)}`)}</p>
                       <button type="button" onClick={() => copy(req.id, req.prompt)} className={`inline-flex flex-none items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${copied === req.id ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "border-white/15 text-white/75 hover:border-white/35 hover:text-white"}`}>
                         <Icon name={copied === req.id ? "check" : "copy"} className="h-3.5 w-3.5" /> {copied === req.id ? t("Copied", "Copié") : t("Copy the prompt", "Copier le prompt")}
                       </button>
@@ -5458,7 +5476,7 @@ async function shrinkImage(file) {
 // by itself when the quote asks for it).
 function UpgradePage() {
   return (
-    <AddonPage eyebrow={t("Upgrade", "Passage à vie")} title={t("Go lifetime,", "Passe à vie,")} tail={t("pay only the difference.", "paie seulement la différence.")} lede={t("What you paid for your packs comes off the lifetime price. You keep the prompts you already chose.", "Ce que tu as payé pour tes packs est déduit du prix de l'accès à vie. Tu gardes les prompts déjà choisis.")}>
+    <AddonPage title={t("Go lifetime,", "Passe à vie,")} tail={t("pay only the difference.", "paie seulement la différence.")} lede={t("What you paid for your packs comes off the lifetime price. You keep the prompts you already chose.", "Ce que tu as payé pour tes packs est déduit du prix de l'accès à vie. Tu gardes les prompts déjà choisis.")}>
       {(email) => <UpgradeOffer email={email} />}
     </AddonPage>
   );
@@ -5495,8 +5513,8 @@ function UpgradeOffer({ email }) {
       setPaying({ loading: false, error: t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.") });
     }
   };
-  const box = "mt-9 max-w-xl rounded-[26px] bg-[#0a0a0c] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] md:p-7";
-  const other = <a href="/upgrade?change=1" className="mt-5 inline-block text-xs font-semibold text-white/45 underline-offset-4 hover:text-white hover:underline">{t("Not you? Use another email", "Pas toi ? Utiliser un autre email")}</a>;
+  const box = "mt-9 max-w-xl border-t border-white/12 pt-6";
+  const other = <a href="/upgrade?change=1" className={`mt-2 ml-5 ${ACCOUNT_LINK}`}>{t("Not you? Use another email", "Pas toi ? Utiliser un autre email")}</a>;
   if (quote.loading) return <div className={box}><p className="text-sm text-white/55">{t("Looking up your packs…", "Recherche de tes packs…")}</p></div>;
   if (quote.signIn) return <div className={box}><p className="text-[15px] leading-6 text-white/65">{t("Sign in to see your price.", "Connecte-toi pour voir ton prix.")}</p><p className="mt-2 break-all text-sm font-medium text-white">{email}</p>{other}</div>;
   if (quote.already) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("This email already has lifetime access.", "Cet email a déjà l'accès à vie.")}</p><a href="/" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Open the prompts", "Voir les prompts")}</a></div>;
@@ -5505,11 +5523,11 @@ function UpgradeOffer({ email }) {
   const row = "flex items-baseline justify-between gap-4 py-2.5 text-[15px]";
   return (
     <div className={box}>
-      <p className="break-all text-xs font-medium text-white/45">{email}</p>
+      <p className="break-all text-xs font-medium text-white/55">{email}</p>
       <dl className="mt-4 divide-y divide-white/[0.07]">
         <div className={row}><dt className="text-white/60">{t("Lifetime access", "Accès à vie")}</dt><dd className="font-medium text-white">{eur(quote.lifetime)}</dd></div>
         {quote.packs.map((p, i) => (
-          <div key={i} className={row}><dt className="text-white/60">{t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/35"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{eur(p.amount)}</dd></div>
+          <div key={i} className={row}><dt className="text-white/60">{t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/55"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{eur(p.amount)}</dd></div>
         ))}
         <div className={`${row} pt-4`}><dt className="font-semibold text-white">{t("You pay", "Tu paies")}</dt><dd className="text-2xl font-semibold tracking-tight text-white">{eur(quote.price)}</dd></div>
       </dl>
@@ -5517,7 +5535,7 @@ function UpgradeOffer({ email }) {
         {paying.loading ? "…" : t(`Go lifetime for ${eur(quote.price)}`, `Passer à vie pour ${eur(quote.price)}`)}
       </button>
       {paying.error && <p role="alert" className="mt-3 text-sm text-red-300">{paying.error}</p>}
-      <p className="mt-4 text-xs leading-5 text-white/40">{t("Paid once, secure payment by Mollie. Every prompt, and every one added later, for this email.", "Payé une fois, paiement sécurisé par Mollie. Tous les prompts, et tous ceux à venir, pour cet email.")}{" "}{t("VAT not applicable (art. 293 B of the French tax code).", "TVA non applicable, art. 293 B du CGI.")}</p>
+      <p className="mt-4 text-xs leading-5 text-white/55">{t("Paid once, secure payment by Mollie. Every prompt, and every one added later, for this email.", "Payé une fois, paiement sécurisé par Mollie. Tous les prompts, et tous ceux à venir, pour cet email.")}{" "}{t("VAT not applicable (art. 293 B of the French tax code).", "TVA non applicable, art. 293 B du CGI.")}</p>
       {other}
     </div>
   );
@@ -5529,8 +5547,8 @@ function CustomOrderPage() {
   const orderKey = params.get("k") || "";
   return (
     <main className="relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
-      <SiteNav />
-      <div className="relative z-10 mx-auto max-w-[1080px] px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+      <SiteNav countdown={false} />
+      <div className="relative z-10 mx-auto max-w-[1080px] px-5 pb-20 pt-10 sm:px-8 sm:pt-16">
         {orderId && orderKey ? <CustomOrderStatus id={orderId} k={orderKey} left={params.get("left") === "1"} /> : <CustomOrderForm />}
       </div>
       <SiteFooter />
@@ -5597,7 +5615,7 @@ function CustomOrderForm() {
     }
   }
 
-  const field = "h-12 w-full rounded-2xl bg-white/[0.04] px-4 text-[15px] text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-white/35";
+  const field = "h-12 w-full rounded-2xl bg-white/[0.04] px-4 text-[15px] text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/50 focus:ring-white/35";
   const steps = [
     [t("Describe it", "Tu décris"), t("A site that inspires you, or your own brand, in words and pictures.", "Un site qui t'inspire, ou ta propre marque, avec du texte et des images.")],
     [t("We write it", "On l'écrit"), t(`By hand, for your site, within ${CUSTOM_ORDER_HOURS} h.`, `À la main, pour ton site, en ${CUSTOM_ORDER_HOURS} h maximum.`)],
@@ -5606,24 +5624,23 @@ function CustomOrderForm() {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
       <div className="lg:sticky lg:top-32 lg:self-start">
-        <span className="mv-eyebrow"><Icon name="sparkles" className="h-3.5 w-3.5" /> {t("Made to order", "Sur mesure")}</span>
-        <h1 className="mt-6 text-[clamp(2.4rem,5.6vw,4.4rem)] font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
-          {t("Your prompt,", "Ton prompt,")} <span className="text-white/38">{t("made for your site.", "fait pour ton site.")}</span>
+        <h1 className={PAGE_TITLE}>
+          {t("Your prompt,", "Ton prompt,")} <span className="text-white/50">{t("made for your site.", "fait pour ton site.")}</span>
         </h1>
         <p className="mt-5 max-w-[30rem] text-[16px] leading-7 text-white/55">
           {t(`A site that inspires you, or your own site with your logo and your brand: tell us, and we write its prompt by hand. Delivered within ${CUSTOM_ORDER_HOURS} h.`, `Un site qui t'inspire, ou ton propre site avec ton logo et ta marque : dis-nous tout, on écrit son prompt à la main. Livré en ${CUSTOM_ORDER_HOURS} h maximum.`)}
         </p>
-        <ol className="mt-8 grid gap-3">
+        <ol className="mt-8">
           {steps.map(([title, text], i) => (
-            <li key={title} className="flex gap-4 rounded-2xl bg-white/[0.025] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
-              <span className="mv-chrome mv-chrome-still grid h-8 w-8 flex-none place-items-center rounded-full text-[13px] font-bold"><span className="relative z-[1]">{i + 1}</span></span>
-              <span><span className="block text-[15px] font-medium text-white">{title}</span><span className="mt-0.5 block text-[13.5px] leading-6 text-white/50">{text}</span></span>
+            <li key={title} className="grid grid-cols-[1.75rem_1fr] border-t border-white/12 py-4">
+              <span className="text-[15.5px] leading-6 text-white/50">{i + 1}</span>
+              <span><span className="block text-[16px] font-medium leading-6 tracking-[-0.015em] text-white">{title}</span><span className="mt-0.5 block text-[15px] leading-6 text-white/60">{text}</span></span>
             </li>
           ))}
         </ol>
       </div>
 
-      <form onSubmit={submit} noValidate className="mv-wheel-card relative rounded-[28px] p-5 sm:p-7">
+      <form onSubmit={submit} noValidate className="relative rounded-[24px] bg-[#0c0c0e] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] sm:p-7">
         <div role="radiogroup" aria-label={t("What is it for", "C'est pour quoi")} className="grid grid-cols-2 gap-1.5 rounded-2xl bg-white/[0.04] p-1.5 ring-1 ring-white/[0.08]">
           {[["inspiration", t("A site that inspires me", "Un site qui m'inspire")], ["brand", t("My own site", "Mon propre site")]].map(([id, label]) => (
             <button key={id} type="button" role="radio" aria-checked={kind === id} onClick={() => setKind(id)} className={`h-11 rounded-xl text-[14px] font-medium transition ${kind === id ? "bg-white text-black shadow-[0_6px_20px_-8px_rgba(255,255,255,0.5)]" : "text-white/60 hover:text-white"}`}>{label}</button>
@@ -5654,11 +5671,11 @@ function CustomOrderForm() {
             placeholder={kind === "brand"
               ? t("Your activity, your colors, the sections you need, the mood, sites you like… Everything that helps.", "Ton activité, tes couleurs, les sections voulues, l'ambiance, des sites que tu aimes… Tout ce qui aide.")
               : t("What you like about it, what to change (colors, texts, your brand), the sections to keep…", "Ce qui te plaît dans ce site, ce qu'il faut changer (couleurs, textes, ta marque), les sections à garder…")}
-            className="mt-2 w-full resize-y rounded-2xl bg-white/[0.04] px-4 py-3 text-[15px] leading-6 text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/30 focus:ring-white/35" />
+            className="mt-2 w-full resize-y rounded-2xl bg-white/[0.04] px-4 py-3 text-[15px] leading-6 text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/50 focus:ring-white/35" />
         </label>
 
         <div className="mt-5">
-          <span className="text-[13px] font-medium text-white/70">{t("Pictures: logo, photos, screenshots", "Images : logo, photos, captures")} <span className="text-white/35">({images.length}/{CUSTOM_ORDER_MAX_IMAGES})</span></span>
+          <span className="text-[13px] font-medium text-white/70">{t("Pictures: logo, photos, screenshots", "Images : logo, photos, captures")} <span className="text-white/55">({images.length}/{CUSTOM_ORDER_MAX_IMAGES})</span></span>
           <div
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
             onDragLeave={() => setDrag(false)}
@@ -5695,7 +5712,7 @@ function CustomOrderForm() {
           <span className="mv-chrome relative flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{busy || t(`Order my prompt — ${eur(CUSTOM_ORDER_PRICE)}`, `Commander mon prompt — ${eur(CUSTOM_ORDER_PRICE)}`)}</span></span>
         </button>
         {error && <p role="alert" className="mt-3 text-center text-[13px] text-red-300">{error}</p>}
-        <p className="mt-3.5 text-center text-[11.5px] leading-5 text-white/40">
+        <p className="mt-3.5 text-center text-[11.5px] leading-5 text-white/55">
           {t("Secure payment by Mollie. If we cannot make your request, you are refunded.", "Paiement sécurisé par Mollie. Si on ne peut pas réaliser ta demande, tu es remboursé.")} <a href="/cgv" className="underline underline-offset-2 hover:text-white/70">{t("Terms", "CGV")}</a>
         </p>
       </form>
@@ -5908,9 +5925,9 @@ function AccountContent({ email }) {
       : kindName || t("Catalogue open", "Catalogue ouvert")
     : t("No access on this email", "Aucun accès sur cet email");
   const stats = [
-    [t("Access", "Accès"), data.hasAccess ? (lifetime ? t("For life", "À vie") : data.memberOf ? t("Team", "Équipe") : { m1: t("Monthly", "Mensuel"), m3: t("3 months", "3 mois"), m12: t("Yearly", "Annuel") }[data.kind] || t("Active", "Actif")) : "—"],
-    [t("Options", "Options"), String(held.length)],
-    [t("Prompts", "Prompts"), data.hasAccess ? String(availablePrompts.length) : "—"],
+    [t("Access", "Accès"), data.memberOf ? statusLine : data.hasAccess ? (lifetime ? t("For life", "À vie") : data.memberOf ? t("Team", "Équipe") : { m1: t("Monthly", "Mensuel"), m3: t("3 months", "3 mois"), m12: t("Yearly", "Annuel") }[data.kind] || t("Active", "Actif")) : statusLine],
+    [t("Options", "Options"), held.length ? held.map((id) => ADDONS.find((a) => a.id === id)?.name || "").filter(Boolean).join(", ") : t("None yet", "Aucune pour l'instant")],
+    ...(data.hasAccess ? [[t("Prompts open", "Prompts ouverts"), String(availablePrompts.length)]] : []),
   ];
   return (
     <div className="mt-10 space-y-10">
@@ -5927,43 +5944,29 @@ function AccountContent({ email }) {
         </div>
       )}
 
-      {/* Who is signed in, what they hold, in one panel lit from a corner. */}
-      <motion.div {...rise(0)} className={`${panel} relative overflow-hidden p-6 sm:p-8`}>
-        <div aria-hidden="true" className="absolute -right-24 -top-32 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(194,91,245,0.28),transparent)] blur-2xl" />
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="grid h-16 w-16 flex-none place-items-center rounded-full bg-[linear-gradient(140deg,#FF6A7D,#C25BF5_55%,#7C8CFF)] p-[2px]">
-              <span className="grid h-full w-full place-items-center rounded-full bg-[#0a0a0c] text-[24px] font-semibold uppercase text-white">{email.slice(0, 1)}</span>
-            </span>
-            <div className="min-w-0">
-              <p className="break-all text-[19px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">{email}</p>
-              <p className="mt-1.5 inline-flex items-center gap-2 text-sm text-white/60">
-                <span className={`h-1.5 w-1.5 rounded-full ${data.hasAccess ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : "bg-white/30"}`} /> {statusLine}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {data.hasAccess
-              ? <a href="/#prompts" className="group inline-flex items-center gap-2 rounded-full bg-white py-1.5 pl-5 pr-1.5 text-sm font-semibold text-black transition hover:bg-white/90">{t("Go to the gallery", "Aller à la galerie")} <span className="grid h-8 w-8 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span></a>
-              : <a href="/pricing" className="group inline-flex items-center gap-2 rounded-full bg-white py-1.5 pl-5 pr-1.5 text-sm font-semibold text-black transition hover:bg-white/90">{t("See the plans", "Voir les offres")} <span className="grid h-8 w-8 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span></a>}
-            {data.hasAccess && !lifetime && !data.memberOf && <a href="/subscription" className="rounded-full px-4 py-2.5 text-sm font-semibold text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">{t("Manage my subscription", "Gérer mon abonnement")}</a>}
-            <button type="button" onClick={signOut} className="rounded-full px-4 py-2.5 text-sm font-semibold text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-white hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">{t("Sign out", "Se déconnecter")}</button>
-          </div>
-        </div>
-        <dl className="relative mt-7 grid grid-cols-3 divide-x divide-white/[0.07] overflow-hidden rounded-2xl bg-white/[0.025] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
-          {stats.map(([label, value]) => (
-            <div key={label} className="px-4 py-4 sm:px-5">
-              <dt className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-white/35">{label}</dt>
-              <dd className="mt-1.5 truncate text-[17px] font-semibold tracking-[-0.02em] text-[#FAFAFA] sm:text-[19px]">{value}</dd>
+      {/* Who is signed in and what they hold, one line per fact. */}
+      <motion.div {...rise(0)} className="max-w-2xl">
+        <dl className="border-t border-white/12">
+          {[["Email", email], ...stats].map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-6 border-b border-white/12 py-4">
+              <dt className="flex-none text-[15px] text-white/60">{label}</dt>
+              <dd className="min-w-0 break-words text-right text-[16px] font-medium tracking-[-0.015em] text-[#FAFAFA]">{value}</dd>
             </div>
           ))}
         </dl>
-        {(data.hasAccess || held.length > 0) && <div className="relative"><PasswordChange /></div>}
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+          {data.hasAccess
+            ? <a href="/prompts" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("See the prompts", "Voir les prompts")}</a>
+            : <a href="/pricing" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("See the plans", "Voir les offres")}</a>}
+          {data.hasAccess && !lifetime && !data.memberOf && <a href="/subscription" className={ACCOUNT_LINK}>{t("Manage my subscription", "Gérer mon abonnement")}</a>}
+          <button type="button" onClick={signOut} className={ACCOUNT_LINK}>{t("Sign out", "Se déconnecter")}</button>
+        </div>
+        {(data.hasAccess || held.length > 0) && <PasswordChange />}
       </motion.div>
 
       {held.length > 0 && (
         <motion.div {...rise(1)}>
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">{t("Your options", "Tes options")} <span className="text-white/40">{t("ready to use.", "prêtes à l'emploi.")}</span></h2>
+          <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your options", "Tes options")} <span className="text-white/50">{t("ready to use.", "prêtes à l'emploi.")}</span></h2>
           <AddonCards addons={held} email={email} className="mt-5" />
         </motion.div>
       )}
@@ -5983,7 +5986,7 @@ function AccountContent({ email }) {
 
       {ADDONS_ON_SALE && toAdd.length > 0 && (
         <motion.div {...rise(2)}>
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">{held.length ? t("Add an option,", "Ajoute une option,") : t("The options,", "Les options,")} <span className="text-white/40">{canBuy ? t("paid once.", "payée une seule fois.") : t("with a Movento access.", "avec un accès Movento.")}</span></h2>
+          <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{held.length ? t("Add an option,", "Ajoute une option,") : t("The options,", "Les options,")} <span className="text-white/50">{canBuy ? t("paid once.", "payée une seule fois.") : t("with a Movento access.", "avec un accès Movento.")}</span></h2>
           <div className={`${panel} mt-5 p-3 sm:p-4`}>
             <div className="space-y-2.5">
               {toAdd.map((addon) => <AddonOption key={addon.id} addon={addon} on={chosen.includes(addon.id)} disabled={!canBuy} onToggle={() => toggle(addon.id)} />)}
@@ -6009,7 +6012,7 @@ function AccountContent({ email }) {
               )}
             </div>
           </div>
-          {canBuy && <p className="mt-3 text-xs text-white/35">{t("Secure payment by Mollie.", "Paiement sécurisé par Mollie.")}</p>}
+          {canBuy && <p className="mt-3 text-xs text-white/55">{t("Secure payment by Mollie.", "Paiement sécurisé par Mollie.")}</p>}
           {pay.error && <p className="mt-3 text-sm text-red-300">{pay.error}</p>}
         </motion.div>
       )}
@@ -6075,7 +6078,7 @@ function McpPanel({ email, refresh }) {
   );
   return (
     <div>
-      <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-[#FAFAFA]">Movento MCP <span className="text-white/40">{t("in your AI.", "dans ton IA.")}</span></h2>
+      <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">Movento MCP <span className="text-white/50">{t("in your AI.", "dans ton IA.")}</span></h2>
       <div className="mt-5 rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div>
@@ -6087,7 +6090,7 @@ function McpPanel({ email, refresh }) {
         {key && codeBox("key", key)}
         <div role="tablist" className="-mx-5 mt-6 flex gap-5 overflow-x-auto border-b border-white/[0.09] px-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
           {Object.entries(setups).map(([id, x]) => (
-            <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)} className={`relative h-12 flex-none text-[15.5px] font-medium tracking-[-0.015em] transition ${tool === id ? "text-white" : "text-white/45 hover:text-white"}`}>{x.label}{tool === id && <motion.span layoutId="mcp-tab" aria-hidden="true" className="absolute inset-x-0 -bottom-px h-[2px] bg-white" />}</button>
+            <button key={id} type="button" role="tab" aria-selected={tool === id} onClick={() => setTool(id)} className={`relative h-12 flex-none text-[15.5px] font-medium tracking-[-0.015em] transition ${tool === id ? "text-white" : "text-white/55 hover:text-white"}`}>{x.label}{tool === id && <motion.span layoutId="mcp-tab" aria-hidden="true" className="absolute inset-x-0 -bottom-px h-[2px] bg-white" />}</button>
           ))}
         </div>
         {setups[tool].steps.map(([say, paste], i) => (
@@ -6096,7 +6099,7 @@ function McpPanel({ email, refresh }) {
             {codeBox(`${tool}-${i}`, paste)}
           </div>
         ))}
-        <p className="mt-6 border-t border-white/[0.09] pt-5 text-[15px] leading-6 text-white/75">{t("Then just ask: \"Find a Movento prompt for a 3D restaurant site and build it.\"", "Ensuite, demande simplement : « Trouve un prompt Movento pour un site de restaurant en 3D et construis-le. »")} <span className="text-white/45">{t(`${state.usedToday} of ${state.limit} prompts taken today, searching is unlimited.`, `${state.usedToday} prompt${state.usedToday > 1 ? "s" : ""} sur ${state.limit} pris aujourd'hui, la recherche est illimitée.`)}</span></p>
+        <p className="mt-6 border-t border-white/[0.09] pt-5 text-[15px] leading-6 text-white/75">{t("Then just ask: \"Find a Movento prompt for a 3D restaurant site and build it.\"", "Ensuite, demande simplement : « Trouve un prompt Movento pour un site de restaurant en 3D et construis-le. »")} <span className="text-white/55">{t(`${state.usedToday} of ${state.limit} prompts taken today, searching is unlimited.`, `${state.usedToday} prompt${state.usedToday > 1 ? "s" : ""} sur ${state.limit} pris aujourd'hui, la recherche est illimitée.`)}</span></p>
         {error && <p role="alert" className="mt-3 text-[14px] text-rose-300">{error}</p>}
       </div>
     </div>
@@ -6124,16 +6127,16 @@ function PasswordChange() {
       setState({ loading: false, error: t("Not possible right now.", "Impossible pour le moment."), done: false });
     }
   };
-  const field = "min-w-0 flex-1 rounded-xl border border-white/10 bg-[#0A0A0B] px-3.5 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/30 focus:border-white/30";
+  const field = "h-[52px] w-full min-w-0 flex-none sm:w-auto sm:flex-1 rounded-[14px] border border-white/15 bg-[#0c0c0e] px-4 text-[16px] text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/45";
   return (
-    <div className="mt-6 border-t border-white/[0.07] pt-5">
+    <div className="mt-2">
       {!open ? (
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => { setOpen(true); setState({ loading: false, error: "", done: false }); }} className="text-sm font-semibold text-white/60 underline-offset-4 transition hover:text-white hover:underline">{t("Change my password", "Changer mon mot de passe")}</button>
+          <button type="button" onClick={() => { setOpen(true); setState({ loading: false, error: "", done: false }); }} className={ACCOUNT_LINK}>{t("Change my password", "Changer mon mot de passe")}</button>
           {state.done && <span className="text-sm text-emerald-300">{t("Password changed.", "Mot de passe changé.")}</span>}
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="mt-4 space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row">
             <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} placeholder={t("Current password", "Mot de passe actuel")} aria-label={t("Current password", "Mot de passe actuel")} className={field} />
             <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} placeholder={t("New password (8+)", "Nouveau mot de passe (8+)")} aria-label={t("New password", "Nouveau mot de passe")} className={field} />
@@ -6141,13 +6144,16 @@ function PasswordChange() {
           {state.error && <p role="alert" className="text-sm text-red-300">{state.error}</p>}
           <div className="flex flex-wrap gap-3">
             <button type="submit" disabled={state.loading || !current || !next} className="rounded-full bg-[#FAFAFA] px-5 py-2.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:opacity-50">{state.loading ? "…" : t("Change", "Changer")}</button>
-            <button type="button" onClick={() => setOpen(false)} className="text-sm text-white/45 hover:text-white/75">{t("Cancel", "Annuler")}</button>
+            <button type="button" onClick={() => setOpen(false)} className="text-sm text-white/55 hover:text-white/75">{t("Cancel", "Annuler")}</button>
           </div>
         </form>
       )}
     </div>
   );
 }
+
+// A second-rank action of the account page.
+const ACCOUNT_LINK = "inline-flex min-h-11 items-center text-[15.5px] text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-white";
 
 function AccountPage() {
   return (
@@ -6167,7 +6173,7 @@ function KitContent({ email }) {
   if (state.loading && !kit) return <p className="mt-8 text-sm text-white/50">{t("Loading…", "Chargement…")}</p>;
   if (!kit) {
     return <AddonMissing message={state.status === 403
-      ? t(`The freelance kit is not on ${email}. You can add it from your account.`, `Le Kit freelance n'est pas sur ${email}. Tu peux l'ajouter depuis ton compte.`)
+      ? t(`The freelance kit is not on ${email}, and is no longer sold.`, `Le Kit freelance n'est pas sur ${email}, et n'est plus en vente.`)
       : state.error} addon={state.status === 403 ? "kit" : undefined} email={email} />;
   }
   const copy = async (key, text) => {
@@ -6256,7 +6262,7 @@ function TeamContent({ email }) {
   if (!team) {
     return <AddonMissing message={state.data.memberOf
       ? t(`${email} is on the team of ${state.data.memberOf}: the catalogue is open to you. Only the buyer of the licence manages the team.`, `${email} fait partie de l'équipe de ${state.data.memberOf} : le catalogue t'est ouvert. Seul l'acheteur de la licence gère l'équipe.`)
-      : t(`The agency licence is not on ${email}. You can add it from your account.`, `La Licence agence n'est pas sur ${email}. Tu peux l'ajouter depuis ton compte.`)} addon={state.data.memberOf ? undefined : "team"} email={email} />;
+      : t(`The agency licence is not on ${email}, and is no longer sold.`, `La Licence agence n'est pas sur ${email}, et n'est plus en vente.`)} addon={state.data.memberOf ? undefined : "team"} email={email} />;
   }
   const free = team.seats - team.members.length;
   return (
@@ -6268,7 +6274,7 @@ function TeamContent({ email }) {
       <ul className="mt-4 divide-y divide-white/[0.07] rounded-2xl border border-white/[0.07]">
         <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
           <span className="min-w-0 truncate text-[#FAFAFA]">{email}</span>
-          <span className="flex-none text-xs text-white/40">{t("You (buyer)", "Toi (acheteur)")}</span>
+          <span className="flex-none text-xs text-white/55">{t("You (buyer)", "Toi (acheteur)")}</span>
         </li>
         {team.members.map((m) => (
           <li key={m} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
@@ -6279,7 +6285,7 @@ function TeamContent({ email }) {
       </ul>
       {free > 0 && team.invitesLeft > 0 ? (
         <form onSubmit={(e) => { e.preventDefault(); if (member.trim()) change("team-add", member); }} className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <input value={member} onChange={(e) => setMember(e.target.value)} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder={t("teammate@agency.com", "collegue@agence.fr")} className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#0A0A0B] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35" />
+          <input value={member} onChange={(e) => setMember(e.target.value)} type="email" inputMode="email" autoCapitalize="none" spellCheck={false} placeholder={t("teammate@agency.com", "collegue@agence.fr")} className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#0A0A0B] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35" />
           <button type="submit" disabled={busy} className="rounded-2xl bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:opacity-60">{busy ? t("Adding…", "Ajout…") : t("Add", "Ajouter")}</button>
         </form>
       ) : (
@@ -6288,7 +6294,7 @@ function TeamContent({ email }) {
           : t("All seats are taken. Remove someone to free one.", "Toutes les places sont prises. Retire quelqu'un pour en libérer une.")}</p>
       )}
       {error && <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{error}</p>}
-      <p className="mt-5 text-xs leading-5 text-white/40">{t(`Each teammate opens movento.dev, clicks "Already purchased? Unlock your access" and enters their own email. No password, nothing to install. A seat can be given to someone else ${team.invitesLeft} more time(s).`, `Chaque membre ouvre movento.dev, clique sur « Déjà client ? Déverrouille ton accès » et entre son propre email. Pas de mot de passe, rien à installer. Une place peut encore être attribuée ${team.invitesLeft} fois.`)}</p>
+      <p className="mt-5 text-xs leading-5 text-white/55">{t(`Each teammate opens movento.dev, clicks "Already purchased? Unlock your access" and enters their own email. No password, nothing to install. A seat can be given to someone else ${team.invitesLeft} more time(s).`, `Chaque membre ouvre movento.dev, clique sur « Déjà client ? Déverrouille ton accès » et entre son propre email. Pas de mot de passe, rien à installer. Une place peut encore être attribuée ${team.invitesLeft} fois.`)}</p>
     </div>
   );
 }
@@ -6374,7 +6380,7 @@ function LeadsContent({ email }) {
     URL.revokeObjectURL(url);
     track("leads_exported");
   };
-  const field = "w-full rounded-2xl border border-white/10 bg-[#0A0A0B] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35";
+  const field = "w-full rounded-2xl border border-white/10 bg-[#0A0A0B] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35";
 
   return (
     <div className="mt-8">
@@ -6411,7 +6417,7 @@ function LeadsContent({ email }) {
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button type="submit" disabled={search.loading} className="rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:opacity-60">{search.loading ? t("Searching…", "Recherche en cours…") : t("Find my prospects", "Trouver mes prospects")}</button>
-          {left !== null && <span className="text-xs text-white/40">{t(`${left} new searches left today`, `${left} nouvelle(s) recherche(s) possible(s) aujourd'hui`)}</span>}
+          {left !== null && <span className="text-xs text-white/55">{t(`${left} new searches left today`, `${left} nouvelle(s) recherche(s) possible(s) aujourd'hui`)}</span>}
         </div>
         {search.loading && <p className="mt-4 text-xs leading-5 text-white/50">{t("Reading the map of the city. It can take up to a minute.", "Lecture de la carte de la ville. Ça peut prendre jusqu'à une minute.")}</p>}
         {search.error && <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{search.error}</p>}
@@ -6419,7 +6425,7 @@ function LeadsContent({ email }) {
 
       {history.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-white/40">{t("Past searches:", "Recherches précédentes :")}</span>
+          <span className="text-xs text-white/55">{t("Past searches:", "Recherches précédentes :")}</span>
           {history.map((h) => (
             <button key={`${h.trade}-${h.city}-${h.country}`} type="button" disabled={search.loading} onClick={() => reopen(h)} className="rounded-full border border-white/12 px-3 py-1.5 text-xs font-semibold text-white/65 transition hover:border-white/30 hover:text-[#FAFAFA] disabled:opacity-50">{tradeLabel(h.trade)} · {h.city}</button>
           ))}
@@ -6454,7 +6460,7 @@ function LeadsContent({ email }) {
                     {lead.email && <a href={`mailto:${lead.email}`} className="text-white/80 underline decoration-white/25 underline-offset-4 hover:text-white">{lead.email}</a>}
                     {lead.website && <a href={lead.website} target="_blank" rel="noopener noreferrer" className="text-white/80 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Website", "Site web")}</a>}
                     {lead.social && <a href={lead.social} target="_blank" rel="noopener noreferrer" className="text-white/80 underline decoration-white/25 underline-offset-4 hover:text-white">{t("Social page", "Page réseaux")}</a>}
-                    {!lead.phone && !lead.email && <span className="text-white/40">{t("No contact details on the map", "Pas de coordonnées sur la carte")}</span>}
+                    {!lead.phone && !lead.email && <span className="text-white/55">{t("No contact details on the map", "Pas de coordonnées sur la carte")}</span>}
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button type="button" onClick={() => copy(lead.id, leadMessage(lead, data.trade.noun, data.place.name))} className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${copied === lead.id ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300" : "border-white/15 text-white/75 hover:border-white/35 hover:text-[#FAFAFA]"}`}>
@@ -6467,7 +6473,7 @@ function LeadsContent({ email }) {
               );
             })}
           </ul>
-          <p className="mt-6 text-xs text-white/35">{t("Data © OpenStreetMap contributors (ODbL).", "Données © les contributeurs d'OpenStreetMap (ODbL).")}</p>
+          <p className="mt-6 text-xs text-white/55">{t("Data © OpenStreetMap contributors (ODbL).", "Données © les contributeurs d'OpenStreetMap (ODbL).")}</p>
         </div>
       )}
     </div>
@@ -6580,18 +6586,18 @@ function NextDropOverlay({ path }) {
   }, []);
   if (NO_DROP_OVERLAY.has(path)) return null;
   const tile = "grid h-[24px] min-w-[28px] place-items-center rounded-[7px] bg-white/[0.06] px-1 font-mono text-[12.5px] font-medium tabular-nums leading-none text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:h-[26px] sm:min-w-[30px] sm:text-[13px]";
-  const colon = <span aria-hidden="true" className="font-mono text-[12px] text-white/25">:</span>;
+  const colon = <span aria-hidden="true" className="font-mono text-[12px] text-white/55">:</span>;
   return (
     <div aria-hidden={away || undefined} className={`pointer-events-none fixed inset-x-0 top-[78px] z-30 flex justify-center px-3 transition-[opacity,transform] duration-300 ease-out ${away ? "-translate-y-2 opacity-0" : "opacity-100"}`}>
       <motion.a href="/#prompts" data-next-drop onClick={() => track("next_drop_clicked")} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.15, ease: [0.22, 1, 0.36, 1] }} tabIndex={away ? -1 : undefined} className="pointer-events-auto rounded-full bg-[#0b0b0c]/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_16px_40px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18),0_16px_40px_-18px_rgba(0,0,0,0.9)]">
         <span className="flex items-center gap-2.5 rounded-full py-[5px] pl-3.5 pr-[6px] sm:gap-3 sm:pl-4">
           <DropDot />
           {/* One line at any width: the short form on a narrow phone. */}
-          <span className="whitespace-nowrap font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-white/60 sm:text-[11px] sm:tracking-[0.14em]">{t("New prompts", "Nouveaux prompts")}<span className="hidden min-[400px]:inline"> {t("in", "dans")}</span></span>
+          <span className="whitespace-nowrap text-[13px] text-white/60">{t("New prompts", "Nouveaux prompts")}<span className="hidden min-[400px]:inline"> {t("in", "dans")}</span></span>
           <span role="timer" className="flex items-center gap-1">
             <span className={tile}>{h}</span>{colon}<span className={tile}>{m}</span>{colon}<span className={tile}>{s}</span>
           </span>
-          <span className="hidden pr-2 text-[12px] text-white/38 md:inline">{t("every day at 7 pm, Paris time", "chaque jour à 19 h")}</span>
+          <span className="hidden pr-2 text-[12px] text-white/55 md:inline">{t("every day at 7 pm, Paris time", "chaque jour à 19 h")}</span>
         </span>
       </motion.a>
     </div>
@@ -6617,9 +6623,9 @@ function LandingHero() {
           <div aria-hidden="true" className="mv-hero-scrim" />
           <div className="hidden sm:block"><motion.span {...rise(0)} className="mv-eyebrow"><DropDot /> {t(`${availablePrompts.length} prompts · new ones every day`, `${availablePrompts.length} prompts · des nouveaux chaque jour`)}</motion.span></div>
           <motion.h1 {...rise(0.08)} className="max-w-[16ch] text-[clamp(2.5rem,7vw,5.6rem)] sm:mt-7 font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">
-            {t("Premium websites,", "Des sites premium,")} <span className="text-white/38">{t("built with AI.", "créés avec l'IA.")}</span>
+            {t("Premium websites,", "Des sites premium,")} <span className="text-white/60">{t("built with AI.", "créés avec l'IA.")}</span>
           </motion.h1>
-          <motion.p {...rise(0.16)} className="mt-6 max-w-[34rem] text-[16px] leading-7 text-white/52 sm:text-[17.5px]">
+          <motion.p {...rise(0.16)} className="mt-6 max-w-[34rem] text-[16px] leading-7 text-white/75 sm:text-[17.5px]">
             {t("Copy a prompt, paste it into Claude, Cursor or Lovable, and get an animated site nobody else has.", "Copie un prompt, colle-le dans Claude, Cursor ou Lovable, et obtiens un site animé que personne d'autre n'a.")}
           </motion.p>
           <motion.div {...rise(0.24)} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
@@ -6634,10 +6640,10 @@ function LandingHero() {
           </motion.div>
           {/* The tools the prompts are written for. */}
           <motion.div {...rise(0.4)} className="mt-12 w-full border-t border-white/[0.07] pt-6 sm:mt-14">
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-white/32">{t("Works with", "Fonctionne avec")}</p>
+            <p className="text-[13px] text-white/65">{t("Works with", "Fonctionne avec")}</p>
             <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 sm:gap-x-11">
               {TOOL_LOGOS.map((tool) => (
-                <li key={tool.name} className="flex items-center gap-2 text-white/42 transition duration-300 hover:text-white/80">
+                <li key={tool.name} className="flex items-center gap-2 text-white/70 transition duration-300 hover:text-white/80">
                   <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px]" fill="currentColor" fillRule="evenodd"><path d={tool.d} /></svg>
                   <span className="text-[14.5px] font-medium tracking-[-0.01em]">{tool.name}</span>
                 </li>
@@ -6795,7 +6801,7 @@ function QuizCommit({ onDone }) {
           <defs><linearGradient id="commit-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF6A7D" /><stop offset="0.5" stopColor="#C25BF5" /><stop offset="1" stopColor="#7C8CFF" /></linearGradient></defs>
         </svg>
         <span aria-hidden="true" className="relative grid place-items-center">
-          <span className="text-white/25">{print}</span>
+          <span className="text-white/55">{print}</span>
           {/* The same print in colour, revealed from the bottom as it fills. */}
           <span className={`absolute inset-0 grid place-items-center ${done ? "text-emerald-300" : "text-[#d9a6ff]"}`} style={{ clipPath: `inset(${(1 - progress) * 100}% 0 0 0)` }}>{print}</span>
           {done && <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 420, damping: 18 }} className="absolute -bottom-2 -right-3 grid h-8 w-8 place-items-center rounded-full bg-emerald-400 text-[#04150d] shadow-[0_8px_24px_-6px_rgba(52,211,153,0.8)]"><Icon name="tick" className="h-4 w-4" /></motion.span>}
@@ -6804,7 +6810,7 @@ function QuizCommit({ onDone }) {
       <p className="mt-6 max-w-xs text-[15.5px] font-semibold leading-6 tracking-[-0.01em] text-white">
         {done ? t("Commitment made. Let's go.", "Engagement pris. C'est parti.") : t("I commit to giving it everything to reach my goal.", "Je m'engage à me donner à fond pour atteindre mon objectif.")}
       </p>
-      <p className="mt-2 text-[13px] text-white/45" aria-live="polite">{done ? "" : progress > 0 ? t("Keep holding…", "Garde le doigt…") : t("Hold your finger on the print", "Maintiens ton doigt sur l'empreinte")}</p>
+      <p className="mt-2 text-[13px] text-white/55" aria-live="polite">{done ? "" : progress > 0 ? t("Keep holding…", "Garde le doigt…") : t("Hold your finger on the print", "Maintiens ton doigt sur l'empreinte")}</p>
     </motion.div>
   );
 }
@@ -6827,7 +6833,7 @@ function QuizOption({ selected, onClick, icon, media, label, hint, index }) {
       {media || <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/[0.06] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><Icon name={icon} className="h-[18px] w-[18px]" /></span>}
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold tracking-[-0.01em] text-[#FAFAFA]">{label}</span>
-        {hint && <span className="mt-0.5 block text-[13px] text-white/45">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-[13px] text-white/55">{hint}</span>}
       </span>
       <span className={`grid h-6 w-6 flex-none place-items-center rounded-full transition ${selected ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.2)]"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>
     </motion.button>
@@ -6865,14 +6871,14 @@ function QuizLoader({ onDone }) {
           <circle cx="60" cy="60" r={r} fill="none" stroke="url(#quiz-ring)" strokeWidth="5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
           <defs><linearGradient id="quiz-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FF6A7D" /><stop offset="0.5" stopColor="#C25BF5" /><stop offset="1" stopColor="#7C8CFF" /></linearGradient></defs>
         </svg>
-        <span className="text-[34px] font-semibold tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{pct}<span className="text-lg text-white/45">%</span></span>
+        <span className="text-[34px] font-semibold tracking-[-0.04em] tabular-nums text-[#FAFAFA]">{pct}<span className="text-lg text-white/55">%</span></span>
       </div>
       <ul className="mt-9 space-y-3">
         {lines.map((line, i) => {
           const done = pct >= (i + 1) * 20;
           const active = !done && pct >= i * 20;
           return (
-            <li key={line} className={`flex items-center gap-3 text-[15px] transition duration-300 ${done ? "text-white/85" : active ? "text-white/60" : "text-white/25"}`}>
+            <li key={line} className={`flex items-center gap-3 text-[15px] transition duration-300 ${done ? "text-white/85" : active ? "text-white/60" : "text-white/55"}`}>
               <span className={`grid h-5 w-5 flex-none place-items-center rounded-full transition duration-300 ${done ? "bg-emerald-400 text-[#04150d]" : active ? "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.45)]" : "shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.14)]"}`}>
                 {done ? <Icon name="tick" className="h-3 w-3" /> : active ? <span className="h-2.5 w-2.5 animate-spin rounded-full border-[1.5px] border-white/20 border-t-white/80" /> : null}
               </span>
@@ -6917,10 +6923,10 @@ function StartQuiz() {
 
   const heading = (eyebrow, first, second, sub) => (
     <div className="text-center">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">{eyebrow}</p>
-      <h1 className="mt-5 text-[clamp(2rem,6vw,3.25rem)] font-semibold leading-[1.04] tracking-[-0.045em] text-[#FAFAFA]">
+      <p className="text-[13px] text-white/55">{eyebrow}</p>
+      <h1 className="mt-5 text-[clamp(2.1rem,6vw,3.4rem)] font-[380] leading-[1.02] tracking-[-0.05em] text-[#FAFAFA]">
         <span className="block">{first}</span>
-        <span className="block text-white/45">{second}</span>
+        <span className="block text-white/50">{second}</span>
       </h1>
       {sub && <p className="mx-auto mt-4 max-w-sm text-[16px] leading-6 text-white/50">{sub}</p>}
     </div>
@@ -6935,7 +6941,7 @@ function StartQuiz() {
         <div className="mt-9 space-y-2.5">{goals.map((o, i) => <QuizOption key={o.id} index={i} {...o} selected={answers.goal === o.id} onClick={() => choose("goal", o.id)} />)}</div>
         {/* No questionnaire for someone who came for the prompts: straight to
             the gallery. */}
-        <div className="mt-5 flex items-center gap-3 text-[12px] font-medium uppercase tracking-[0.18em] text-white/30"><span className="h-px flex-1 bg-white/[0.08]" />{t("or", "ou")}<span className="h-px flex-1 bg-white/[0.08]" /></div>
+        <div className="mt-5 flex items-center gap-3 text-[13px] text-white/55"><span className="h-px flex-1 bg-white/[0.08]" />{t("or", "ou")}<span className="h-px flex-1 bg-white/[0.08]" /></div>
         <div className="mt-5">
           <QuizOption index={goals.length} icon="arrow" label={t("I just want the prompts", "Je veux juste les prompts")} hint={t("No questions: straight to the gallery", "Pas de questions : direct à la galerie")} selected={false} onClick={() => { track("quiz_skipped", { at: "start" }); window.location.assign("/#prompts"); }} />
         </div>
@@ -6982,7 +6988,7 @@ function StartQuiz() {
                 <span className={`absolute right-3.5 top-3.5 grid h-6 w-6 place-items-center rounded-full transition ${on ? "bg-white text-black" : "bg-black/45 text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.35)] backdrop-blur-sm"}`}><Icon name="tick" className="h-3.5 w-3.5" /></span>
                 <span className="block px-2 pb-2 pt-2.5">
                   <span className="block text-[14.5px] font-semibold leading-tight tracking-[-0.01em] text-[#FAFAFA]">{kind.label}</span>
-                  <span className="mt-1 block text-[12px] leading-snug text-white/45">{kind.hint}</span>
+                  <span className="mt-1 block text-[12px] leading-snug text-white/55">{kind.hint}</span>
                 </span>
               </motion.button>
             );
@@ -6995,15 +7001,15 @@ function StartQuiz() {
       <>
         {heading(t("Your goal", "Ton objectif"), t("How much do you want", "Combien veux-tu"), t("to earn each month?", "gagner par mois ?"), t("Slide. Aim high, you decide.", "Fais glisser le curseur. Vise haut, c'est toi qui décides."))}
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.1 }} className="mt-9 rounded-[26px] bg-[#0a0a0c] px-6 pb-7 pt-8 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">{t("Each month", "Chaque mois")}</p>
+          <p className="text-[13px] text-white/55">{t("Each month", "Chaque mois")}</p>
           <p className="mt-3 text-[64px] font-semibold leading-none tracking-[-0.05em] tabular-nums text-[#FAFAFA] sm:text-[72px]">{euros(answers.income)}</p>
           <p className="mt-4 text-[15px] font-semibold text-[#FFD98A]">{reaction}</p>
           <input type="range" min={QUIZ_INCOME_MIN} max={QUIZ_INCOME_MAX} step="100" value={answers.income} onChange={(e) => setAnswers((a) => ({ ...a, income: Number(e.target.value) }))} aria-label={t("Income a month", "Revenu par mois")} className="mv-range mt-8 w-full" style={{ "--fill": `${((answers.income - QUIZ_INCOME_MIN) / (QUIZ_INCOME_MAX - QUIZ_INCOME_MIN)) * 100}%` }} />
-          <div className="mt-2 flex justify-between text-xs text-white/35"><span>{euros(QUIZ_INCOME_MIN)}</span><span>{euros(QUIZ_INCOME_MAX)}</span></div>
+          <div className="mt-2 flex justify-between text-xs text-white/55"><span>{euros(QUIZ_INCOME_MIN)}</span><span>{euros(QUIZ_INCOME_MAX)}</span></div>
           {/* Then the same goal counted in sites: what it takes. */}
           <div className="mt-6 flex items-center justify-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
             <span className="text-[28px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-white">{sites}</span>
-            <span className="text-left text-[13.5px] leading-5 text-white/60">{sites > 1 ? t("sites a month", "sites par mois") : t("site a month", "site par mois")}<br /><span className="text-white/40">{t(`at ${inTheirs("€")}${QUIZ_SITE_PRICE} a site (an estimate)`, `à ${QUIZ_SITE_PRICE} ${inTheirs("€")} le site (estimation)`)}</span></span>
+            <span className="text-left text-[13.5px] leading-5 text-white/60">{sites > 1 ? t("sites a month", "sites par mois") : t("site a month", "site par mois")}<br /><span className="text-white/55">{t(`at ${inTheirs("€")}${QUIZ_SITE_PRICE} a site (an estimate)`, `à ${QUIZ_SITE_PRICE} ${inTheirs("€")} le site (estimation)`)}</span></span>
           </div>
         </motion.div>
         <button type="button" onClick={() => { track("quiz_answer", { question: "income", answer: answers.income, sites }); next(); }} className={bigButton}>{t("Continue", "Continuer")} <Icon name="arrow" className="h-[18px] w-[18px] transition group-hover:translate-x-0.5" /></button>
@@ -7014,7 +7020,7 @@ function StartQuiz() {
       <>
         {heading(t("Last step", "Dernière étape"), t("To get there, you will deliver", "Pour y arriver, tu vas livrer"), sites > 1 ? t(`${sites} sites a month.`, `${sites} sites par mois.`) : t("one site a month.", "un site par mois."), t("That is the only rule. Showing up every month is what grows the business.", "C'est la seule règle. La régularité, c'est ce qui fait grandir ton activité."))}
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.1 }} className="mt-8 rounded-[22px] bg-[#0a0a0c] px-5 py-4 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">{t("Your goal", "Ton objectif")}</p>
+          <p className="text-[13px] text-white/55">{t("Your goal", "Ton objectif")}</p>
           <p className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-white">{t(`${euros(answers.income)} a month`, `${euros(answers.income)} par mois`)}</p>
           <p className="mt-1 text-[13.5px] text-white/50">{t(`${sites} site${sites > 1 ? "s" : ""} at ${inTheirs("€")}${QUIZ_SITE_PRICE}`, `${sites} site${sites > 1 ? "s" : ""} à ${QUIZ_SITE_PRICE} ${inTheirs("€")}`)}{type ? ` · ${type.label.charAt(0).toLowerCase() + type.label.slice(1)}` : ""}</p>
         </motion.div>
@@ -7053,9 +7059,8 @@ function StartQuiz() {
     screen = (
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t("Your plan", "Ton plan")}</span>
-          <h1 className="mt-5 text-[clamp(2.2rem,5.6vw,3.6rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA]">
-            {t("Your plan", "Ton plan")} <span className="text-white/45">{t("is ready.", "est prêt.")}</span>
+          <h1 className={PAGE_TITLE}>
+            {t("Your plan", "Ton plan")} <span className="text-white/50">{t("is ready.", "est prêt.")}</span>
           </h1>
           <p className="mt-4 text-[16px] leading-7 text-white/55">{t(`Here is how to ${goal.plan}, with the ${availablePrompts.length} prompts of the catalogue.`, `Voici comment ${goal.plan}, avec les ${availablePrompts.length} prompts du catalogue.`)}</p>
           <ol className="mt-7 space-y-2.5">
@@ -7077,7 +7082,7 @@ function StartQuiz() {
           <div className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(160deg,#151a2e,#0a0b12_60%)] p-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">
             <div className="flex items-center justify-between gap-3 px-1.5 pb-3 pt-1">
               <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12.5px] font-medium text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> {t(`All ${availablePrompts.length} prompts included`, `Les ${availablePrompts.length} prompts inclus`)}</span>
-              {matches.length > 1 && <span className="hidden truncate text-[12.5px] text-white/45 sm:block">{t(`${matches.length} ${forType}`, `${matches.length} ${forType}`)}</span>}
+              {matches.length > 1 && <span className="hidden truncate text-[12.5px] text-white/55 sm:block">{t(`${matches.length} ${forType}`, `${matches.length} ${forType}`)}</span>}
             </div>
             {/* A wall of the catalogue, the type's designs first: what is
                 unlocked is all of it, and the picture has to say so. */}
@@ -7128,7 +7133,7 @@ function StartQuiz() {
         {!isPlan && (
           <>
             <div className="h-[2px] overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-white transition-[width] duration-500 ease-out" style={{ width: `${progress * 100}%` }} /></div>
-            <div className="mt-4 flex h-6 items-center justify-between text-[13px] text-white/45">
+            <div className="mt-4 flex h-6 items-center justify-between text-[13px] text-white/55">
               {step > 0 && step < 6
                 ? <button type="button" onClick={() => setStep((n) => n - 1)} className="inline-flex items-center gap-1.5 transition hover:text-white"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> {t("Previous question", "Question précédente")}</button>
                 : <span />}
@@ -7187,6 +7192,8 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
   const [draft, setDraft] = useState("");
   const inputRef = useRef(null);
   const path = typeof window !== "undefined" ? window.location.pathname : "/";
+  // Known on this device: the bar leads to their account, not to the offer.
+  const known = Boolean(getStoredAccessEmail());
   const isActive = (link) => (link.match ? link.match(path) : path === link.href);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -7220,7 +7227,7 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
     const prev = html.style.overflow;
     html.style.overflow = "hidden";
     const onKey = (e) => { if (e.key === "Escape") setMenuOpen(false); };
-    const wide = window.matchMedia("(min-width: 768px)");
+    const wide = window.matchMedia("(min-width: 1024px)");
     const onWide = () => { if (wide.matches) setMenuOpen(false); };
     window.addEventListener("keydown", onKey);
     wide.addEventListener?.("change", onWide);
@@ -7256,7 +7263,7 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
         </nav>
 
         <div className={`ml-auto flex items-center gap-1 ${searchOpen ? "max-sm:min-w-0 max-sm:flex-1" : ""}`}>
-          <nav className="hidden items-center gap-1 lg:flex" aria-label={t("Account", "Compte")}>
+          <nav className="hidden items-center gap-1 lg:flex" aria-label={t("Pricing and account", "Tarifs et compte")}>
             {NAV_SECONDARY().map((link) => (
               <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
                 {link.label}
@@ -7269,10 +7276,10 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
           {member && !searchOpen && (
             <button type="button" onClick={openMcp} className="hidden h-9 flex-none items-center rounded-full px-3.5 text-[14px] font-medium tracking-[-0.01em] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] transition hover:bg-white hover:text-black md:inline-flex">MCP</button>
           )}
-          <LangSwitch className="mx-2 hidden md:inline-block" />
+          <LangSwitch className="mx-2 !hidden md:!inline-grid" />
           {searchOpen ? (
             <form onSubmit={submit} role="search" className="flex h-10 items-center gap-2 rounded-full border border-white/10 bg-[#1A1A1D] pl-3.5 pr-1.5 max-sm:-ml-3 max-sm:h-11 max-sm:min-w-0 max-sm:flex-1">
-              <Icon name="search" className="h-4 w-4 flex-none text-white/45" />
+              <Icon name="search" className="h-4 w-4 flex-none text-white/55" />
               <input
                 ref={inputRef}
                 value={value}
@@ -7287,9 +7294,9 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
                 placeholder={searchLabel || t("Search a prompt…", "Chercher un prompt…")}
                 aria-label={searchLabel || t("Search a prompt", "Chercher un prompt")}
                 enterKeyHint="search"
-                className="bg-transparent text-sm text-[#FAFAFA] placeholder:text-white/35 focus:outline-none max-sm:min-w-0 max-sm:flex-1 sm:w-48"
+                className="bg-transparent text-sm text-[#FAFAFA] placeholder:text-white/50 focus:outline-none max-sm:min-w-0 max-sm:flex-1 sm:w-48"
               />
-              <button type="button" onClick={closeSearch} aria-label={t("Close search", "Fermer la recherche")} className="grid h-7 w-7 place-items-center rounded-full text-white/45 transition hover:bg-white/10 hover:text-[#FAFAFA]">
+              <button type="button" onClick={closeSearch} aria-label={t("Close search", "Fermer la recherche")} className="grid h-7 w-7 place-items-center rounded-full text-white/55 transition hover:bg-white/10 hover:text-[#FAFAFA]">
                 <Icon name="close" className="h-3.5 w-3.5" />
               </button>
             </form>
@@ -7298,8 +7305,8 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
               <Icon name="search" className="h-[18px] w-[18px]" />
             </button>
           )}
-          <a href="/commencer" className="group ml-2 hidden items-center gap-2 rounded-full bg-white py-1.5 pl-4 pr-1.5 text-[13px] font-semibold tracking-[-0.005em] text-black transition hover:bg-white/90 md:inline-flex">{t("Get started", "Commencer")} <span className="grid h-7 w-7 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span></a>
-          <button onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? t("Close the menu", "Fermer le menu") : t("Open the menu", "Ouvrir le menu")} aria-expanded={menuOpen} aria-controls="mobile-menu" className="relative ml-1 grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-colors hover:bg-white/[0.1] md:hidden">
+          {!known && <a href="/commencer" className="group ml-2 hidden items-center gap-2 rounded-full bg-white py-1.5 pl-4 pr-1.5 text-[13px] font-semibold tracking-[-0.005em] text-black transition hover:bg-white/90 lg:inline-flex">{t("Get started", "Commencer")} <span className="grid h-7 w-7 place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" /></span></a>}
+          <button onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? t("Close the menu", "Fermer le menu") : t("Open the menu", "Ouvrir le menu")} aria-expanded={menuOpen} aria-controls="mobile-menu" className="relative ml-1 grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] transition-colors hover:bg-white/[0.1] lg:hidden">
             <span aria-hidden="true" className={`absolute h-[1.5px] w-[16px] rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${menuOpen ? "rotate-45" : "-translate-y-[3.5px]"}`} />
             <span aria-hidden="true" className={`absolute h-[1.5px] w-[16px] rounded-full bg-current transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${menuOpen ? "-rotate-45" : "translate-y-[3.5px]"}`} />
           </button>
@@ -7318,10 +7325,10 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
         {menuOpen && (
           <motion.div id="mobile-menu" role="dialog" aria-modal="true" aria-label={t("Menu", "Menu")}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-0 z-[25] flex flex-col overflow-y-auto bg-[#060607] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[100px] md:hidden">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(70%_100%_at_50%_0%,rgba(194,91,245,0.10),transparent_70%)]" />
+            className="fixed inset-0 z-[25] flex flex-col overflow-y-auto bg-[#060607] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-[100px] lg:hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-[radial-gradient(70%_100%_at_50%_0%,rgba(255,255,255,0.05),transparent_70%)]" />
             <nav aria-label={t("Sections", "Sections")} className="relative">
-              <p className="px-1 pb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/35">{t("Explore", "Explorer")}</p>
+              <p className="px-1 pb-3 text-[13px] text-white/55">{t("Explore", "Explorer")}</p>
               <ul className="border-t border-white/[0.07]">
                 {[...NAV_PRIMARY(), NAV_SECONDARY()[0]].map((link, i) => (
                   <motion.li key={link.href} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, delay: 0.04 + i * 0.03, ease: [0.22, 1, 0.36, 1] }} className="border-b border-white/[0.07]">
@@ -7329,16 +7336,16 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
                       className={`group flex h-[60px] items-center justify-between px-1 text-[26px] font-semibold tracking-[-0.035em] transition-colors ${isActive(link) ? "text-[#FAFAFA]" : "text-white/75 hover:text-[#FAFAFA]"}`}>
                       <span className="flex items-center gap-3">
                         {link.label}
-                        {isActive(link) && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#C77DFF]" />}
+                        {isActive(link) && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />}
                       </span>
-                      <Icon name="arrow" className="h-4 w-4 -rotate-45 text-white/30 transition-colors group-hover:text-white/70" />
+                      <Icon name="arrow" className="h-4 w-4 -rotate-45 text-white/55 transition-colors group-hover:text-white/70" />
                     </a>
                   </motion.li>
                 ))}
                 {member && (
                   <motion.li initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, delay: 0.22, ease: [0.22, 1, 0.36, 1] }} className="border-b border-white/[0.07]">
                     <button type="button" onClick={() => { setMenuOpen(false); openMcp(); }} className="flex h-[60px] w-full items-center justify-between px-1 text-[26px] font-semibold tracking-[-0.035em] text-white/75">
-                      MCP <span className="text-[14px] font-normal tracking-[-0.01em] text-white/45">{hasMcp ? t("Set it up", "Le brancher") : t("Movento in your AI", "Movento dans ton IA")}</span>
+                      MCP <span className="text-[14px] font-normal tracking-[-0.01em] text-white/55">{hasMcp ? t("Set it up", "Le brancher") : t("Movento in your AI", "Movento dans ton IA")}</span>
                     </button>
                   </motion.li>
                 )}
@@ -7346,14 +7353,14 @@ function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false,
             </nav>
             <div className="relative mt-auto pt-10">
               <div className="grid gap-2.5">
-                <a href="/commencer" onClick={() => setMenuOpen(false)} className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#FAFAFA] text-[15px] font-semibold tracking-[-0.01em] text-black transition-colors hover:bg-white">
-                  {t("Get started", "Commencer")} <Icon name="arrow" className="h-4 w-4" />
+                <a href={known ? "/prompts" : "/commencer"} onClick={() => setMenuOpen(false)} className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-[#FAFAFA] text-[15px] font-semibold tracking-[-0.01em] text-black transition-colors hover:bg-white">
+                  {known ? t("See the prompts", "Voir les prompts") : t("Get started", "Commencer")} <Icon name="arrow" className="h-4 w-4" />
                 </a>
                 <a href={NAV_SECONDARY()[1].href} onClick={() => setMenuOpen(false)} className="flex h-[52px] items-center justify-center rounded-full text-[15px] font-semibold tracking-[-0.01em] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-colors hover:bg-white/[0.05]">
                   {NAV_SECONDARY()[1].label}
                 </a>
               </div>
-              <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-5 text-[12px] text-white/40">
+              <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.07] pt-5 text-[12px] text-white/55">
                 <span className="flex items-center gap-2"><Icon name="lock" className="h-3 w-3" /> {t("Secure payment · Money back 14 days", "Paiement sécurisé · Remboursé 14 jours")}</span>
                 <div className="flex items-center gap-3">
                   {getStoredAccessEmail() && <button type="button" onClick={signOut} className="font-semibold text-white/55 transition-colors hover:text-white">{t("Sign out", "Déconnexion")}</button>}
@@ -7390,6 +7397,7 @@ function Watermark() {
 function BackgroundTile({ clip, hasAccess }) {
   const ref = useRef(null);
   const videoRef = useRef(null);
+  const still = clipStill(clip.url);
   const [near, setNear] = useState(false);
   const [visible, setVisible] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -7399,11 +7407,19 @@ function BackgroundTile({ clip, hasAccess }) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") { setNear(true); setVisible(true); return undefined; }
-    const mountIO = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "700px 0px", threshold: 0 });
+    // Same as the gallery's cards: the still is there, the clip comes when the
+    // reader stops on it.
+    let dwell = 0;
+    const mountIO = new IntersectionObserver(([e]) => {
+      clearTimeout(dwell);
+      if (!still) setNear(e.isIntersecting);
+      else if (e.isIntersecting && !STILLS_ONLY) dwell = setTimeout(() => setNear(true), 220);
+      else setNear(false);
+    }, { rootMargin: still ? "160px 0px" : "700px 0px", threshold: 0 });
     const playIO = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.01 });
     mountIO.observe(el);
     playIO.observe(el);
-    return () => { mountIO.disconnect(); playIO.disconnect(); };
+    return () => { clearTimeout(dwell); mountIO.disconnect(); playIO.disconnect(); };
   }, []);
   useEffect(() => { if (!near) setLoaded(false); }, [near]);
   useEffect(() => {
@@ -7414,7 +7430,7 @@ function BackgroundTile({ clip, hasAccess }) {
     v.play?.().catch(() => {});
   }, [visible, near]);
 
-  if (failed) return null;
+  if (failed && !still) return null;
 
   const copy = async () => {
     try {
@@ -7430,9 +7446,10 @@ function BackgroundTile({ clip, hasAccess }) {
   return (
     <div className="group">
       <div ref={ref} className="relative aspect-video overflow-hidden rounded-[16px] bg-[#0B0B0D] ring-1 ring-white/[0.06] transition duration-300 group-hover:ring-white/20">
-        {near && <video ref={videoRef} src={clip.url} muted loop playsInline autoPlay preload="metadata" disablePictureInPicture onLoadedData={() => setLoaded(true)} onError={() => setFailed(true)} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />}
-        <LoadingSweep done={near && loaded} />
-        {near && loaded && <Watermark />}
+        {still && <img src={still} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+        {near && !failed && <video ref={videoRef} src={clip.url} muted loop playsInline autoPlay preload="metadata" disablePictureInPicture onPlaying={() => setLoaded(true)} onError={() => setFailed(true)} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />}
+        {!still && <LoadingSweep done={near && loaded} />}
+        {(still || (near && loaded)) && <Watermark />}
         <div className="absolute inset-x-0 bottom-0 z-[2] flex items-center gap-2 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-10 opacity-100 transition duration-300 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
           {hasAccess ? (
             <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full bg-[#FAFAFA] px-3.5 py-2 text-xs font-bold text-[#0A0A0B] transition hover:bg-white">
@@ -7449,8 +7466,8 @@ function BackgroundTile({ clip, hasAccess }) {
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 px-1 pt-2.5">
-        <p className="truncate text-[13px] font-semibold tracking-tight text-[#FAFAFA]">{clip.item.title}</p>
-        <p className="flex-none text-[11px] text-white/40">{clip.item.category}</p>
+        <p className="truncate text-[14.5px] font-medium tracking-[-0.015em] text-[#FAFAFA]">{clip.item.title}</p>
+        <p className="flex-none text-[13px] text-white/55">{clip.item.category}</p>
       </div>
     </div>
   );
@@ -7468,7 +7485,10 @@ function BackgroundsPage({ hasAccess }) {
       if (!byFile.has(clip.file)) byFile.set(clip.file, []);
       byFile.get(clip.file).push(clip.url);
     }
-    return availablePrompts.flatMap((item) => (byFile.get(item.file) || []).map((url) => ({ url, item })));
+    // A clip with no still comes last: if its host is down the tile goes away,
+    // and nothing above it moves.
+    const all = availablePrompts.flatMap((item) => (byFile.get(item.file) || []).map((url) => ({ url, item })));
+    return [...all.filter((c) => clipStill(c.url)), ...all.filter((c) => !clipStill(c.url))];
   }, []);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -7479,9 +7499,9 @@ function BackgroundsPage({ hasAccess }) {
   return (
     <main className="min-h-screen bg-black text-[#FAFAFA]">
       <SiteNav query={query} setQuery={setQuery} searchLabel={t("Search a background…", "Chercher un background…")} />
-      <section className="mx-auto max-w-7xl px-6 pb-4 pt-12 text-center lg:px-8 lg:pt-16">
-        <h1 className="text-4xl font-bold tracking-[-0.04em] text-[#FAFAFA] md:text-6xl">Backgrounds</h1>
-        <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-white/55">
+      <section className="px-5 pb-1 pt-8 sm:px-7 sm:pt-14 lg:px-9">
+        <h1 className={PAGE_TITLE}>{t("Backgrounds", "Backgrounds")}</h1>
+        <p className="mt-4 max-w-xl text-[16.5px] leading-7 text-white/65">
           {t(`${clips.length} background videos taken from the prompts. Copy the link and drop it into your own site.`, `${clips.length} vidéos de fond tirées des prompts. Copie le lien et mets-le dans ton propre site.`)}
         </p>
       </section>
@@ -7491,7 +7511,7 @@ function BackgroundsPage({ hasAccess }) {
             {shown.map((clip) => <BackgroundTile key={clip.url} clip={clip} hasAccess={hasAccess} />)}
           </div>
         ) : (
-          <p className="py-20 text-center text-sm text-white/45">{t("No background matches this search.", "Aucun background ne correspond à cette recherche.")}</p>
+          <p className="py-20 text-center text-sm text-white/55">{t("No background matches this search.", "Aucun background ne correspond à cette recherche.")}</p>
         )}
       </section>
     </main>
@@ -7546,6 +7566,13 @@ function SuccessPage() {
     return new URLSearchParams(window.location.search).get("status") || "";
   });
   const paymentFailed = outcome === "failed" || outcome === "canceled";
+  // Really back from a payment, and not here from a bookmark or a typed
+  // address: only then does the page say a payment went through.
+  const [cameFromPayment] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
+    return ["claim", "payment", "checkout_status", "provider", "status", "upgrade", "receipt_id"].some((k) => params.has(k));
+  });
 
   // Prefill from ?email= if the checkout redirect carried it, and log a custom
   // event (separate from the automatic /success pageview) so purchase landings
@@ -7694,72 +7721,55 @@ function SuccessPage() {
   }, [status.ok, discAnswered, disc.source, disc.other]);
 
   return (
-    <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
+    <main className="relative flex min-h-screen flex-col bg-black text-[#FAFAFA]">
       {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
       {/* The MCP, shown to a new member once their access is open. */}
       <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => setUpsellDone(true)} />
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-5%] h-[400px] w-[400px] rounded-full bg-white/[0.04] blur-[120px]" />
-      </div>
-
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/"><Logo /></a>
-        <div className="flex items-center gap-3">
-          <LangSwitch className="max-sm:hidden" />
-          <a href="/#prompts" className="flex h-11 items-center whitespace-nowrap rounded-full px-5 text-[14.5px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)] transition hover:bg-white hover:text-black">{t("The prompts", "Les prompts")}</a>
-        </div>
-      </header>
+      <SiteNav countdown={false} />
 
       {paymentFailed ? (
-        <section className="relative z-10 mx-auto max-w-xl px-6 pb-24 pt-8 lg:px-8">
-          <div className="text-center">
-            <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl border border-white/12 bg-white/[0.05] text-white/70"><Icon name="alert" className="h-6 w-6" /></div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#FAFAFA] md:text-4xl">
-              {outcome === "canceled" ? t("Payment cancelled", "Paiement annulé") : t("Payment not completed", "Paiement non abouti")}
-            </h1>
-            {/* No charge and no access, said plainly. A buyer who thinks they
-                paid and cannot copy a prompt writes to support; a buyer who
-                knows the card was declined just pays again. */}
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/55 md:text-base">
-              {outcome === "canceled"
-                ? t("Nothing was charged. You can pick up where you left off whenever you like.", "Rien n'a été prélevé. Tu peux reprendre où tu t'es arrêté quand tu veux.")
-                : t("Your bank did not approve the payment, so nothing was charged and no access was granted. You can try again with the same card or another one.", "Ta banque n'a pas validé le paiement : rien n'a été prélevé et aucun accès n'a été ouvert. Tu peux réessayer avec la même carte ou une autre.")}
-            </p>
-            <div className="mt-8 flex flex-col items-center gap-3">
-              <a href="/pricing" className="group inline-flex items-center gap-2 rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("Try again", "Réessayer")} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></a>
-              {/* The one case where a buyer genuinely did pay and still landed
-                  here: the webhook is the record, so point them at a human
-                  rather than at the form again. */}
-              <a href={supportUrl()} className="text-xs text-white/40 transition hover:text-white/75">{t("Already charged? Write to us", "Déjà débité ? Écris-nous")}</a>
-            </div>
+        <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 sm:px-8 sm:pt-20">
+          <h1 className={PAGE_TITLE}>{outcome === "canceled" ? t("Payment cancelled.", "Paiement annulé.") : t("The payment did not go through.", "Le paiement n'est pas passé.")}</h1>
+          {/* No charge and no access, said plainly. A buyer who thinks they
+              paid and cannot copy a prompt writes to support; a buyer who
+              knows the card was declined just pays again. */}
+          <p className="mt-5 max-w-lg text-[16.5px] leading-7 text-white/65">
+            {outcome === "canceled"
+              ? t("Nothing was charged. You can pick up where you left off whenever you like.", "Rien n'a été prélevé. Tu peux reprendre où tu t'es arrêté quand tu veux.")
+              : t("Your bank did not approve it: nothing was charged and no access was opened. You can try again with the same card or another one.", "Ta banque ne l'a pas validé : rien n'a été prélevé et aucun accès n'a été ouvert. Tu peux réessayer avec la même carte ou une autre.")}
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a href="/pricing" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
+            {/* The one case where a buyer genuinely did pay and still landed
+                here: the webhook is the record, so point them at a human
+                rather than at the form again. */}
+            <a href={supportUrl()} className="inline-flex min-h-11 items-center text-[14.5px] text-white/60 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Already charged? Write to us", "Déjà débité ? Écris-nous")}</a>
           </div>
         </section>
       ) : (
-      <section className="relative z-10 mx-auto max-w-2xl px-6 pb-24 pt-8 lg:px-8">
+      <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 sm:px-8 sm:pt-20">
         <div className="text-center">
-          <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-white text-black"><Icon name="check" className="h-6 w-6" /></div>
-          <h1 className="text-[clamp(2.5rem,10vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]">{status.ok ? t("Your access is open.", "Ton accès est ouvert.") : t("Payment confirmed.", "Paiement confirmé.")}</h1>
-          <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.5] text-white/60">{status.ok ? t("Thank you. Your prompts are ready to copy, here and on any device.", "Merci. Tes prompts sont prêts à copier, ici et sur tous tes appareils.") : t("Thank you. One last step to open your access.", "Merci. Encore une étape pour ouvrir ton accès.")}</p>
+          <h1 className={PAGE_TITLE}>{status.ok ? t("Your access is open.", "Ton accès est ouvert.") : cameFromPayment ? t("Payment confirmed.", "Paiement confirmé.") : t("Open your access.", "Ouvre ton accès.")}</h1>
+          <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.5] text-white/60">{status.ok ? t("Thank you. Your prompts are ready to copy, here and on any device.", "Merci. Tes prompts sont prêts à copier, ici et sur tous tes appareils.") : cameFromPayment ? t("Thank you. One last step to open your access.", "Merci. Encore une étape pour ouvrir ton accès.") : t("Your purchase is tied to the email you paid with.", "Ton achat est lié à l'email utilisé au paiement.")}</p>
           {status.ok && <a href="/#prompts" className="mx-auto mt-7 flex h-[54px] w-full max-w-[340px] items-center justify-center gap-2.5 rounded-full bg-white text-[16px] font-semibold tracking-[-0.015em] text-black transition hover:bg-white/90">{t("See my prompts", "Voir mes prompts")} <Icon name="arrow" className="h-4 w-4" /></a>}
         </div>
 
         {/* The access to open: gone once it is. */}
         {!status.ok && <div className="mt-8 rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
           <div>
-            <h2 className="text-lg font-semibold text-[#FAFAFA]">{mollieClaim ? t("Where should we send your access?", "Où envoyer ton accès ?") : t("Unlock your prompts", "Débloque tes prompts")}</h2>
+            <h2 className="text-[19px] font-medium tracking-[-0.025em] text-[#FAFAFA]">{mollieClaim ? t("Where should we send your access?", "Où envoyer ton accès ?") : t("Your email", "Ton email")}</h2>
           </div>
           <p className="mt-3 text-sm leading-6 text-white/55">{mollieClaim
-            ? t("Last step: enter your email. Your access is tied to it — it unlocks the full catalog here and on any device, anytime.", "Dernière étape : entre ton email. Ton accès y est lié — il débloque tout le catalogue ici et sur n'importe quel appareil, à tout moment.")
-            : t("Enter the email you used at checkout. It unlocks the full catalog on this device — and on any device, anytime.", "Entre l'email que tu as utilisé au paiement. Il débloque tout le catalogue sur cet appareil — et sur n'importe quel appareil, à tout moment.")}</p>
+            ? t("Last step: enter your email. Your access is tied to it: it opens your prompts here and on any device.", "Dernière étape : entre ton email. Ton accès y est lié : il ouvre tes prompts ici et sur tous tes appareils.")
+            : t("Enter the email you used at checkout. It opens your prompts on this device and on any other, whenever you like.", "Entre l'email que tu as utilisé au paiement. Il ouvre tes prompts sur cet appareil et sur tous les autres, quand tu veux.")}</p>
             <>
               {!discAnswered && <DiscoveryChoice value={disc} onChange={setDisc} />}
               <form onSubmit={unlock} className="mt-5 flex flex-col gap-3 sm:flex-row">
                 <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className={`${OFFER_FIELD} min-w-0 flex-none sm:w-auto sm:flex-1`} />
                 <button type="submit" disabled={status.loading} className="h-[52px] flex-none rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60">{status.loading ? t("Checking…", "Vérification…") : t("Unlock", "Débloquer")}</button>
               </form>
-              {status.error && <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-amber-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{status.error}</p>}
+              {status.error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-amber-200">{status.error}</p>}
             </>
         </div>}
 
@@ -7784,17 +7794,11 @@ function SuccessPage() {
 
         {status.ok && supportEarned && <SupportCard className="mt-4" />}
 
-        <p className="mt-6 text-center text-xs leading-5 text-white/40">{t("Keep this email address — it's your key to access Movento anytime.", "Garde bien cet email — c'est ta clé pour accéder à Movento à tout moment.")}</p>
+        <p className="mt-6 text-center text-[14px] leading-6 text-white/55">{t("Keep this email address: it is what opens Movento.", "Garde bien cet email : c'est lui qui ouvre Movento.")}</p>
       </section>
       )}
 
-      <footer className="relative z-10 border-t border-white/10 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row lg:px-8">
-          <Logo />
-          <p className="text-sm text-white/40">© {new Date().getFullYear()} Movento. {t("All rights reserved.", "Tous droits réservés.")}</p>
-          <a href="/subscription" className="text-sm text-white/40 transition hover:text-[#FAFAFA]">{t("My subscription", "Mon abonnement")}</a>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
@@ -7803,6 +7807,29 @@ function SuccessPage() {
 // it on their own TikTok and is paid on views. Deliberately a plain page with a
 // mailto rather than a form — the first step really is a conversation with
 // support, and a form would promise an automated onboarding that does not exist.
+// An address that leads nowhere says so, and offers the way on.
+function NotFoundPage({ prompt = false }) {
+  const latest = newestPrompts(4);
+  return (
+    <main className="flex min-h-screen flex-col bg-black text-[#FAFAFA]">
+      <SiteNav countdown={false} />
+      <section className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-12 sm:px-8 sm:pt-20">
+        <h1 className={PAGE_TITLE}>{prompt ? t("This prompt is no longer online.", "Ce prompt n'est plus en ligne.") : t("This page does not exist.", "Cette page n'existe pas.")}</h1>
+        <p className="mt-4 max-w-lg text-[16.5px] leading-7 text-white/65">{prompt ? t("It was taken down or renamed. New ones are added all the time.", "Il a été retiré ou renommé. De nouveaux arrivent tout le temps.") : t("The address may have changed, or the link has a typo.", "L'adresse a peut-être changé, ou le lien contient une erreur.")}</p>
+        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+          <a href="/prompts" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("See the prompts", "Voir les prompts")}</a>
+          <a href={supportUrl()} className="inline-flex min-h-11 items-center text-[14.5px] text-white/60 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Write to us", "Nous écrire")}</a>
+        </div>
+        <h2 className="mt-16 text-[17px] font-medium tracking-[-0.02em] text-white/75">{t("The latest designs", "Les derniers designs")}</h2>
+        <div className="mt-5 grid grid-cols-2 items-start gap-x-3 gap-y-5 sm:gap-x-5 lg:grid-cols-4">
+          {latest.map((item) => <PreviewCard key={item.file} item={item} onClick={() => window.location.assign(promptPath(item))} />)}
+        </div>
+      </section>
+      <SiteFooter />
+    </main>
+  );
+}
+
 function TikTokPage() {
   const RATE = t("€0.50 per 1,000 views", "0,50 € pour 1 000 vues");
   const mailSubject = encodeURIComponent(t("Movento TikTok programme", "Programme TikTok Movento"));
@@ -7842,181 +7869,76 @@ function TikTokPage() {
     },
   ];
 
-  // Deliberately does NOT include "your face" or "your voice": the programme is
-  // face cam only, so those are the one thing it does ask for.
-  const noNeed = [
-    t("An existing audience", "Une audience déjà faite"),
-    t("Any equipment beyond a phone", "Du matériel au-delà d'un téléphone"),
-    t("Editing experience", "De l'expérience en montage"),
-    t("Any money upfront", "De l'argent à avancer"),
-  ];
+  const cta = (placement) => (
+    <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <a href={mailto} onClick={() => track("tiktok_contact_clicked", { placement })} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Write to us", "Nous écrire")}</a>
+      <span className="text-[15px] text-white/60">{SUPPORT_EMAIL}</span>
+    </div>
+  );
+  // Every part of the page is the same thing: its title on the left, what it
+  // says on the right, a hairline above.
+  const band = (title, children) => (
+    <section className="grid gap-x-12 gap-y-6 border-t border-white/12 py-12 md:grid-cols-[1fr_1.7fr] md:py-16">
+      <h2 className="text-[clamp(1.7rem,3.4vw,2.3rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{title}</h2>
+      <div>{children}</div>
+    </section>
+  );
 
   return (
-    <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-5%] h-[400px] w-[400px] rounded-full bg-white/[0.04] blur-[120px]" />
-      </div>
-
-      <SiteNav />
-
-      <section className="relative z-10 mx-auto max-w-3xl px-6 pb-16 pt-8 text-center lg:px-8 lg:pt-12">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 backdrop-blur">
-          <Icon name="zap" className="h-3 w-3" /> {t("Creator programme", "Programme créateurs")}
-        </span>
-        <h1 className="mt-6 text-[2.6rem] font-bold leading-[1.05] tracking-[-0.045em] text-[#FAFAFA] md:text-6xl">
-          {t("Monetize TikTok", "Monétise TikTok")}{" "}
-          <span className="text-white/45">{t("with Movento", "avec Movento")}</span>
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/55">
-          {t(
-            "We are looking for creators to film themselves on camera talking about Movento. You post on your own account and you are paid on the views the videos make.",
-            "On cherche des créateurs pour se filmer face caméra en parlant de Movento. Tu postes sur ton propre compte et tu es payé sur les vues que font les vidéos.",
-          )}
-        </p>
-
-        {/* The rate is the offer, so it is the biggest thing on the page. */}
-        <div className="mx-auto mt-9 w-full max-w-sm rounded-[28px] border border-white/12 bg-[#121214] p-7 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)]">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">{t("What you earn", "Ce que tu gagnes")}</p>
-          <p className="mt-3 text-[54px] font-bold leading-none tracking-[-0.05em] text-[#FAFAFA]">{t("€0.50", "0,50 €")}</p>
-          <p className="mt-2 text-sm text-white/50">{t("per 1,000 views", "pour 1 000 vues")}</p>
-        </div>
-
-        <a
-          href={mailto}
-          onClick={() => track("tiktok_contact_clicked", { placement: "hero" })}
-          className="group mt-8 inline-flex items-center gap-2 rounded-full bg-[#FAFAFA] px-8 py-3.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white hover:scale-[1.02]"
-        >
-          {t("Contact support", "Contacter le support")} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-1" />
-        </a>
-        <p className="mt-3 text-xs text-white/40">{SUPPORT_EMAIL}</p>
-      </section>
-
-      <section className="relative z-10 mx-auto max-w-5xl px-6 pb-16 lg:px-8">
-        <h2 className="text-center text-2xl font-bold tracking-tight text-[#FAFAFA] md:text-3xl">{t("The format", "Le format")}</h2>
-        <p className="mx-auto mt-3 max-w-lg text-center text-sm leading-6 text-white/55">
-          {t("Face cam, and only face cam — you on camera, talking about the product.", "Face cam, et rien d'autre — toi à l'écran, en train de parler du produit.")}
-        </p>
-        <div className="mx-auto mt-8 max-w-2xl rounded-[28px] border border-white/20 bg-[#141417] p-7 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)] md:p-9">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FAFAFA] px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-[#0A0A0B]">
-            <Icon name="chat" className="h-3 w-3" /> {t("What we are recruiting for", "Ce qu'on recherche")}
-          </span>
-          <h3 className="mt-4 text-2xl font-bold tracking-tight text-[#FAFAFA]">{t("Face cam", "Face cam")}</h3>
-          <p className="mt-3 text-sm leading-6 text-white/60">
-            {t(
-              "You film yourself and talk about Movento: what it is, what you built with it, why it is worth it. Your face, your voice, your words.",
-              "Tu te filmes et tu parles de Movento : ce que c'est, ce que tu as créé avec, pourquoi ça vaut le coup. Ton visage, ta voix, tes mots.",
-            )}
+    <main className="min-h-screen bg-black text-[#FAFAFA]">
+      <SiteNav countdown={false} />
+      <div className="relative z-10 mx-auto max-w-5xl px-5 sm:px-8">
+        <section className="grid gap-x-12 gap-y-10 pb-14 pt-10 sm:pt-16 md:grid-cols-[1.45fr_1fr] md:items-end md:pb-20">
+          <div>
+            <h1 className={PAGE_TITLE}>{t("Get paid to talk about Movento", "Sois payé pour parler de Movento")} <span className="text-white/50">{t("on TikTok.", "sur TikTok.")}</span></h1>
+            <p className="mt-5 max-w-lg text-[16.5px] leading-7 text-white/65">
+              {t(
+                "You film yourself on camera, you post on your own account, and you are paid on the views your videos make.",
+                "Tu te filmes face caméra, tu postes sur ton propre compte, et tu es payé sur les vues que font tes vidéos.",
+              )}
+            </p>
+            {cta("hero")}
+          </div>
+          {/* The rate is the offer, so it is the biggest thing on the page. */}
+          <p className="md:text-right">
+            <span className="block text-[clamp(4.6rem,13vw,8.2rem)] font-[380] leading-[0.86] tracking-[-0.07em] text-[#FAFAFA]">{t("€0.50", "0,50 €")}</span>
+            <span className="mt-3 block text-[16px] text-white/60">{t("per 1,000 views", "pour 1 000 vues")}</span>
           </p>
-          <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
+        </section>
+
+        {band(t("What we look for", "Ce qu'on cherche"), (
+          <ul className="space-y-4 text-[16.5px] leading-7 text-white/75">
             {[
-              t("You appear on camera and speak", "Tu apparais à l'écran et tu parles"),
-              t("We send the points to cover — you say them your way", "On t'envoie les points à aborder — tu les dis à ta façon"),
-              t("A phone is enough, no studio needed", "Un téléphone suffit, pas besoin de studio"),
-              t("You show what you actually built with the prompts", "Tu montres ce que tu as réellement créé avec les prompts"),
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-sm leading-6 text-white/70">
-                <Icon name="check" className="mt-1 h-4 w-4 flex-none text-emerald-300" /> {item}
+              t("You appear on camera and you speak. This programme is face cam only.", "Tu apparais à l'écran et tu parles. Ce programme est uniquement du face cam."),
+              t("You show what you really built with the prompts.", "Tu montres ce que tu as réellement créé avec les prompts."),
+              t("We send you the points to cover, you say them in your own words.", "On t'envoie les points à aborder, tu les dis avec tes mots."),
+              t("A phone is enough. No audience, no editing experience, nothing to pay.", "Un téléphone suffit. Pas besoin d'audience, ni de savoir monter, ni d'avancer d'argent."),
+            ].map((item) => <li key={item}>{item}</li>)}
+          </ul>
+        ))}
+
+        {band(t("How it goes", "Comment ça se passe"), (
+          <ol className="-mt-1">
+            {steps.map((step, i) => (
+              <li key={step.title} className="grid grid-cols-[2rem_1fr] border-b border-white/10 py-5 first:pt-0 last:border-0 last:pb-0">
+                <span className="text-[16px] leading-7 text-white/50">{i + 1}</span>
+                <div>
+                  <h3 className="text-[17.5px] font-medium leading-7 tracking-[-0.02em] text-[#FAFAFA]">{step.title}</h3>
+                  <p className="mt-0.5 text-[15.5px] leading-6 text-white/65">{step.body}</p>
+                </div>
               </li>
             ))}
-          </ul>
-        </div>
-      </section>
+          </ol>
+        ))}
 
-      <section className="relative z-10 mx-auto max-w-5xl px-6 pb-16 lg:px-8">
-        <h2 className="text-center text-2xl font-bold tracking-tight text-[#FAFAFA] md:text-3xl">{t("How it works", "Comment ça marche")}</h2>
-        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, i) => (
-            <li key={step.title} className="rounded-[22px] border border-white/10 bg-[#121214] p-5 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#08080A] text-sm font-bold text-white">{i + 1}</span>
-              <h3 className="mt-4 text-base font-semibold text-[#FAFAFA]">{step.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-white/55">{step.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="relative z-10 mx-auto max-w-5xl px-6 pb-16 lg:px-8">
-        <div className="rounded-[28px] border border-white/10 bg-[#121214] p-7 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] md:p-9">
-          <h2 className="text-2xl font-bold tracking-tight text-[#FAFAFA] md:text-3xl">{t("What you do not need", "Ce dont tu n'as pas besoin")}</h2>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-white/55">
-            {t(
-              "None of this is required to start. Being willing to talk on camera is.",
-              "Rien de tout ça n'est nécessaire pour commencer. Accepter de parler face caméra, si.",
-            )}
-          </p>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {noNeed.map((item) => (
-              <li key={item} className="flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3 text-sm text-white/70">
-                <Icon name="close" className="h-4 w-4 flex-none text-white/35" /> {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="relative z-10 mx-auto max-w-3xl px-6 pb-20 lg:px-8">
-        <h2 className="text-2xl font-bold tracking-tight text-[#FAFAFA] md:text-3xl">{t("Questions", "Questions")}</h2>
-        <div className="mt-7 space-y-6">
-          {[
-            {
-              q: t("Do I have to show my face?", "Faut-il montrer son visage ?"),
-              a: t(
-                "Yes. This programme is face cam only — you on camera, talking. If you would rather not appear, this is not the right fit.",
-                "Oui. Ce programme est uniquement du face cam — toi à l'écran, en train de parler. Si tu préfères ne pas apparaître, ce n'est pas fait pour toi.",
-              ),
-            },
-            {
-              q: t("What do I film exactly?", "Je filme quoi exactement ?"),
-              a: t(
-                "You film yourself. We send the points to cover about Movento and you say them in your own words — nothing is scripted for you, and a phone is enough.",
-                "Tu te filmes toi-même. On t'envoie les points à aborder sur Movento et tu les dis avec tes mots — rien n'est écrit à ta place, et un téléphone suffit.",
-              ),
-            },
-            {
-              q: t("Do I need an existing audience?", "Faut-il déjà avoir une audience ?"),
-              a: t("No. You post from your own account and you are paid on the views the videos make.", "Non. Tu postes depuis ton propre compte et tu es payé sur les vues que font les vidéos."),
-            },
-            {
-              q: t("How do I get started?", "Comment je commence ?"),
-              a: t(
-                `Email ${SUPPORT_EMAIL} with your TikTok handle. We answer and explain the whole process, step by step.`,
-                `Écris à ${SUPPORT_EMAIL} avec ton pseudo TikTok. On te répond et on t'explique tout le processus, étape par étape.`,
-              ),
-            },
-          ].map((item) => (
-            <div key={item.q}>
-              <h3 className="text-base font-semibold text-[#FAFAFA]">{item.q}</h3>
-              <p className="mt-2 text-sm leading-6 text-white/55">{item.a}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="relative z-10 mx-auto max-w-3xl px-6 pb-24 text-center lg:px-8">
-        <div className="rounded-[28px] border border-white/12 bg-[#121214] p-9 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)]">
-          <h2 className="text-2xl font-bold tracking-tight text-[#FAFAFA] md:text-3xl">{t("Ready to start?", "Prêt à commencer ?")}</h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/55">
-            {t("Send us a message with your TikTok handle. We explain the rest.", "Envoie-nous un message avec ton pseudo TikTok. On t'explique la suite.")}
-          </p>
-          <a
-            href={mailto}
-            onClick={() => track("tiktok_contact_clicked", { placement: "footer" })}
-            className="group mt-6 inline-flex items-center gap-2 rounded-full bg-[#FAFAFA] px-8 py-3.5 text-sm font-bold text-[#0A0A0B] transition hover:bg-white hover:scale-[1.02]"
-          >
-            {t("Contact support", "Contacter le support")} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-1" />
-          </a>
-          <p className="mt-3 text-xs text-white/40">{SUPPORT_EMAIL}</p>
-        </div>
-      </section>
-
-      <footer className="relative z-10 border-t border-white/10 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row lg:px-8">
-          <Logo />
-          <p className="text-sm text-white/40">© {new Date().getFullYear()} Movento. {t("All rights reserved.", "Tous droits réservés.")}</p>
-          <LegalLinks />
-        </div>
-      </footer>
+        {band(t("Ready to start?", "Prêt à commencer ?"), (
+          <>
+            <p className="max-w-md text-[16.5px] leading-7 text-white/65">{t("Write to us with your TikTok handle. We answer and explain the rest.", "Écris-nous avec ton pseudo TikTok. On te répond et on t'explique la suite.")}</p>
+            {cta("footer")}
+          </>
+        ))}
+      </div>
+      <SiteFooter />
     </main>
   );
 }
@@ -8027,7 +7949,27 @@ function TikTokPage() {
 // spent for good, and one stray click on a card that says "use my purchase"
 // used to burn a third of the purchase with no confirmation and no way back.
 // Here the choice is reviewed as a set, and nothing is spent until Confirm.
-function ChoosePromptsPage() {
+// The last designs put online, newest first, as the gallery sorts them.
+const newestPrompts = (n) => availablePrompts.map((p, i) => ({ p, i })).sort((a, b) => (addedAt(b.p) - addedAt(a.p)) || (a.i - b.i)).slice(0, n).map(({ p }) => p);
+
+// A long gallery drawn a screenful at a time: the next cards are added as the
+// reader gets near the end of the ones there are.
+function useMore(total, step = 24) {
+  const [count, setCount] = useState(step);
+  const end = useRef(null);
+  useEffect(() => { setCount(step); }, [total, step]);
+  useEffect(() => {
+    const el = end.current;
+    if (!el || count >= total) return undefined;
+    if (typeof IntersectionObserver === "undefined") { setCount(total); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setCount((n) => n + step); }, { rootMargin: "1200px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [count, total, step]);
+  return [count, <div key="more" ref={end} aria-hidden="true" />];
+}
+
+function ChoosePromptsPage({ hasAccess = false }) {
   const [email, setEmail] = useState(getStoredAccessEmail);
   const [emailInput, setEmailInput] = useState(getStoredAccessEmail() || "");
   const [state, setState] = useState({ loading: true, credits: 0, owned: [], error: "" });
@@ -8067,6 +8009,8 @@ function ChoosePromptsPage() {
   const shown = query.trim()
     ? pickable.filter((p) => `${p.title} ${p.category} ${(p.tags || []).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()))
     : pickable;
+
+  const [count, more] = useMore(shown.length);
 
   function toggle(file) {
     setPicked((current) => {
@@ -8117,52 +8061,46 @@ function ChoosePromptsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
-      </div>
+    <main className="relative flex min-h-screen flex-col bg-black text-[#FAFAFA]">
+      <SiteNav countdown={false} />
+      <section className={`relative z-10 mx-auto min-h-[calc(100svh-84px)] w-full max-w-6xl px-4 pt-10 sm:px-8 sm:pt-16 ${remaining > 0 ? "pb-36" : "pb-20"}`}>
+        <h1 className={`${PAGE_TITLE} px-1`}>{hasAccess ? t("Every prompt is already yours.", "Tous les prompts sont déjà à toi.") : claimed.length && !remaining ? t("Your prompts are ready.", "Tes prompts sont prêts.") : t("Choose your prompts.", "Choisis tes prompts.")}</h1>
 
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/" className="transition hover:opacity-80"><Logo /></a>
-        <div className="flex items-center gap-2">
-          <LangSwitch />
-          <a href="/#prompts" className="rounded-full border border-white/10 bg-[#121214] px-5 py-2.5 text-sm font-medium text-white/75 shadow-sm transition hover:border-white/25 hover:text-[#FAFAFA]">← {t("Catalog", "Catalogue")}</a>
-        </div>
-      </header>
-
-      <section className="relative z-10 mx-auto max-w-5xl px-6 pb-24 pt-4 lg:px-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-[-0.03em] text-[#FAFAFA] md:text-5xl">{t("Choose your prompts", "Choisis tes prompts")}</h1>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/55">
-            {t("Pick them, review your choice, then confirm. Nothing is spent until you do.", "Sélectionne-les, vérifie ton choix, puis confirme. Rien n'est consommé avant.")}
-          </p>
-        </div>
+        {hasAccess ? (
+          <>
+            <p className="mt-4 max-w-lg px-1 text-[16px] leading-7 text-white/65">{t("Your access opens the whole library: there is nothing to choose here, copy the ones you like.", "Ton accès ouvre toute la bibliothèque : il n'y a rien à choisir ici, copie ceux qui te plaisent.")}</p>
+            <a href="/prompts" className="mx-1 mt-7 inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("See the prompts", "Voir les prompts")}</a>
+          </>
+        ) : (
+          (!email || remaining > 0) && <p className="mt-4 max-w-lg px-1 text-[16px] leading-7 text-white/65">{t("Tap the ones you want, then confirm. Nothing is used up before that.", "Touche ceux que tu veux, puis confirme. Rien n'est décompté avant.")}</p>
+        )}
 
         {/* No email on this device: the purchase is tied to the address used at
             checkout, so that is the way in. */}
-        {!email && (
+        {!hasAccess && !email && (
           <form
             onSubmit={(e) => { e.preventDefault(); const clean = cleanEmail(emailInput); if (!clean) return; window.localStorage.setItem("movento_access_email", clean); setEmail(clean); }}
-            className="mx-auto mt-10 flex max-w-md flex-col gap-3 sm:flex-row"
+            className="mt-9 max-w-xl px-1"
           >
-            <input value={emailInput} onChange={(e) => setEmailInput(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
-            <button type="submit" className="rounded-2xl bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">{t("Continue", "Continuer")}</button>
+            <label htmlFor="choose-email" className="text-[15px] leading-6 text-white/65">{t("The email you bought with", "L'email utilisé lors de l'achat")}</label>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+              <input id="choose-email" value={emailInput} onChange={(e) => setEmailInput(e.target.value)} type="email" required inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="h-[52px] w-full min-w-0 flex-none rounded-[14px] border border-white/15 bg-[#0c0c0e] px-4 text-[16px] text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/45 sm:w-auto sm:flex-1" />
+              <button type="submit" className="h-[52px] rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Continue", "Continuer")}</button>
+            </div>
           </form>
         )}
 
-        {email && state.loading && <p className="mt-10 text-center text-sm text-white/45">{t("Loading your purchase…", "Chargement de ton achat…")}</p>}
+        {!hasAccess && email && state.loading && !claimed.length && <p role="status" className="mt-10 px-1 text-[16px] text-white/60">{t("One moment…", "Un instant…")}</p>}
 
-        {email && !state.loading && (
+        {!hasAccess && email && (!state.loading || claimed.length > 0) && (
           <>
             {claimed.length > 0 && (
-              <div className="mt-8 rounded-[24px] border border-emerald-400/25 bg-emerald-400/[0.07] p-5">
-                <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
-                  <Icon name="check" className="h-4 w-4" /> {claimed.length > 1 ? t(`${claimed.length} prompts unlocked — they are yours for good.`, `${claimed.length} prompts débloqués — ils sont à toi pour de bon.`) : t("Prompt unlocked — it is yours for good.", "Prompt débloqué — il est à toi pour de bon.")}
-                </p>
+              <div role="status" className="mt-8">
+                <p className="px-1 text-[16px] leading-7 text-white/65">{claimed.length > 1 ? t(`${claimed.length} prompts unlocked, yours for good. Tap one to copy it.`, `${claimed.length} prompts débloqués, à toi pour de bon. Touche-en un pour le copier.`) : t("Prompt unlocked, yours for good. Tap it to copy it.", "Prompt débloqué, à toi pour de bon. Touche-le pour le copier.")}</p>
                 {/* The same cards again, not a list of names: this is the
                     moment the buyer sees what they just bought, and the whole
                     card copies so the button is a reminder, not the only way. */}
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 lg:grid-cols-3">
                   {claimed.map((entry) => {
                     const item = availablePrompts.find((p) => p.file === entry.file);
                     if (!item) return null;
@@ -8171,11 +8109,7 @@ function ChoosePromptsPage() {
                         key={entry.file}
                         item={item}
                         onClick={() => copyClaimed(entry)}
-                        badge={
-                          <span className={`flex flex-none items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition ${copiedFile === entry.file ? "bg-emerald-400/15 text-emerald-300" : "bg-[#FAFAFA] text-[#0A0A0B]"}`}>
-                            {copiedFile === entry.file ? <><Icon name="check" className="h-3.5 w-3.5" /> {t("Copied", "Copié")}</> : <><Icon name="copy" className="h-3.5 w-3.5" /> {t("Copy", "Copier")}</>}
-                          </span>
-                        }
+                        badge={<span className={`flex h-9 flex-none items-center rounded-full px-3.5 text-[13.5px] font-semibold transition ${copiedFile === entry.file ? "bg-white/15 text-white" : "bg-white text-black"}`}>{copiedFile === entry.file ? t("Copied", "Copié") : t("Copy", "Copier")}</span>}
                       />
                     );
                   })}
@@ -8183,161 +8117,72 @@ function ChoosePromptsPage() {
               </div>
             )}
 
-            {state.error && (
-              <p className="mt-6 flex items-start gap-2 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm leading-6 text-red-300">
-                <Icon name="alert" className="mt-1 h-4 w-4 flex-none" />{state.error}
-              </p>
-            )}
+            {state.error && <p role="alert" className="mt-6 max-w-xl px-1 text-[15px] leading-6 text-rose-300">{state.error}</p>}
 
             {remaining === 0 ? (
-              <div className="mt-10 rounded-[24px] border border-white/10 bg-[#121214] p-7 text-center">
-                <p className="text-sm leading-6 text-white/60">
-                  {state.owned.length
-                    ? t("Nothing left to pick. Your prompts are unlocked in the catalog.", "Plus rien à choisir. Tes prompts sont débloqués dans le catalogue.")
-                    : t("No purchase found for this email. Check it matches the one you paid with.", "Aucun achat trouvé pour cet email. Vérifie qu'il correspond à celui du paiement.")}
-                </p>
-                <a href="/#prompts" className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white">
-                  {t("Back to the catalog", "Retour au catalogue")} <Icon name="arrow" className="h-4 w-4" />
-                </a>
+              <div className="mt-8 px-1">
+                {!claimed.length && (
+                  <p className="max-w-lg text-[16px] leading-7 text-white/65">
+                    {state.owned.length
+                      ? t("Nothing left to choose: your prompts are open in the gallery.", "Plus rien à choisir : tes prompts sont ouverts dans la galerie.")
+                      : <>{t("No purchase found on", "Aucun achat trouvé sur")} <span className="break-all text-white">{email}</span>. {t("If you paid with another email, use that one.", "Si tu as payé avec un autre email, utilise celui-là.")}</>}
+                  </p>
+                )}
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <a href="/prompts" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Go to the gallery", "Aller à la galerie")}</a>
+                  {!claimed.length && !state.owned.length && <button type="button" onClick={() => { setEmail(""); setEmailInput(""); }} className="inline-flex min-h-11 items-center text-[14.5px] text-white/60 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Use another email", "Utiliser un autre email")}</button>}
+                </div>
               </div>
             ) : (
               <>
-                {/* Sticky so the count and the confirm button stay in reach while
-                    scrolling a long catalogue. */}
-                <div className="sticky top-3 z-20 mt-8 flex flex-col gap-3 rounded-2xl border border-white/12 bg-[#121214]/95 p-4 shadow-[0_18px_44px_-20px_rgba(0,0,0,0.9)] backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#FAFAFA]">
-                      {t(`${picked.size} of ${remaining} selected`, `${picked.size} sur ${remaining} sélectionné${picked.size > 1 ? "s" : ""}`)}
-                    </p>
-                    <p className="mt-0.5 text-xs text-white/45">
-                      {picked.size < remaining
-                        ? t(`You can still pick ${remaining - picked.size}.`, `Tu peux encore en choisir ${remaining - picked.size}.`)
-                        : t("That is your full pack.", "C'est ton pack complet.")}
-                    </p>
-                  </div>
-                  <button
-                    onClick={confirm}
-                    disabled={!picked.size || confirming}
-                    className="flex-none rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-bold text-[#0A0A0B] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {confirming ? t("Unlocking…", "Déblocage…") : picked.size > 1 ? t(`Unlock these ${picked.size} prompts`, `Débloquer ces ${picked.size} prompts`) : t("Unlock this prompt", "Débloquer ce prompt")}
-                  </button>
-                </div>
-
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   type="search"
                   placeholder={t("Search a prompt…", "Chercher un prompt…")}
-                  className="mt-5 w-full rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10"
+                  aria-label={t("Search a prompt", "Chercher un prompt")}
+                  className="mt-7 h-[52px] w-full max-w-xl rounded-[14px] border border-white/15 bg-[#0c0c0e] px-4 text-[16px] text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/45"
                 />
 
                 {/* The real preview cards, not a list of titles: nobody picks
                     three prompts out of a hundred and fifty from their names.
-                    PreviewCard is reused as-is so the previews keep their lazy
-                    mounting — without it a phone would decode every clip in the
-                    catalogue at once. Passing onClick and no onPreview turns the
-                    whole card into the toggle. */}
-                <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-                  {shown.map((item) => {
+                    Passing onClick and no onPreview turns the whole card into
+                    the toggle. */}
+                <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 lg:grid-cols-3">
+                  {shown.slice(0, count).map((item) => {
                     const isPicked = picked.has(item.file);
                     const full = !isPicked && picked.size >= remaining;
                     return (
-                      <div
-                        key={item.file}
-                        aria-pressed={isPicked}
-                        role="button"
-                        className={`rounded-[22px] transition ${isPicked ? "ring-2 ring-emerald-400" : ""} ${full ? "pointer-events-none opacity-35" : ""}`}
-                      >
+                      <div key={item.file} className={`rounded-[16px] transition duration-200 ${isPicked ? "outline outline-2 outline-offset-4 outline-white" : ""} ${full ? "opacity-40" : ""}`}>
                         <PreviewCard
                           item={item}
+                          pressed={isPicked}
                           onClick={() => toggle(item.file)}
-                          badge={
-                            <span className={`grid h-6 w-6 flex-none place-items-center rounded-full border transition ${isPicked ? "border-emerald-400 bg-emerald-400 text-[#04150d]" : "border-white/25 text-transparent"}`}>
-                              <Icon name="check" className="h-3.5 w-3.5" />
-                            </span>
-                          }
+                          badge={<span aria-hidden="true" className={`grid h-7 w-7 flex-none place-items-center rounded-full transition ${isPicked ? "bg-white text-black" : "text-transparent shadow-[inset_0_0_0_1.5px_rgba(255,255,255,0.4)]"}`}><Icon name="check" className="h-4 w-4" /></span>}
                         />
+                        {item.demo && <a href={item.demo} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center px-0.5 text-[13.5px] text-white/60 underline decoration-white/25 underline-offset-4 transition hover:text-white sm:px-1">{t("Open the site", "Ouvrir le site")}</a>}
                       </div>
                     );
                   })}
                 </div>
-                {!shown.length && <p className="mt-8 text-center text-sm text-white/45">{t("No prompt matches that search.", "Aucun prompt ne correspond à cette recherche.")}</p>}
+                {more}
+                {!shown.length && <p className="mt-8 text-[15px] text-white/60">{t("No prompt matches that search.", "Aucun prompt ne correspond à cette recherche.")}</p>}
+
+                {/* The count and the button, always under the thumb. */}
+                <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/12 bg-[#0b0b0d] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:px-8">
+                  <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+                    <p aria-live="polite" className="min-w-0 text-[15px] leading-5 text-white/65"><span className="block text-[17px] font-medium tracking-[-0.02em] text-white">{t(`${picked.size} of ${remaining} chosen`, `${picked.size} sur ${remaining} choisi${picked.size > 1 ? "s" : ""}`)}</span>{picked.size < remaining ? t(`${remaining - picked.size} to go`, `encore ${remaining - picked.size}`) : t("that's all of them", "le compte est bon")}</p>
+                    <button type="button" onClick={confirm} disabled={!picked.size || confirming} className="h-[52px] flex-none rounded-[14px] bg-white px-6 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/15 disabled:text-white/55">
+                      {confirming ? t("Unlocking…", "Déblocage…") : t("Unlock", "Débloquer")}
+                    </button>
+                  </div>
+                </div>
               </>
             )}
           </>
         )}
       </section>
-    </main>
-  );
-}
-
-function MentionsLegales() {
-  return (
-    <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
-      </div>
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/"><Logo /></a>
-        <div className="flex items-center gap-3">
-          <LangSwitch />
-          <a href="/" className="rounded-full border border-white/10 bg-[#121214] px-5 py-2.5 text-sm font-medium text-white/75 shadow-sm transition hover:border-white/25 hover:text-[#FAFAFA]">← {t("Back", "Retour")}</a>
-        </div>
-      </header>
-      <section className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-12 lg:px-8">
-        <h1 className="text-4xl font-bold tracking-tight text-[#FAFAFA] md:text-5xl">{t("Legal notice", "Mentions légales")}</h1>
-        <p className="mt-3 text-sm text-white/40">Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
-
-        <div className="mt-12 space-y-10 text-sm leading-7 text-white/60">
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">1. Website publisher</h2>
-            <p>This website <strong className="text-white/75">movento.dev</strong> is published by:</p>
-            <div className="mt-2"><SellerIdentity /></div>
-            <p className="mt-3">Terms of sale, refunds and privacy: <a href="/cgv" className="underline underline-offset-4">CGV</a> · <a href="/remboursement" className="underline underline-offset-4">Remboursement</a> · <a href="/confidentialite" className="underline underline-offset-4">Confidentialité</a>.</p>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">2. Hosting</h2>
-            <p>This website is hosted by <span className="text-white/75">Vercel Inc.</span> — 340 S Lemon Ave #4133, Walnut, CA 91789, United States — vercel.com</p>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">3. Intellectual property</h2>
-            <p>All content on Movento (text, prompts, visuals, structure) is the exclusive property of the publisher and is protected by applicable intellectual property laws. Any reproduction, even partial, is strictly prohibited without prior authorization.</p>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">4. Personal data</h2>
-            <p>Movento collects your email address to manage access to content. Payment data is processed by our payment provider and is not stored by Movento. Your data is never sold to third parties. You may request access, correction or deletion by contacting us.</p>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">5. Payment</h2>
-            <p>Payments are securely processed by our payment provider, named on your receipt. Monthly subscriptions renew automatically and can be cancelled at any time from your account; access continues until the end of the period already paid. Lifetime access is a one-time purchase with no subscription.</p>
-            <p className="mt-3">You can cancel your subscription at any time from your account with the provider named on your receipt, or by emailing <span className="text-white/75">movento.dev@gmail.com</span> from the address used at checkout.</p>
-            <p className="mt-3">Movento reserves the right to modify subscription prices at any time.</p>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">6. Cookies</h2>
-            <p>Movento only uses data stored locally on your device (localStorage) to remember your access and email. No third-party tracking cookies are used.</p>
-            <p className="mt-3">We measure audience with <span className="text-white/75">Vercel Web Analytics</span>, which is cookieless and does not track you across websites or build a personal profile. It records anonymous page views and product events (for example, opening the pricing modal) so we can improve the site.</p>
-          </div>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold text-[#FAFAFA]">7. Contact</h2>
-            <p>For any questions: <span className="text-white/75">movento.dev@gmail.com</span></p>
-          </div>
-        </div>
-      </section>
-      <footer className="relative z-10 border-t border-white/10 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row lg:px-8">
-          <Logo />
-          <p className="text-sm text-white/40">© {new Date().getFullYear()} Movento. {t("All rights reserved.", "Tous droits réservés.")}</p>
-          <a href="/" className="text-sm text-white/40 transition hover:text-[#FAFAFA]">{t("Back to home", "Retour à l'accueil")}</a>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
@@ -8354,7 +8199,6 @@ const LEGAL = {
   email: "movento.dev@gmail.com",
   refundDays: 14,
 };
-const SELLER = LEGAL.name || "Movento";
 // Who takes the payment, as the CGV must say. Read from the same setting as
 // the line-up, at build time.
 const PAYMENT_PROVIDER = (() => {
@@ -8378,222 +8222,47 @@ function SiteFooter({ className = "" }) {
   return (
     <footer className={`relative z-10 mt-10 ${className}`}>
       <div aria-hidden="true" className="mx-auto h-px max-w-7xl bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.14)_20%,rgba(255,255,255,0.14)_80%,transparent)]" />
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:px-8">
-        <div>
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-9 px-6 py-12 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:px-8">
+        <div className="col-span-2 lg:col-span-1">
           <Logo />
-          <p className="mt-4 max-w-xs text-sm leading-6 text-white/45">{t("Premium prompts to build, with AI, the sites your clients pay for.", "Des prompts premium pour créer, avec l'IA, les sites que tes clients paient.")}</p>
+          <p className="mt-4 max-w-xs text-sm leading-6 text-white/60">{t("Premium prompts to build, with AI, the sites your clients pay for.", "Des prompts premium pour créer, avec l'IA, les sites que tes clients paient.")}</p>
         </div>
         {columns.map(([title, links]) => (
           <nav key={title} aria-label={title}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/35">{title}</p>
-            <ul className="mt-4 space-y-2.5">
+            <p className="text-[14px] font-medium tracking-[-0.01em] text-[#FAFAFA]">{title}</p>
+            <ul className="mt-2.5">
               {links.map(([href, label]) => (
-                <li key={href}><a href={href} className="text-sm text-white/60 transition hover:text-[#FAFAFA]">{label}</a></li>
+                <li key={href}><a href={href} className="-mx-1 inline-flex min-h-9 items-center px-1 text-[14.5px] text-white/60 transition hover:text-[#FAFAFA]">{label}</a></li>
               ))}
             </ul>
           </nav>
         ))}
       </div>
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 border-t border-white/[0.06] px-6 py-6 text-xs text-white/35 sm:flex-row lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4 text-[13px] text-white/55 sm:flex-row lg:px-8">
         <p>© {new Date().getFullYear()} movento.dev. {t("All rights reserved.", "Tous droits réservés.")}</p>
         {/* Full reload on purpose: `lang` is resolved once at module load. */}
-        <a href={`?lang=${lang === "fr" ? "en" : "fr"}`} hrefLang={lang === "fr" ? "en" : "fr"} className="font-medium transition hover:text-[#FAFAFA]">{lang === "fr" ? "English" : "Français"}</a>
+        <a href={`?lang=${lang === "fr" ? "en" : "fr"}`} hrefLang={lang === "fr" ? "en" : "fr"} className="inline-flex min-h-11 items-center px-2 font-medium text-white/75 transition hover:text-[#FAFAFA]">{lang === "fr" ? "English" : "Français"}</a>
       </div>
     </footer>
   );
 }
 
-function LegalLinks({ className = "" }) {
-  const link = "text-sm text-white/40 transition hover:text-[#FAFAFA]";
+
+// Terms of sale, refunds, privacy, legal notice (src/LegalPages.jsx): their
+// text is only loaded by whoever opens one.
+function LegalRoute({ page }) {
+  const c = {
+    ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE,
+    MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICE_QUARTER, PRICING_B_MONTHLY, PRICING_TEST,
+    PROMPT_PACKS, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice,
+  };
   return (
-    <nav className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-2 ${className}`} aria-label={t("Legal", "Informations légales")}>
-      <a href="/cgv" className={link}>{t("Terms of sale", "CGV")}</a>
-      <a href="/remboursement" className={link}>{t("Refunds", "Remboursement")}</a>
-      <a href="/confidentialite" className={link}>{t("Privacy", "Confidentialité")}</a>
-      <a href="/mentions-legales" className={link}>{t("Legal notice", "Mentions légales")}</a>
-    </nav>
+    <React.Suspense fallback={<div className="min-h-screen bg-black" />}>
+      <LegalPages page={page} lang={lang} c={c} nav={<SiteNav countdown={false} />} footer={<SiteFooter />} />
+    </React.Suspense>
   );
 }
 
-function SellerIdentity() {
-  return (
-    <p>
-      <strong className="text-white/75">{SELLER}</strong>
-      {LEGAL.status && <>, {LEGAL.status}</>}
-      {LEGAL.siret && <> · SIRET {LEGAL.siret}</>}
-      {LEGAL.address && <> · {LEGAL.address}</>}
-      {" · "}<a href={`mailto:${LEGAL.email}`} className="underline underline-offset-4">{LEGAL.email}</a>
-      <br />TVA non applicable, art. 293 B du CGI.
-    </p>
-  );
-}
-
-// One layout for the legal pages: the same frame as the legal notice.
-function LegalPage({ title, children }) {
-  return (
-    <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/"><Logo /></a>
-        <a href="/" className="rounded-full border border-white/10 bg-[#121214] px-5 py-2.5 text-sm font-medium text-white/75 shadow-sm transition hover:border-white/25 hover:text-[#FAFAFA]">← Retour</a>
-      </header>
-      <section className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-12 lg:px-8">
-        <h1 className="text-4xl font-bold tracking-tight text-[#FAFAFA] md:text-5xl">{title}</h1>
-        <div className="mt-12 space-y-10 text-sm leading-7 text-white/60 [&_h2]:mb-3 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-[#FAFAFA] [&_li]:ml-5 [&_li]:list-disc [&_p+p]:mt-3">{children}</div>
-      </section>
-      <footer className="relative z-10 border-t border-white/10 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row lg:px-8">
-          <Logo />
-          <LegalLinks />
-        </div>
-      </footer>
-    </main>
-  );
-}
-
-function CgvPage() {
-  return (
-    <LegalPage title="Conditions générales de vente">
-      <div><h2>1. Vendeur</h2><SellerIdentity /></div>
-      <div>
-        <h2>2. Objet</h2>
-        <p>Les présentes conditions régissent la vente, sur movento.dev, d'un accès numérique à la bibliothèque de prompts Movento : des instructions prêtes à copier dans un outil d'intelligence artificielle (Lovable, v0, Bolt, Cursor, Claude, Shopify…) pour créer un site internet. Toute commande vaut acceptation des présentes conditions.</p>
-      </div>
-      <div>
-        <h2>3. Offres et prix</h2>
-        <ul>
-          {LIFETIME_ON_SALE ? <li><strong className="text-white/75">À vie : {eur(lifetimePromptPrice())}</strong>, en un seul paiement, sans abonnement, copies illimitées. {lifetimePriceRises() ? <>Ce prix est une offre de Noël valable jusqu'au 25 décembre 2026 inclus ; à partir du 26 décembre 2026, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li> : <li>L'accès à vie n'est plus proposé à l'achat depuis le 17 décembre 2026. Ceux qui l'ont acheté le gardent, aux conditions de leur achat.</li>}
-          {PRICING_TEST.active && <li>Test de prix : depuis le 17 décembre 2026, une partie des visiteurs, tirée au hasard, se voit proposer uniquement l'abonnement mensuel à {eur(PRICING_B_MONTHLY)} par mois, aux mêmes conditions que le mensuel ci-dessus. Le prix applicable est celui affiché sur la page des offres et rappelé avant le paiement ; un abonnement souscrit à ce prix se renouvelle à ce prix.</li>}
-          <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
-          <li><strong className="text-white/75">Prompt sur mesure : {eur(CUSTOM_ORDER_PRICE)}</strong>, en un seul paiement, sans abonnement ni accès au catalogue. Tu décris un site qui t'inspire ou ton propre site (texte et images) ; nous rédigeons son prompt à la main et le mettons à ta disposition sur un lien privé dans les {CUSTOM_ORDER_HOURS} heures qui suivent le paiement. Une demande que nous ne pouvons pas réaliser (page inaccessible, contenu illicite…) est remboursée. Le prompt étant réalisé selon tes spécifications, le droit de rétractation ne s'applique pas une fois sa réalisation commencée (art. L221-28 du Code de la consommation). Tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques que tu fournis ou du site d'origine.</li>
-          <li>L'abonnement annuel n'est plus proposé à l'achat depuis le 17 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
-          <li><strong className="text-white/75">Packs de prompts</strong> : {PROMPT_PACKS.map((p) => `${p.size} prompts pour ${eur(p.price)}`).join(", ")}, en un seul paiement, sans abonnement. Tu choisis les prompts dans la bibliothèque juste après le paiement et tu les gardes sans limite de durée.</li>
-          <li>L'abonnement mensuel n'est plus proposé à l'achat depuis le 18 décembre 2026. Ceux déjà souscrits continuent de se renouveler au prix et aux conditions de leur souscription, et restent résiliables à tout moment.</li>
-          <li><strong className="text-white/75">Options</strong>, proposées juste après le paiement d'un accès (mensuel ou à vie) ou plus tard depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : l'option « On adapte le prompt directement pour toi » ({eur(ADDONS.find((a) => a.id === "ai").price)}, qui fait réécrire un prompt du catalogue par une intelligence artificielle à partir d'une courte demande, dans la limite de {AI_EDITS_INCLUDED} adaptations au total ; le texte est généré automatiquement, doit être relu avant usage, et une adaptation qui échoue n'est pas décomptée), le Kit freelance ({eur(ADDONS.find((a) => a.id === "kit").price)}, modèles de devis, de contrat et de messages de prospection, fournis à titre de base de travail et sans valeur de conseil juridique), la Licence agence ({eur(ADDONS.find((a) => a.id === "team").price)}, qui ouvre l'accès à quatre personnes de plus, chacune avec sa propre adresse email), l'option « On trouve tes clients » ({eur(ADDONS.find((a) => a.id === "leads").price)}, un outil de recherche qui liste des entreprises locales à démarcher à partir des données publiques d'OpenStreetMap, dans la limite de 10 nouvelles recherches par jour ; les fiches peuvent être incomplètes et l'option ne garantit aucun résultat commercial) et l'option « {CUSTOM_PROMPTS_INCLUDED} prompts sur mesure » ({eur(ADDONS.find((a) => a.id === "custom").price)}, qui donne droit à {CUSTOM_PROMPTS_INCLUDED} demandes et peut être achetée plusieurs fois : pour chaque demande, tu indiques l'adresse d'une page web publique et nous rédigeons le prompt qui la recrée, mis à ta disposition sur la page <a href="/sur-mesure" className="underline underline-offset-4">Sur mesure</a> dans les {CUSTOM_PROMPT_HOURS} heures qui suivent la demande ; une demande que nous ne pouvons pas traiter, par exemple une page inaccessible ou protégée par un mot de passe, t'est rendue ; tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques du site d'origine). Chaque option est payée une seule fois. Elles ne fonctionnent qu'avec un accès actif, et sont retirées avec lui s'il est remboursé.</li>
-          <li><strong className="text-white/75">Option Movento MCP</strong> ({eur(MCP_PRICE)}, payée une seule fois, en plus d'un accès au catalogue), proposée après le paiement d'un accès, aux membres et depuis la page <a href="/account" className="underline underline-offset-4">Mon compte</a> : une clé personnelle qui donne accès au catalogue depuis un outil compatible MCP (par exemple Lovable, Claude, Cursor ou Codex), dans la limite de {MCP_DAILY_PROMPTS} prompts différents par jour avec l'accès à vie, et des {MONTHLY_DAILY_COPIES} copies par jour de l'abonnement 3 mois, décomptées en commun avec celles faites sur le site. La clé est strictement personnelle : la partager, ou s'en servir pour extraire, publier ou redistribuer les prompts, entraîne sa désactivation. Elle ne fonctionne qu'avec un accès actif, et l'option est retirée si son paiement est remboursé. L'option a été vendue 149€ et réservée à l'accès à vie jusqu'au 22 décembre 2026.</li>
-          <li>Plusieurs options prises en un seul paiement : « On adapte le prompt » et « On trouve tes clients » ensemble pour {eur(UPSELL_PAIR_PRICE)} ; ces deux options et Movento MCP ensemble pour {eur(UPSELL_ALL_PRICE)}.</li>
-          <li>Abonnement 3 mois : {eur(PRICE_QUARTER)}, renouvelé tous les 3 mois jusqu'à résiliation, avec un usage raisonnable de {MONTHLY_DAILY_COPIES} copies de prompt par jour. Les abonnements 3 mois souscrits avant le 22 décembre 2026, ou à un prix d'offre, se renouvellent au prix de leur souscription.</li>
-        </ul>
-        <p>Les prix sont indiqués en euros{DOLLARS_ON ? ", ou en dollars américains pour les visiteurs situés aux États-Unis, qui paient alors dans cette monnaie (le prix en euros, converti et arrondi au dollar)" : ""}, toutes taxes comprises{PAYMENT_PROVIDER.name === "Mollie B.V." ? " (TVA non applicable, art. 293 B du CGI)" : ""}. Le prix applicable est celui affiché au moment de la commande ; un changement de prix ne s'applique pas à une période déjà payée.</p>
-      </div>
-      <div>
-        <h2>4. Commande et paiement</h2>
-        <p>Le paiement est réalisé en ligne par carte bancaire ou un autre moyen proposé, via {PAYMENT_PROVIDER.name}, {PAYMENT_PROVIDER.role}. Movento n'a jamais accès aux données de carte. {PAYMENT_PROVIDER.name === "Paddle.com" ? "Paddle.com est le revendeur de la commande et en assure la facturation ; ses propres conditions d'achat s'appliquent au paiement." : ""}</p>
-        <p>Lors du paiement de l'accès à vie ou d'un abonnement, ta carte (ou ton compte PayPal) est enregistrée chez {PAYMENT_PROVIDER.name}, qui t'en informe au moment du paiement. Elle sert aux échéances de l'abonnement et, si tu le demandes, à payer en un clic une option proposée ensuite : le montant et la carte sont affichés sur le bouton, et rien n'est débité sans ce clic. Tu peux demander la suppression de la carte enregistrée à tout moment en écrivant à {LEGAL.email}.</p>
-      </div>
-      <div>
-        <h2>5. Accès</h2>
-        <p>L'accès au catalogue est ouvert dès la confirmation du paiement et rattaché à l'adresse email utilisée lors de l'achat, qui permet de le retrouver sur n'importe quel appareil. Le catalogue évolue : des prompts sont ajoutés régulièrement.</p>
-      </div>
-      <div>
-        <h2>6. Abonnement et résiliation</h2>
-        <p>L'abonnement se renouvelle automatiquement à chaque échéance. Il peut être résilié à tout moment depuis la page <a href="/subscription" className="underline underline-offset-4">Mon abonnement</a> ou par email à {LEGAL.email}. La résiliation prend effet à la fin de la période déjà payée, jusqu'à laquelle l'accès reste ouvert ; aucune somme n'est due au-delà.</p>
-      </div>
-      <div>
-        <h2>7. Droit de rétractation et remboursement</h2>
-        <p>Le contenu étant numérique et fourni immédiatement, le droit légal de rétractation de 14 jours ne s'applique pas une fois l'accès utilisé (art. L221-28 du Code de la consommation). Movento rembourse néanmoins tout premier achat sur simple demande dans les {LEGAL.refundDays} jours, selon la <a href="/remboursement" className="underline underline-offset-4">politique de remboursement</a>.</p>
-      </div>
-      <div>
-        <h2>8. Licence d'utilisation</h2>
-        <p>L'achat donne le droit d'utiliser les prompts pour créer des sites, pour soi ou pour des clients, y compris à des fins commerciales. Il ne donne pas le droit de revendre, publier ou partager les prompts eux-mêmes, ni de partager son accès. Un accès partagé ou un usage abusif peut être suspendu.</p>
-      </div>
-      <div>
-        <h2>9. Responsabilité</h2>
-        <p>Les prompts sont fournis comme des instructions à destination d'outils tiers, dont Movento ne maîtrise ni le fonctionnement ni les résultats. Movento s'engage à fournir l'accès décrit ; sa responsabilité ne saurait excéder le montant payé pour la période en cours.</p>
-      </div>
-      <div>
-        <h2>10. Données personnelles</h2>
-        <p>Voir la <a href="/confidentialite" className="underline underline-offset-4">politique de confidentialité</a>.</p>
-      </div>
-      <div>
-        <h2>11. Litiges</h2>
-        <p>Les présentes conditions sont soumises au droit français. En cas de difficulté, écris d'abord à {LEGAL.email} : une solution amiable est toujours recherchée. Le consommateur peut aussi recourir gratuitement à un médiateur de la consommation, ou à la plateforme européenne de règlement des litiges : <a href="https://ec.europa.eu/consumers/odr" className="underline underline-offset-4">ec.europa.eu/consumers/odr</a>.</p>
-      </div>
-    </LegalPage>
-  );
-}
-
-function RefundPage() {
-  return (
-    <LegalPage title="Politique de remboursement">
-      <div>
-        <h2>Satisfait ou remboursé {LEGAL.refundDays} jours</h2>
-        <p>Si Movento ne te convient pas, tu peux demander le remboursement de ton premier achat (mensuel ou à vie) dans les <strong className="text-white/75">{LEGAL.refundDays} jours</strong> qui suivent le paiement, sans avoir à te justifier. Une option achetée à part se rembourse de la même façon, dans les {LEGAL.refundDays} jours qui suivent son paiement.</p>
-      </div>
-      <div>
-        <h2>Comment demander</h2>
-        <p>Écris à <a href={`mailto:${LEGAL.email}`} className="underline underline-offset-4">{LEGAL.email}</a> depuis l'adresse utilisée lors de l'achat, en indiquant la date du paiement. Le remboursement est fait sur le moyen de paiement utilisé, sous 14 jours au plus tard ; l'accès au catalogue est fermé au même moment.</p>
-      </div>
-      <div>
-        <h2>Renouvellements</h2>
-        <p>Les mois suivants ne sont pas remboursés, mais l'abonnement se résilie à tout moment depuis <a href="/subscription" className="underline underline-offset-4">Mon abonnement</a> : aucun nouveau prélèvement n'a lieu et l'accès reste ouvert jusqu'à la fin du mois payé. Un renouvellement prélevé par erreur, après une résiliation par exemple, est remboursé sur demande.</p>
-      </div>
-      <div><h2>Vendeur</h2><SellerIdentity /></div>
-    </LegalPage>
-  );
-}
-
-function PrivacyPage() {
-  return (
-    <LegalPage title="Politique de confidentialité">
-      <div><h2>Responsable du traitement</h2><SellerIdentity /></div>
-      <div>
-        <h2>Données collectées</h2>
-        <ul>
-          <li>Ton <strong className="text-white/75">adresse email</strong>, pour ouvrir et retrouver ton accès.</li>
-          <li>Ton <strong className="text-white/75">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
-          <li>Les informations de ton <strong className="text-white/75">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
-          <li>Pour un <strong className="text-white/75">prompt sur mesure</strong> : ton email, la description et les images que tu envoies, pour réaliser et livrer ton prompt. Les images sont conservées 120 jours.</li>
-          <li>Des <strong className="text-white/75">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
-          <li>Si tu arrives par le <strong className="text-white/75">lien d'un partenaire</strong> (adresse en « ?ref= ») : le pays et la ville approximatifs, le type d'appareil, le navigateur, la langue, le site d'où tu viens, les étapes atteintes et l'achat éventuel, rattachés à un identifiant aléatoire, pour mesurer ce que ce lien apporte et rémunérer le partenaire, à qui ton email n'est pas transmis. Aucune adresse IP n'est conservée ; le détail par visiteur est effacé après 180 jours.</li>
-          <li>Ton <strong className="text-white/75">prénom, ton email et ton mot de passe</strong> (chiffré, jamais lisible) quand tu crées ton compte au début du questionnaire d'accueil, pour te connecter et retrouver ton accès.</li>
-          <li>Ton <strong className="text-white/75">parcours dans le questionnaire d'accueil</strong> : les écrans atteints, tes réponses et la source de ta visite, rattachés à un identifiant aléatoire gardé par ton navigateur, puis à ton compte et à ton achat, pour savoir ce qui t'a amené et améliorer le parcours. Aucune adresse IP n'est conservée.</li>
-          <li>L'<strong className="text-white/75">historique de ton utilisation du Studio</strong> (connexions, pages ouvertes, recherches, prospects, sites créés et modifiés), rattaché à ton compte, pour te dépanner et améliorer le service.</li>
-        </ul>
-        <p>Les données de carte bancaire sont traitées uniquement par {PAYMENT_PROVIDER.name} ; Movento n'y a jamais accès.</p>
-      </div>
-      <div>
-        <h2>Pourquoi</h2>
-        <p>Pour exécuter la vente (te donner et gérer ton accès) et répondre à tes demandes. Tes données ne sont jamais vendues ni utilisées pour de la publicité.</p>
-      </div>
-      <div>
-        <h2>Prestataires</h2>
-        <ul>
-          <li>Vercel (hébergement du site et statistiques anonymes)</li>
-          <li>Upstash (base de données des accès)</li>
-          <li>Anthropic (intelligence artificielle de l'option « On adapte le prompt directement pour toi » : la demande que tu saisis et le prompt à adapter lui sont transmis pour produire le texte)</li>
-          <li>{PAYMENT_PROVIDER.name} (paiement)</li>
-          <li>Telegram (notification interne des ventes au vendeur)</li>
-        </ul>
-      </div>
-      <div>
-        <h2>Durée de conservation</h2>
-        <p>Le temps de ton accès, puis jusqu'à 3 ans pour répondre à une éventuelle demande ; les données de facturation sont gardées 10 ans, comme la loi l'impose.</p>
-      </div>
-      <div>
-        <h2>Tes droits</h2>
-        <p>Tu peux demander l'accès à tes données, leur correction ou leur suppression, en écrivant à <a href={`mailto:${LEGAL.email}`} className="underline underline-offset-4">{LEGAL.email}</a>. Tu peux aussi saisir la CNIL (cnil.fr).</p>
-      </div>
-      <div>
-        <h2>Stockage local</h2>
-        <p>Le site enregistre ton email dans ton navigateur (localStorage) pour garder ton accès ouvert. Aucun cookie publicitaire n'est utilisé.</p>
-      </div>
-    </LegalPage>
-  );
-}
-
-// Eight designs pulled straight from the catalogue so the pricing page shows
-// the actual product rather than a description of it. Titles, not indexes: the
-// prompts array gets reordered every time a new prompt ships.
-const SHOWCASE_TITLES = [
-  "Jack — 3D Creator",
-  "Adam Roberts Portfolio",
-  "Serene Wellness",
-  "Synergeus Fintech",
-  "Marcus Bennet Portfolio",
-  "Boomerang",
-  "Photographer Portfolio",
-  "Wandor Travel Hero",
-];
 
 // Real customer quotes only, reproduced as they were written and attributed to
 // buyers who agreed to be named. The section hides itself while this list is
@@ -8654,60 +8323,20 @@ const TESTIMONIALS = [
 ];
 
 
-// The head every section of the site opens on: a small pill with a dot, then
-// a title in two tones.
-function SectionHead({ eyebrow, title, tail, lede, dot = "bg-white/70", stack = false }) {
+// The title every section of the pricing page opens on.
+const SECTION_TITLE = "text-balance text-[clamp(2rem,4.8vw,3.2rem)] font-[380] leading-[1.02] tracking-[-0.05em] text-[#FAFAFA]";
+
+// The product itself, right after its price: the newest designs, each opening
+// on its own page.
+function PricingShowcase() {
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto flex max-w-3xl flex-col items-center text-center">
-      <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[12.5px] font-medium text-white/75">
-        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} /> {eyebrow}
-      </span>
-      <h2 className="mt-5 text-[clamp(2rem,5.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-[#FAFAFA]">
-        {title}{tail && <> <span className={`text-white/45 ${stack ? "sm:block" : ""}`}>{tail}</span></>}
-      </h2>
-      {lede && <p className="mx-auto mt-5 max-w-lg text-[16px] leading-7 text-white/55">{lede}</p>}
-    </motion.div>
-  );
-}
-// The site's button: a white pill, the arrow in a black circle.
-const PILL_BUTTON = "group inline-flex h-12 items-center justify-center gap-3 rounded-full bg-white pl-6 pr-1.5 text-[15px] font-semibold text-black transition duration-300 hover:-translate-y-0.5";
-const PillArrow = () => <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-black text-white"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>;
-
-function PricingShowcase({ onPick }) {
-  const items = useMemo(
-    () => SHOWCASE_TITLES.map((title) => availablePrompts.find((p) => p.title === title)).filter(Boolean),
-    [],
-  );
-  if (!items.length) return null;
-
-  return (
-    <section className="relative z-10 py-16 lg:py-24">
-      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={t("Included in every plan", "Inclus dans chaque offre")}
-          title={t("The designs", "Les designs")}
-          tail={t("you unlock.", "que tu débloques.")}
-          lede={t(
-            `${availablePrompts.length} premium prompts, each one describing a complete site — fonts, colors, animations, section by section.`,
-            `${availablePrompts.length} prompts premium, chacun décrivant un site complet — polices, couleurs, animations, section par section.`,
-          )}
-        />
-
-        {/* Staggered so the row assembles itself instead of snapping in — the
-            previews are the argument on this page, they deserve the beat. */}
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((item, i) => (
-            <motion.div key={item.file} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.45, delay: Math.min(i, 4) * 0.06, ease: [0.22, 1, 0.36, 1] }}>
-              <PreviewCard item={item} onClick={onPick} />
-            </motion.div>
-          ))}
-        </div>
-
-        <div className="mt-10 text-center">
-          <a href="/prompts" className="group inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.06] px-6 text-[15px] font-semibold text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition hover:bg-white/[0.1]">
-            {t("Browse the full catalog", "Voir tout le catalogue")} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />
-          </a>
-        </div>
+    <section className="relative z-10 mx-auto max-w-6xl border-t border-white/12 px-5 py-14 sm:px-8 lg:py-20">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <h2 className={SECTION_TITLE}>{t("The latest designs.", "Les derniers designs.")}</h2>
+        <a href="/prompts" className="inline-flex min-h-11 items-center text-[16px] text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white">{t(`See all ${availablePrompts.length}`, `Voir les ${availablePrompts.length}`)}</a>
+      </div>
+      <div className="mt-8 grid grid-cols-2 items-start gap-x-3 gap-y-5 sm:gap-x-5 lg:grid-cols-4">
+        {newestPrompts(8).map((item) => <PreviewCard key={item.file} item={item} onClick={() => { track("pricing_design_opened", { prompt: item.title }); window.location.assign(promptPath(item)); }} />)}
       </div>
     </section>
   );
@@ -8723,142 +8352,50 @@ const GALLERY_CATEGORIES = Object.entries(availablePrompts.reduce((acc, p) => ((
   .sort((a, b) => b[1] - a[1])
   .map(([c]) => c);
 
-// What a one-off site goes for at a freelancer or a small agency — the range
-// the testimonials on this page land in (800, 900, 1 000 €). The annual price
-// is read from the constant so the comparison can never go stale.
-const SITE_PRICE_LOW = 800;
-const SITE_PRICE_HIGH = 2000;
-
-function PriceAnchor({ onPick }) {
-  // What a year on the featured term costs — not what the term costs, which is
-  // only the same thing when the term is a year. At 29 € a month the raw
-  // division reads 26, and the sentence below would call it 26 years.
-  const yearOfFeatured = FEATURED_TERM ? (FEATURED_TERM.price * 365) / FEATURED_TERM.days : FEATURED_OFFER.price;
-  // How many times over the cheapest site a freelancer would quote covers what
-  // Movento costs. Floored, so the claim is never rounded up.
-  const paysBack = Math.floor(SITE_PRICE_LOW / yearOfFeatured);
-  // "N years of Movento" only parses while Movento is billed by the year. Paid
-  // once, the same division says something better: how many times over the
-  // first sale covers it.
-  const paybackLine = FEATURED_TERM
-    ? t(`Your first site sold pays for ${paysBack} years of Movento.`, `Ton premier site vendu paie ${paysBack} ans de Movento.`)
-    : t(`Your first site sold pays for Movento ${paysBack} times over.`, `Ton premier site vendu rembourse Movento ${paysBack} fois.`);
-  const cta = onPick ? (
-    <button onClick={onPick} className={`${PILL_BUTTON} mt-6`}>{t("See the plans", "Voir les offres")} <PillArrow /></button>
-  ) : (
-    <a href="/pricing" className={`${PILL_BUTTON} mt-6`}>{t("See the plans", "Voir les offres")} <PillArrow /></a>
-  );
+// What a one-off site goes for at a freelancer or a small agency: the range
+// the testimonials on this page land in (800, 900, 1 000 €). Set next to what
+// Movento costs, line by line, with no arithmetic that a new price could make
+// false.
+function PriceCompare({ onPick, reselling }) {
+  const rows = [
+    [t("Price", "Prix"), inTheirs(t("€800 to €2,000, for every site", "800 à 2 000 €, à chaque site")), `${eur(FEATURED_OFFER.price)} ${FEATURED_OFFER.banner}, ${t("for as many sites as you like", "pour autant de sites que tu veux")}`],
+    [t("Time", "Délai"), t("Two to six weeks", "Deux à six semaines"), t("An afternoon", "Un après-midi")],
+    [t("Designs", "Designs"), t("One", "Un seul"), t(`All ${availablePrompts.length}, and every new one`, `Les ${availablePrompts.length}, et tous les nouveaux`)],
+  ];
   return (
-    <section className="relative z-10 mx-auto max-w-5xl px-5 py-16 sm:px-6 lg:px-8 lg:py-24">
-      {/* No arithmetic against the deposit any more: that held while a year of
-          Movento was 99 €, and quietly stopped holding when the term changed.
-          What is left is true at any price the page can quote. */}
-      <SectionHead
-        eyebrow={t("The math", "Le calcul")}
-        title={t("A website sells", "Un site se vend")}
-        tail={inTheirs(t("for €800 to €2,000.", "entre 800 et 2 000 €."))}
-        stack
-        lede={t("That is what a freelancer or a small agency charges for one showcase site. Movento costs a fraction of it, and you can deliver as many as you like.", "C'est ce qu'un freelance ou une petite agence facture pour un seul site vitrine. Movento coûte une fraction de ce prix, et tu en livres autant que tu veux.")}
-      />
-
-      <motion.div initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} className="mt-12 grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-4">
-        <div className="flex flex-col rounded-[24px] bg-[#0c0c0e] p-7 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] md:p-8">
-          <p className="text-[12.5px] font-medium text-white/45">{t("One custom-made site", "Un site fait sur mesure")}</p>
-          <p className="mt-4 text-4xl font-semibold tracking-[-0.045em] text-white/55 md:text-5xl">{inTheirs(t("€800 – €2,000", "800 – 2 000 €"))}</p>
-          <ul className="mt-5 space-y-2 text-sm leading-6 text-white/45">
-            <li className="flex items-start gap-2"><Icon name="close" className="mt-1.5 h-3.5 w-3.5 flex-none text-white/30" /> {t("Per site, every time", "Par site, à chaque fois")}</li>
-            <li className="flex items-start gap-2"><Icon name="close" className="mt-1.5 h-3.5 w-3.5 flex-none text-white/30" /> {t("Two to six weeks of back-and-forth", "Deux à six semaines d'allers-retours")}</li>
-            <li className="flex items-start gap-2"><Icon name="close" className="mt-1.5 h-3.5 w-3.5 flex-none text-white/30" /> {t("One design, yours only once it is paid", "Un seul design, à toi une fois payé")}</li>
-          </ul>
-        </div>
-
-        <div className="flex items-center justify-center py-1 md:py-0">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-[#0c0c0e] text-[11px] font-semibold uppercase tracking-wide text-white/55 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]">vs</span>
-        </div>
-
-        <div className="relative isolate flex flex-col overflow-hidden rounded-[24px] bg-[#0c0c0e] p-7 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),0_50px_130px_-60px_rgba(194,91,245,0.7)] md:p-8">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-56 bg-[radial-gradient(85%_100%_at_50%_0%,rgba(194,91,245,0.2),rgba(124,140,255,0.07)_55%,transparent_78%)]" />
-          <p className="relative text-[12.5px] font-medium text-white/75">movento.dev</p>
-          <p className="relative mt-4 text-4xl font-semibold tracking-[-0.045em] text-[#FAFAFA] md:text-5xl">{eur(FEATURED_OFFER.price)} <span className="text-lg font-medium tracking-[-0.01em] text-white/45">{FEATURED_OFFER.banner}</span></p>
-          <ul className="relative mt-5 space-y-2 text-sm leading-6 text-white/65">
-            <li className="flex items-start gap-2"><Icon name="check" className="mt-1.5 h-3.5 w-3.5 flex-none text-emerald-400" /> {t(`All ${availablePrompts.length} designs, and every new one`, `Les ${availablePrompts.length} designs, et tous les nouveaux`)}</li>
-            <li className="flex items-start gap-2"><Icon name="check" className="mt-1.5 h-3.5 w-3.5 flex-none text-emerald-400" /> {t("A site in an afternoon, not in a month", "Un site dans l'après-midi, pas dans un mois")}</li>
-            <li className="flex items-start gap-2"><Icon name="check" className="mt-1.5 h-3.5 w-3.5 flex-none text-emerald-400" /> {t("Sell as many as you like", "Tu en vends autant que tu veux")}</li>
-          </ul>
-          <p className="relative mt-6 rounded-2xl bg-emerald-400/[0.08] px-4 py-3 text-sm font-semibold leading-6 text-emerald-200 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.2)]">
-            {paybackLine}
-          </p>
-          <div className="relative">{cta}</div>
-        </div>
-      </motion.div>
+    <section className="relative z-10 mx-auto max-w-6xl border-t border-white/12 px-5 py-14 sm:px-8 lg:py-20">
+      <h2 className={`${SECTION_TITLE} max-w-[18ch]`}>{t("A website sells for", "Un site se vend entre")} {inTheirs(t("€800 to €2,000.", "800 et 2 000 €."))}</h2>
+      <p className="mt-4 max-w-xl text-[16.5px] leading-7 text-white/65">{t("That is what a freelancer or a small agency charges for one showcase site.", "C'est ce qu'un freelance ou une petite agence facture pour un seul site vitrine.")}</p>
+      <dl className="mt-10">
+        <div aria-hidden="true" className="hidden grid-cols-[0.7fr_1fr_1.3fr] gap-6 pb-3 text-[15px] text-white/60 md:grid"><span /><span>{t("A site made for you", "Un site fait pour toi")}</span><span className="text-white">Movento</span></div>
+        {rows.map(([label, them, us]) => (
+          <div key={label} className="grid grid-cols-2 gap-x-6 gap-y-2 border-t border-white/12 py-5 md:grid-cols-[0.7fr_1fr_1.3fr]">
+            <dt className="col-span-2 text-[15px] leading-6 text-white/60 md:col-span-1">{label}</dt>
+            <dd className="text-[16px] leading-6 text-white/60"><span className="mb-0.5 block text-[13.5px] text-white/55 md:hidden">{t("A site made for you", "Un site fait pour toi")}</span>{them}</dd>
+            <dd className="text-[16px] font-medium leading-6 text-[#FAFAFA]"><span className="mb-0.5 block text-[13.5px] font-normal text-white/55 md:hidden">Movento</span>{us}</dd>
+          </div>
+        ))}
+      </dl>
+      {reselling && <p className="mt-6 max-w-xl border-t border-white/12 pt-6 text-[16.5px] leading-7 text-white/65">{t("To sell your sites, an ebook comes with your access: setting a price, writing the offer, handling the client, delivering and getting paid.", "Pour vendre tes sites, un ebook est offert avec ton accès : fixer un prix, rédiger l'offre, gérer le client, livrer et te faire payer.")}</p>}
+      <button type="button" onClick={onPick} className="mt-8 inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("See the plans", "Voir les offres")}</button>
     </section>
   );
 }
 
-const initialsOf = (name) => name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-
-// One card, two densities: the full one for the standalone block, the compact
-// one for the rail that runs alongside the plan cards.
-function TestimonialCard({ review, compact = false }) {
-  return (
-    <figure className={`relative flex h-full flex-col overflow-hidden rounded-[24px] bg-[#0c0c0e] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] ${compact ? "p-5" : "p-7"}`}>
-      {/* Oversized quote mark, kept decorative and behind the text. */}
-      {!compact && <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-6 select-none font-serif text-[110px] leading-none text-white/[0.06]">”</span>}
-      <span className="relative flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((n) => <Icon key={n} name="star" className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />)}</span>
-      {/* The amount is the part a visitor scans for, so it gets pulled out
-          of the paragraph — never a figure the quote does not state. */}
-      {review.highlight && (
-        <span className={`relative inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-400/[0.1] px-3 py-1 font-semibold text-emerald-300 ${compact ? "mt-3 text-[11px]" : "mt-4 text-xs"}`}>
-          <Icon name="zap" className="h-3 w-3" /> {review.highlight}
-        </span>
-      )}
-      <blockquote className={`relative flex-1 text-white/75 ${compact ? "mt-3 text-[13px] leading-6" : "mt-4 text-[15px] leading-7"}`}>
-        “{lang === "fr" ? review.quote : review.quoteEn || review.quote}”
-        {lang !== "fr" && review.quoteEn && <span className="mt-2 block text-[11px] text-white/30">Translated from French</span>}
-      </blockquote>
-      <figcaption className={`relative flex items-center gap-3 border-t border-white/[0.07] ${compact ? "mt-4 pt-4" : "mt-6 pt-5"}`}>
-        <span className={`grid flex-none place-items-center rounded-full bg-white/10 text-[#FAFAFA] ${compact ? "h-8 w-8" : "h-10 w-10"}`}>
-          {review.name ? <span className={compact ? "text-[10px] font-bold" : "text-xs font-bold"}>{initialsOf(review.name)}</span> : <span aria-hidden="true" className={`font-serif leading-none ${compact ? "text-lg" : "text-xl"}`}>”</span>}
-        </span>
-        <span className="min-w-0">
-          <span className={`block truncate font-semibold text-[#FAFAFA] ${compact ? "text-[13px]" : "text-sm"}`}>{review.name || t("Movento customer", "Client Movento")}</span>
-          {review.role && <span className="block truncate text-xs text-white/40">{review.role}</span>}
-        </span>
-      </figcaption>
-    </figure>
-  );
-}
-
-function Testimonials({ items = TESTIMONIALS }) {
+function Testimonials() {
+  // Signed ones first; six of them, four on a phone.
+  const items = [...TESTIMONIALS].sort((a, b) => (b.name ? 1 : 0) - (a.name ? 1 : 0)).slice(0, 6);
   if (!items.length) return null;
-
-  // A lone card on the last row of a three-column grid reads as a mistake;
-  // nudge it to the middle column so the block does not end lopsided.
-  const centerLast = items.length % 3 === 1 ? "[&>*:last-child]:md:col-start-2" : "";
-
   return (
-    <section className="relative z-10 py-16 lg:py-24">
-      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-        <SectionHead
-          eyebrow={<><span className="inline-flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" className="h-3 w-3" />)}</span> <span className="font-semibold text-white">{RATING_SCORE}/5</span> <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span></>}
-          dot="hidden"
-          title={t("What buyers", "Ce que disent")}
-          tail={t("say.", "les acheteurs.")}
-        />
-
-        <div className={`mt-12 grid gap-3 md:grid-cols-3 ${centerLast}`}>
-          {items.map((review, i) => (
-            <motion.div
-              key={review.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.45, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <TestimonialCard review={review} />
-            </motion.div>
-          ))}
-        </div>
+    <section className="relative z-10 mx-auto max-w-6xl border-t border-white/12 px-5 py-14 sm:px-8 lg:py-20">
+      <h2 className={SECTION_TITLE}>{t("What buyers say.", "Ce qu'en disent les acheteurs.")}</h2>
+      <div className="mt-8 grid gap-x-10 md:grid-cols-3">
+        {items.map((review, i) => (
+          <figure key={review.id} className={`flex flex-col border-t border-white/12 py-6 ${i > 3 ? "max-md:hidden" : ""}`}>
+            <blockquote className="flex-1 text-[16px] leading-7 text-white/80">{lang === "fr" ? glue(`« ${review.quote} »`) : `“${review.quoteEn || review.quote}”`}</blockquote>
+            <figcaption className="mt-4 text-[14.5px] leading-6 text-white/60"><span className="text-white">{review.name || t("Movento customer", "Client Movento")}</span>{review.role && <>, {review.role}</>}{lang !== "fr" && review.quoteEn && <span className="block">Translated from French</span>}</figcaption>
+          </figure>
+        ))}
       </div>
     </section>
   );
@@ -8979,7 +8516,7 @@ function PromoPopup({ onPick, welcome, onActivate, seconds }) {
           <p className="mt-3 text-[11px] font-bold uppercase tracking-[.2em] text-[#edcf86]">{t("Christmas offer", "Offre de Noël")}</p>
           <h2 id="promo-popup-title" className="mt-3 text-[clamp(1.7rem,6vw,2.4rem)] font-semibold leading-[1.05] tracking-[-.04em] text-white">{t("Your prompts, for life.", "Tes prompts, pour la vie.")}</h2>
           <p className="mt-3 text-sm leading-6 text-white/65">{t("Enjoy unlimited access to the prompt library with a single payment.", "Profite de l’accès illimité à la bibliothèque de prompts en un seul paiement.")}</p>
-          <div className="mt-5 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-semibold text-white/40 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span><span className="text-5xl font-bold tracking-[-.05em] text-white">{eur(PRICE_LIFETIME - (welcome ? 10 : 0))}</span><span className="text-sm text-white/60">{t("once", "une fois")}</span></div>
+          <div className="mt-5 flex flex-wrap items-baseline justify-center gap-3"><span className="text-3xl font-semibold text-white/55 line-through">{eur(PRICE_LIFETIME_STANDARD)}</span><span className="text-5xl font-bold tracking-[-.05em] text-white">{eur(PRICE_LIFETIME - (welcome ? 10 : 0))}</span><span className="text-sm text-white/60">{t("once", "une fois")}</span></div>
           <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border border-[#e7d18f]/30 bg-white/[0.05] p-4 text-left"><input type="checkbox" checked={!!welcome} disabled={busy || !!welcome} onChange={async () => { setBusy(true); setError(""); try { await onActivate(); } catch (e) { setError(e.message); } finally { setBusy(false); } }} className="mt-1 h-5 w-5 shrink-0 accent-emerald-400" /><span className="text-sm font-semibold text-white">{busy ? "Activation…" : welcome ? "Réduction activée !" : "Activer mon offre de bienvenue : −10 €"}<span className="mt-1 block text-xs font-normal leading-5 text-white/60">{welcome ? `Valable encore ${seconds} s.` : "Accès à vie à 89 € pendant 2 minutes après activation."}</span></span></label>{error && <p role="alert" className="mt-2 text-xs text-red-300">{error}</p>}
           <PromoCountdown end={CHRISTMAS_PROMO_END} className="mt-5 text-left" />
           <button type="button" onClick={() => { track("christmas_popup_cta"); setOpen(false); onPick?.(); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#f7e1a3] px-5 text-sm font-bold text-[#162217] transition hover:bg-[#ffedbe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t("See the offers", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" /></button>
@@ -8990,90 +8527,6 @@ function PromoPopup({ onPick, welcome, onActivate, seconds }) {
   );
 }
 
-// The two things Movento sells, as a ladder rather than a list: the prompts
-// let you deliver, the ebook lets you sell. Colours match the plan cards —
-// neutral then amber — so a visitor who has just read them recognises which
-// tier each rung belongs to.
-//
-// Deliberately phrased as capability, never as earnings: "what you can do with
-// it", not "what you will make". No figures, no promises.
-function BusinessLadder({ onPick }) {
-  const steps = [
-    {
-      key: "prompts",
-      label: t("The prompts", "Les prompts"),
-      title: t("You can deliver a site today", "Tu livres un site dès aujourd'hui"),
-      body: t(
-        "Copy a prompt, paste it into Lovable, Cursor or Claude, and a complete site comes out — fonts, animations, sections. You ship work you could not have coded.",
-        "Tu copies un prompt, tu le colles dans Lovable, Cursor ou Claude, et un site complet en sort — polices, animations, sections. Tu livres un travail que tu n'aurais pas su coder.",
-      ),
-      tag: isSinglePlan ? t("Included", "Inclus") : t("In every plan", "Dans toutes les offres"),
-      icon: "sparkles",
-    },
-    {
-      key: "ebook",
-      label: t("Plus the ebook", "Avec l'ebook"),
-      title: t("You can sell what you deliver", "Tu sais vendre ce que tu livres"),
-      body: t(
-        "Building is half the job. The guide covers the other half: pricing a site, writing the offer, handling the client, delivering and getting paid.",
-        "Créer, c'est la moitié du travail. Le guide couvre l'autre moitié : fixer un prix, rédiger l'offre, gérer le client, livrer et te faire payer.",
-      ),
-      tag: EBOOK_TAG,
-      icon: "gift",
-    },
-  ];
-
-  return (
-    <section className="relative z-10 mx-auto max-w-6xl px-5 py-16 sm:px-6 lg:px-8 lg:py-24">
-      <SectionHead
-        eyebrow={t("Why people buy", "Pourquoi on achète Movento")}
-        title={t("Enough to start", "De quoi lancer ton activité")}
-        tail={t("selling websites.", "de revente de sites.")}
-        lede={t("Two things, and the second takes you further than the first.", "Deux choses, et la seconde te mène plus loin que la première.")}
-      />
-
-      <ol className="mx-auto mt-12 grid max-w-4xl gap-3 md:grid-cols-2">
-        {steps.map((step, i) => (
-          <motion.li
-            key={step.key}
-            initial={{ opacity: 0, y: 24 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="relative isolate flex flex-col overflow-hidden rounded-[24px] bg-[#0c0c0e] p-6 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] md:p-7"
-          >
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-[radial-gradient(120%_90%_at_50%_0%,rgba(124,140,255,0.14),transparent_70%)]" />
-            <div className="flex items-center justify-between gap-3">
-              <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-white text-[12px] font-bold text-black">{i + 1}</span>
-              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-white/50"><Icon name={step.icon} className="h-3.5 w-3.5" /> {step.label}</span>
-            </div>
-            <h3 className="mt-5 text-[19px] font-semibold leading-snug tracking-[-0.02em] text-[#FAFAFA]">{step.title}</h3>
-            <p className="mt-2.5 text-sm leading-6 text-white/55">{step.body}</p>
-            {/* mt-auto, not a fixed margin: the bodies differ in length and the
-                plan labels would otherwise sit at different heights. */}
-            <p className="mt-auto border-t border-white/[0.08] pt-4 text-xs font-medium text-white/40 [margin-top:1.25rem] md:[margin-top:auto]">{step.tag}</p>
-          </motion.li>
-        ))}
-      </ol>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5, delay: 0.25 }}
-        className="mt-10 flex flex-col items-center gap-3"
-      >
-        <button onClick={onPick} className={PILL_BUTTON}>
-          {t("Get both", "Prendre les deux")} <PillArrow />
-        </button>
-        {/* Phrased without naming a term: EBOOK_NOTE lists the plans that go
-            without the ebook, which reads as a comparison when there is only
-            one plan to compare. */}
-        <p className="text-xs text-white/40">{isSinglePlan ? t("The prompts and the ebook, both included.", "Les prompts et l'ebook, les deux inclus.") : EBOOK_NOTE}</p>
-      </motion.div>
-    </section>
-  );
-}
 
 // ---- the paywall for who comes from the onboarding: how it goes from here
 // (their profile and the designs picked for them are on the onboarding's
@@ -9096,7 +8549,7 @@ function HowItGoes({ from }) {
     : t("Short of clients? Right after your purchase, we can find them for you.", "Pas assez de clients ? Juste après l'achat, on peut te les trouver.");
   return (
     <div className="mx-auto mt-10 w-full max-w-4xl">
-      <p className="text-center text-[12px] font-semibold uppercase tracking-[0.14em] text-white/45">{t("How it goes, for you", "Comment ça se passe, pour toi")}</p>
+      <p className="text-center text-[13px] text-white/55">{t("How it goes, for you", "Comment ça se passe, pour toi")}</p>
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">
         {steps.map(([title, text], i) => (
           <li key={title} className="rounded-2xl bg-white/[0.035] p-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
@@ -9164,7 +8617,7 @@ function PricingRating({ className = "" }) {
     <div className={`inline-flex w-fit items-center gap-2 text-[13px] ${className}`}>
       <span className="flex items-center gap-0.5 text-amber-400">{[0, 1, 2, 3, 4].map((i) => <Icon key={i} name="star" className="h-3.5 w-3.5" />)}</span>
       <span className="font-semibold text-[#FAFAFA]">{RATING_SCORE}/5</span>
-      <span className="text-white/40">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
+      <span className="text-white/55">· {t(`${RATING_COUNT}+ reviews`, `+${RATING_COUNT} avis`)}</span>
     </div>
   );
 }
@@ -9362,14 +8815,14 @@ function PricingPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {LIFETIME_RISES
-              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/40">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)} <span className="text-white/40">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></span></>
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/55">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/55">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)} <span className="text-white/55">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></span></>
               : BLACK_FRIDAY
-              ? <>Black Friday <span className="text-white/40">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
+              ? <>Black Friday <span className="text-white/55">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
 : LIFETIME_RETIRED
               ? billing === "year" && switchPlan
                 ? <><span className="font-semibold text-white">{eur(termOf(switchPlan.id).price)}</span> {t("a year, cancel anytime", "par an, résiliable à tout moment")}</>
                 : <><span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month, cancel anytime", "par mois, résiliable à tout moment")}</>
-              : <><span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")} <span className="text-white/40">·</span> {t("or", "ou")} <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for life", "à vie")}</>}
+              : <><span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")} <span className="text-white/55">·</span> {t("or", "ou")} <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for life", "à vie")}</>}
           </span>
           )}
           <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
@@ -9420,13 +8873,12 @@ function PricingPage() {
           {!page.card && packsOnSale && <PromptPacks className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}
-          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-6 flex w-full flex-col items-start gap-4 rounded-[24px] bg-[#262626] p-6 transition hover:bg-[#2b2b2b] sm:flex-row sm:items-center ${packsOnSale ? "max-w-[712px]" : planGridWidth}`}>
-            <span className="mv-chrome mv-chrome-still grid h-11 w-11 flex-none place-items-center rounded-2xl"><Icon name="sparkles" className="relative z-[1] h-5 w-5" /></span>
+          <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-10 flex w-full flex-col items-start gap-5 border-y border-white/12 py-6 sm:flex-row sm:items-center sm:gap-10 ${packsOnSale ? "max-w-[712px]" : planGridWidth}`}>
             <span className="min-w-0 flex-1">
-              <span className="block text-base font-bold leading-6 text-[#F5F5F5]">{t("A precise site in mind? We make your prompt to order.", "Un site précis en tête ? On crée ton prompt sur mesure.")}</span>
-              <span className="mt-1 block text-sm leading-relaxed text-[#ABABAB]">{t("A site that inspires you, or your own brand with your logo: send text and pictures, your prompt is delivered within 48 h.", "Un site qui t'inspire, ou ta marque avec ton logo : envoie du texte et des images, ton prompt est livré en 48 h.")}</span>
+              <span className="block text-[19px] font-medium leading-6 tracking-[-0.025em] text-[#F5F5F5]">{t("A precise site in mind?", "Un site précis en tête ?")}</span>
+              <span className="mt-1.5 block text-[15px] leading-6 text-white/60">{t("Send us a site that inspires you, or your brand and your logo. We write its prompt by hand, delivered within 48 h.", "Envoie-nous un site qui t'inspire, ou ta marque et ton logo. On écrit son prompt à la main, livré en 48 h.")}</span>
             </span>
-            <span className="inline-flex h-12 w-full flex-none items-center justify-center gap-1.5 rounded-[20px] bg-white px-6 text-sm font-semibold text-black transition group-hover:opacity-90 sm:w-auto">{eur(CUSTOM_ORDER_PRICE)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
+            <span className="inline-flex h-12 flex-none items-center justify-center rounded-[13px] px-5 text-[15px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)] transition group-hover:bg-white group-hover:text-black">{t(`Order one, ${eur(CUSTOM_ORDER_PRICE)}`, `Le commander, ${eur(CUSTOM_ORDER_PRICE)}`)}</span>
           </a>
           {/* Only when the visitor arrived from a specific prompt. Without one
               there is nothing to buy on its own, and a price with no prompt
@@ -9456,12 +8908,11 @@ function PricingPage() {
 
 
 
-      {/* About reselling sites: not for a shopkeeper who wants their own. */}
-      {fromOnboarding?.pour !== "shop" && <BusinessLadder onPick={scrollToPlans} />}
+      <PricingShowcase />
 
-      <PriceAnchor onPick={scrollToPlans} />
-
-      <PricingShowcase onPick={scrollToPlans} />
+      {/* The ebook is about reselling sites: not for a shopkeeper who wants
+          their own. */}
+      <PriceCompare onPick={scrollToPlans} reselling={fromOnboarding?.pour !== "shop"} />
 
       <Testimonials />
 
@@ -10827,178 +10278,121 @@ function PaddleTestPage() {
 }
 
 function SubscriptionPage() {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState({ loading: false, error: "", data: null, checked: false });
+  return (
+    <AddonPage title={t("My subscription.", "Mon abonnement.")} lede={t("When it renews, and how to stop it.", "Quand il se renouvelle, et comment l'arrêter.")}>
+      {(email) => <SubscriptionContent email={email} />}
+    </AddonPage>
+  );
+}
+
+function SubscriptionContent({ email }) {
+  const [status, setStatus] = useState({ loading: true, error: "", data: null });
   const [cancel, setCancel] = useState({ confirming: false, loading: false, done: false, error: "", renewalDate: null });
   const [addons, setAddons] = useState([]);
+  const post = (path, body) => fetch(`${API_BASE_URL}/api/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-  const clean = (v) => String(v).replace(/[\s\u00AD\u200B-\u200D\u2060\uFEFF]/g, "").toLowerCase();
+  const load = useCallback(async () => {
+    setStatus({ loading: true, error: "", data: null });
+    try {
+      const response = await post("subscription-status", { email });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Error");
+      setStatus({ loading: false, error: "", data });
+      // The add-ons bought with the access, so their pages stay reachable.
+      if (data.found) post("addons", { email, action: "status" }).then((r) => r.json()).then((d) => setAddons(Array.isArray(d.addons) ? d.addons : [])).catch(() => setAddons([]));
+    } catch {
+      setStatus({ loading: false, error: t("Your subscription could not be loaded.", "Impossible de charger ton abonnement."), data: null });
+    }
+  }, [email]);
+  useEffect(() => { load(); }, [load]);
 
   async function doCancel() {
     setCancel((c) => ({ ...c, loading: true, error: "" }));
     try {
-      const response = await fetch(`${API_BASE_URL}/api/cancel-subscription`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: clean(email) }),
-      });
+      const response = await post("cancel-subscription", { email });
       const d = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(apiError(d, t("Cancellation failed. Please retry.", "La r\u00E9siliation a \u00E9chou\u00E9. R\u00E9essaie.")));
+      if (!response.ok) throw new Error(apiError(d, t("Cancellation failed. Please retry.", "La résiliation a échoué. Réessaie.")));
       setCancel({ confirming: false, loading: false, done: true, error: "", renewalDate: d.renewalDate || null });
     } catch (error) {
       setCancel((c) => ({ ...c, loading: false, error: error.message }));
     }
   }
 
-  async function lookup(e) {
-    if (e) e.preventDefault();
-    const normalized = clean(email);
-    if (!normalized) return;
-    setCancel({ confirming: false, loading: false, done: false, error: "", renewalDate: null });
-    setStatus({ loading: true, error: "", data: null, checked: false });
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/subscription-status`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: normalized }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Error");
-      setStatus({ loading: false, error: "", data, checked: true });
-      // The add-ons bought with the access, so their pages stay reachable.
-      fetch(`${API_BASE_URL}/api/addons`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: normalized, action: "status" }) })
-        .then((r) => r.json())
-        .then((d) => setAddons(Array.isArray(d.addons) ? d.addons : []))
-        .catch(() => setAddons([]));
-    } catch (error) {
-      setStatus({ loading: false, error: t("Unable to retrieve your subscription. Please try again.", "Impossible de récupérer votre abonnement. Réessayez."), data: null, checked: true });
-    }
-  }
-
   const data = status.data;
-  const statusLabel = (s) => ({
-    active: t("Active", "Actif"),
-    trialing: t("Free trial", "Essai gratuit"),
-    past_due: t("Payment overdue", "Paiement en retard"),
-    canceling: t("Cancelling", "En cours de résiliation"),
-    completed: t("Active", "Actif"),
-  })[s] || s;
+  const lifetime = data?.type === "lifetime";
+  const ended = cancel.done || data?.cancelAtPeriodEnd || data?.status === "canceling";
+  const day = formatDate(cancel.renewalDate || data?.renewalDate);
+  const other = <a href="?change=1" className="inline-flex min-h-11 items-center text-[14.5px] text-white/60 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Use another email", "Utiliser un autre email")}</a>;
+  const solid = "inline-flex h-12 items-center justify-center rounded-[13px] bg-white px-6 text-[15px] font-semibold text-black transition hover:bg-white/90";
+  const quiet = "inline-flex h-12 items-center justify-center rounded-[13px] px-5 text-[15px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] transition hover:bg-white/[0.07] disabled:opacity-50";
 
+  if (status.loading) return <p role="status" className="mt-10 text-[16px] text-white/60">{t("One moment…", "Un instant…")}</p>;
+  if (status.error) return (
+    <div role="alert" className="mt-10 max-w-xl border-t border-white/12 pt-6">
+      <p className="text-[17px] text-[#FAFAFA]">{status.error}</p>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2"><button type="button" onClick={load} className={solid}>{t("Try again", "Réessayer")}</button>{other}</div>
+    </div>
+  );
+  if (!data?.found) return (
+    <div className="mt-10 max-w-xl border-t border-white/12 pt-6">
+      <p className="text-[17px] leading-7 text-[#FAFAFA]">{t("There is no subscription on", "Il n'y a pas d'abonnement sur")} <span className="break-all">{email}</span>.</p>
+      <p className="mt-1.5 text-[15px] leading-6 text-white/60">{t("If you bought with another email, use that one.", "Si tu as payé avec un autre email, utilise celui-là.")}</p>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2"><a href="/pricing" className={solid}>{t("See the plans", "Voir les offres")}</a>{other}</div>
+    </div>
+  );
+
+  // One line per fact, on hairlines.
+  const state = lifetime ? t("Lifetime, nothing to renew", "À vie, rien à renouveler")
+    : ended ? t("Cancelled", "Résilié")
+    : ({ trialing: t("Free trial", "Essai gratuit"), past_due: t("Payment overdue", "Paiement en retard") })[data.status] || t("Active", "Actif");
+  const rows = [
+    [t("Plan", "Offre"), lifetime ? t("Lifetime access", "Accès à vie") : { m1: t("Monthly", "Mensuel"), monthly: t("Monthly", "Mensuel"), m3: t("3 months", "3 mois"), m12: t("Yearly", "Annuel"), yearly: t("Yearly", "Annuel") }[data.kind] || data.plan],
+    [t("Status", "État"), state],
+    ...(!lifetime && day ? [[ended ? t("Access until", "Accès jusqu'au") : data.status === "trialing" ? t("Trial ends on", "Fin de l'essai le") : t("Next renewal", "Prochain renouvellement"), day]] : []),
+    ["Email", email],
+  ];
   return (
-    <main className="min-h-screen bg-[#0A0A0B] text-[#FAFAFA]">
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute left-1/2 top-[-20%] h-[520px] w-[520px] -translate-x-1/2 rounded-full bg-white/[0.05] blur-[120px]" />
+    <>
+      <dl className="mt-10 max-w-xl border-t border-white/12">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-6 border-b border-white/12 py-4">
+            <dt className="flex-none text-[15px] text-white/60">{label}</dt>
+            <dd className={`min-w-0 break-words text-right text-[16px] font-medium tracking-[-0.015em] ${data.status === "past_due" && value === state ? "text-rose-300" : "text-[#FAFAFA]"}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-6 max-w-xl">
+        {lifetime ? null : data.provider === "gumroad" ? (
+          // Billed by Gumroad: the site cannot cancel it, so the place where it
+          // can be done takes the button's place.
+          <>
+            <a href={data.manageUrl} target="_blank" rel="noopener noreferrer" className={quiet}>{t("Manage on Gumroad", "Gérer sur Gumroad")}</a>
+            <p className="mt-3 text-[14px] leading-6 text-white/60">{t("Your subscription is billed by Gumroad: cancel it there, or from the “Manage membership” link in your receipt. You keep access until the end of the period you paid for.", "Ton abonnement est facturé par Gumroad : résilie-le là-bas, ou depuis le lien « Manage membership » de ton reçu. Tu gardes l'accès jusqu'à la fin de la période payée.")}</p>
+          </>
+        ) : ended ? (
+          <p role="status" className="text-[15px] leading-6 text-white/65">{t("Nothing more will be charged. Your access stays open until", "Plus rien ne sera prélevé. Ton accès reste ouvert jusqu'au")} {day}.</p>
+        ) : cancel.confirming ? (
+          <div>
+            <p className="text-[17px] font-medium tracking-[-0.02em]">{t("Cancel your subscription?", "Résilier ton abonnement ?")}</p>
+            <p className="mt-1.5 text-[15px] leading-6 text-white/60">{day ? t(`You keep your access until ${day}, and nothing more is charged.`, `Tu gardes ton accès jusqu'au ${day}, et plus rien n'est prélevé.`) : t("You keep your access until the end of the current period.", "Tu gardes ton accès jusqu'à la fin de la période en cours.")}</p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <button type="button" onClick={doCancel} disabled={cancel.loading} className={`${solid} disabled:opacity-50`}>{cancel.loading ? t("Cancelling…", "Résiliation…") : t("Yes, cancel", "Oui, résilier")}</button>
+              <button type="button" onClick={() => setCancel((c) => ({ ...c, confirming: false, error: "" }))} disabled={cancel.loading} className={quiet}>{t("Keep my subscription", "Garder mon abonnement")}</button>
+            </div>
+            {cancel.error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-rose-300">{cancel.error}</p>}
+          </div>
+        ) : (
+          <button type="button" onClick={() => setCancel({ confirming: true, loading: false, done: false, error: "", renewalDate: null })} className={quiet}>{t("Cancel my subscription", "Résilier mon abonnement")}</button>
+        )}
+        <div className="mt-2">{other}</div>
       </div>
 
-      <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/"><Logo /></a>
-        <div className="flex items-center gap-3">
-          <LangSwitch />
-          <a href="/" className="rounded-full border border-white/10 bg-[#121214] px-5 py-2.5 text-sm font-medium text-white/75 shadow-sm transition hover:border-white/25 hover:text-[#FAFAFA]">← {t("Back", "Retour")}</a>
-        </div>
-      </header>
-
-      <section className="relative z-10 mx-auto max-w-2xl px-6 pb-24 pt-8 lg:px-8">
-        <h1 className="text-4xl font-bold tracking-tight text-[#FAFAFA] md:text-5xl">{t("My subscription", "Mon abonnement")}</h1>
-        <p className="mt-3 text-sm leading-6 text-white/55">{t("Enter the email you used at checkout to view and manage your subscription.", "Entrez l'email utilisé lors de l'achat pour voir et gérer votre abonnement.")}</p>
-
-        <form onSubmit={lookup} className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="email@example.com" className="min-w-0 flex-1 rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/35 focus:ring-4 focus:ring-white/10" />
-          <button type="submit" disabled={status.loading} className="rounded-2xl bg-[#08080A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#141418] hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60">{status.loading ? t("Checking...", "Vérification...") : t("View", "Voir")}</button>
-        </form>
-
-        {status.error && <div className="mt-6 flex items-start gap-3 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm leading-6 text-red-300"><Icon name="alert" className="mt-1 h-4 w-4 flex-none" /><p>{status.error}</p></div>}
-
-        {status.checked && !status.error && data && !data.found && (
-          <div className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-6 shadow-sm">
-            <p className="text-sm leading-6 text-white/60">{t("No active subscription found for this email.", "Aucun abonnement actif trouvé pour cet email.")}</p>
-            <a href="/pricing" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#08080A] px-6 py-3 text-sm font-bold text-white shadow-none transition hover:bg-[#141418] hover:scale-[1.03]">{t("See plans", "Voir les offres")} <Icon name="arrow" className="h-4 w-4" /></a>
-          </div>
-        )}
-
-        {status.checked && data && data.found && (
-          <div className="mt-6 rounded-[28px] border border-white/10 bg-[#121214] p-7 shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.24em] text-white/40">{t("Plan", "Offre")}</p>
-                <h2 className="mt-1 text-2xl font-semibold text-[#FAFAFA]">{data.plan}</h2>
-              </div>
-              {data.type === "subscription" ? (
-                <span className={`rounded-full border px-3 py-1 text-xs font-medium ${data.status === "past_due" ? "border-red-400/25 bg-red-400/[0.08] text-red-300" : "border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-300"}`}>{statusLabel(data.status)}</span>
-              ) : (
-                <span className="rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs font-medium text-white/80">{t("Lifetime access", "Accès à vie")}</span>
-              )}
-            </div>
-
-            {data.type === "subscription" && (
-              <div className="mt-6 space-y-2 text-sm text-white/60">
-                {data.status === "trialing" && data.renewalDate && <p>{t("Free trial ends on", "Fin de l'essai gratuit le")} <span className="font-medium text-[#FAFAFA]">{formatDate(data.renewalDate)}</span>.</p>}
-                {data.cancelAtPeriodEnd ? (
-                  <p className="text-amber-300">{t("Your subscription is cancelled and will end on", "Votre abonnement est résilié et se terminera le")} <span className="font-medium">{formatDate(data.renewalDate)}</span>.</p>
-                ) : (
-                  data.renewalDate && data.status !== "trialing" && <p>{t("Next renewal on", "Prochain renouvellement le")} <span className="font-medium text-[#FAFAFA]">{formatDate(data.renewalDate)}</span>.</p>
-                )}
-              </div>
-            )}
-
-            {data.type === "lifetime" && (
-              <p className="mt-6 text-sm leading-6 text-white/60">{t("You have lifetime access — no subscription to manage.", "Vous avez un accès à vie — aucun abonnement à gérer.")}</p>
-            )}
-
-            {data.type !== "lifetime" && (
-              <div className="mt-7 border-t border-white/[0.07] pt-6">
-                {/* Billed by Gumroad: the site cannot cancel it, so the button
-                    that would only come back with "no subscription found" is
-                    replaced by the place where it can be done. */}
-                {data.provider === "gumroad" ? (
-                  <>
-                    <a href={data.manageUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-[#121214] px-5 py-3 text-sm font-semibold text-[#FAFAFA] transition hover:border-white/30">
-                      {t("Manage on Gumroad", "Gérer sur Gumroad")} <Icon name="arrow" className="h-4 w-4" />
-                    </a>
-                    <p className="mt-3 text-xs leading-5 text-white/40">{t("Your subscription is billed by Gumroad: cancel it there, or from the “Manage membership” link in your receipt. You keep access until the end of the period you paid for.", "Ton abonnement est facturé par Gumroad : résilie-le là-bas, ou depuis le lien « Manage membership » de ton reçu. Tu gardes l'accès jusqu'à la fin de la période payée.")}</p>
-                  </>
-                ) : (cancel.done || data.cancelAtPeriodEnd || data.status === "canceling") ? (
-                  <div className="flex items-start gap-2 rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-4 text-sm leading-6 text-amber-300">
-                    <Icon name="check" className="mt-0.5 h-4 w-4 flex-none" />
-                    <p>{t("Subscription cancelled — you keep access until", "Abonnement résilié — tu gardes l'accès jusqu'au")} <span className="font-medium">{formatDate(cancel.renewalDate || data.renewalDate)}</span>.</p>
-                  </div>
-                ) : cancel.confirming ? (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                    <p className="text-sm font-semibold text-[#FAFAFA]">{t("Cancel your subscription?", "Résilier ton abonnement ?")}</p>
-                    <p className="mt-1 text-xs leading-5 text-white/55">{t("You'll keep access until the end of the current period. You can resubscribe anytime.", "Tu gardes l'accès jusqu'à la fin de la période en cours. Tu peux te réabonner quand tu veux.")}</p>
-                    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                      <button onClick={doCancel} disabled={cancel.loading} className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">{cancel.loading ? t("Cancelling…", "Résiliation…") : t("Yes, cancel", "Oui, résilier")}</button>
-                      <button onClick={() => setCancel((c) => ({ ...c, confirming: false, error: "" }))} disabled={cancel.loading} className="rounded-xl border border-white/10 bg-[#121214] px-5 py-2.5 text-sm font-semibold text-white/75 transition hover:border-white/25 disabled:opacity-60">{t("Keep my subscription", "Garder mon abonnement")}</button>
-                    </div>
-                    {cancel.error && <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-red-300"><Icon name="alert" className="mt-0.5 h-3.5 w-3.5 flex-none" />{cancel.error}</p>}
-                  </div>
-                ) : (
-                  <>
-                    <button onClick={() => setCancel({ confirming: true, loading: false, done: false, error: "", renewalDate: null })} className="inline-flex items-center gap-2 rounded-2xl border border-red-400/25 bg-[#121214] px-5 py-3 text-sm font-semibold text-red-300 transition hover:bg-red-400/[0.1]">
-                      {t("Cancel my subscription", "Résilier mon abonnement")}
-                    </button>
-                    <p className="mt-3 text-xs leading-5 text-white/40">{t("Cancelling keeps your access until the end of the current period.", "La résiliation conserve ton accès jusqu'à la fin de la période en cours.")}</p>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* The ebook and the support link live here too, so they survive
-            closing the success page. */}
-        {status.checked && data && data.found && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
-        {status.checked && data && data.found && earnedSupport(data) && <SupportCard className="mt-4" />}
-        {status.checked && data && data.found && earnedEbook(data) && <EbookCard className="mt-4" />}
-      </section>
-
-      <footer className="relative z-10 border-t border-white/10 py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 sm:flex-row lg:px-8">
-          <Logo />
-          <p className="text-sm text-white/40">© {new Date().getFullYear()} Movento. {t("All rights reserved.", "Tous droits réservés.")}</p>
-          <a href="/" className="text-sm text-white/40 transition hover:text-[#FAFAFA]">{t("Back to home", "Retour à l'accueil")}</a>
-        </div>
-      </footer>
-    </main>
+      {/* The ebook, the options and the support link live here too, so they
+          survive closing the success page. */}
+      <AddonCards addons={addons} email={email} className="mt-10" />
+      {earnedSupport(data) && <SupportCard className="mt-4" />}
+      {earnedEbook(data) && <EbookCard className="mt-4" />}
+    </>
   );
 }

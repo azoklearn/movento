@@ -97,6 +97,14 @@
             },
             {
               "@type": "Offer",
+              "name": "3 mois",
+              "price": "99.00",
+              "priceCurrency": "EUR",
+              "url": "https://movento.dev/pricing",
+              "availability": "https://schema.org/InStock"
+            },
+            {
+              "@type": "Offer",
               "name": "Pack 2 prompts",
               "price": "49.00",
               "priceCurrency": "EUR",
@@ -111,7 +119,7 @@
     <style>
       html, body { margin: 0; background: #000; }
       @keyframes mv-spin { to { transform: rotate(360deg); } }
-      @keyframes mv-boot-glow { 0%, 100% { filter: drop-shadow(0 0 10px rgba(194,91,245,.18)); } 50% { filter: drop-shadow(0 0 22px rgba(194,91,245,.42)); } }
+      @keyframes mv-boot-glow { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #root svg { animation: none !important; } }
     </style>
     <!-- Whop Pixel (biz_2CQPz7bDNhG3va). Pasted verbatim from Whop; the
@@ -124,7 +132,7 @@
     <div id="mv-boot" aria-live="polite">
       <!-- Instant boot splash: shows before the app JS downloads so mobile users
            never stare at a blank page. React replaces #root on first render. -->
-      <div role="status" aria-label="Chargement de Movento" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0A0A0B">
+      <div role="status" aria-label="Chargement de Movento" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#000">
         <!-- The Movento loader (src/brand.jsx MoventoLoader): the mark in chrome with a light sweeping across it. -->
         <svg viewBox="4 2 435 295" width="76" height="52" aria-hidden="true" style="overflow:visible;animation:mv-boot-glow 1.5s ease-in-out infinite">
           <defs>

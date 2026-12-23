@@ -23,7 +23,7 @@
       "status": 404
     },
     {
-      "src": "^/(prompts|pricing)/?$",
+      "src": "^/(prompts|pricing|backgrounds|tiktok|prompt-sur-mesure|cgv|remboursement|confidentialite|mentions-legales)/?$",
       "dest": "/$1/index.html"
     },
     {
@@ -45,7 +45,12 @@
       "check": true
     },
     {
+      "src": "^/(commencer|account|subscription|choose|upgrade|success|kit|team|leads|ai|sur-mesure|admin|paddle-test|studio|tarifs|onboarding|connexion|app|app/.*)/?$",
+      "dest": "/index.html"
+    },
+    {
       "src": "^/(?!api/).*$",
+      "status": 404,
       "dest": "/index.html"
     }
   ],
