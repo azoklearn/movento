@@ -4653,13 +4653,15 @@ function MoventoPages() {
   // is offered to them, at what it costs them.
   const packEmail = !hasPremiumAccess && !trialActive && (ownedPrompts.size > 0 || promptCredits > 0) ? cleanEmail(accessEmail) : "";
   const lifetimeAsk = useLifetimeQuote(packEmail || (hasPremiumAccess && !trialActive && !inTeam && subscriber ? cleanEmail(accessEmail) : ""));
-  const packUpgrade = packEmail ? lifetimeAsk.quote : null;
+  // Unless an email gave them a better price on this device.
+  const betterByEmail = Boolean(lifetimeAsk.quote && emailPromoKey() && priceIn(EMAIL_PROMO.price, CURRENCY) < lifetimeAsk.quote.price);
+  const packUpgrade = lifetimeAsk.quote?.credit > 0 && !betterByEmail ? lifetimeAsk.quote : null;
   // Not while they have prompts to pick on the page made for it, nor back from
-  // a payment, nor when an email gave them a better price on this device.
+  // a payment.
   const lifetimeOffer = useMemo(() => {
     if (lifetimeAsk.pending) return { pending: true, mine: [] };
     const quote = lifetimeAsk.quote;
-    if (!quote || backFromPaying || (isChoosePage && promptCredits > 0) || (emailPromoKey() && priceIn(EMAIL_PROMO.price, CURRENCY) < quote.price)) return null;
+    if (!quote || backFromPaying || (isChoosePage && promptCredits > 0) || betterByEmail) return null;
     return {
       quote,
       count: packEmail ? ownedPrompts.size + promptCredits : 0,
@@ -4667,7 +4669,7 @@ function MoventoPages() {
       perDay: !packEmail && fairUse ? MONTHLY_DAILY_COPIES : 0,
       later: LIFETIME_RISES ? priceIn(PRICE_LIFETIME_STANDARD, CURRENCY) - quote.credit : 0,
     };
-  }, [lifetimeAsk.pending, lifetimeAsk.quote, packEmail, ownedPrompts, promptCredits, fairUse, backFromPaying, isChoosePage]);
+  }, [lifetimeAsk.pending, lifetimeAsk.quote, packEmail, ownedPrompts, promptCredits, fairUse, backFromPaying, isChoosePage, betterByEmail]);
   // The bar's MCP button, on every page and from the first image of the next.
   const isMember = hasPremiumAccess && !trialActive && (!inTeam || myAddons.includes("mcp")); // a guest of a team cannot buy it
   useEffect(() => { if (accessKnown) rememberMember(isMember ? (myAddons.includes("mcp") ? "mcp" : "yes") : ""); }, [accessKnown, isMember, myAddons]);
@@ -4691,7 +4693,7 @@ function MoventoPages() {
   if (isLeadsPage) return withOffers(<LeadsPage />);
   if (isAiPage) return withOffers(<AiPage />);
   if (isCustomPage) return withOffers(<CustomPage />);
-  if (isAccountPage) return withOffers(<AccountPage packEmail={packEmail} packUpgrade={packUpgrade} />);
+  if (isAccountPage) return withOffers(<AccountPage packEmail={packEmail} packUpgrade={packUpgrade} upgradeEmail={cleanEmail(accessEmail)} />);
   if (isUpgradePage) return <UpgradePage />;
   if (isStartPage) return <StartQuiz />;
   if (promptGone && legalPath.startsWith("/prompt/")) return <NotFoundPage prompt />;
@@ -5567,14 +5569,14 @@ async function shrinkImage(file) {
 // by itself when the quote asks for it).
 function UpgradePage() {
   return (
-    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. What you paid for your packs comes off the price, and your subscription stops.", "Tous les prompts pour toujours, payés une fois. Ce que tu as payé en packs est déduit, et ton abonnement s'arrête.")}>
+    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. Your packs and the last payment of your subscription come off the price, and the subscription stops.", "Tous les prompts pour toujours, payés une fois. Tes packs et le dernier paiement de ton abonnement sont déduits, et l'abonnement s'arrête.")}>
       {(email) => <UpgradeOffer email={email} />}
     </AddonPage>
   );
 }
 
 // What lifetime costs who holds packs (less what the packs cost) or has a
-// subscription (which then stops): asked for only when the site already knows
+// subscription (less its last payment, and it then stops): asked for only when the site already knows
 // they do, which also means they are signed in. Kept ten minutes for the tab.
 // Its amounts come in the visitor's own currency: amountTag, never eur, which
 // would convert them a second time.
@@ -5608,7 +5610,9 @@ function PackUpgrade({ quote, from, className = "" }) {
     <div data-pack-upgrade className={`flex flex-col gap-5 border-y border-white/12 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10 ${className}`}>
       <div className="min-w-0">
         <p className="text-[19px] font-medium leading-6 tracking-[-0.025em] text-[#FAFAFA]">{t(`Lifetime access for ${amountTag(quote.price)}`, `L'accès à vie pour ${amountTag(quote.price)}`)}</p>
-        <p className="mt-1.5 text-[15px] leading-6 text-white/65">{t(`The ${amountTag(quote.credit)} of your ${quote.packs?.length > 1 ? "packs" : "pack"} come off the ${amountTag(quote.lifetime)}. You keep the prompts you chose.`, `Les ${amountTag(quote.credit)} de ${quote.packs?.length > 1 ? "tes packs sont déduits" : "ton pack sont déduits"} des ${amountTag(quote.lifetime)}. Tu gardes les prompts déjà choisis.`)}</p>
+        <p className="mt-1.5 text-[15px] leading-6 text-white/65">{quote.subscription
+          ? t(`The ${amountTag(quote.credit)} ${quote.packs?.length ? "you already paid" : "of your last payment"} come off the ${amountTag(quote.lifetime)}. ${quote.subscription.stops ? "Your subscription stops." : "No more subscription."}`, `Les ${amountTag(quote.credit)} ${quote.packs?.length ? "déjà payés" : "de ton dernier paiement"} sont déduits des ${amountTag(quote.lifetime)}. ${quote.subscription.stops ? "Ton abonnement s'arrête." : "Plus d'abonnement."}`)
+          : t(`The ${amountTag(quote.credit)} of your ${quote.packs?.length > 1 ? "packs" : "pack"} come off the ${amountTag(quote.lifetime)}. You keep the prompts you chose.`, `Les ${amountTag(quote.credit)} de ${quote.packs?.length > 1 ? "tes packs" : "ton pack"} sont déduits des ${amountTag(quote.lifetime)}. Tu gardes les prompts déjà choisis.`)}</p>
       </div>
       <a href="/upgrade" onClick={() => track("pack_upgrade_opened", { from })} className="inline-flex h-[52px] flex-none items-center justify-center rounded-[14px] bg-white px-6 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Pay the difference", "Payer la différence")}</a>
     </div>
@@ -5648,7 +5652,7 @@ function UpgradeOffer({ email }) {
   };
   const box = "mt-9 max-w-xl border-t border-white/12 pt-6";
   const other = <a href="/upgrade?change=1" className={`mt-2 ml-5 ${ACCOUNT_LINK}`}>{t("Not you? Use another email", "Pas toi ? Utiliser un autre email")}</a>;
-  if (quote.loading) return <div className={box}><p className="text-sm text-white/55">{t("Looking up your packs…", "Recherche de tes packs…")}</p></div>;
+  if (quote.loading) return <div className={box}><p className="text-sm text-white/55">{t("Working out your price…", "Calcul de ton prix…")}</p></div>;
   if (quote.signIn) return <div className={box}><p className="text-[15px] leading-6 text-white/65">{t("Sign in to see your price.", "Connecte-toi pour voir ton prix.")}</p><p className="mt-2 break-all text-sm font-medium text-white">{email}</p>{other}</div>;
   if (quote.already) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("This email already has lifetime access.", "Cet email a déjà l'accès à vie.")}</p><a href="/" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Open the prompts", "Voir les prompts")}</a></div>;
   if (quote.error) return <div className={box}><p role="alert" className="text-[15px] leading-6 text-white/75">{quote.error}</p>{quote.contact && <a href={supportUrl()} className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Write to us", "Nous écrire")}</a>}{other}</div>;
@@ -5662,6 +5666,7 @@ function UpgradeOffer({ email }) {
         {quote.packs.map((p, i) => (
           <div key={i} className={row}><dt className="text-white/60">{t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/55"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{amountTag(p.amount)}</dd></div>
         ))}
+        {quote.subscription?.paid > 0 && <div className={row}><dt className="text-white/60">{t("Last payment of your subscription", "Dernier paiement de ton abonnement")}{quote.subscription.paidAt ? <span className="text-white/55"> · {new Date(quote.subscription.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="flex-none font-medium text-emerald-300">−{amountTag(quote.subscription.paid)}</dd></div>}
         {quote.subscription?.stops && <div className={row}><dt className="text-white/60">{t("Your subscription", "Ton abonnement")}</dt><dd className="font-medium text-white">{t("stops, nothing more charged", "s'arrête, plus rien de prélevé")}</dd></div>}
         <div className={`${row} pt-4`}><dt className="font-semibold text-white">{t("You pay", "Tu paies")}</dt><dd className="text-2xl font-semibold tracking-tight text-white">{amountTag(quote.price)}</dd></div>
       </dl>
@@ -6289,11 +6294,11 @@ function PasswordChange() {
 // A second-rank action of the account page.
 const ACCOUNT_LINK = "inline-flex min-h-11 items-center text-[15.5px] text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-white";
 
-function AccountPage({ packEmail = "", packUpgrade = null }) {
+function AccountPage({ packEmail = "", packUpgrade = null, upgradeEmail = "" }) {
   return (
     <AddonPage wide title={t("My account.", "Mon compte.")} tail={t("Everything in one place.", "Tout au même endroit.")} lede={t("Your access, your options, and the ones you can add.", "Ton accès, tes options, et celles que tu peux ajouter.")}>
       {(email) => <>
-        {packUpgrade && cleanEmail(email) === packEmail && <PackUpgrade quote={packUpgrade} from="account" className="mt-10 max-w-2xl" />}
+        {packUpgrade && cleanEmail(email) === upgradeEmail && <PackUpgrade quote={packUpgrade} from="account" className="mt-10 max-w-2xl" />}
         <AccountContent email={email} pack={Boolean(packEmail) && cleanEmail(email) === packEmail} />
       </>}
     </AddonPage>
@@ -8873,7 +8878,7 @@ function PricingPage({ packUpgrade = null }) {
   }
 
   function startCheckout(plan, source) {
-    // Someone who holds packs never pays them twice.
+    // Someone who holds packs, or has a subscription, never pays them twice.
     if (plan.id === "lifetime" && packUpgrade) { track("pack_upgrade_opened", { from: "lifetime_button" }); window.location.assign("/upgrade"); return; }
     track("checkout_started", { plan: plan.id, source, ...refProps() });
     setCheckoutPlan(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
