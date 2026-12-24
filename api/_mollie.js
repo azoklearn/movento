@@ -155,6 +155,45 @@ export async function ensureSubscription(payment, email) {
   }
 }
 
+// No further charge from a subscription. True once Mollie has it cancelled,
+// already gone included.
+async function stopSubscription({ customerId, subscriptionId }) {
+  try {
+    await mollieApi(`/customers/${encodeURIComponent(customerId)}/subscriptions/${encodeURIComponent(subscriptionId)}`, { method: "DELETE" });
+    return true;
+  } catch (error) {
+    if (/canceled|not found|404|410/i.test(String(error?.message)) || [404, 410].includes(error?.status)) return true;
+    console.error("Stopping the subscription after lifetime failed:", subscriptionId, error);
+    return false;
+  }
+}
+
+// Lifetime, bought by who may have a subscription: it stops with the purchase,
+// or they would go on paying for what they now own. What it was is kept, to be
+// given back if lifetime is refunded; `stopping` stays on the record until
+// Mollie has answered, so the next call for the payment tries again.
+async function grantLifetime(payment, email, previous) {
+  const again = previous?.transactionId === payment.id;
+  const running = previous?.type === "subscription" ? previous : null;
+  const stopping = running?.provider === "mollie" && running.subscriptionId && running.customerId && !running.cancelScheduled
+    ? { customerId: running.customerId, subscriptionId: running.subscriptionId }
+    : previous?.stopping;
+  const replaced = running?.provider === "mollie" ? running : again ? previous.replaced : null;
+  const record = mollieAccessRecord({ kind: "lifetime", paymentId: payment.id, customerId: payment.customerId }, {
+    ...(again && previous.grantedAt ? { grantedAt: previous.grantedAt } : {}),
+    ...(replaced ? { replaced } : {}),
+  });
+  await redisSetAccess(email, stopping ? { ...record, stopping } : record);
+  if (stopping) {
+    if (await stopSubscription(stopping)) await redisSetAccess(email, record);
+    else await notifyTelegramOnce(`sub-not-stopped:${stopping.subscriptionId}`, `⚠️ ${email} vient de prendre l'accès à vie, mais son abonnement n'a pas pu être arrêté chez Mollie.\nAnnule-le à la main dans Mollie (${stopping.subscriptionId}), sinon il continuera d'être prélevé.`).catch(() => {});
+  }
+  // Billed elsewhere: this site cannot stop it.
+  if (running && running.provider !== "mollie" && !running.cancelScheduled) {
+    await notifyTelegramOnce(`sub-elsewhere:${payment.id}`, `⚠️ ${email} vient de prendre l'accès à vie et avait un abonnement ${running.provider || "ailleurs"}.\nIl faut l'arrêter à la main, sinon il continuera d'être prélevé.`).catch(() => {});
+  }
+}
+
 // A paid payment, turned into access for `email`. Idempotent: called again
 // for the same payment it writes the same record.
 export async function grantPaid(payment, email) {
@@ -219,7 +258,7 @@ export async function grantPaid(payment, email) {
   if (LIFETIME_PLANS.has(plan)) {
     // Both lifetime plans are stored as "lifetime"; lifetime_plus carries
     // every option in its metadata, granted just below.
-    await redisSetAccess(email, mollieAccessRecord({ kind: "lifetime", paymentId: payment.id, customerId: payment.customerId }));
+    await grantLifetime(payment, email, previous);
     // The add-ons paid for in the same payment (a set: granting twice is the
     // same as once).
     const addons = parseAddons(payment.metadata?.addons);
@@ -234,8 +273,15 @@ export async function grantPaid(payment, email) {
     await redisCreditCustomPrompts(email, payment.metadata.addons, payment.id);
   }
   const subscriptionId = payment.subscriptionId || (payment.sequenceType === "first" ? await ensureSubscription(payment, email) : previous?.subscriptionId || null);
-  // A lifetime member keeps the lifetime; the month is still set up and paid.
-  if (previous?.kind === "lifetime") return { plan, renewal, subscriptionId };
+  // A lifetime member keeps the lifetime. Charged again by a subscription that
+  // should have stopped: it stops now, and the owner knows what to give back.
+  if (previous?.kind === "lifetime") {
+    if (payment.subscriptionId && payment.customerId) {
+      await stopSubscription({ customerId: payment.customerId, subscriptionId: payment.subscriptionId });
+      if (Date.parse(payment.paidAt || payment.createdAt || 0) > Date.parse(previous.grantedAt || 0)) await notifyTelegramOnce(`charged-after-lifetime:${payment.id}`, `⚠️ ${email} a l'accès à vie et vient quand même d'être prélevé de ${payment.amount?.value} ${payment.amount?.currency} par son ancien abonnement.\nL'abonnement est arrêté. Ce paiement est à rembourser dans Mollie (${payment.id}).`).catch(() => {});
+    }
+    return { plan, renewal, subscriptionId };
+  }
   const kind = mollieSubscriptionPlans.has(plan) ? plan : "m1";
   await redisSetAccess(email, mollieAccessRecord(
     { kind, paymentId: payment.id, customerId: payment.customerId, subscriptionId, accessUntil: mollieAccessUntil(MOLLIE_PLAN_MONTHS[kind], new Date(payment.paidAt || Date.now())) },

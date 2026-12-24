@@ -243,15 +243,18 @@ async function upgradeQuote(email, currency) {
   if (RETIRED_PLANS.has("lifetime") || checkoutProviderFor("lifetime") !== "mollie" || !mollieReady()) return { status: 410, body: { error: "L'accès à vie n'est pas en vente en ce moment.", errorEn: "Lifetime access is not on sale right now." } };
   const record = await redisGetAccessRecord(email);
   if (record?.kind === "lifetime") return { status: 409, body: { already: true, error: "Tu as déjà l'accès à vie.", errorEn: "You already have lifetime access." } };
-  // A subscription running on the email would keep charging after the switch:
-  // that one is done by hand, with the subscription stopped.
-  if (record?.subscriptionId) return { status: 409, body: { error: "Ton email a un abonnement en cours : écris-nous, on passe ton accès à vie à la main.", errorEn: "Your email has a running subscription: write to us and we will switch you to lifetime by hand.", contact: true } };
+  // A subscription of this site stops with the purchase (grantLifetime,
+  // api/_mollie.js); one billed elsewhere would keep charging, so that switch
+  // is done by hand. What the subscription cost is not taken off: it paid for
+  // the time already had.
+  const running = record?.type === "subscription" && !(Date.parse(record.accessUntil || "") < Date.now()) ? record : null;
+  if (running && running.provider !== "mollie") return { status: 409, body: { error: "Ton email a un abonnement en cours : écris-nous, on passe ton accès à vie à la main.", errorEn: "Your email has a running subscription: write to us and we will switch you to lifetime by hand.", contact: true } };
   const lifetime = priceIn(MOLLIE_PRICES.lifetime, currency);
   const packs = await packsPaidBy(email, currency);
   const credit = Number(packs.reduce((sum, p) => sum + p.amount, 0).toFixed(2));
   const price = Number((lifetime - credit).toFixed(2));
   if (credit > 0 && price < UPGRADE_MIN) return { status: 409, body: { error: "Écris-nous : on passe ton accès à vie à la main.", errorEn: "Write to us: we will switch your access to lifetime by hand.", contact: true } };
-  return { status: 200, body: { lifetime, credit, price, packs } };
+  return { status: 200, body: { lifetime, credit, price, packs, ...(running ? { subscription: { kind: running.kind, until: running.accessUntil || null, stops: !running.cancelScheduled } } : {}) } };
 }
 async function upgradeCheckout(req, res, email, { pay }) {
   if (!looksLikeEmail(email)) return res.status(400).json({ error: "Entre une adresse email valide.", errorEn: "Enter a valid email address." });
@@ -259,8 +262,8 @@ async function upgradeCheckout(req, res, email, { pay }) {
   try {
     const quote = await upgradeQuote(email, currencyOf(req));
     if (quote.status !== 200 || !pay) return res.status(quote.status).json(quote.body);
-    const { lifetime, credit, price } = quote.body;
-    if (!credit) return res.status(409).json({ error: "Aucun pack trouvé pour cet email : l'accès à vie est au prix affiché sur la page Tarifs.", errorEn: "No pack found for this email: lifetime access is at the price shown on Pricing.", noPacks: true });
+    const { lifetime, credit, price, subscription } = quote.body;
+    if (!credit && !subscription) return res.status(409).json({ error: "Aucun pack trouvé pour cet email : l'accès à vie est au prix affiché sur la page Tarifs.", errorEn: "No pack found for this email: lifetime access is at the price shown on Pricing.", noPacks: true });
     const host = req.headers["x-forwarded-host"] || req.headers.host;
     const site = `https://${host}`;
     const customerId = await customerFor(email);
@@ -270,14 +273,14 @@ async function upgradeCheckout(req, res, email, { pay }) {
       method: "POST",
       body: {
         amount: { currency: currencyOf(req), value: price.toFixed(2) },
-        description: inEnglish(req) ? "Movento — Upgrade to lifetime access" : `Movento — Passage à l'accès à vie (${money(lifetime)} − ${money(credit)} déjà payés)`,
+        description: inEnglish(req) ? "Movento — Upgrade to lifetime access" : `Movento — Passage à l'accès à vie${credit ? ` (${money(lifetime)} − ${money(credit)} déjà payés)` : ""}`,
         customerId,
         sequenceType: "first",
         redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}&upgrade=1`,
         cancelUrl: `${site}/upgrade`,
         webhookUrl: `${site}/api/mollie-webhook`,
         locale: localeOf(req),
-        metadata: { plan: "lifetime", claim, base: price.toFixed(2), upgrade: "1", credit: credit.toFixed(2), email },
+        metadata: { plan: "lifetime", claim, base: price.toFixed(2), upgrade: "1", credit: credit.toFixed(2), ...(subscription ? { subscription: subscription.kind || "1" } : {}), email },
       },
     });
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "lifetime" }, { ex: 60 * 86400 });
