@@ -41,7 +41,9 @@ export default async function handler(req, res) {
       const [addons, record] = await Promise.all([redisGetAddons(email), redisGetAccessRecord(email)]);
       // `team`: here through someone else's access, which buys its own options.
       const team = !record && Boolean(await teamOwnerFor(email));
-      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record), team });
+      // `subscriber`: pays this site by subscription, which lifetime can replace.
+      const subscriber = record?.provider === "mollie" && record.type === "subscription";
+      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record), team, ...(subscriber ? { subscriber } : {}) });
     }
 
     const onTrial = level === "trial";

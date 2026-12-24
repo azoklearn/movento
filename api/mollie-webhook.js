@@ -32,6 +32,7 @@ import {
   notifyTelegramOnce,
   recordWebhookStatus,
   redisClearAccess,
+  redisSetAccess,
   redisGetAccessRecord,
   redisRemoveAddons,
   redisUncreditCustomPrompts,
@@ -119,7 +120,7 @@ export default async function handler(req, res) {
   if (!MOLLIE_PLAN_LABELS[plan]) return done(200, "ignoré : pas une offre Movento");
   const email = await emailForPayment(payment);
   const test = mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : "";
-  const label = `${MOLLIE_PLAN_LABELS[plan]}${payment.metadata?.upgrade === "1" ? ` (passage depuis les packs, ${payment.metadata?.credit}€ déduits)` : payment.metadata?.offer === "noel-email" ? " (offre de Noël email)" : payment.metadata?.offer ? " (offre de relance)" : ""}${parseAddons(payment.metadata?.addons).map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("")}`;
+  const label = `${MOLLIE_PLAN_LABELS[plan]}${payment.metadata?.upgrade === "1" ? ` (${[Number(payment.metadata?.credit) > 0 ? `passage depuis les packs, ${payment.metadata.credit}${payment.amount?.currency === "USD" ? " $" : "€"} déduits` : "", payment.metadata?.subscription ? "passage depuis l'abonnement, qui s'arrête" : ""].filter(Boolean).join(" ; ")})` : payment.metadata?.offer === "noel-email" ? " (offre de Noël email)" : payment.metadata?.offer ? " (offre de relance)" : ""}${parseAddons(payment.metadata?.addons).map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("")}`;
   const who = email || "email pas encore donné par le client";
 
   try {
@@ -162,6 +163,9 @@ export default async function handler(req, res) {
           await mollieApi(`/customers/${encodeURIComponent(previous.customerId)}/subscriptions/${encodeURIComponent(previous.subscriptionId)}`, { method: "DELETE" }).catch((e) => console.error("Mollie subscription cancel after refund failed:", e));
         }
         await redisClearAccess(email);
+        // Lifetime taken in place of a subscription: what was already paid of
+        // that one runs to its end, without another charge.
+        if (Date.parse(previous.replaced?.accessUntil || 0) > Date.now()) await redisSetAccess(email, { ...previous.replaced, cancelScheduled: true, canceledAt: previous.replaced.canceledAt || new Date().toISOString() });
         // The add-ons paid in the same payment go with it.
         if (parseAddons(payment.metadata?.addons).length) await Redis.fromEnv().del(`addons:${email}`, `custom:credits:${email}`).catch(() => {});
       }

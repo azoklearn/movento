@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, UPSELL_IDS, upsellTotal } from "../shared/prompt-pricing.js";
 import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
+import makeLaunches from "./Launches.jsx";
 
 // What is offered once someone has an access: the three options paid once
 // (MCP, the AI, the clients), and the full-screen launch of the MCP. Loaded
@@ -9,7 +10,7 @@ import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
 const EASE = [0.22, 1, 0.36, 1];
 const FILM = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4";
 
-export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, gap, promptCount, aiEdits, prices }) {
+export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, gap, tag, promptCount, aiEdits, prices }) {
   const priceOf = (id) => (id === "mcp" ? MCP_PRICE : prices[id] || 0);
   const OPTIONS = {
     mcp: {
@@ -372,5 +373,5 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     );
   }
 
-  return { OptionsPanel, OptionsSheet, McpLaunch };
+  return { OptionsPanel, OptionsSheet, McpLaunch, ...makeLaunches({ t, eur, tag, Icon, track, lang, currency, apiBase, apiError, useBuy, Pay, Added, prices, promptCount }) };
 }

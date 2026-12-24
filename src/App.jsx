@@ -176,6 +176,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Hovik — 3D Hypercar Dealership", category: "Landing Page", type: "Landing", file: "Hovik_3D_Hypercar_Dealership.md", demo: "https://galerie-movento.vercel.app/hovik/", preview: "https://movento.dev/prompt-assets/hovik/preview.mp4", tags: ["Gear Shift Car Slider", "Neon Tunnel Drive on Scroll", "Clickable 3D Showroom"], gradient: "from-[#08090b] via-[#ff6a24] to-[#12337e]" },
   { title: "Do Not Open — Android Behind the Glass", category: "Landing Page", type: "Landing", file: "Do_Not_Open_Android_Behind_The_Glass.md", demo: "https://galerie-movento.vercel.app/do-not-open/", preview: "https://movento.dev/prompt-assets/do-not-open/preview.mp4", tags: ["Cursor-Following 3D Android", "Foggy Glass You Can Wipe", "Hold-to-Shatter Pane"], gradient: "from-[#060507] via-[#ff4a2e] to-[#ffb54d]" },
   { title: "PLIP — Kids Raincoat Rail", category: "E-commerce", type: "Landing", file: "PLIP_Kids_Raincoat_Rail.md", demo: "https://galerie-movento.vercel.app/plip/", preview: "https://movento.dev/prompt-assets/plip/preview.mp4", tags: ["Swinging Hanger Rail", "Turning Coat Product View", "Add-to-Bag Size Picker"], gradient: "from-[#f4dccf] via-[#f2b630] to-[#f26b4f]" },
   { title: "NULLGRID — Holographic Forensics Console", category: "Landing Page", type: "Landing", file: "NULLGRID_Holographic_Forensics_Console.md", demo: "https://galerie-movento.vercel.app/nullgrid/", preview: "https://movento.dev/prompt-assets/nullgrid/preview.mp4", tags: ["Point-Cloud Holograms", "Live HUD Counters", "Glitch Case Switcher"], gradient: "from-[#050505] via-[#7fd6e8] to-[#ff4a2e]" },
@@ -592,6 +593,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Hovik_3D_Hypercar_Dealership.md",
   "Do_Not_Open_Android_Behind_The_Glass.md",
   "PLIP_Kids_Raincoat_Rail.md",
   "NULLGRID_Holographic_Forensics_Console.md",
@@ -2659,19 +2661,24 @@ const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).re
 // the account page, and to members as they arrive. In their own file, loaded
 // only when one of these is shown.
 let upsellKit = null;
-const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
+const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, tag: amountTag, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
 const UpsellOptions = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsPanel })));
 const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsSheet })));
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
+const LeadsLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.LeadsLaunch })));
+const LifetimeLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.LifetimeLaunch })));
 const upsellLeft = (held) => UPSELL_IDS.filter((id) => !(held || []).includes(id));
 
-// The options, offered to everyone with a paid access, less those they have:
-// the full-screen launch while the MCP is one of them, a sheet once it is not.
+// What who has paid is offered, full screen (src/Launches.jsx):
+//   lifetime  to who holds packs or a subscription, not lifetime;
+//   leads     "On trouve tes clients", to who has an access without it.
+// Who can be shown both gets one, then the other at the next visit. The other
+// options are on the account page, and the MCP behind its button in the bar.
 // By itself every time they come to the site: a new visit, a page read again,
 // the return to a tab left for half an hour. Not from one page of the site to
 // the next, which is the same visit, nor on the page read again because an
-// option was just bought. The "MCP" of the bar opens the launch on the MCP
-// whenever it is asked for.
+// option was just bought. The "MCP" of the bar opens its launch whenever it is
+// asked for.
 const MEMBER_OFFER_KEY = "movento_member_offer"; // this tab: "seen", or "bought" for the next page only
 const MEMBER_OFFER_AWAY = 30 * 60000;
 const memberOfferMark = (value) => { try { window.sessionStorage.setItem(MEMBER_OFFER_KEY, value); } catch { /* storage off */ } };
@@ -2691,34 +2698,55 @@ const memberArrives = (() => {
 })();
 let memberOffered = false; // on this page already
 const OPEN_MCP = "movento:open-mcp";
-function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200, onBought = () => window.location.reload() }) {
+const MEMBER_TURN_KEY = "movento_member_turn"; // the one shown last
+let mcpReady = 0; // the pages that can open the MCP's launch in place
+function MemberOffers({ email, held = [], fairUse = false, active, lifetime = null, delay = 1200, onBought = () => window.location.reload() }) {
   const [show, setShow] = useState("");
   const bought = useRef(false);
-  const left = upsellLeft(held);
-  const what = !active || !email || !left.length ? "" : left.includes("mcp") ? "launch" : "options";
+  const latest = useRef(lifetime);
+  latest.current = lifetime;
+  const member = Boolean(active && email);
+  const can = [lifetime?.quote ? "lifetime" : "", member && !held.includes("leads") ? "leads" : ""].filter(Boolean).join(" ");
+  const mcp = member && !held.includes("mcp");
+  const options = member && upsellLeft(held).length > 0;
+  const waiting = Boolean(lifetime?.pending);
   useEffect(() => {
-    if (!what) return undefined;
+    if (waiting || (!can && !options)) return undefined;
     let alive = true;
-    const open = async (how) => {
+    const open = async (name) => {
       // The first images in hand, so nothing appears half drawn.
-      await Promise.race([Promise.all([loadUpsell(), ...(what === "launch" ? SHOTS : SHOTS.slice(0, 10)).map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })]), new Promise((ok) => setTimeout(ok, 2500))]);
-      if (alive) setShow(what === "launch" ? how : what);
+      const shots = name === "lifetime" ? ["/prints/mur.webp", ...latest.current.mine] : name === "leads" ? ["/prints/ville.webp"] : name === "sheet" ? SHOTS.slice(0, 10) : SHOTS;
+      await Promise.race([Promise.all([loadUpsell(), ...shots.map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => {}); })]), new Promise((ok) => setTimeout(ok, 2500))]);
+      if (alive) setShow(name);
     };
     const asked = () => open("mcp");
-    window.addEventListener(OPEN_MCP, asked);
+    if (mcp) { mcpReady += 1; window.addEventListener(OPEN_MCP, asked); }
     let timer = 0;
-    // The links of the email to members open it too: ?options=1 on all of
-    // them, ?options=mcp on the MCP.
+    // The links of the emails open one of them: ?options=vie, =clients, =mcp,
+    // and =1 on all the options.
     const invited = new URLSearchParams(window.location.search).get("options");
+    const pick = () => {
+      if (invited === "mcp" && mcp) return "mcp";
+      if (invited === "1" && options) return mcp ? "all" : "sheet";
+      const list = can.split(" ").filter(Boolean);
+      if (invited === "vie" && list.includes("lifetime")) return "lifetime";
+      if (invited === "clients" && list.includes("leads")) return "leads";
+      let last = "";
+      try { last = window.localStorage.getItem(MEMBER_TURN_KEY) || ""; } catch { /* storage off */ }
+      return list.find((name) => name !== last) || list[0] || "";
+    };
     const offer = (wait) => {
       clearTimeout(timer);
       timer = setTimeout(function tryOpen() {
         // Not over a window the page opened first, nor over an open prompt.
         if (document.querySelector("[role=dialog][aria-modal=true]")) { timer = setTimeout(tryOpen, 1500); return; }
+        const name = pick();
         memberOffered = true;
         memberOfferMark("seen");
         if (invited) { const u = new URL(window.location.href); u.searchParams.delete("options"); window.history.replaceState(window.history.state, "", u); }
-        open(invited === "mcp" ? "mcp" : "all");
+        if (!name) return;
+        if (name === "lifetime" || name === "leads") try { window.localStorage.setItem(MEMBER_TURN_KEY, name); } catch { /* storage off */ }
+        open(name);
       }, wait);
     };
     if (!memberOffered && (invited || memberArrives())) offer(delay);
@@ -2726,19 +2754,22 @@ function MemberOffers({ email, held = [], fairUse = false, active, delay = 1200,
     const onTab = () => {
       if (document.hidden) { leftAt = Date.now(); return; }
       // Already up: it waited for them.
-      if (leftAt && Date.now() - leftAt > MEMBER_OFFER_AWAY && !document.querySelector("[data-mcp-launch],[data-member-upsell]")) offer(600);
+      if (leftAt && Date.now() - leftAt > MEMBER_OFFER_AWAY && !document.querySelector("[data-mcp-launch],[data-member-upsell],[data-member-launch]")) offer(600);
       leftAt = 0;
     };
     document.addEventListener("visibilitychange", onTab);
-    return () => { alive = false; clearTimeout(timer); window.removeEventListener(OPEN_MCP, asked); document.removeEventListener("visibilitychange", onTab); };
-  }, [what, delay]);
+    return () => { alive = false; clearTimeout(timer); if (mcp) { mcpReady -= 1; window.removeEventListener(OPEN_MCP, asked); } document.removeEventListener("visibilitychange", onTab); };
+  }, [can, mcp, options, waiting, delay]);
   if (!show) return null;
   // Something was bought: by default the page is read again, with it open.
   const close = () => { setShow(""); if (bought.current) { memberOfferMark("bought"); onBought(); } };
   const settled = (how) => { if (how === "added") bought.current = true; };
   return (
     <React.Suspense fallback={null}>
-      {show === "options" ? <OptionsSheet email={email} held={held} onClose={close} onSettled={settled} /> : <McpLaunch all={show === "all"} email={email} held={held} fairUse={fairUse} onClose={close} onSettled={settled} />}
+      {show === "lifetime" ? <LifetimeLaunch email={email} {...lifetime} onClose={close} />
+        : show === "leads" ? <LeadsLaunch email={email} onClose={close} onSettled={settled} />
+        : show === "sheet" ? <OptionsSheet email={email} held={held} onClose={close} onSettled={settled} />
+        : <McpLaunch all={show === "all"} email={email} held={held} fairUse={fairUse} onClose={close} onSettled={settled} />}
     </React.Suspense>
   );
 }
@@ -4173,6 +4204,8 @@ function MoventoPages() {
   const [myAddons, setMyAddons] = useState([]);
   // On a plan with a few prompts a day (the 3 months): said before the MCP is
   // bought, as it shares that count.
+  const [subscriber, setSubscriber] = useState(false); // pays by subscription, which lifetime can replace
+  const [accessKnown, setAccessKnown] = useState(false);
   const [fairUse, setFairUse] = useState(false);
   // On a seat of someone else's access: the options are theirs to buy.
   const [inTeam, setInTeam] = useState(false);
@@ -4420,6 +4453,8 @@ function MoventoPages() {
       setMyAddons(Array.isArray(data.addons) ? data.addons : []);
       setFairUse(Boolean(data.fairUse));
       setInTeam(Boolean(data.team));
+      setSubscriber(Boolean(data.subscriber));
+      setAccessKnown(true);
       setAskDiscovery(data.auth === "ok" && data.discovered === false && (Boolean(data.hasAccess) || (Array.isArray(data.owned) && data.owned.length > 0)));
 
       if (data.hasAccess) {
@@ -4614,18 +4649,39 @@ function MoventoPages() {
   }
 
 
+  // Holds packs and not the catalogue, or pays for it by subscription: lifetime
+  // is offered to them, at what it costs them.
+  const packEmail = !hasPremiumAccess && !trialActive && (ownedPrompts.size > 0 || promptCredits > 0) ? cleanEmail(accessEmail) : "";
+  const lifetimeAsk = useLifetimeQuote(packEmail || (hasPremiumAccess && !trialActive && !inTeam && subscriber ? cleanEmail(accessEmail) : ""));
+  const packUpgrade = packEmail ? lifetimeAsk.quote : null;
+  // Not while they have prompts to pick on the page made for it, nor back from
+  // a payment, nor when an email gave them a better price on this device.
+  const lifetimeOffer = useMemo(() => {
+    if (lifetimeAsk.pending) return { pending: true, mine: [] };
+    const quote = lifetimeAsk.quote;
+    if (!quote || backFromPaying || (isChoosePage && promptCredits > 0) || (emailPromoKey() && priceIn(EMAIL_PROMO.price, CURRENCY) < quote.price)) return null;
+    return {
+      quote,
+      count: packEmail ? ownedPrompts.size + promptCredits : 0,
+      mine: availablePrompts.filter((p) => ownedPrompts.has(p.file)).map(posterFor).filter(Boolean).slice(0, 10),
+      perDay: !packEmail && fairUse ? MONTHLY_DAILY_COPIES : 0,
+      later: LIFETIME_RISES ? priceIn(PRICE_LIFETIME_STANDARD, CURRENCY) - quote.credit : 0,
+    };
+  }, [lifetimeAsk.pending, lifetimeAsk.quote, packEmail, ownedPrompts, promptCredits, fairUse, backFromPaying, isChoosePage]);
+  // The bar's MCP button, on every page and from the first image of the next.
+  const isMember = hasPremiumAccess && !trialActive && (!inTeam || myAddons.includes("mcp")); // a guest of a team cannot buy it
+  useEffect(() => { if (accessKnown) rememberMember(isMember ? (myAddons.includes("mcp") ? "mcp" : "yes") : ""); }, [accessKnown, isMember, myAddons]);
+
   if (isAdminPage) return <AdminLeadsPage />;
   if (LEGAL_PATHS.has(legalPath)) return <LegalRoute page={legalPath.slice(1)} />;
   // On every page a member comes to. Not when back from paying for an option
   // (?paid=), nor on /success, which waits for the access to open.
-  const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} />;
+  const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} lifetime={lifetimeOffer} />;
   const withOffers = (page) => <>{page}{memberOffers}</>;
-  // Holds packs and not the catalogue: lifetime costs them the difference.
-  const packEmail = !hasPremiumAccess && !trialActive && (ownedPrompts.size > 0 || promptCredits > 0) ? cleanEmail(accessEmail) : "";
-  if (isPricingPage) return withOffers(<PricingPage packEmail={packEmail} />);
+  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} />);
   if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
   if (isTikTokPage) return withOffers(<TikTokPage />);
-  if (isChoosePage) return withOffers(<ChoosePromptsPage hasAccess={hasPremiumAccess && !trialActive} packEmail={packEmail} />);
+  if (isChoosePage) return withOffers(<ChoosePromptsPage hasAccess={hasPremiumAccess && !trialActive} packUpgrade={packUpgrade} />);
   if (isSubscriptionPage) return <SubscriptionPage />;
   if (isPaddleTestPage) return <PaddleTestPage />;
   if (isSuccessPage) return <SuccessPage />;
@@ -4635,7 +4691,7 @@ function MoventoPages() {
   if (isLeadsPage) return withOffers(<LeadsPage />);
   if (isAiPage) return withOffers(<AiPage />);
   if (isCustomPage) return withOffers(<CustomPage />);
-  if (isAccountPage) return withOffers(<AccountPage packEmail={packEmail} />);
+  if (isAccountPage) return withOffers(<AccountPage packEmail={packEmail} packUpgrade={packUpgrade} />);
   if (isUpgradePage) return <UpgradePage />;
   if (isStartPage) return <StartQuiz />;
   if (promptGone && legalPath.startsWith("/prompt/")) return <NotFoundPage prompt />;
@@ -4710,7 +4766,7 @@ function MoventoPages() {
           </motion.div>
         )}
       </AnimatePresence>
-      <SiteNav query={query} setQuery={setQuery} member={hasPremiumAccess && !trialActive} hasMcp={myAddons.includes("mcp")} />
+      <SiteNav query={query} setQuery={setQuery} />
       {memberOffers}
       <DiscoveryPrompt active={askDiscovery && !trialActive} />
 
@@ -5511,30 +5567,40 @@ async function shrinkImage(file) {
 // by itself when the quote asks for it).
 function UpgradePage() {
   return (
-    <AddonPage title={t("Go lifetime,", "Passe à vie,")} tail={t("pay only the difference.", "paie seulement la différence.")} lede={t("What you paid for your packs comes off the lifetime price. You keep the prompts you already chose.", "Ce que tu as payé pour tes packs est déduit du prix de l'accès à vie. Tu gardes les prompts déjà choisis.")}>
+    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. What you paid for your packs comes off the price, and your subscription stops.", "Tous les prompts pour toujours, payés une fois. Ce que tu as payé en packs est déduit, et ton abonnement s'arrête.")}>
       {(email) => <UpgradeOffer email={email} />}
     </AddonPage>
   );
 }
 
-// Lifetime for who holds packs, less what the packs cost: asked for only when
-// the site already knows they hold some, which also means they are signed in.
-// null until it is known, and when there is nothing to take off. Its amounts
-// come in the visitor's own currency: amountTag, never eur, which would convert
-// them a second time.
-function usePackUpgrade(email) {
-  const [quote, setQuote] = useState(null);
+// What lifetime costs who holds packs (less what the packs cost) or has a
+// subscription (which then stops): asked for only when the site already knows
+// they do, which also means they are signed in. Kept ten minutes for the tab.
+// Its amounts come in the visitor's own currency: amountTag, never eur, which
+// would convert them a second time.
+const LIFETIME_QUOTE_KEY = "movento_lifetime_quote";
+function useLifetimeQuote(email) {
+  const [state, setState] = useState({ for: "", quote: null });
   useEffect(() => {
-    setQuote(null);
     if (!email) return undefined;
+    const id = `${email}|${CURRENCY}`;
+    try {
+      const kept = JSON.parse(window.sessionStorage.getItem(LIFETIME_QUOTE_KEY));
+      if (kept?.id === id && Date.now() - kept.at < 600000) { setState({ for: email, quote: kept.quote }); return undefined; }
+    } catch { /* asked again */ }
     let live = true;
+    const done = (quote) => {
+      if (!live) return;
+      setState({ for: email, quote });
+      try { window.sessionStorage.setItem(LIFETIME_QUOTE_KEY, JSON.stringify({ id, at: Date.now(), quote })); } catch { /* storage off */ }
+    };
     fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY }) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (live && d?.credit > 0 && d.price > 0) setQuote(d); })
-      .catch(() => {});
+      .then((d) => done(d?.price > 0 && (d.credit > 0 || d.subscription) ? d : null))
+      .catch(() => { if (live) setState({ for: email, quote: null }); });
     return () => { live = false; };
   }, [email]);
-  return quote;
+  return { pending: Boolean(email) && state.for !== email, quote: email && state.for === email ? state.quote : null };
 }
 function PackUpgrade({ quote, from, className = "" }) {
   if (!quote) return null;
@@ -5586,7 +5652,7 @@ function UpgradeOffer({ email }) {
   if (quote.signIn) return <div className={box}><p className="text-[15px] leading-6 text-white/65">{t("Sign in to see your price.", "Connecte-toi pour voir ton prix.")}</p><p className="mt-2 break-all text-sm font-medium text-white">{email}</p>{other}</div>;
   if (quote.already) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("This email already has lifetime access.", "Cet email a déjà l'accès à vie.")}</p><a href="/" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Open the prompts", "Voir les prompts")}</a></div>;
   if (quote.error) return <div className={box}><p role="alert" className="text-[15px] leading-6 text-white/75">{quote.error}</p>{quote.contact && <a href={supportUrl()} className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("Write to us", "Nous écrire")}</a>}{other}</div>;
-  if (!quote.credit) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("No pack paid with this email was found.", "Aucun pack payé avec cet email n'a été trouvé.")}</p><p className="mt-2 text-sm text-white/50">{t("Lifetime access is at the price shown on the pricing page.", "L'accès à vie est au prix affiché sur la page Tarifs.")}</p><a href="/pricing" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("See pricing", "Voir les tarifs")}</a>{other}</div>;
+  if (!quote.credit && !quote.subscription) return <div className={box}><p className="text-[15px] leading-6 text-white/75">{t("No pack paid with this email was found.", "Aucun pack payé avec cet email n'a été trouvé.")}</p><p className="mt-2 text-sm text-white/50">{t("Lifetime access is at the price shown on the pricing page.", "L'accès à vie est au prix affiché sur la page Tarifs.")}</p><a href="/pricing" className="mt-5 inline-flex h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-black hover:bg-white/90">{t("See pricing", "Voir les tarifs")}</a>{other}</div>;
   const row = "flex items-baseline justify-between gap-4 py-2.5 text-[15px]";
   return (
     <div className={box}>
@@ -5596,6 +5662,7 @@ function UpgradeOffer({ email }) {
         {quote.packs.map((p, i) => (
           <div key={i} className={row}><dt className="text-white/60">{t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/55"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{amountTag(p.amount)}</dd></div>
         ))}
+        {quote.subscription?.stops && <div className={row}><dt className="text-white/60">{t("Your subscription", "Ton abonnement")}</dt><dd className="font-medium text-white">{t("stops, nothing more charged", "s'arrête, plus rien de prélevé")}</dd></div>}
         <div className={`${row} pt-4`}><dt className="font-semibold text-white">{t("You pay", "Tu paies")}</dt><dd className="text-2xl font-semibold tracking-tight text-white">{amountTag(quote.price)}</dd></div>
       </dl>
       <button type="button" onClick={pay} disabled={paying.loading} className="mt-6 flex w-full items-center justify-center rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-white/90 disabled:opacity-60">
@@ -6042,7 +6109,7 @@ function AccountContent({ email, pack = false }) {
         <motion.div {...rise(2)} id="mcp" className="scroll-mt-24">
           {held.includes("mcp") ? <McpPanel email={email} refresh={paid?.status} /> : null}
           {upsellLeft(held).length > 0 && (
-            <div className={held.includes("mcp") ? "mt-10" : ""}>
+            <div id="options" className={`scroll-mt-24 ${held.includes("mcp") ? "mt-10" : ""}`}>
               <div className="max-w-[560px] rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
                 <React.Suspense fallback={<div className="h-[400px]" />}><UpsellOptions key={held.join()} email={email} held={held} source="account" title={t("Add to your access.", "Ajoute à ton accès.")} onSettled={(how) => how === "added" && setTimeout(load, 2500)} /></React.Suspense>
               </div>
@@ -6222,8 +6289,7 @@ function PasswordChange() {
 // A second-rank action of the account page.
 const ACCOUNT_LINK = "inline-flex min-h-11 items-center text-[15.5px] text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-white";
 
-function AccountPage({ packEmail = "" }) {
-  const packUpgrade = usePackUpgrade(packEmail);
+function AccountPage({ packEmail = "", packUpgrade = null }) {
   return (
     <AddonPage wide title={t("My account.", "Mon compte.")} tail={t("Everything in one place.", "Tout au même endroit.")} lede={t("Your access, your options, and the ones you can add.", "Ton accès, tes options, et celles que tu peux ajouter.")}>
       {(email) => <>
@@ -7255,9 +7321,26 @@ function StickyOffer({ hidden }) {
 }
 
 // ---------------------------------------------------------------------------
-function SiteNav({ query, setQuery, searchLabel, member = false, hasMcp = false, countdown = true }) {
+// Whether this device belongs to a member, and one with the MCP: what the bar
+// needs on every page, before the page has asked.
+const NAV_MEMBER_KEY = "movento_nav_member";
+const navMember = () => { try { return getStoredAccessEmail() ? window.localStorage.getItem(NAV_MEMBER_KEY) || "" : ""; } catch { return ""; } };
+function rememberMember(value) {
+  if (navMember() === value) return;
+  try { if (value) window.localStorage.setItem(NAV_MEMBER_KEY, value); else window.localStorage.removeItem(NAV_MEMBER_KEY); } catch { return; }
+  window.dispatchEvent(new Event(NAV_MEMBER_KEY));
+}
+function SiteNav({ query, setQuery, searchLabel, countdown = true }) {
+  const [memberIs, setMemberIs] = useState(navMember);
+  useEffect(() => {
+    const again = () => setMemberIs(navMember());
+    window.addEventListener(NAV_MEMBER_KEY, again);
+    return () => window.removeEventListener(NAV_MEMBER_KEY, again);
+  }, []);
+  const member = Boolean(memberIs);
+  const hasMcp = memberIs === "mcp";
   // The MCP, for members: its launch when they do not have it, else its setup.
-  const openMcp = () => { track("nav_mcp"); if (hasMcp) window.location.assign("/account#mcp"); else window.dispatchEvent(new Event(OPEN_MCP)); };
+  const openMcp = () => { track("nav_mcp"); if (hasMcp) window.location.assign("/account#mcp"); else if (mcpReady) window.dispatchEvent(new Event(OPEN_MCP)); else window.location.assign("/account?options=mcp"); };
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(Boolean(query));
   const [draft, setDraft] = useState("");
@@ -7620,7 +7703,6 @@ function SuccessPage() {
   const [supportEarned, setSupportEarned] = useState(false);
   // The add-ons paid with the access (freelance kit, agency licence).
   const [addons, setAddons] = useState([]);
-  const [upsellDone, setUpsellDone] = useState(false);
   const [fairUse, setFairUse] = useState(false);
 
   // What Whop says happened. The embedded checkout sends every finished
@@ -7651,6 +7733,8 @@ function SuccessPage() {
     const params = new URLSearchParams(window.location.search);
     const fromUrl = params.get("email");
     if (fromUrl && !email) setEmail(fromUrl);
+    // What was just paid changes what lifetime costs.
+    try { window.sessionStorage.removeItem(LIFETIME_QUOTE_KEY); } catch { /* storage off */ }
     track("success_page_viewed", {
       fromCheckout: params.get("checkout_status") === "success" || Boolean(params.get("payment")),
       status: params.get("status") || "",
@@ -7797,7 +7881,7 @@ function SuccessPage() {
       {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
       {/* The MCP, shown to a new member once their access is open. */}
-      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => setUpsellDone(true)} />
+      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => {}} />
       <SiteNav countdown={false} />
 
       {paymentFailed ? (
@@ -7847,14 +7931,8 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {/* What the access can still be given, in one payment. */}
-        {status.ok && upsellLeft(addons).length > 0 && !upsellDone && (
-          <div className="mt-4 rounded-[24px] bg-[#101012] p-5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)] sm:p-7">
-            <React.Suspense fallback={<div className="h-[420px]" />}>
-              <UpsellOptions email={clean(email)} held={addons} source="success" title={t("Go faster.", "Va plus vite.")} onClose={() => setUpsellDone(true)} />
-            </React.Suspense>
-          </div>
-        )}
+        {/* The clients come up by themselves (MemberOffers); the rest is there. */}
+        {status.ok && upsellLeft(addons).length > 0 && <a href="/account#options" className="mt-4 flex min-h-[60px] items-center justify-between gap-4 border-y border-white/12 py-3 text-[16px] tracking-[-0.015em] text-white transition hover:text-white/75">{t("The options for your access", "Les options pour ton accès")} <Icon name="arrow" className="h-4 w-4 flex-none" /></a>}
 
         {/* Opened without the form (back from the payment with the email, or
             after the password step) and not answered there: the same question,
@@ -8041,8 +8119,7 @@ function useMore(total, step = 24) {
   return [count, <div key="more" ref={end} aria-hidden="true" />];
 }
 
-function ChoosePromptsPage({ hasAccess = false, packEmail = "" }) {
-  const packUpgrade = usePackUpgrade(packEmail);
+function ChoosePromptsPage({ hasAccess = false, packUpgrade = null }) {
   const [email, setEmail] = useState(getStoredAccessEmail);
   const [emailInput, setEmailInput] = useState(getStoredAccessEmail() || "");
   const [state, setState] = useState({ loading: true, credits: 0, owned: [], error: "" });
@@ -8711,8 +8788,7 @@ function cardPage() {
 // The names engraved on the card: every site of the library.
 const siteNames = () => [...new Set(availablePrompts.map((p) => p.title.split(/ [—–] |: /)[0].trim()))].filter((n) => n.length <= 22);
 
-function PricingPage({ packEmail = "" }) {
-  const packUpgrade = usePackUpgrade(packEmail);
+function PricingPage({ packUpgrade = null }) {
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
   // The Mensuel / Annuel switch: which of the two the card shows.
   const [billing, setBilling] = useState("month");

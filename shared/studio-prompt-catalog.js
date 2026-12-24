@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Hovik_3D_Hypercar_Dealership.md",
+    "title": "Hovik — 3D Hypercar Dealership",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/hovik/preview.mp4",
+    "tags": [
+      "Gear Shift Car Slider",
+      "Neon Tunnel Drive on Scroll",
+      "Clickable 3D Showroom"
+    ]
+  },
+  {
     "file": "Do_Not_Open_Android_Behind_The_Glass.md",
     "title": "Do Not Open — Android Behind the Glass",
     "category": "Landing Page",
