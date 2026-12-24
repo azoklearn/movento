@@ -176,6 +176,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Hovik — 3D Hypercar Dealership", category: "Landing Page", type: "Landing", file: "Hovik_3D_Hypercar_Dealership.md", demo: "https://galerie-movento.vercel.app/hovik/", preview: "https://movento.dev/prompt-assets/hovik/preview.mp4", tags: ["Gear Shift Car Slider", "Neon Tunnel Drive on Scroll", "Clickable 3D Showroom"], gradient: "from-[#08090b] via-[#ff6a24] to-[#12337e]" },
   { title: "Do Not Open — Android Behind the Glass", category: "Landing Page", type: "Landing", file: "Do_Not_Open_Android_Behind_The_Glass.md", demo: "https://galerie-movento.vercel.app/do-not-open/", preview: "https://movento.dev/prompt-assets/do-not-open/preview.mp4", tags: ["Cursor-Following 3D Android", "Foggy Glass You Can Wipe", "Hold-to-Shatter Pane"], gradient: "from-[#060507] via-[#ff4a2e] to-[#ffb54d]" },
   { title: "PLIP — Kids Raincoat Rail", category: "E-commerce", type: "Landing", file: "PLIP_Kids_Raincoat_Rail.md", demo: "https://galerie-movento.vercel.app/plip/", preview: "https://movento.dev/prompt-assets/plip/preview.mp4", tags: ["Swinging Hanger Rail", "Turning Coat Product View", "Add-to-Bag Size Picker"], gradient: "from-[#f4dccf] via-[#f2b630] to-[#f26b4f]" },
   { title: "NULLGRID — Holographic Forensics Console", category: "Landing Page", type: "Landing", file: "NULLGRID_Holographic_Forensics_Console.md", demo: "https://galerie-movento.vercel.app/nullgrid/", preview: "https://movento.dev/prompt-assets/nullgrid/preview.mp4", tags: ["Point-Cloud Holograms", "Live HUD Counters", "Glitch Case Switcher"], gradient: "from-[#050505] via-[#7fd6e8] to-[#ff4a2e]" },
@@ -592,6 +593,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Hovik_3D_Hypercar_Dealership.md",
   "Do_Not_Open_Android_Behind_The_Glass.md",
   "PLIP_Kids_Raincoat_Rail.md",
   "NULLGRID_Holographic_Forensics_Console.md",
