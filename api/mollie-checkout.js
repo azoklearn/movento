@@ -203,8 +203,9 @@ async function addonsCheckout(req, res, email) {
   }
 }
 
-// Upgrade from packs to lifetime (/upgrade): lifetime at today's price, less
-// what the email already paid for packs of prompts, net of refunds. Signed in
+// Upgrade to lifetime (/upgrade): lifetime at today's price, less what the
+// email already paid for packs of prompts and, with a subscription running,
+// less its last payment; both net of refunds. Signed in
 // as that email only (the amount says what they bought). What they paid is
 // read from Mollie, never from the request: the pack payments on the email's
 // Mollie customers and those recorded for it since (mollie:packpaid:<email>,
@@ -233,11 +234,27 @@ async function packsPaidBy(email, currency) {
     if (normalizeEmail(await r.get(`mollie:packdone:${p.id}`).catch(() => "")) !== email) continue;
     const paidIn = p.amount?.currency || "EUR";
     const left = Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0);
-    // Bought in one currency, upgraded in the other: at the site's rate.
-    const net = paidIn === currency ? left : currency === "USD" ? priceIn(left, "USD") : left / EUR_USD;
+    const net = inCurrency(left, paidIn, currency);
     if (net > 0) packs.push({ size, amount: Number(net.toFixed(2)), paidAt: p.paidAt || p.createdAt || null });
   }
   return packs.sort((a, b) => String(a.paidAt).localeCompare(String(b.paidAt)));
+}
+// A payment in the currency of the upgrade, at the site's rate if it was made
+// in the other one.
+const inCurrency = (amount, paidIn, currency) => (paidIn === currency ? amount : currency === "USD" ? priceIn(amount, "USD") : amount / EUR_USD);
+// The last payment of a running subscription, first or renewal: the one its
+// record was written from (api/_mollie.js). Without the options paid with it,
+// which stay. null when Mollie does not know it; a Mollie that does not answer
+// throws, so that no price is given that forgets it.
+async function lastSubscriptionPayment(record, currency) {
+  const id = String(record?.transactionId || "");
+  if (!/^tr_[A-Za-z0-9]+$/.test(id)) return null;
+  const p = await mollieApi(`/payments/${encodeURIComponent(id)}`).catch((error) => { if (error?.status === 404 || error?.status === 410) return null; throw error; });
+  if (p?.status !== "paid") return null;
+  const left = Number(p.amount?.value || 0) - Number(p.amountRefunded?.value || 0) - Number(p.amountChargedBack?.value || 0);
+  const plan = Number(p.metadata?.addons ? p.metadata.base || MOLLIE_PRICES[record.kind] : p.amount?.value) || 0;
+  const net = inCurrency(Math.min(left, plan), p.amount?.currency || "EUR", currency);
+  return net > 0 ? { amount: Number(net.toFixed(2)), paidAt: p.paidAt || p.createdAt || null } : null;
 }
 async function upgradeQuote(email, currency) {
   if (RETIRED_PLANS.has("lifetime") || checkoutProviderFor("lifetime") !== "mollie" || !mollieReady()) return { status: 410, body: { error: "L'accès à vie n'est pas en vente en ce moment.", errorEn: "Lifetime access is not on sale right now." } };
@@ -245,16 +262,16 @@ async function upgradeQuote(email, currency) {
   if (record?.kind === "lifetime") return { status: 409, body: { already: true, error: "Tu as déjà l'accès à vie.", errorEn: "You already have lifetime access." } };
   // A subscription of this site stops with the purchase (grantLifetime,
   // api/_mollie.js); one billed elsewhere would keep charging, so that switch
-  // is done by hand. What the subscription cost is not taken off: it paid for
-  // the time already had.
+  // is done by hand.
   const running = record?.type === "subscription" && !(Date.parse(record.accessUntil || "") < Date.now()) ? record : null;
   if (running && running.provider !== "mollie") return { status: 409, body: { error: "Ton email a un abonnement en cours : écris-nous, on passe ton accès à vie à la main.", errorEn: "Your email has a running subscription: write to us and we will switch you to lifetime by hand.", contact: true } };
   const lifetime = priceIn(MOLLIE_PRICES.lifetime, currency);
   const packs = await packsPaidBy(email, currency);
-  const credit = Number(packs.reduce((sum, p) => sum + p.amount, 0).toFixed(2));
+  const last = running ? await lastSubscriptionPayment(running, currency) : null;
+  const credit = Number((packs.reduce((sum, p) => sum + p.amount, 0) + (last?.amount || 0)).toFixed(2));
   const price = Number((lifetime - credit).toFixed(2));
   if (credit > 0 && price < UPGRADE_MIN) return { status: 409, body: { error: "Écris-nous : on passe ton accès à vie à la main.", errorEn: "Write to us: we will switch your access to lifetime by hand.", contact: true } };
-  return { status: 200, body: { lifetime, credit, price, packs, ...(running ? { subscription: { kind: running.kind, until: running.accessUntil || null, stops: !running.cancelScheduled } } : {}) } };
+  return { status: 200, body: { lifetime, credit, price, packs, ...(running ? { subscription: { kind: running.kind, until: running.accessUntil || null, stops: !running.cancelScheduled, paid: last?.amount || 0, paidAt: last?.paidAt || null } } : {}) } };
 }
 async function upgradeCheckout(req, res, email, { pay }) {
   if (!looksLikeEmail(email)) return res.status(400).json({ error: "Entre une adresse email valide.", errorEn: "Enter a valid email address." });
