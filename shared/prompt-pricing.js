@@ -2,11 +2,12 @@
 // 3 months (PRICE_QUARTER, 3 prompt copies a day) and the prompt packs
 // (PACK_PRICES). The month and the year are off sale; subscribers keep
 // renewing at the price they took.
-// Lifetime is a Christmas offer at 145 € until 25 December 2026 included,
-// then 399 €: a real rise, announced on the page (lifetimePriceRises).
+// Lifetime is a Christmas offer at 199 € (145 € until the night of the 24th)
+// until 25 December 2026 included, then 399 €: a real rise, announced on the
+// page (lifetimePriceRises).
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
-export const PRICE_LIFETIME_CHRISTMAS = 145;
+export const PRICE_LIFETIME_CHRISTMAS = 199;
 export const PRICE_LIFETIME_STANDARD = 399;
 // The 3 months, renewed every 3 months, with fair use (3 prompt copies a day).
 export const PRICE_QUARTER = 99;
