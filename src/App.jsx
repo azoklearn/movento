@@ -3979,7 +3979,7 @@ function runSelfTests() {
     console.assert(FEATURED_TERM?.id === "m1" && FEATURED_OFFER.price === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the bar quotes the month, and no Christmas offer is shown");
   } else {
     console.assert(validatePlanId("lifetime") && !validatePlanId("m1") && !validatePlanId("m12") && validatePlanId("m3") && validatePlanId("lifetime_plus") === LIFETIME_PLUS_ON_SALE && visiblePlans.map((plan) => plan.id).sort().join() === ["lifetime", "m3", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].sort().join(), "lifetime and the 3 months are on sale");
-    console.assert(termOf("m3").price === 99 && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "the 3 months at 99 €, with fair use");
+    console.assert(termOf("m3").price === 129 && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "the 3 months at 129 €, with fair use");
     console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:49,5:99,10:149", "the packs of 2, 5 and 10 prompts at 49, 99 and 149 €");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
     console.assert(PRICE_LIFETIME === (LIFETIME_RISES ? 199 : 399), "lifetime price follows the holiday offer");

@@ -780,7 +780,7 @@ export async function fairUseRefusal(email, file) {
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
 // lifetime: 199 € → 189 €.
-// 3 months: 99 € → 80 €.
+// 3 months: 129 € → 110 €.
 export const DOWNSELL = { m1: 5, m3: 19, m12: 10, lifetime: 10 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
