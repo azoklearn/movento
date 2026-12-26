@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { MoventoLoader, MoventoLogo } from "./brand.jsx";
 import ChromeRibbons from "./ChromeRibbons.jsx";
 import PricingInfinity from "./PricingInfinity.jsx";
-import Sheet, { SHOTS } from "./Sheet.jsx";
+import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
+import UnlockWindow from "./UnlockWindow.jsx";
 import PromptSheet from "./PromptSheet.jsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { loadWhop } from "@whop/elements";
@@ -2949,6 +2950,26 @@ async function openPackCheckout(id) {
   window.location.assign(d.checkoutUrl);
 }
 
+// Lifetime, straight to Mollie's page, from the window a locked prompt opens.
+// `upgrade`: what it costs whoever paid for packs (useLifetimeQuote), charged
+// by the same rules as /upgrade, to the signed-in email only.
+async function openLifetimeCheckout(upgrade, email) {
+  track("checkout_started", { plan: "lifetime", source: "unlock_window", ...refProps() });
+  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
+  const order = upgrade
+    ? { action: "upgrade", email, lang, currency: CURRENCY }
+    : { lang, currency: CURRENCY, visitor: visitorId(), plan: "lifetime", ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(testCode() ? { code: testCode() } : {}) };
+  const failed = t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
+  const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(order) }).catch(() => { throw new Error(failed); });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, failed));
+  // Dearer than the window said (the offer ended meanwhile): shown first.
+  if (upgrade && d.price > upgrade.price) { window.location.assign("/upgrade"); return; }
+  track("checkout_opened_on_mollie", { plan: "lifetime", addons: "none" });
+  if (!upgrade) rememberStartedPayment(d.claim, "lifetime");
+  window.location.assign(d.checkoutUrl);
+}
+
 function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 py-20 md:grid-cols-[1fr_minmax(0,22rem)] md:gap-14 lg:px-8" }) {
   const [pick, setPick] = useState(PROMPT_PACKS[0]);
   const [busy, setBusy] = useState(false);
@@ -3528,23 +3549,14 @@ function PromptOnPhone({ item, index = 0, count = 1, onStep, onClose, onCopy, co
 function PromptWindow({ item, onClose, onCopy, copied, access, live, aiEmail, aiOffer }) {
   const ref = useRef(null);
   const [aiOpen, setAiOpen] = useState(false);
+  // The page behind stays where it is and does not scroll under the window.
+  usePageLock();
   useEffect(() => {
-    // The page behind stays where it is and does not scroll under the window;
-    // the scrollbar's width is kept so nothing shifts sideways.
-    const html = document.documentElement;
-    const prev = { overflow: html.style.overflow, pad: html.style.paddingRight };
-    const bar = window.innerWidth - html.clientWidth;
-    html.style.overflow = "hidden";
-    if (bar > 0) html.style.paddingRight = `${bar}px`;
     ref.current?.focus({ preventScroll: true });
-    // While the AI panel is open, Escape closes that panel, not the prompt.
-    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel]")) onClose(); };
+    // While a window is open over this one, Escape closes that one.
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel], [data-unlock]")) onClose(); };
     window.addEventListener("keydown", onKey);
-    return () => {
-      html.style.overflow = prev.overflow;
-      html.style.paddingRight = prev.pad;
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.file]);
 
@@ -3623,6 +3635,32 @@ function PromptWindow({ item, onClose, onCopy, copied, access, live, aiEmail, ai
     </motion.div>
     </motion.div>,
     document.body,
+  );
+}
+
+// The window a locked prompt's button opens over it (src/UnlockWindow.jsx), with
+// what lifetime costs this visitor now. `upgrade`: their own price, once they
+// paid for packs; `asking` while the server works it out.
+const UNLOCK_HERE = Boolean(lifetimePlan) && CHECKOUT_PROVIDER_PUBLIC === "mollie";
+function Unlock({ item, upgrade, asking, email, onClose }) {
+  // The page can have been open since before the price rose.
+  const [rises, setRises] = useState(() => LIFETIME_RISES && lifetimePriceRises());
+  useEffect(() => {
+    if (!rises) return undefined;
+    const timer = window.setTimeout(() => setRises(false), Math.max(0, LIFETIME_PROMO_END - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [rises]);
+  const under = testCode() && !upgrade ? t("Test code: charged €1 at checkout", "Code de test : 1 € au paiement")
+    : upgrade ? t(`${amountTag(upgrade.lifetime)} less the ${amountTag(upgrade.credit)} of your ${upgrade.packs?.length > 1 ? "packs" : "pack"}`, `${amountTag(upgrade.lifetime)} moins les ${amountTag(upgrade.credit)} de ${upgrade.packs?.length > 1 ? "tes packs" : "ton pack"}`)
+    : rises ? <>{t(`${eur(PRICE_LIFETIME_STANDARD)} from January 2`, `${eur(PRICE_LIFETIME_STANDARD)} dès le 2 janvier`)}{"\u00a0· "}<span className="whitespace-nowrap">{t("", "encore ")}<span className="text-white"><PromoTimeLeftInline end={LIFETIME_PROMO_END} /></span>{t(" left", "")}</span></>
+    : t("No subscription", "Sans abonnement");
+  const smallest = Math.min(...PROMPT_PACKS.map((p) => p.price));
+  return (
+    <UnlockWindow t={t} Icon={Icon} name={item.title.split(" — ")[0]} count={availablePrompts.length} refundDays={LEGAL.refundDays} onClose={onClose}
+      design={{ poster: posterFor(item), ratio: posterRatio(item) || PREVIEW_RATIO, position: item.previewPosition, video: isVideoPreview(item.preview) && !STILLS_ONLY ? item.preview : "", image: isImagePreview(item.preview) ? item.preview : "", drawn: <GeneratedPreview item={item} /> }}
+      price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
+      offers={{ href: `/pricing?from=${encodeURIComponent(slugify(item.title))}`, label: PROMPT_PACKS_ON_SALE ? t(`Or 3 months at ${eur(termOf("m3").price)}, or a pack from ${eur(smallest)}`, `Ou 3 mois à ${eur(termOf("m3").price)}, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
+      pay={() => openLifetimeCheckout(upgrade, email)} />
   );
 }
 
@@ -4220,6 +4258,18 @@ function MoventoPages() {
   const [leadSubmitting, setLeadSubmitting] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [previewItem, setPreviewItem] = useState(null); // prompt preview popup
+  // The locked prompt whose offer is open (Unlock), over its popup. An entry of
+  // its own in the history: "back" closes it and leaves the popup, and coming
+  // back from the payment or from /pricing finds it open again.
+  const [unlockItem, setUnlockItem] = useState(null);
+  const openUnlock = (item) => {
+    window.history.pushState({ unlock: true }, "");
+    setUnlockItem(item);
+  };
+  const closeUnlock = () => {
+    setUnlockItem(null);
+    if (window.history.state?.unlock) window.history.back();
+  };
 
   // Each prompt still has its own /prompt/<slug> address, so the URL bar can be
   // shared even without a copy button. Opening the popup pushes that URL and
@@ -4252,7 +4302,9 @@ function MoventoPages() {
   useEffect(() => {
     const syncFromUrl = () => {
       const slug = (window.location.pathname.match(/^\/prompt\/([^/?#]+)/) || [])[1];
-      setPreviewItem(slug ? availablePrompts.find((p) => slugify(p.title) === decodeURIComponent(slug).toLowerCase()) || null : null);
+      const item = slug ? availablePrompts.find((p) => slugify(p.title) === decodeURIComponent(slug).toLowerCase()) || null : null;
+      setPreviewItem(item);
+      setUnlockItem(UNLOCK_HERE && window.history.state?.unlock ? item : null);
     };
     syncFromUrl();
     window.addEventListener("popstate", syncFromUrl);
@@ -4578,10 +4630,11 @@ function MoventoPages() {
 
     if (!isFree && !hasPremiumAccess) {
       track("paywall_shown", { prompt: item.title, category: item.category, ...refProps() });
-      // The offer lives on one page. A modal put a second, slightly different
-      // pricing surface in front of the buyer and left them on a page they then
-      // had to leave anyway.
-      window.location.assign(`/pricing?from=${encodeURIComponent(slugify(item.title))}`);
+      // The offer opens over the prompt (Unlock). The pricing page instead when
+      // lifetime cannot be paid from here, or when an email gave this device a
+      // better price, which that page shows.
+      if (!UNLOCK_HERE || emailPromoKey()) window.location.assign(`/pricing?from=${encodeURIComponent(slugify(item.title))}`);
+      else openUnlock(item);
       return;
     }
 
@@ -5005,6 +5058,7 @@ function MoventoPages() {
       </section>
 
       {!hasPremiumAccess && <StickyOffer hidden={Boolean(previewItem)} />}
+      {unlockItem && !hasPremiumAccess && !ownedPrompts.has(unlockItem.file) && !(promptCredits > 0) && <Unlock item={unlockItem} upgrade={packUpgrade} asking={lifetimeAsk.pending} email={packEmail} onClose={closeUnlock} />}
       <SiteFooter className="pb-24" />
     </main>
   );

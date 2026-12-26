@@ -10,16 +10,25 @@ export const SHOTS = Array.from({ length: 19 }, (_, i) => `/shots/${String(i).pa
 const SPRING = { type: "spring", stiffness: 420, damping: 40, mass: 0.9 };
 const EASE = [0.22, 1, 0.36, 1];
 
-// The page under a window: held still while any of them is open.
+// The page under a window: held still while any of them is open, and given back
+// as it was once the last one has closed, in whatever order they do.
+let held = 0;
+let asWas = null;
 export function usePageLock(on = true) {
   useEffect(() => {
     if (!on) return undefined;
     const html = document.documentElement;
-    const prev = { o: html.style.overflow, p: html.style.paddingRight };
-    const bar = window.innerWidth - html.clientWidth;
-    html.style.overflow = "hidden";
-    if (bar > 0) html.style.paddingRight = `${bar}px`;
-    return () => { html.style.overflow = prev.o; html.style.paddingRight = prev.p; };
+    if (!held) {
+      asWas = { o: html.style.overflow, p: html.style.paddingRight };
+      const bar = window.innerWidth - html.clientWidth;
+      html.style.overflow = "hidden";
+      if (bar > 0) html.style.paddingRight = `${bar}px`;
+    }
+    held += 1;
+    return () => {
+      held -= 1;
+      if (!held) { html.style.overflow = asWas.o; html.style.paddingRight = asWas.p; }
+    };
   }, [on]);
 }
 
@@ -45,7 +54,11 @@ export function PrintFan({ shots, className = "" }) {
   );
 }
 
-export default function Sheet({ onClose, label, children, shots, z = "z-[90]", width = "sm:max-w-[460px]", ...rest }) {
+// The sheets open, the last one on top: the keyboard is that one's alone.
+const stack = [];
+// tall: more of a phone's height, and the bottom edge left to its content (one
+// that keeps its button there).
+export default function Sheet({ onClose, label, children, shots, z = "z-[90]", width = "sm:max-w-[460px]", tall = false, ...rest }) {
   const still = useReducedMotion();
   const [phone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches);
   const panel = useRef(null);
@@ -79,7 +92,12 @@ export default function Sheet({ onClose, label, children, shots, z = "z-[90]", w
   }, [onClose]);
 
   useEffect(() => {
+    stack.push(panel);
+    return () => { stack.splice(stack.indexOf(panel), 1); };
+  }, []);
+  useEffect(() => {
     const key = (e) => {
+      if (stack[stack.length - 1] !== panel) return;
       if (e.key === "Escape") { e.stopPropagation(); close(); return; }
       if (e.key !== "Tab" || !panel.current) return;
       const all = [...panel.current.querySelectorAll("a[href],button:not([disabled]),input:not([disabled])")].filter((el) => el.offsetParent !== null);
@@ -106,7 +124,7 @@ export default function Sheet({ onClose, label, children, shots, z = "z-[90]", w
       >
         {shots && <PrintFan shots={shots} />}
         <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={{ outline: "none", borderRadius: phone ? "26px 26px 0 0" : 24 }}
-          className="relative z-10 max-h-[86dvh] overflow-y-auto overscroll-contain rounded-t-[26px] bg-[#101012] pb-[max(20px,env(safe-area-inset-bottom))] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_-20px_60px_rgba(0,0,0,0.5)] outline-none [scrollbar-width:none] sm:max-h-[90dvh] sm:rounded-[24px] sm:pb-2 sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_40px_100px_-20px_rgba(0,0,0,0.9)]">
+          className={`relative z-10 ${tall ? "max-h-[92dvh]" : "max-h-[86dvh] pb-[max(20px,env(safe-area-inset-bottom))] sm:pb-2"} overflow-y-auto overscroll-contain rounded-t-[26px] bg-[#101012] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_-20px_60px_rgba(0,0,0,0.5)] outline-none [scrollbar-width:none] sm:max-h-[90dvh] sm:rounded-[24px] sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_40px_100px_-20px_rgba(0,0,0,0.9)]`}>
           {/* The part a finger pulls the sheet down by. */}
           <div onPointerDown={(e) => phone && drag.start(e)} className="sticky top-0 z-10 -mb-3 grid h-8 touch-none place-items-center bg-[linear-gradient(#101012_60%,transparent)] sm:hidden"><span className="h-1 w-9 rounded-full bg-white/20" /></div>
           {typeof children === "function" ? children(close) : children}
