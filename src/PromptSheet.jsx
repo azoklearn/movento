@@ -73,7 +73,7 @@ export default function PromptSheet({ item, index, count, onStep, onClose, actio
   const step = (d) => { if (index + d < 0 || index + d >= count) return; setDir(d); onStep(d); body.current?.scrollTo({ top: 0 }); };
   useEffect(() => {
     const key = (e) => {
-      if (document.querySelector("[data-ai-panel]")) return;
+      if (document.querySelector("[data-ai-panel], [data-unlock]")) return;
       if (e.key === "Escape") close(); else if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", key);
