@@ -1455,8 +1455,7 @@ const plans = [
     name: t("Lifetime access", "Accès à vie"),
     subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
     price: eur(PRICE_LIFETIME),
-    // Nothing struck: 89 € was never charged. It is announced as the price
-    // from 26 December instead (nextPrice), at the same size.
+    // The price that takes effect when the holiday offer ends.
     nextPrice: LIFETIME_RISES ? eur(PRICE_LIFETIME_STANDARD) : undefined,
     nextWhen: t("From 2 January, lifetime access will cost", "À partir du 2 janvier, l'accès à vie coûtera"),
     deadline: LIFETIME_RISES ? LIFETIME_PROMO_END : undefined,
@@ -1467,7 +1466,7 @@ const plans = [
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
     billedNote: LIFETIME_RISES
-      ? t(`Buy before 2 January: you pay ${eur(PRICE_LIFETIME)} once and keep access for life, nothing more to pay.`, `Achète avant le 2 janvier : tu paies ${eur(PRICE_LIFETIME)} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`)
+      ? t(`During the offer you pay ${eur(PRICE_LIFETIME)} once and keep access for life, nothing more to pay.`, `Pendant l'offre, tu paies ${eur(PRICE_LIFETIME)} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`)
       : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
@@ -8615,7 +8614,7 @@ function PricingBanner({ onPick }) {
           <div className="pointer-events-auto flex w-full max-w-[600px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
               {/* The plan the page puts forward, priced exactly as its card is. */}
-              {MONTH_ONLY ? <>{t("Every prompt", "Tous les prompts")} · <span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")}</> : <>{LIFETIME_RISES && <span className="hidden sm:inline"><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </span>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span></>}{LIFETIME_RISES && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_STANDARD)} from 2 Jan.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 2 janvier`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
+              {MONTH_ONLY ? <>{t("Every prompt", "Tous les prompts")} · <span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")}</> : <>{LIFETIME_RISES && <span className="hidden sm:inline"><span className="font-semibold text-white">{t("Holiday offer", "Offre des fêtes")}</span> · </span>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span></>}{LIFETIME_RISES && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_STANDARD)} from 2 Jan.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 2 janvier`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
             </p>
             <button
               onClick={() => {
@@ -8794,6 +8793,11 @@ function cardPage() {
 const siteNames = () => [...new Set(availablePrompts.map((p) => p.title.split(/ [—–] |: /)[0].trim()))].filter((n) => n.length <= 22);
 
 function PricingPage({ packUpgrade = null }) {
+  useEffect(() => {
+    if (!LIFETIME_RISES) return undefined;
+    const timer = window.setTimeout(() => window.location.reload(), Math.max(0, LIFETIME_PROMO_END - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, []);
   const [checkoutPlan, setCheckoutPlan] = useState(null); // plan being purchased in the embedded overlay
   // The Mensuel / Annuel switch: which of the two the card shows.
   const [billing, setBilling] = useState("month");
@@ -8972,7 +8976,7 @@ function PricingPage({ packUpgrade = null }) {
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {LIFETIME_RISES
-              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/55">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/55">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)} <span className="text-white/55">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={CHRISTMAS_PROMO_END} /></span></span></>
+              ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/55">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/55">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 2 Jan.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 2 janvier`)} <span className="text-white/55">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={LIFETIME_PROMO_END} /></span></span></>
               : BLACK_FRIDAY
               ? <>Black Friday <span className="text-white/55">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`for life, ${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `à vie, ${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</>
 : LIFETIME_RETIRED
