@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { MoventoLoader, MoventoLogo } from "./brand.jsx";
 import ChromeRibbons from "./ChromeRibbons.jsx";
+import PricingInfinity from "./PricingInfinity.jsx";
 import Sheet, { SHOTS } from "./Sheet.jsx";
 import PromptSheet from "./PromptSheet.jsx";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8915,7 +8916,6 @@ function PricingPage({ packUpgrade = null }) {
         )}
       </AnimatePresence>
 
-      <div aria-hidden="true" className="pricing-grid pointer-events-none absolute inset-x-0 top-0 h-[900px]" />
       <div aria-hidden="true" className="pricing-light pointer-events-none absolute inset-x-0 top-0 h-[740px]" />
       <SiteNav countdown={!page.card} />
 
@@ -8973,7 +8973,8 @@ function PricingPage({ packUpgrade = null }) {
               : <><span className="font-semibold text-white">{eur(PRICE_QUARTER)}</span> {t("for 3 months", "pour 3 mois")} <span className="text-white/55">·</span> {t("or", "ou")} <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for life", "à vie")}</>}
           </span>
           )}
-          <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
+          <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[470] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
+            <PricingInfinity />
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
             {!MONTH_ONLY && fromOnboarding?.pour === "shop"

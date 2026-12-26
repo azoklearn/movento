@@ -4,33 +4,56 @@
 @source not "../templates";
 @source not "../docs";
 
-/* The pricing page's backdrop, in the premium monochrome (Dec 2026): a
-   faint white blueprint grid fading down, and a soft light from above. */
-.pricing-grid {
-  background-color: #050505;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
-  background-size: 72px 72px;
-  background-position: center top;
-  mask-image: radial-gradient(70% 60% at 50% 25%, #000 25%, transparent 80%);
-  -webkit-mask-image: radial-gradient(70% 60% at 50% 25%, #000 25%, transparent 80%);
-}
-
 .pricing-light {
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 50% 38% at 50% 0%, rgba(255, 255, 255, .09), transparent 75%);
+  background: radial-gradient(ellipse 52% 38% at 50% 0%, #ffffff12, transparent 75%);
 }
 
 .pricing-title {
+  position: relative;
+  text-shadow: 0 2px 20px #000b;
+}
+
+.pricing-title-accent {
+  color: transparent;
+  background: linear-gradient(115deg, #a5bfff, #eee9ff 48%, #ffbed6);
+  background-clip: text;
   text-shadow: none;
 }
 
-/* The second line of the pricing title, in the site's quiet grey (Dec 2026:
-   the pink neon went with the light, premium type). */
-.pricing-title-accent {
-  color: rgba(255, 255, 255, .5);
+/* Keep the light away from the copy. The origin follows the heading even
+   when a translated or personalised title takes up an extra line. */
+.pricing-infinity {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100vw, 2000px);
+  height: clamp(264px, 54vw, 720px);
+  max-width: none;
+  mask-image:
+    radial-gradient(ellipse 50% 51%, #0001 25%, #0003 39%, #000 68%, #000 85%, transparent 104%),
+    radial-gradient(ellipse 336px 128px at 50% calc(50% + 1em + 66px), transparent 50%, #0002 78%, #000);
+  mask-composite: intersect;
+}
+
+@media (max-width: 700px) {
+  .pricing-infinity {
+    top: 40%;
+    mask-image:
+      radial-gradient(ellipse 53% 54%, #0001 32%, #0003 54%, #000 79%, transparent 100%),
+      linear-gradient(transparent, #000 20%, #000 calc(50% + 0.9em), transparent calc(50% + 1.64em));
+  }
+}
+
+@media (max-width: 440px) {
+  .pricing-title:lang(en) { font-size: clamp(2rem, 9.3vw, 2.6rem); }
+}
+
+@media (forced-colors: active) {
+  .pricing-infinity { display: none; }
+  .pricing-title-accent { color: CanvasText; }
 }
 
 @theme {
