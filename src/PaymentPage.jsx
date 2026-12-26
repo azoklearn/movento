@@ -76,7 +76,9 @@ const loadMollie = (which) => (scripts[which] ||= new Promise((resolve, reject) 
   document.head.append(tag);
 }));
 
-// The four card fields. One set per page: Mollie allows one of each kind.
+// The four card fields. One set per page: Mollie allows one of each kind, and
+// keeps the listeners given to it through every mount. It only takes them once
+// a field is mounted, and says a field is open by taking a class off its box.
 const FIELDS = ["cardNumber", "expiryDate", "verificationCode", "cardHolder"];
 const TYPED = { base: { color: "#111111", fontSize: "17px", "::placeholder": { color: "#6e6e6b" } }, invalid: { color: "#b42318" } };
 let cardSet = null;
@@ -91,28 +93,42 @@ function useCard(config, locale, { onFail, onFixed }) {
     if (!id) return undefined;
     let alive = true;
     const mounted = [];
-    loadMollie("card").then((Mollie) => {
+    (async () => {
+      const Mollie = await loadMollie("card");
       if (!alive) return;
       if (!cardSet) {
         const mollie = Mollie(id, { locale, testmode: test });
         cardSet = { mollie, fields: FIELDS.map((name) => [name, mollie.createComponent(name, { styles: TYPED })]) };
-        for (const [name, field] of cardSet.fields) {
-          field.addEventListener("focus", () => cardSet.tell?.("focus", name));
-          field.addEventListener("blur", () => cardSet.tell?.("blur", name));
-          field.addEventListener("change", (e) => cardSet.tell?.("change", name, e.error && e.touched ? String(e.error) : ""));
-        }
       }
-      cardSet.tell = (what, name, error) => {
-        if (what === "change") { setErrors((now) => ({ ...now, [name]: error })); if (!error) onFixed(); }
-        else setOn((now) => (what === "focus" ? name : now === name ? "" : now));
+      cardSet.tell = (what, name, e) => {
+        if (what === "focus") { setOn(name); return; }
+        if (what === "blur") setOn((now) => (now === name ? "" : now));
+        setErrors((now) => ({ ...now, [name]: Boolean(e?.error && e.touched) }));
+        if (what === "change" && !e?.error) onFixed();
       };
       for (const [name, field] of cardSet.fields) { field.mount(boxes.current[name]); mounted.push(field); }
+      if (!cardSet.heard) {
+        cardSet.heard = true;
+        for (const [name, field] of cardSet.fields) for (const what of ["focus", "blur", "change"]) field.addEventListener(what, (e) => cardSet.tell(what, name, e));
+      }
+      // A field that never opens (an ad blocker, a strict network) would leave
+      // the buyer in front of empty boxes. Only the time they are on screen
+      // counts: browsers hold back what is further down the page.
+      let seen = 0;
+      while (FIELDS.some((name) => boxes.current[name]?.querySelector(".mollie-component--is-loading"))) {
+        if (seen > 10000) throw new Error("the card fields did not open");
+        await wait(200);
+        if (!alive) return;
+        const { top, bottom } = boxes.current.cardNumber.getBoundingClientRect();
+        if (bottom > 0 && top < window.innerHeight && document.visibilityState === "visible") seen += 200;
+      }
       setReady(true);
-    }).catch((error) => { if (alive) onFail(error); });
+    })().catch((error) => { if (alive) onFail(error); });
     return () => { alive = false; setReady(false); mounted.forEach((field) => { try { field.unmount(); } catch { /* already gone */ } }); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, test, locale]);
-  const box = (name) => ({ ref: (el) => { boxes.current[name] = el; }, className: "pay-field", "data-mollie": name, ...(on === name ? { "data-on": "" } : {}), ...(errors[name] ? { "data-bad": "" } : {}) });
+  // The id is what a label's `for` and Mollie both look for.
+  const box = (name) => ({ id: `pay-${name}`, ref: (el) => { boxes.current[name] = el; }, className: "pay-field", "data-mollie": name, ...(on === name ? { "data-on": "" } : {}), ...(errors[name] ? { "data-bad": "" } : {}) });
   return { box, errors, ready, token: () => cardSet.mollie.createToken() };
 }
 
@@ -234,6 +250,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   const [back, setBack] = useState(start.back);
   const emailField = useRef(null);
   const noteLine = useRef(null);
+  const form = useRef(null);
 
   const guess = () => {
     const euros = { lifetime: lifetimePromptPrice(), m3: PRICE_QUARTER, ...PACK_PRICES }[plan];
@@ -362,8 +379,19 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   };
   const noStart = t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
 
-  async function payByCard(event) {
-    event.preventDefault();
+  // Heard on the form itself: Enter in one of Mollie's fields reaches it as an
+  // event that does not bubble, which React's onSubmit never sees.
+  const submit = useRef(null);
+  submit.current = payByCard;
+  useEffect(() => {
+    const el = form.current;
+    if (!el) return undefined;
+    const onSubmit = (event) => { event.preventDefault(); submit.current(); };
+    el.addEventListener("submit", onSubmit);
+    return () => el.removeEventListener("submit", onSubmit);
+  }, [back]);
+
+  async function payByCard() {
     if (busy || total == null) return;
     if (elsewhere) { payElsewhere(); return; }
     const address = cleanEmail(email);
@@ -373,7 +401,8 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
     setNote(null);
     try {
       const { token, error } = await card.token();
-      if (error) { setBusy(""); setNote({ at: "card", text: String(error.message || t("Check your card details.", "Vérifie les numéros de ta carte.")) }); return; }
+      // A wrong field has already been told of; anything else is Mollie's.
+      if (error) { setBusy(""); setNote({ at: "card", text: noStart }); return; }
       const d = await ask("card", { ...order, total, email: address, cardToken: token });
       if (!d.next) { failed(d, noStart); return; }
       leave("card", d, address);
@@ -425,7 +454,11 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   const each = (price, size) => money(Math.round((price / size) * 100) / 100);
   const pay = total == null ? t("Pay", "Payer") : t(`Pay ${money(total)}`, `Payer ${money(total)}`);
   const slip = rightAddress(cleanEmail(email));
-  const cardError = card.errors.cardNumber || card.errors.expiryDate || card.errors.verificationCode || (note?.at === "card" && !card.errors.cardHolder ? note.text : "");
+  // Said in the site's own words rather than in Mollie's.
+  const cardError = card.errors.cardNumber ? t("Check the card number.", "Vérifie le numéro de la carte.")
+    : card.errors.expiryDate ? t("Check the expiry date.", "Vérifie la date d'expiration.")
+    : card.errors.verificationCode ? t("Check the security code.", "Vérifie le code de sécurité.")
+    : note?.at === "card" && !card.errors.cardHolder ? note.text : "";
 
   return (
     <main className="pay" data-pay={plan}>
@@ -479,7 +512,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
         </section>
 
         <section className="pay-right" aria-label={t("Payment", "Paiement")}>
-          <form className="pay-in" onSubmit={payByCard} noValidate>
+          <form ref={form} className="pay-in" noValidate>
             <h1>{t("Payment", "Paiement")}</h1>
             {note?.at === "top" && <p ref={noteLine} role="alert" className="pay-note" data-calm={note.calm ? "" : undefined}>{note.text}</p>}
             {elsewhere ? (
@@ -494,16 +527,16 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
                     : slip ? <>{t("Did you mean", "Tu voulais dire")} <button type="button" className="pay-link" onClick={() => setEmail(slip)}>{slip}</button>{t("?", " ?")}</>
                     : t("It is what opens your prompts.", "C'est lui qui ouvre tes prompts.")}
                 </p>
-                <span id="pay-card" className="pay-name">{t("Card", "Carte bancaire")}</span>
+                <label id="pay-card" className="pay-name" htmlFor="pay-cardNumber">{t("Card", "Carte bancaire")}</label>
                 <div className="pay-card" role="group" aria-labelledby="pay-card">
                   <div {...card.box("cardNumber")} />
                   <div {...card.box("expiryDate")} />
                   <div {...card.box("verificationCode")} />
                 </div>
                 {cardError && <p role="alert" className="pay-help">{cardError}</p>}
-                <span className="pay-name">{t("Name on the card", "Nom sur la carte")}</span>
+                <label className="pay-name" htmlFor="pay-cardHolder">{t("Name on the card", "Nom sur la carte")}</label>
                 <div {...card.box("cardHolder")} />
-                {card.errors.cardHolder && <p role="alert" className="pay-help">{card.errors.cardHolder}</p>}
+                {card.errors.cardHolder && <p role="alert" className="pay-help">{t("Enter the name written on the card.", "Écris le nom inscrit sur la carte.")}</p>}
               </>
             )}
             {quote?.renews && <p className="pay-fine" style={{ marginTop: 20 }}>{t(`${money(quote.renews.price)} every ${quote.renews.months} months. You stop whenever you like.`, `${money(quote.renews.price)} tous les ${quote.renews.months} mois. Tu arrêtes quand tu veux.`)}</p>}
