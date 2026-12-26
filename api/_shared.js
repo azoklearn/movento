@@ -779,7 +779,7 @@ export async function fairUseRefusal(email, file) {
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 145 € → 135 € (189 € → 179 € after Christmas).
+// lifetime: 199 € → 189 €.
 // 3 months: 99 € → 80 €.
 export const DOWNSELL = { m1: 5, m3: 19, m12: 10, lifetime: 10 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
@@ -982,7 +982,7 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: lifetime (145 € until Christmas, then 189 €) and the prompt packs
+// On sale: lifetime (199 €) and the prompt packs
 // (2, 5 or 10 prompts at PACK_PRICES). The month, the
 // year and the prompt packs are off sale; subscribers keep renewing, pack
 // buyers keep their prompts.
