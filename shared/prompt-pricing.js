@@ -11,7 +11,8 @@ export const PRICE_LIFETIME_STANDARD = 399;
 // Holiday offer ends 2 January 2027 at 02:00 Paris time.
 export const LIFETIME_PROMO_END = Date.parse("2027-01-02T02:00:00+01:00");
 // The 3 months, renewed every 3 months, with fair use (3 prompt copies a day).
-export const PRICE_QUARTER = 99;
+// 99 € until 26 December 2026; those subscribers keep renewing at 99 €.
+export const PRICE_QUARTER = 129;
 export const PRICE_MONTHLY = 19.99;
 export const PRICE_YEARLY = 149.99;
 // The prompt packs, paid once: the same figures on the card (src/App.jsx
