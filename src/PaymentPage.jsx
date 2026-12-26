@@ -80,12 +80,16 @@ const loadMollie = (which) => (scripts[which] ||= new Promise((resolve, reject) 
 // keeps the listeners given to it through every mount. It only takes them once
 // a field is mounted, and says a field is open by taking a class off its box.
 const FIELDS = ["cardNumber", "expiryDate", "verificationCode", "cardHolder"];
-const TYPED = { base: { color: "#111111", fontSize: "17px", "::placeholder": { color: "#6e6e6b" } }, invalid: { color: "#b42318" } };
+const TYPED = { base: { color: "#111111", fontSize: "17px", "::placeholder": { color: "rgba(0,0,0,0)" } }, invalid: { color: "#b42318" } };
 let cardSet = null;
-function useCard(config, locale, { onFail, onFixed }) {
+// `hints`: what an empty field shows. Mollie only has one for the date, so all
+// four are ours, laid over the field until something is typed.
+function useCard(config, locale, hints, { onFail, onFixed }) {
   const boxes = useRef({});
+  const tried = useRef(false); // a field left empty is only wrong once they pay
   const [ready, setReady] = useState(false);
   const [on, setOn] = useState("");
+  const [typed, setTyped] = useState({});
   const [errors, setErrors] = useState({});
   const id = config?.profileId || "";
   const test = Boolean(config?.testmode);
@@ -101,9 +105,10 @@ function useCard(config, locale, { onFail, onFixed }) {
         cardSet = { mollie, fields: FIELDS.map((name) => [name, mollie.createComponent(name, { styles: TYPED })]) };
       }
       cardSet.tell = (what, name, e) => {
+        if (typeof e?.dirty === "boolean") setTyped((now) => (Boolean(now[name]) === e.dirty ? now : { ...now, [name]: e.dirty }));
         if (what === "focus") { setOn(name); return; }
         if (what === "blur") setOn((now) => (now === name ? "" : now));
-        setErrors((now) => ({ ...now, [name]: Boolean(e?.error && e.touched) }));
+        setErrors((now) => ({ ...now, [name]: Boolean(e?.error && e.touched && (e.dirty || tried.current)) }));
         if (what === "change" && !e?.error) onFixed();
       };
       for (const [name, field] of cardSet.fields) { field.mount(boxes.current[name]); mounted.push(field); }
@@ -124,12 +129,12 @@ function useCard(config, locale, { onFail, onFixed }) {
       }
       setReady(true);
     })().catch((error) => { if (alive) onFail(error); });
-    return () => { alive = false; setReady(false); mounted.forEach((field) => { try { field.unmount(); } catch { /* already gone */ } }); };
+    return () => { alive = false; setReady(false); setTyped({}); mounted.forEach((field) => { try { field.unmount(); } catch { /* already gone */ } }); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, test, locale]);
   // The id is what a label's `for` and Mollie both look for.
-  const box = (name) => ({ id: `pay-${name}`, ref: (el) => { boxes.current[name] = el; }, className: "pay-field", "data-mollie": name, ...(on === name ? { "data-on": "" } : {}), ...(errors[name] ? { "data-bad": "" } : {}) });
-  return { box, errors, ready, token: () => cardSet.mollie.createToken() };
+  const box = (name) => ({ id: `pay-${name}`, ref: (el) => { boxes.current[name] = el; }, className: "pay-field", "data-mollie": name, "data-hint": typed[name] ? undefined : hints[name], ...(on === name ? { "data-on": "" } : {}), ...(errors[name] ? { "data-bad": "" } : {}) });
+  return { box, errors, ready, token: () => { tried.current = true; return cardSet.mollie.createToken(); } };
 }
 
 // Apple Pay and Google Pay. Mollie draws the buttons from a session that holds
@@ -137,6 +142,8 @@ function useCard(config, locale, { onFail, onFixed }) {
 // minutes, and they are drawn again from a new one. `open()` asks for it;
 // `shown` says which are switched on at Mollie, once known. The line under them
 // goes with them when this device has none.
+// Mollie says it is ready before its buttons have asked the device, and its
+// frame keeps 8 pixels when none can show: only its height, once settled, tells.
 const SESSION_LIFE = 13 * 60000;
 function Wallets({ shown, basket, locale, open, onPay, or }) {
   const place = useRef(null);
@@ -155,6 +162,8 @@ function Wallets({ shown, basket, locale, open, onPay, or }) {
     // On its way: neither the timer nor the clock below asks for another.
     clearTimeout(live.current.later);
     live.current.at = 0;
+    live.current.watch?.disconnect();
+    clearTimeout(live.current.settle);
     try {
       const [Mollie, session] = await Promise.all([loadMollie("wallets"), now.current.open()]);
       if (!mine()) return;
@@ -175,19 +184,28 @@ function Wallets({ shown, basket, locale, open, onPay, or }) {
       const slot = document.createElement("div");
       place.current.replaceChildren(slot);
       Object.assign(live.current, { at, component });
-      await component.mount(slot);
+      await Promise.race([component.mount(slot), wait(9000).then(() => { throw new Error("the buttons did not open"); })]);
       if (!mine()) return;
       setStale(false);
-      setState(slot.offsetHeight > 0 ? "ready" : "none");
+      const frame = slot.querySelector("iframe") || slot;
+      live.current.watch = new ResizeObserver(() => {
+        clearTimeout(live.current.settle);
+        if (frame.offsetHeight > 40) setState("ready");
+        else live.current.settle = setTimeout(stop.current, 900);
+      });
+      live.current.watch.observe(frame);
     } catch (error) {
       console.error("Apple Pay and Google Pay:", error);
-      if (mine()) setState("none");
+      if (mine()) stop.current();
     }
   };
+  // The card alone from now on: nothing is asked of Mollie for these again.
+  const stop = useRef(null);
+  stop.current ||= () => { end(live.current); live.current.over = true; setState("none"); };
 
   const first = useRef(true);
   useEffect(() => {
-    if (!any) return undefined;
+    if (!any || live.current.over) return undefined;
     if (first.current) { first.current = false; draw.current(); return undefined; }
     setStale(true);
     const later = live.current.later = setTimeout(() => draw.current(), 450);
@@ -197,16 +215,26 @@ function Wallets({ shown, basket, locale, open, onPay, or }) {
     const check = () => { if (document.visibilityState === "visible" && live.current.at && Date.now() - live.current.at > SESSION_LIFE) draw.current(); };
     const timer = setInterval(check, 30000);
     document.addEventListener("visibilitychange", check);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); live.current.turn += 1; live.current.component?.unmount().catch(() => {}); first.current = true; };
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", check); end(live.current); first.current = true; };
   }, []);
 
-  if ((shown && !any) || state === "none") return null;
+  if (shown && !any) return null;
   return (
-    <>
-      <div ref={place} className="pay-fast" data-state={state} data-stale={stale ? "" : undefined} />
-      <div className="pay-or">{or}</div>
-    </>
+    <div className="pay-quick" data-state={state} data-stale={stale ? "" : undefined}>
+      <div>
+        <div ref={place} className="pay-fast" />
+        <div className="pay-or">{or}</div>
+      </div>
+    </div>
   );
+}
+function end(live) {
+  live.turn = (live.turn || 0) + 1;
+  live.at = 0;
+  live.watch?.disconnect();
+  clearTimeout(live.later);
+  clearTimeout(live.settle);
+  live.component?.unmount().catch(() => {});
 }
 
 // The total counts up or down to its new figure.
@@ -353,7 +381,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [back]);
 
-  const card = useCard(elsewhere || back ? null : ways?.card, lang === "fr" ? "fr_FR" : "en_US", {
+  const card = useCard(elsewhere || back ? null : ways?.card, lang === "fr" ? "fr_FR" : "en_US", { cardNumber: "1234 1234 1234 1234", expiryDate: t("MM / YY", "MM / AA"), verificationCode: "CVC", cardHolder: "Nadia Benali" }, {
     onFail: (error) => { console.error("Card fields:", error); setElsewhere(true); },
     onFixed: () => setNote((now) => (now?.at === "card" ? null : now)),
   });
