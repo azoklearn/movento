@@ -165,7 +165,7 @@ export default function PricingCard({ t, eur, each, count, daily, refundDays, pr
           {group(FULL, isPack, t("Full access", "Accès complet"), isPack ? "life" : offer)}
           {packs.length > 0 && group(packs, !isPack, t("Prompt packs", "Packs de prompts"), isPack ? offer : lastPack.current, "pack")}
         </div>
-        {offer === "life" && secondsLeft > 0 && <p role="timer" style={{ textAlign: "center", fontSize: 12, margin: "8px 0", color: "#705321", fontWeight: 700 }}>{t("Holiday offer ends in", "Offre des fêtes · fin dans")} {Math.floor(secondsLeft / 86400)}j {String(Math.floor(secondsLeft % 86400 / 3600)).padStart(2, "0")}h {String(Math.floor(secondsLeft % 3600 / 60)).padStart(2, "0")}m {String(secondsLeft % 60).padStart(2, "0")}s</p>}
+        {offer === "life" && secondsLeft > 0 && <p role="timer" style={{ textAlign: "center", fontSize: 12, margin: "8px 0", color: "#4e4e54", fontWeight: 700 }}>{t("Limited offer ends in", "Offre limitée · fin dans")} {Math.floor(secondsLeft / 86400)}j {String(Math.floor(secondsLeft % 86400 / 3600)).padStart(2, "0")}h {String(Math.floor(secondsLeft % 3600 / 60)).padStart(2, "0")}m {String(secondsLeft % 60).padStart(2, "0")}s</p>}
         <dl aria-live="polite">
           <dt key={`t-${now.get[0]}`} className="pcard-sw">{now.get[0]}</dt>
           <dd key={`d-${offer}`} className="pcard-sw">{now.get[1]}</dd>
