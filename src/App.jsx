@@ -177,6 +177,10 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Reef Heron — Private Seaplane Fly-Through", category: "Landing Page", type: "Landing", file: "Reef_Heron_Private_Seaplane_Fly_Through.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/seaplane-cabin-flight.mp4", tags: ["3D Cabin Fly-Through", "Split-Flap Route Globe", "Lift-Off Roof Cutaway"], gradient: "from-[#1560C0] via-[#E8E9ED] to-[#C8102E]" },
+  { title: "loopwell — Crochet Bouquet Slider", category: "E-commerce", type: "Landing", file: "Loopwell_Crochet_Bouquet_Slider.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/bouquet-ribbon-slider.mp4", tags: ["Self-Playing Bouquet Slider", "Knitted Ribbon Wrap", "Scroll-Gathered Finale"], gradient: "from-[#a63c51] via-[#f7d3d2] to-[#7568a2]" },
+  { title: "Torvane — Big Wave Jet Ski Ride", category: "Hero Section", type: "Hero", file: "Torvane_Big_Wave_Jet_Ski_Ride.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/big-wave-rider.mp4", tags: ["Playable 3D Jet Ski", "Endless Giant Waves", "Live Crew & Spot Menus"], gradient: "from-[#0b2f4a] via-[#1f9a94] to-[#f2c230]" },
+  { title: "Auvane — 3D Hearing Aid Scroll Story", category: "E-commerce", type: "Landing", file: "Auvane_3D_Hearing_Aid_Scroll_Story.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/auvane-hearing-aids.mp4", tags: ["Opening Charging Case", "Exploded Glowing Core", "Touch Control Hotspots"], gradient: "from-[#1c1413] via-[#e3c8b4] to-[#d5d1cf]" },
   { title: "Hovik — 3D Hypercar Dealership", category: "Landing Page", type: "Landing", file: "Hovik_3D_Hypercar_Dealership.md", demo: "https://galerie-movento.vercel.app/hovik/", preview: "https://movento.dev/prompt-assets/hovik/preview.mp4", tags: ["Gear Shift Car Slider", "Neon Tunnel Drive on Scroll", "Clickable 3D Showroom"], gradient: "from-[#08090b] via-[#ff6a24] to-[#12337e]" },
   { title: "Do Not Open — Android Behind the Glass", category: "Landing Page", type: "Landing", file: "Do_Not_Open_Android_Behind_The_Glass.md", demo: "https://galerie-movento.vercel.app/do-not-open/", preview: "https://movento.dev/prompt-assets/do-not-open/preview.mp4", tags: ["Cursor-Following 3D Android", "Foggy Glass You Can Wipe", "Hold-to-Shatter Pane"], gradient: "from-[#060507] via-[#ff4a2e] to-[#ffb54d]" },
   { title: "PLIP — Kids Raincoat Rail", category: "E-commerce", type: "Landing", file: "PLIP_Kids_Raincoat_Rail.md", demo: "https://galerie-movento.vercel.app/plip/", preview: "https://movento.dev/prompt-assets/plip/preview.mp4", tags: ["Swinging Hanger Rail", "Turning Coat Product View", "Add-to-Bag Size Picker"], gradient: "from-[#f4dccf] via-[#f2b630] to-[#f26b4f]" },
@@ -594,6 +598,10 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Reef_Heron_Private_Seaplane_Fly_Through.md",
+  "Loopwell_Crochet_Bouquet_Slider.md",
+  "Torvane_Big_Wave_Jet_Ski_Ride.md",
+  "Auvane_3D_Hearing_Aid_Scroll_Story.md",
   "Hovik_3D_Hypercar_Dealership.md",
   "Do_Not_Open_Android_Behind_The_Glass.md",
   "PLIP_Kids_Raincoat_Rail.md",
