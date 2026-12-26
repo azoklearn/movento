@@ -46,9 +46,17 @@
 .pay h1 { margin-bottom: 18px; font-size: 30px; font-weight: 400; letter-spacing: -0.045em; line-height: 44px; }
 .pay-note { scroll-margin: 96px; margin-bottom: 20px; padding: 14px 16px; background: #fbeae6; font-size: 16px; line-height: 1.45; letter-spacing: -0.01em; color: #8f1d10; }
 .pay-note[data-calm] { background: #f1f1ee; color: #111; }
-.pay-fast { position: relative; min-height: 56px; }
-.pay-fast[data-state="loading"] { background: #f1f1ee; }
-.pay-fast[data-stale] { pointer-events: none; opacity: 0.4; }
+/* Apple Pay, Google Pay and the line under them, folded away when there are none. */
+.pay-quick { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s, visibility 0.3s; }
+.pay-quick > div { min-width: 0; min-height: 0; }
+.pay-quick[data-state="none"] { grid-template-rows: 0fr; visibility: hidden; }
+.pay-quick[data-state="none"] > div { overflow: hidden; }
+.pay-quick + .pay-name { margin-top: 0; }
+/* Mollie leaves 4 pixels around its buttons. */
+.pay-fast { display: flow-root; min-height: 48px; }
+.pay-fast > * { margin: -4px; }
+.pay-quick[data-state="loading"] .pay-fast { background: #f1f1ee; }
+.pay-quick[data-stale] .pay-fast { pointer-events: none; opacity: 0.4; }
 .pay-or { display: flex; align-items: center; gap: 16px; margin: 22px 0 18px; font-size: 14.5px; color: #5f5f5c; }
 .pay-or::before, .pay-or::after { content: ""; flex: 1; height: 1px; background: #dcdcd9; }
 .pay-name { display: block; margin: 16px 0 7px; font-size: 14.5px; font-weight: 500; letter-spacing: -0.01em; }
@@ -64,8 +72,9 @@ input.pay-field:focus, .pay-field[data-on] { position: relative; z-index: 1; out
 .pay-card > :first-child { grid-column: 1 / -1; }
 .pay-card > :nth-child(n + 2) { margin-top: -1px; }
 .pay-card > :nth-child(3) { width: calc(100% + 1px); margin-left: -1px; }
-/* Mollie puts its own box and frame inside. */
-.pay-field[data-mollie] { padding: 0; }
+/* Mollie puts its own box and frame inside, and we what goes in an empty field. */
+.pay-field[data-mollie] { position: relative; padding: 0; }
+.pay-field[data-hint]::before { content: attr(data-hint); position: absolute; top: 0; left: 16px; line-height: 54px; white-space: nowrap; color: #6e6e6b; pointer-events: none; }
 .pay-field .mollie-component { display: flex; align-items: center; height: 54px; padding: 0 16px; }
 .pay-field iframe { flex: 1; min-width: 0; }
 .pay-go { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 64px; margin-top: 22px; background: #111; font-size: 20px; font-weight: 500; letter-spacing: -0.025em; color: #fff; cursor: pointer; transition: background 0.2s; }
