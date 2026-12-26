@@ -13,7 +13,7 @@ import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/prici
 import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
+import { CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTERS from "./posters.json";
 import { applyPageMeta, isKnownPath } from "./pageMeta.js";
@@ -1458,8 +1458,8 @@ const plans = [
     // Nothing struck: 89 € was never charged. It is announced as the price
     // from 26 December instead (nextPrice), at the same size.
     nextPrice: LIFETIME_RISES ? eur(PRICE_LIFETIME_STANDARD) : undefined,
-    nextWhen: t("From 26 December, lifetime access will cost", "À partir du 26 décembre, l'accès à vie coûtera"),
-    deadline: LIFETIME_RISES ? CHRISTMAS_PROMO_END : undefined,
+    nextWhen: t("From 2 January, lifetime access will cost", "À partir du 2 janvier, l'accès à vie coûtera"),
+    deadline: LIFETIME_RISES ? LIFETIME_PROMO_END : undefined,
     // No struck price: see LIFETIME_RISE_AT.
     // No chip: struck against two years of the annual its reduction is small
     // beside the terms', and the card sells on "paid once" instead.
@@ -1467,7 +1467,7 @@ const plans = [
     // No per-day figure: the term it would divide by is the rest of your life.
     // The line the other cards use for their renewal says so instead.
     billedNote: LIFETIME_RISES
-      ? t(`Buy before 26 December: you pay ${eur(PRICE_LIFETIME)} once and keep access for life, nothing more to pay.`, `Achète avant le 26 décembre : tu paies ${eur(PRICE_LIFETIME)} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`)
+      ? t(`Buy before 2 January: you pay ${eur(PRICE_LIFETIME)} once and keep access for life, nothing more to pay.`, `Achète avant le 2 janvier : tu paies ${eur(PRICE_LIFETIME)} une seule fois et tu gardes l'accès à vie, rien d'autre à payer.`)
       : BLACK_FRIDAY
       ? t(`Black Friday · one payment, then ${eur(PRICE_LIFETIME_NEXT)} from 1 December`, `Black Friday · paiement unique, puis ${eur(PRICE_LIFETIME_NEXT)} dès le 1er décembre`)
       : t("One payment, no subscription", "Paiement unique, sans abonnement"),
@@ -1601,8 +1601,8 @@ function PromoCountdown({ end, className = "", festive = false }) {
   if (left.over) return null;
   const cells = [[left.d, t("days", "jours")], [pad2(left.h), t("hrs", "h")], [pad2(left.m), t("min", "min")], [pad2(left.s), t("sec", "s")]];
   return (
-    <div className={`rounded-[20px] p-4 ${festive ? "bg-[#071a13]/70 shadow-[inset_0_0_0_1px_rgba(229,200,132,0.26)]" : "bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"} ${className}`} role="timer" aria-label={t("Time left on the Christmas offer", "Temps restant sur la promo de Noël")}>
-      <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#e8d7aa]/70">{t("Christmas price ends in", "Prix de Noël encore pendant")}</p>
+    <div className={`rounded-[20px] p-4 ${festive ? "bg-[#071a13]/70 shadow-[inset_0_0_0_1px_rgba(229,200,132,0.26)]" : "bg-white/[0.04] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"} ${className}`} role="timer" aria-label={t("Time left on the offer", "Temps restant sur l’offre")}>
+      <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#e8d7aa]/70">{t("Offer ends in", "Offre valable encore")}</p>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {cells.map(([v, label]) => (
           <div key={label} className="rounded-xl bg-black/30 py-2.5 text-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
@@ -1647,7 +1647,7 @@ function ChristmasDecor() {
 function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
   // Lifetime during the Christmas offer: its own dress (fir green and wine,
   // a gold hairline, the garland, snow) and a gold button.
-  const festive = CHRISTMAS_PROMO && plan.id === "lifetime";
+  const festive = LIFETIME_RISES && plan.id === "lifetime";
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
   // The coloured button: on the plan put forward, or on the only plan there is.
@@ -1667,7 +1667,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false }) {
 
       {/* The gold Christmas badge sits above the title, so the title and its
           pill stay on one line as on the reference card. */}
-      {festive && <span className="mb-3 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full border border-[#eed99f]/35 bg-[#f7e1a3]/10 px-3 py-[3px] text-xs font-semibold text-[#fbe6b2]"><span aria-hidden="true">🎄</span>{t("Christmas offer", "Offre de Noël")}</span>}
+      {festive && <span className="mb-3 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full border border-[#eed99f]/35 bg-[#f7e1a3]/10 px-3 py-[3px] text-xs font-semibold text-[#fbe6b2]"><span aria-hidden="true">🎄</span>{t("Holiday offer", "Offre des fêtes")}</span>}
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="text-xl font-bold leading-7 text-[#F5F5F5]">{plan.name}</h2>
         {/* On the Christmas card the gold badge says it; only a personal one
@@ -3987,7 +3987,7 @@ function runSelfTests() {
     console.assert(termOf("m3").price === 99 && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "the 3 months at 99 €, with fair use");
     console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:49,5:99,10:149", "the packs of 2, 5 and 10 prompts at 49, 99 and 149 €");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === 199 && !LIFETIME_RISES, "lifetime is 199 €, with no rise announced");
+    console.assert(PRICE_LIFETIME === (LIFETIME_RISES ? 199 : 399), "lifetime price follows the holiday offer");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
@@ -8615,7 +8615,7 @@ function PricingBanner({ onPick }) {
           <div className="pointer-events-auto flex w-full max-w-[600px] items-center gap-3 rounded-full bg-[#0c0c0e]/85 py-2 pl-5 pr-2 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_24px_60px_-20px_rgba(0,0,0,1)] backdrop-blur-xl">
             <p className="min-w-0 flex-1 truncate text-[13px] text-white/60">
               {/* The plan the page puts forward, priced exactly as its card is. */}
-              {MONTH_ONLY ? <>{t("Every prompt", "Tous les prompts")} · <span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")}</> : <>{LIFETIME_RISES && <span className="hidden sm:inline"><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </span>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span></>}{LIFETIME_RISES && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_STANDARD)} from 26 Dec.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 26 déc.`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
+              {MONTH_ONLY ? <>{t("Every prompt", "Tous les prompts")} · <span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")}</> : <>{LIFETIME_RISES && <span className="hidden sm:inline"><span className="font-semibold text-white">{t("Christmas offer", "Promo de Noël")}</span> · </span>}<span className={BLACK_FRIDAY ? "hidden sm:inline" : ""}>{t("lifetime access", "accès à vie")} · </span><span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span></>}{LIFETIME_RISES && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_STANDARD)} from 2 Jan.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 2 janvier`)}</span>}{BLACK_FRIDAY && <span className="hidden sm:inline"> · {t(`${eur(PRICE_LIFETIME_NEXT)} from 1 Dec.`, `${eur(PRICE_LIFETIME_NEXT)} dès le 1er déc.`)}</span>}{tail ? <> · {tail}</> : null}
             </p>
             <button
               onClick={() => {
@@ -8937,7 +8937,8 @@ function PricingPage({ packUpgrade = null }) {
             <PricingCard
               t={t} eur={eur} each={(euros, n) => amountTag(priceIn(euros, CURRENCY) / n)} count={availablePrompts.length} daily={MONTHLY_DAILY_COPIES} refundDays={LEGAL.refundDays} names={siteNames()}
               prices={{ life: noelActive ? EMAIL_PROMO.price : welcomeActive ? PRICE_LIFETIME - 10 : PRICE_LIFETIME, m3: termOf("m3").price, packs: packsOnSale ? Object.fromEntries(PROMPT_PACKS.map((p) => [p.size, p.price])) : {} }}
-              lifeNote={noelActive ? t("your price until December 25", "jusqu'au 25 décembre") : LIFETIME_RISES ? t(`${eur(PRICE_LIFETIME_STANDARD)} on December 26`, `${String(eur(PRICE_LIFETIME_STANDARD)).replace(/\s?([€$])/, "\u00a0$1")} le 26 décembre`) : ""}
+              lifeNote={noelActive ? t("your price until December 25", "jusqu'au 25 décembre") : LIFETIME_RISES ? t(`${eur(PRICE_LIFETIME_STANDARD)} from January 2`, `${eur(PRICE_LIFETIME_STANDARD)} dès le 2 janvier`) : ""}
+              promoEnd={LIFETIME_RISES ? LIFETIME_PROMO_END : 0} originalLife={LIFETIME_RISES ? PRICE_LIFETIME_STANDARD : 0}
               from={fromPrompt ? { name: fromPrompt.title.split(/ [—–] /)[0], src: `/seo-img/${slugify(fromPrompt.title)}.webp` } : null}
               busy={Boolean(checkoutPlan)}
               onPick={(offer) => track("card_offer_picked", { offer })}

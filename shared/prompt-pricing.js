@@ -8,7 +8,9 @@
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
 export const PRICE_LIFETIME_CHRISTMAS = 199;
-export const PRICE_LIFETIME_STANDARD = 199;
+export const PRICE_LIFETIME_STANDARD = 399;
+// Holiday offer ends 2 January 2027 at 02:00 Paris time.
+export const LIFETIME_PROMO_END = Date.parse("2027-01-02T02:00:00+01:00");
 // The 3 months, renewed every 3 months, with fair use (3 prompt copies a day).
 export const PRICE_QUARTER = 99;
 export const PRICE_MONTHLY = 19.99;
@@ -20,8 +22,8 @@ export const PRICE_YEARLY = 149.99;
 export const PACK_PRICES = { pack2: 49, pack5: 99, pack10: 149 };
 export const MONTHLY_DAILY_COPIES = 3;
 export const christmasPromoActive = (now = Date.now()) => now < CHRISTMAS_PROMO_END;
-export const lifetimePriceRises = (now = Date.now()) => christmasPromoActive(now) && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;
-export const lifetimePromptPrice = (now = Date.now()) => christmasPromoActive(now) ? PRICE_LIFETIME_CHRISTMAS : PRICE_LIFETIME_STANDARD;
+export const lifetimePriceRises = (now = Date.now()) => now < LIFETIME_PROMO_END && PRICE_LIFETIME_CHRISTMAS !== PRICE_LIFETIME_STANDARD;
+export const lifetimePromptPrice = (now = Date.now()) => now < LIFETIME_PROMO_END ? PRICE_LIFETIME_CHRISTMAS : PRICE_LIFETIME_STANDARD;
 // Historic prompt add-ons remain usable for their owners; new sales are retired.
 export const PROMPT_ADDONS_ON_SALE = false;
 

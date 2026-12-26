@@ -44,9 +44,12 @@ const nbsp = "\u00a0";
 // `from`: { name, src }, the site of the prompt the visitor was copying;
 // `names`: every site's name, for the engraving; `onBuy(offer)` resolves once
 // the checkout is open, or throws with the message to show.
-export default function PricingCard({ t, eur, each, count, daily, refundDays, prices, lifeNote, from, names, onBuy, onPick, busy = false }) {
+export default function PricingCard({ t, eur, each, count, daily, refundDays, prices, lifeNote, promoEnd = 0, originalLife = 0, from, names, onBuy, onPick, busy = false }) {
   const packs = Object.keys(prices.packs || {});
   const [offer, setOffer] = useState("life");
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => { if (!promoEnd) return undefined; const timer = setInterval(() => setClock(Date.now()), 1000); return () => clearInterval(timer); }, [promoEnd]);
+  const secondsLeft = Math.max(0, Math.floor((promoEnd - clock) / 1000));
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState("");
   const stage = useRef(null);
@@ -146,7 +149,7 @@ export default function PricingCard({ t, eur, each, count, daily, refundDays, pr
       {list.map((id) => (
         <button key={id} type="button" role="radio" data-offer={id} aria-checked={id === chosen} tabIndex={!off && id === chosen ? 0 : -1} onClick={() => pick(id)}>
           <span>{texts[id].name}</span>
-          <strong>{euro(texts[id].price)}</strong>
+          <strong>{id === "life" && originalLife > 0 && secondsLeft > 0 && <s style={{ color: "#888", fontSize: ".65em", marginRight: 6 }}>{euro(originalLife)}</s>}{euro(texts[id].price)}</strong>
           <small>{texts[id].notes[0]}<br />{texts[id].notes[1]}</small>
         </button>
       ))}
@@ -162,6 +165,7 @@ export default function PricingCard({ t, eur, each, count, daily, refundDays, pr
           {group(FULL, isPack, t("Full access", "Accès complet"), isPack ? "life" : offer)}
           {packs.length > 0 && group(packs, !isPack, t("Prompt packs", "Packs de prompts"), isPack ? offer : lastPack.current, "pack")}
         </div>
+        {offer === "life" && secondsLeft > 0 && <p role="timer" style={{ textAlign: "center", fontSize: 12, margin: "8px 0", color: "#705321", fontWeight: 700 }}>{t("Holiday offer ends in", "Offre des fêtes · fin dans")} {Math.floor(secondsLeft / 86400)}j {String(Math.floor(secondsLeft % 86400 / 3600)).padStart(2, "0")}h {String(Math.floor(secondsLeft % 3600 / 60)).padStart(2, "0")}m {String(secondsLeft % 60).padStart(2, "0")}s</p>}
         <dl aria-live="polite">
           <dt key={`t-${now.get[0]}`} className="pcard-sw">{now.get[0]}</dt>
           <dd key={`d-${offer}`} className="pcard-sw">{now.get[1]}</dd>
