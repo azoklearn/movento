@@ -1,6 +1,50 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Reef_Heron_Private_Seaplane_Fly_Through.md",
+    "title": "Reef Heron — Private Seaplane Fly-Through",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/seaplane-cabin-flight.mp4",
+    "tags": [
+      "3D Cabin Fly-Through",
+      "Split-Flap Route Globe",
+      "Lift-Off Roof Cutaway"
+    ]
+  },
+  {
+    "file": "Loopwell_Crochet_Bouquet_Slider.md",
+    "title": "loopwell — Crochet Bouquet Slider",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/bouquet-ribbon-slider.mp4",
+    "tags": [
+      "Self-Playing Bouquet Slider",
+      "Knitted Ribbon Wrap",
+      "Scroll-Gathered Finale"
+    ]
+  },
+  {
+    "file": "Torvane_Big_Wave_Jet_Ski_Ride.md",
+    "title": "Torvane — Big Wave Jet Ski Ride",
+    "category": "Hero Section",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/big-wave-rider.mp4",
+    "tags": [
+      "Playable 3D Jet Ski",
+      "Endless Giant Waves",
+      "Live Crew & Spot Menus"
+    ]
+  },
+  {
+    "file": "Auvane_3D_Hearing_Aid_Scroll_Story.md",
+    "title": "Auvane — 3D Hearing Aid Scroll Story",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/auvane-hearing-aids.mp4",
+    "tags": [
+      "Opening Charging Case",
+      "Exploded Glowing Core",
+      "Touch Control Hotspots"
+    ]
+  },
+  {
     "file": "Hovik_3D_Hypercar_Dealership.md",
     "title": "Hovik — 3D Hypercar Dealership",
     "category": "Landing Page",
