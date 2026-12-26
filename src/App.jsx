@@ -3987,7 +3987,7 @@ function runSelfTests() {
     console.assert(termOf("m3").price === 99 && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "the 3 months at 99 €, with fair use");
     console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:49,5:99,10:149", "the packs of 2, 5 and 10 prompts at 49, 99 and 149 €");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (CHRISTMAS_PROMO ? 199 : 399) && LIFETIME_RISES === CHRISTMAS_PROMO, "lifetime is 199 € until Christmas, then 399 €");
+    console.assert(PRICE_LIFETIME === 199 && !LIFETIME_RISES, "lifetime is 199 €, with no rise announced");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
@@ -8978,7 +8978,7 @@ function PricingPage({ packUpgrade = null }) {
               ? billing === "year" && switchPlan
                 ? <><span className="font-semibold text-white">{eur(termOf(switchPlan.id).price)}</span> {t("a year, cancel anytime", "par an, résiliable à tout moment")}</>
                 : <><span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month, cancel anytime", "par mois, résiliable à tout moment")}</>
-              : <><span className="font-semibold text-white">{eur(termOf("m1").price)}</span> {t("a month", "par mois")} <span className="text-white/55">·</span> {t("or", "ou")} <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for life", "à vie")}</>}
+              : <><span className="font-semibold text-white">{eur(PRICE_QUARTER)}</span> {t("for 3 months", "pour 3 mois")} <span className="text-white/55">·</span> {t("or", "ou")} <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t("for life", "à vie")}</>}
           </span>
           )}
           <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[380] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
