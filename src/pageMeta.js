@@ -28,6 +28,7 @@ const PAGES = {
   "/subscription": { t: ["My subscription — Movento", "Mon abonnement — Movento"], r: MEMBER },
   "/choose": { t: ["Choose your prompts — Movento", "Choisis tes prompts — Movento"], r: MEMBER },
   "/upgrade": { t: ["Go lifetime — Movento", "Passer à vie — Movento"], r: MEMBER },
+  "/paiement": { t: ["Payment — Movento", "Paiement — Movento"], r: MEMBER },
   "/success": { t: ["Your access — Movento", "Ton accès — Movento"], r: MEMBER },
   "/kit": { t: ["Freelance kit — Movento", "Kit freelance — Movento"], r: MEMBER },
   "/team": { t: ["Agency licence — Movento", "Licence agence — Movento"], r: MEMBER },

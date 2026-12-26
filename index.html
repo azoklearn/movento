@@ -115,8 +115,13 @@
       ]
     }
     </script>
+    <!-- The payment page (src/PaymentPage.jsx) is light: no black flash, and no
+         splash, before it. -->
+    <script>if (/^\/paiement\/?$/.test(location.pathname)) document.documentElement.classList.add("light-page");</script>
     <style>
       html, body { margin: 0; background: #000; }
+      html.light-page, html.light-page body { background: #f1f1ee; }
+      html.light-page #mv-boot { display: none; }
       @keyframes mv-spin { to { transform: rotate(360deg); } }
       @keyframes mv-boot-glow { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { #root svg { animation: none !important; } }

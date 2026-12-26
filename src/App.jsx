@@ -28,6 +28,8 @@ const AdminOnboarding = React.lazy(() => import("./AdminOnboarding.jsx"));
 // The first screen of the pricing page for half the phones (cardPage).
 const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
 const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
+// Paying here rather than on Mollie's page (/paiement).
+const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -1247,9 +1249,9 @@ const PRICE_MONTHLY = 21.99;
 const eur = (euros) => amountTag(priceIn(euros, CURRENCY));
 // A figure already in the visitor's currency (a price split in ten, the gap
 // between two prices): converted once, never twice.
-const amountTag = (n) => {
+const amountTag = (n, currency = CURRENCY) => {
   const s = Number.isInteger(n) ? String(n) : n.toFixed(2);
-  if (CURRENCY === "USD") return t(`$${s}`, `${s.replace(".", ",")}\u00a0$`);
+  if (currency === "USD") return t(`$${s}`, `${s.replace(".", ",")}\u00a0$`);
   return t(`€${s}`, `${s.replace(".", ",")}\u00a0€`);
 };
 // "soit 0,63€ par jour" — the smallest way to read a price, and the reason a
@@ -4682,6 +4684,15 @@ function MoventoPages() {
   if (isSubscriptionPage) return <SubscriptionPage />;
   if (isPaddleTestPage) return <PaddleTestPage />;
   if (isSuccessPage) return <SuccessPage />;
+  if (legalPath === "/paiement") {
+    return (
+      <React.Suspense fallback={<div className="min-h-screen bg-[#f1f1ee]" />}>
+        <PaymentPage t={t} lang={lang} currency={CURRENCY} tag={amountTag} count={availablePrompts.length} daily={MONTHLY_DAILY_COPIES} refundDays={LEGAL.refundDays} edits={AI_EDITS_INCLUDED}
+          optionPrices={Object.fromEntries(ADDONS.map((a) => [a.id, a.price]))} apiBase={API_BASE_URL} apiError={apiError} track={track} visitor={visitorId} affiliate={getRef}
+          knownEmail={cleanEmail(accessEmail || getStoredLeadEmail())} remember={rememberStartedPayment} support={supportUrl()} />
+      </React.Suspense>
+    );
+  }
   if (isBackgroundsPage) return withOffers(<BackgroundsPage hasAccess={hasPremiumAccess} />);
   if (isKitPage) return withOffers(<KitPage />);
   if (isTeamPage) return withOffers(<TeamPage />);

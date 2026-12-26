@@ -19,6 +19,7 @@ import { Redis } from "@upstash/redis";
 import { claimedEmail, grantPaid, wasRefunded } from "./_mollie.js";
 import { clearPassword, hasPassword, isAccount, sessionEmail } from "./_auth.js";
 import { DISCOVERY_SOURCES, recordDiscovery } from "./_onboarding-track.js";
+import { claimEntry } from "./_order.js";
 import { MOLLIE_PLAN_LABELS, methodNotAllowed, mollieApi, mollieTestMode, normalizeEmail, notifyTelegramOnce } from "./_shared.js";
 
 const DISCOVERY_LABELS = { instagram: "Instagram", tiktok: "TikTok", twitter: "X (Twitter)", linkedin: "LinkedIn", other: "Autre" };
@@ -35,11 +36,13 @@ export default async function handler(req, res) {
   const redis = Redis.fromEnv();
   let entry;
   try {
-    entry = await redis.get(`mollie:claim:${claim}`);
-    if (typeof entry === "string") entry = JSON.parse(entry);
+    entry = await claimEntry(claim);
   } catch {
     entry = null;
   }
+  // Paid with Apple Pay or Google Pay on our page a moment ago: Mollie has not
+  // shown the payment yet.
+  if (entry?.sessionId && !entry.paymentId) return res.status(202).json({ pending: true });
   if (!entry?.paymentId) {
     return res.status(404).json({ error: "Ce lien de paiement est introuvable ou a expiré. Écris-nous à movento.dev@gmail.com avec ton reçu.", errorEn: "This payment link is unknown or expired. Email movento.dev@gmail.com with your receipt." });
   }
@@ -66,6 +69,12 @@ export default async function handler(req, res) {
   // cannot move them to another.
   if ((payment.metadata?.plan === "addons" || payment.metadata?.plan === "mcp") && normalizeEmail(payment.metadata?.email) !== email) {
     return res.status(409).json({ error: "Ces options ont été payées pour une autre adresse.", errorEn: "These options were paid for another address." });
+  }
+
+  // Paid with the card fields of our own page, where the email is given before
+  // paying: the access already went to that one (the webhook).
+  if (payment.metadata?.via === "card" && normalizeEmail(payment.metadata?.email) !== email) {
+    return res.status(409).json({ error: "Ce paiement est déjà associé à une autre adresse. Utilise celle-là pour te connecter, ou écris-nous.", errorEn: "This payment is already tied to another address. Use that one to sign in, or write to us." });
   }
 
   // Bound to the first email that claims it.

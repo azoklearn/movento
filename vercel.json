@@ -45,7 +45,7 @@
       "check": true
     },
     {
-      "src": "^/(commencer|account|subscription|choose|upgrade|success|kit|team|leads|ai|sur-mesure|admin|paddle-test|studio|tarifs|onboarding|connexion|app|app/.*)/?$",
+      "src": "^/(commencer|account|subscription|choose|upgrade|paiement|success|kit|team|leads|ai|sur-mesure|admin|paddle-test|studio|tarifs|onboarding|connexion|app|app/.*)/?$",
       "dest": "/index.html"
     },
     {
