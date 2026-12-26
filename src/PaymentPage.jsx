@@ -118,7 +118,7 @@ function useCard(config, locale, hints, { onFail, onFixed }) {
       }
       // A field that never opens (an ad blocker, a strict network) would leave
       // the buyer in front of empty boxes. Only the time they are on screen
-      // counts: browsers hold back what is further down the page.
+      // counts, in case this browser holds back what is further down the page.
       let seen = 0;
       while (FIELDS.some((name) => boxes.current[name]?.querySelector(".mollie-component--is-loading"))) {
         if (seen > 10000) throw new Error("the card fields did not open");
@@ -144,6 +144,8 @@ function useCard(config, locale, hints, { onFail, onFixed }) {
 // goes with them when this device has none.
 // Mollie says it is ready before its buttons have asked the device, and its
 // frame keeps 8 pixels when none can show: only its height, once settled, tells.
+// And browsers do not draw a frame that is off the screen, where this one is on
+// a phone: until it is settled it waits unseen in a corner of the screen.
 const SESSION_LIFE = 13 * 60000;
 function Wallets({ shown, basket, locale, open, onPay, or }) {
   const place = useRef(null);
@@ -179,19 +181,35 @@ function Wallets({ shown, basket, locale, open, onPay, or }) {
       });
       const buttons = Object.fromEntries(["applepay", "googlepay", "paypal"].map((id) => [id, { visibility: now.current.shown[id] ? "automatic" : "hidden" }]));
       const component = checkout.create("express-component", { buttons });
+      if (!place.current) return;
+      place.current.style.minHeight = `${place.current.offsetHeight}px`;
       await live.current.component?.unmount().catch(() => {});
       if (!mine() || !place.current) return;
       const slot = document.createElement("div");
+      slot.dataset.drawing = "";
+      slot.style.width = `${place.current.offsetWidth + 8}px`;
       place.current.replaceChildren(slot);
       Object.assign(live.current, { at, component });
       await Promise.race([component.mount(slot), wait(9000).then(() => { throw new Error("the buttons did not open"); })]);
       if (!mine()) return;
-      setStale(false);
       const frame = slot.querySelector("iframe") || slot;
+      const show = () => {
+        delete slot.dataset.drawing;
+        slot.style.width = place.current.style.minHeight = "";
+        setStale(false);
+        setState("ready");
+      };
       live.current.watch = new ResizeObserver(() => {
         clearTimeout(live.current.settle);
-        if (frame.offsetHeight > 40) setState("ready");
-        else live.current.settle = setTimeout(stop.current, 900);
+        const some = frame.offsetHeight > 40;
+        // The device's answer takes a button away late on a slow line: longer
+        // when nobody is looking at the place yet.
+        const seen = place.current?.getBoundingClientRect().top < window.innerHeight;
+        live.current.settle = setTimeout(function settled() {
+          if (document.visibilityState !== "visible") live.current.settle = setTimeout(settled, 500);
+          else if (some) show();
+          else stop.current();
+        }, some ? (seen ? 350 : 1200) : 900);
       });
       live.current.watch.observe(frame);
     } catch (error) {
