@@ -1,0 +1,104 @@
+/* /paiement (PaymentPage.jsx): the order on warm grey, the payment on white.
+   Square corners, one type size per role, black for what is chosen. The ground
+   behind the page (html.light-page) is set in index.html, before any script. */
+.pay { min-height: 100svh; background: #fff; color: #111; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+.pay :focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+.pay-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
+.pay-left { display: flex; justify-content: flex-end; background: #f1f1ee; }
+.pay-in { width: 100%; max-width: 620px; padding: 34px clamp(24px, 5vw, 72px) 56px; }
+/* The options can be taller than the screen: the payment stays in sight. */
+.pay-right .pay-in { position: sticky; top: 0; }
+
+/* The order */
+.pay-top { display: flex; align-items: center; gap: 18px; min-height: 44px; }
+.pay-back { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -12px; }
+.pay-logo { display: block; width: 132px; height: 21px; }
+.pay-what { margin-top: clamp(22px, 2.6vw, 40px); font-size: 18px; letter-spacing: -0.02em; color: #5f5f5c; }
+.pay-total { margin: 2px 0 26px -0.045em; font-size: clamp(76px, 7.6vw, 112px); letter-spacing: -0.06em; line-height: 0.98; font-variant-numeric: tabular-nums; }
+.pay-sheet { padding: 0 20px; background: #fff; }
+.pay-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; border-top: 1px solid #e4e4e1; font-size: 16.5px; letter-spacing: -0.02em; }
+.pay-row:first-child { padding-block: 16px; border-top: 0; }
+.pay-plan { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.pay-plan img { flex: none; width: 84px; height: 58px; }
+.pay-plan b { font-weight: 500; }
+.pay-plan small { display: block; margin-top: 2px; font-size: 14.5px; line-height: 1.4; letter-spacing: -0.01em; color: #5f5f5c; }
+.pay-fig { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pay-fig s { margin-right: 8px; color: #6e6e6b; }
+.pay-off { color: #0b7443; }
+.pay-today { border-top-color: #111; font-size: 17.5px; font-weight: 500; }
+
+/* The options */
+.pay-adds { display: grid; gap: 10px; margin-top: 22px; }
+.pay-add { display: grid; grid-template-columns: 26px 70px minmax(0, 1fr); gap: 16px; align-items: start; width: 100%; padding: 16px 18px 16px 16px; background: #fff; text-align: left; cursor: pointer; transition: box-shadow 0.15s; }
+.pay-add:hover { box-shadow: inset 0 0 0 1px #8b8b87; }
+.pay-add[aria-checked="true"] { box-shadow: inset 0 0 0 2px #111; }
+.pay-tick { display: grid; place-items: center; width: 26px; height: 26px; margin-top: 1px; background: #fff; box-shadow: inset 0 0 0 1.5px #111; }
+.pay-tick svg { opacity: 0; }
+.pay-add[aria-checked="true"] .pay-tick { background: #111; }
+.pay-add[aria-checked="true"] .pay-tick svg { opacity: 1; }
+.pay-cover { height: 88px; padding: 8px 8px 0; font-size: 14px; font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; }
+.pay-add-name { display: block; font-size: 17.5px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.25; }
+.pay-add-text { display: block; margin-top: 5px; font-size: 14.5px; line-height: 1.45; letter-spacing: -0.005em; color: #5f5f5c; }
+.pay-all { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; margin-top: 12px; font-size: 15.5px; letter-spacing: -0.015em; }
+.pay-all button { min-height: 44px; }
+
+/* The payment */
+.pay h1 { margin-bottom: 18px; font-size: 30px; font-weight: 400; letter-spacing: -0.045em; line-height: 44px; }
+.pay-note { scroll-margin: 96px; margin-bottom: 20px; padding: 14px 16px; background: #fbeae6; font-size: 16px; line-height: 1.45; letter-spacing: -0.01em; color: #8f1d10; }
+.pay-note[data-calm] { background: #f1f1ee; color: #111; }
+.pay-fast { position: relative; min-height: 56px; }
+.pay-fast[data-state="loading"] { background: #f1f1ee; }
+.pay-fast[data-stale] { pointer-events: none; opacity: 0.4; }
+.pay-or { display: flex; align-items: center; gap: 16px; margin: 22px 0 18px; font-size: 14.5px; color: #5f5f5c; }
+.pay-or::before, .pay-or::after { content: ""; flex: 1; height: 1px; background: #dcdcd9; }
+.pay-name { display: block; margin: 16px 0 7px; font-size: 14.5px; font-weight: 500; letter-spacing: -0.01em; }
+.pay-name:first-child { margin-top: 0; }
+.pay-field { display: block; width: 100%; height: 54px; padding: 0 16px; border: 0; border-radius: 0; background: #fff; box-shadow: inset 0 0 0 1px #c4c4c0; font-size: 17px; letter-spacing: -0.01em; color: #111; -webkit-appearance: none; appearance: none; transition: box-shadow 0.12s; }
+.pay-field::placeholder { color: #6e6e6b; opacity: 1; }
+input.pay-field:focus, .pay-field[data-on] { position: relative; z-index: 1; outline: none; box-shadow: inset 0 0 0 2px #111; }
+.pay-field[data-bad], .pay-field[aria-invalid="true"] { position: relative; z-index: 1; box-shadow: inset 0 0 0 2px #b42318; }
+.pay-help { margin-top: 7px; font-size: 14.5px; line-height: 1.45; letter-spacing: -0.005em; color: #5f5f5c; }
+.pay-help[role="alert"] { color: #b42318; }
+/* The number above, the date and the code below, as one block. */
+.pay-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pay-card > :first-child { grid-column: 1 / -1; }
+.pay-card > :nth-child(n + 2) { margin-top: -1px; }
+.pay-card > :nth-child(3) { width: calc(100% + 1px); margin-left: -1px; }
+/* Mollie puts its own box and frame inside. */
+.pay-field[data-mollie] { padding: 0; }
+.pay-field .mollie-component { display: flex; align-items: center; height: 54px; padding: 0 16px; }
+.pay-field iframe { flex: 1; min-width: 0; }
+.pay-go { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 64px; margin-top: 22px; background: #111; font-size: 20px; font-weight: 500; letter-spacing: -0.025em; color: #fff; cursor: pointer; transition: background 0.2s; }
+.pay-go:hover { background: #3a3a3a; }
+.pay-go[disabled] { cursor: default; background: #111; }
+.pay-fine { font-size: 14.5px; line-height: 1.5; letter-spacing: -0.005em; color: #5f5f5c; }
+.pay-fine + .pay-go { margin-top: 14px; }
+.pay-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 24px; margin-top: 6px; }
+.pay-links > * { display: inline-flex; align-items: center; min-height: 44px; }
+.pay-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
+
+/* Back from the bank */
+.pay-wait { display: grid; place-content: center; justify-items: center; gap: 26px; padding: 24px; background: #f1f1ee; text-align: center; }
+.pay-wait p { font-size: 22px; letter-spacing: -0.03em; }
+.pay-line { width: 132px; height: 2px; overflow: hidden; background: #d6d6d2; }
+.pay-line::after { content: ""; display: block; width: 40%; height: 100%; background: #111; animation: pay-line 1.1s ease-in-out infinite alternate; }
+@keyframes pay-line { to { transform: translateX(150%); } }
+
+@media (max-width: 860px) {
+  .pay-two { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .pay-in { max-width: none; padding: 8px 20px 28px; }
+  .pay-right .pay-in { position: static; padding-top: 26px; padding-bottom: 40px; }
+  .pay-what { margin-top: 10px; }
+  .pay-total { margin-bottom: 18px; font-size: 80px; }
+  .pay-row { font-size: 16px; }
+  .pay-add { grid-template-columns: 26px 58px minmax(0, 1fr); gap: 13px; padding: 14px 14px 14px 13px; }
+  .pay-cover { height: 76px; padding: 7px 6px 0; font-size: 12.5px; }
+}
+@media (max-width: 350px) {
+  .pay-plan { gap: 12px; }
+  .pay-plan img { width: 58px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pay-line::after { width: 100%; animation: none; }
+  .pay *, .pay { transition: none !important; }
+}
