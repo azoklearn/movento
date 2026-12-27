@@ -290,7 +290,7 @@ export default async function handler(req, res) {
       const until = Date.now() + 10 * 60 * 1000;
       await Redis.fromEnv().set(`mollie:downsell:${token}`, { until }, { ex: 11 * 60 });
       const variant = pricingVariant(req.body?.visitor);
-      const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellFor(p, variant), regular: Number(listPrice(p, variant)) }]));
+      const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => DOWNSELL[p] > 0 && checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellFor(p, variant), regular: Number(listPrice(p, variant)) }]));
       return res.json({ token, until, prices });
     } catch { return res.status(503).json({ error: "L'offre est momentanément indisponible." }); }
   }
