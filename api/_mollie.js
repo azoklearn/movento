@@ -6,7 +6,8 @@
 // Three subscriptions can be on a customer: the month (off sale, still
 // renewing for the people on it), 3 months and the year. Each first payment
 // sets up its own interval, and every payment opens the catalogue for that
-// many months plus the grace days.
+// many months plus the grace days. A member has one at a time: taking another
+// stops the one it replaces.
 //
 // Who a payment belongs to. The buyer gives their email AFTER paying (asking
 // before was friction), so a payment can be paid with no email known yet.
@@ -163,35 +164,74 @@ async function stopSubscription({ customerId, subscriptionId }) {
     return true;
   } catch (error) {
     if (/canceled|not found|404|410/i.test(String(error?.message)) || [404, 410].includes(error?.status)) return true;
-    console.error("Stopping the subscription after lifetime failed:", subscriptionId, error);
+    console.error("Stopping a subscription failed:", subscriptionId, error);
     return false;
   }
 }
 
-// Lifetime, bought by who may have a subscription: it stops with the purchase,
-// or they would go on paying for what they now own. What it was is kept, to be
-// given back if lifetime is refunded; `stopping` stays on the record until
-// Mollie has answered, so the next call for the payment tries again.
-async function grantLifetime(payment, email, previous) {
+// Lifetime, or another subscription, bought by who has one already: that one
+// stops with the purchase, or they would go on paying for both. What it was is
+// kept (`replaced`), to be given back if the new one is refunded; `stopping`
+// stays on the record until Mollie has answered, so the next call for the
+// payment tries again. `running`: the subscription this purchase replaces, if
+// any; `taken`: what was bought, for the owner's notice.
+async function grantInstead(payment, email, previous, running, fresh, taken) {
   const again = previous?.transactionId === payment.id;
-  const running = previous?.type === "subscription" ? previous : null;
   const stopping = running?.provider === "mollie" && running.subscriptionId && running.customerId && !running.cancelScheduled
     ? { customerId: running.customerId, subscriptionId: running.subscriptionId }
     : previous?.stopping;
   const replaced = running?.provider === "mollie" ? running : again ? previous.replaced : null;
-  const record = mollieAccessRecord({ kind: "lifetime", paymentId: payment.id, customerId: payment.customerId }, {
-    ...(again && previous.grantedAt ? { grantedAt: previous.grantedAt } : {}),
-    ...(replaced ? { replaced } : {}),
-  });
+  const record = replaced ? { ...fresh, replaced } : fresh;
   await redisSetAccess(email, stopping ? { ...record, stopping } : record);
   if (stopping) {
     if (await stopSubscription(stopping)) await redisSetAccess(email, record);
-    else await notifyTelegramOnce(`sub-not-stopped:${stopping.subscriptionId}`, `⚠️ ${email} vient de prendre l'accès à vie, mais son abonnement n'a pas pu être arrêté chez Mollie.\nAnnule-le à la main dans Mollie (${stopping.subscriptionId}), sinon il continuera d'être prélevé.`).catch(() => {});
+    else await notifyTelegramOnce(`sub-not-stopped:${stopping.subscriptionId}`, `⚠️ ${email} vient de prendre ${taken}, mais son abonnement d'avant n'a pas pu être arrêté chez Mollie.\nAnnule-le à la main dans Mollie (${stopping.subscriptionId}), sinon il continuera d'être prélevé.`).catch(() => {});
   }
-  // Billed elsewhere: this site cannot stop it.
-  if (running && running.provider !== "mollie" && !running.cancelScheduled) {
-    await notifyTelegramOnce(`sub-elsewhere:${payment.id}`, `⚠️ ${email} vient de prendre l'accès à vie et avait un abonnement ${running.provider || "ailleurs"}.\nIl faut l'arrêter à la main, sinon il continuera d'être prélevé.`).catch(() => {});
+  // Billed elsewhere: this site cannot stop it. (An access given from /admin
+  // bills nobody.)
+  const given = /^admin_grant_/.test(String(running?.plan || "")) && !running.membershipId;
+  if (running && running.provider !== "mollie" && !running.cancelScheduled && !given) {
+    await notifyTelegramOnce(`sub-elsewhere:${payment.id}`, `⚠️ ${email} vient de prendre ${taken} et avait un abonnement ${running.provider || "ailleurs"}.\nIl faut l'arrêter à la main, sinon il continuera d'être prélevé.`).catch(() => {});
   }
+}
+const TAKEN = { lifetime: "l'accès à vie", m12: "l'abonnement annuel", m3: "l'abonnement 3 mois", m1: "l'abonnement mensuel" };
+
+async function grantLifetime(payment, email, previous) {
+  const again = previous?.transactionId === payment.id;
+  const fresh = mollieAccessRecord({ kind: "lifetime", paymentId: payment.id, customerId: payment.customerId }, again && previous.grantedAt ? { grantedAt: previous.grantedAt } : {});
+  await grantInstead(payment, email, previous, previous?.type === "subscription" ? previous : null, fresh, TAKEN.lifetime);
+}
+
+// A subscription's payment, first or renewal: the access runs to the end of
+// what it pays for.
+async function grantSubscription(payment, email, previous, kind, subscriptionId) {
+  const paidAt = new Date(payment.paidAt || Date.now());
+  const until = (plan) => Date.parse(mollieAccessUntil(MOLLIE_PLAN_MONTHS[plan] || 1, paidAt));
+  // The subscription this email is on, set up or renewed by another payment
+  // than this one; `other` when it is not this payment's own.
+  const current = previous?.type === "subscription" && previous.transactionId !== payment.id ? previous : null;
+  const other = current && !(current.provider === "mollie" && current.subscriptionId === subscriptionId) ? current : null;
+  // It runs for longer than what this payment opens (the 3 months taken over
+  // the year, an old payment Mollie tells of again), or it is running and this
+  // is an older subscription charged once more: it stays as it is, and the
+  // subscription behind this payment stops.
+  const runsTo = current?.provider === "mollie" ? Date.parse(current.accessUntil) : 0;
+  if (runsTo > until(kind) || (other && payment.subscriptionId && runsTo > Date.now())) {
+    if (!other) return subscriptionId;
+    if (subscriptionId && payment.customerId) await stopSubscription({ customerId: payment.customerId, subscriptionId });
+    // Paid after the one that stays: that money bought nothing.
+    if (until(other.kind) > runsTo) await notifyTelegramOnce(`paid-twice:${payment.id}`, `⚠️ ${email} est déjà sur ${TAKEN[other.kind] || "un abonnement"} et vient de payer ${payment.amount?.value} ${payment.amount?.currency} pour ${TAKEN[kind]}.\nSon abonnement en cours reste, l'autre est arrêté. Ce paiement est à rembourser dans Mollie (${payment.id}).`).catch(() => {});
+    return null;
+  }
+  const fresh = mollieAccessRecord({ kind, paymentId: payment.id, customerId: payment.customerId, subscriptionId, accessUntil: mollieAccessUntil(MOLLIE_PLAN_MONTHS[kind], paidAt) }, {
+    ...(previous?.provider === "mollie" && previous.grantedAt ? { grantedAt: previous.grantedAt } : {}),
+    // The month and the 3 months: 3 copies a day. Read from the payment (the
+    // first one, or a renewal carrying the subscription's metadata), else kept
+    // from the same subscription's record.
+    ...(payment.metadata?.fairUse === "1" || (previous?.fairUse && previous.subscriptionId && previous.subscriptionId === subscriptionId) ? { fairUse: true } : {}),
+  });
+  await grantInstead(payment, email, previous, other, fresh, TAKEN[kind]);
+  return subscriptionId;
 }
 
 // A paid payment, turned into access for `email`. Idempotent: called again
@@ -283,15 +323,5 @@ export async function grantPaid(payment, email) {
     return { plan, renewal, subscriptionId };
   }
   const kind = mollieSubscriptionPlans.has(plan) ? plan : "m1";
-  await redisSetAccess(email, mollieAccessRecord(
-    { kind, paymentId: payment.id, customerId: payment.customerId, subscriptionId, accessUntil: mollieAccessUntil(MOLLIE_PLAN_MONTHS[kind], new Date(payment.paidAt || Date.now())) },
-    {
-      ...(previous?.provider === "mollie" && previous.grantedAt ? { grantedAt: previous.grantedAt } : {}),
-      // The month at 39 € and its renewals: 3 copies a day. Read from the
-      // payment (first one, or a renewal carrying the subscription's
-      // metadata), else kept from the same subscription's record.
-      ...(payment.metadata?.fairUse === "1" || (previous?.fairUse && previous.subscriptionId && previous.subscriptionId === subscriptionId) ? { fairUse: true } : {}),
-    },
-  ));
-  return { plan, renewal, subscriptionId };
+  return { plan, renewal, subscriptionId: await grantSubscription(payment, email, previous, kind, subscriptionId) };
 }

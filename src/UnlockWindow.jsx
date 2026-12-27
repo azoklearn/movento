@@ -13,6 +13,7 @@ const DRAWN = {
   sites: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z" /></>,
   film: <><rect x="3" y="5" width="18" height="14" rx="2.6" /><path d="m10.2 9.3 4.6 2.7-4.6 2.7Z" /></>,
   tools: <><path d="m8 7-5 5 5 5" /><path d="m16 7 5 5-5 5" /></>,
+  plug: <><path d="M9 3v5M15 3v5" /><path d="M6 8h12v3.2a6 6 0 0 1-12 0Z" /><path d="M12 17.2V21" /></>,
   fresh: <><path d="M20.3 10.5A8.5 8.5 0 0 0 5.2 6.9L3 9.2" /><path d="M3 4.5v4.7h4.7" /><path d="M3.7 13.5a8.5 8.5 0 0 0 15.1 3.6l2.2-2.3" /><path d="M21 19.5v-4.7h-4.7" /></>,
   book: <><path d="M12 6.6C10.2 5.2 7.7 4.5 4 4.5v13.3c3.7 0 6.2.7 8 2.1 1.8-1.4 4.3-2.1 8-2.1V4.5c-3.7 0-6.2.7-8 2.1Z" /><path d="M12 6.6v13.3" /></>,
   help: <path d="M20.5 11.6a8 8 0 0 1-8.6 8 8.5 8.5 0 0 1-3.9-.9l-4.5 1.5 1.5-4.4a7.9 7.9 0 0 1-1.1-4.1 8 8 0 0 1 8.1-8h.5a8 8 0 0 1 8 7.9Z" />,
@@ -78,6 +79,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
     ["sites", t("For your sites and your clients' sites", "Pour tes sites et ceux de tes clients")],
     ["film", t("Every animated background", "Tous les fonds animés")],
     ["tools", t("For Lovable, Cursor, Claude and Shopify", "Pour Lovable, Cursor, Claude et Shopify")],
+    ["plug", t("Movento MCP, included", "Le MCP Movento, offert")],
     ["fresh", t("Every new prompt, included", "Tous les nouveaux prompts, compris")],
     ["book", t("The ebook on selling your sites, free", "L'ebook pour vendre tes sites, offert")],
     ["help", t("Priority support", "Support prioritaire")],
@@ -111,12 +113,12 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
                   <p data-price style={{ "--n": Math.max(5, String(price).length) }} className={`whitespace-nowrap text-center font-extrabold leading-[0.95] tracking-[-0.065em] lg:font-bold ${originalPrice ? "text-[calc((100cqw-16px)*0.23)] lg:text-[68px]" : "text-[min(calc(70px+30*var(--u)),calc(180cqw/var(--n)))] lg:text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
                 </div>
                 <div className={`min-h-[20px] text-center text-[clamp(13px,3.7vw,14.5px)] leading-5 text-white/65 [text-wrap:balance] lg:mt-[calc(8px+4*var(--u))] ${originalPrice ? "mt-[calc(8px+14*var(--u))]" : "mt-[calc(6px+8*var(--u))]"}`}>{under}</div>
-                <ul className="mt-[calc(14px+12*var(--u))] grid gap-[calc(6px+10*var(--u))] lg:mt-[calc(14px+8*var(--u))] lg:gap-[calc(7px+8*var(--u))]">
+                <ul className="mt-[calc(11px+15*var(--u))] grid gap-[min(3px+19*var(--u),5px+10*var(--u))] lg:mt-[calc(13px+9*var(--u))] lg:gap-[calc(4px+11*var(--u))]">
                   {lines.map(([id, text]) => (
                     <li key={id} className="flex items-center gap-[11px] text-[clamp(13.5px,3.75vw,15px)] leading-[calc(20px+var(--u))] tracking-[-0.01em] lg:gap-3 lg:text-[15.5px] lg:leading-[21px] lg:text-white/90"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] flex-none text-white/90 lg:h-[19px] lg:w-[19px] lg:text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
                   ))}
                 </ul>
-                <div data-pay className="sticky bottom-0 z-[1] -mx-[var(--m)] rounded-b-[28px] bg-[linear-gradient(transparent,#303030_14px)] px-[var(--m)] pb-[calc(16px+10*var(--u))] pt-[calc(14px+16*var(--u))] lg:-mx-7 lg:rounded-b-[22px] lg:bg-[linear-gradient(transparent,#232326_14px)] lg:px-7 lg:pb-[calc(18px+10*var(--u))] lg:pt-[calc(14px+14*var(--u))]">
+                <div data-pay className="sticky bottom-0 z-[1] -mx-[var(--m)] rounded-b-[28px] bg-[linear-gradient(transparent,#303030_14px)] px-[var(--m)] pb-[calc(16px+10*var(--u))] pt-[calc(12px+18*var(--u))] lg:-mx-7 lg:rounded-b-[22px] lg:bg-[linear-gradient(transparent,#232326_14px)] lg:px-7 lg:pb-[calc(18px+10*var(--u))] lg:pt-[calc(14px+14*var(--u))]">
                   <button type="button" onClick={go} disabled={busy || !price} className="flex h-[calc(46px+6*var(--u))] w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 lg:h-[calc(50px+4*var(--u))]">{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>
                   {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>}
                 </div>

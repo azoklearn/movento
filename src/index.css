@@ -51,9 +51,108 @@
   .pricing-title:lang(en) { font-size: clamp(2rem, 9.3vw, 2.6rem); }
 }
 
+/* The sale's title (LIFETIME_RISES), over its wall of tiles (SaleWall.jsx). */
+.sale-title {
+  /* Its first line's length in ems, in each language: on a phone it fills the
+     screen's width. */
+  --em: 7.5;
+  position: relative;
+  margin-inline: -10px;
+  font-size: min((100vw - 28px) / var(--em), 5.5rem);
+  font-weight: 850;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 0 0.28em #ff2f7ab3, 0 0 0.8em #ff1c66a6, 0 0 1.9em #b00a4c;
+}
+
+.sale-title:lang(en) { --em: 9.45; }
+
+.sale-off {
+  display: block;
+  color: #ffdde9;
+}
+
+/* Its top edge is above the page, its light on the title's middle (--lamp down
+   from that edge). What stands under the canvas is all there is where the wall
+   cannot be drawn: the glow, and a grid of seams. */
+.sale-wall {
+  --lamp: 320px;
+  --cell: 60px;
+  position: absolute;
+  z-index: -1;
+  top: calc(50% - var(--lamp));
+  left: 50%;
+  width: 100vw;
+  height: 640px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.sale-wall::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse min(46vw, 560px) 128px at 50% var(--lamp), #ff1b5cd9, #a90b3c80 45%, transparent),
+    linear-gradient(90deg, #ff6f9a59 1px, transparent 1px) calc(50% + var(--cell) / 2) 0 / var(--cell) 100%,
+    linear-gradient(#ff6f9a59 1px, transparent 1px) 0 calc(var(--lamp) + var(--cell) / 2) / 100% var(--cell);
+  mask-image: radial-gradient(ellipse 60% 46% at 50% var(--lamp), #000 24%, transparent);
+}
+
+.sale-wall canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.sale-wall canvas[data-on] {
+  opacity: 1;
+  transition: opacity 0.7s;
+}
+
+@media (min-width: 640px) {
+  .sale-wall { --lamp: 420px; --cell: 84px; height: 860px; }
+}
+
+/* What was added lately, in the list of a plan: a thin ring and its word, cut
+   out of one gradient. */
+.new-pill {
+  --lately: linear-gradient(100deg, #c9a6ff, #ffe8d2 52%, #ff9a62);
+  position: relative;
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1.5px 6px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: 1.5px;
+  color: transparent;
+  background: var(--lately);
+  background-clip: text;
+}
+
+.new-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--lately);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
 @media (forced-colors: active) {
-  .pricing-infinity { display: none; }
-  .pricing-title-accent { color: CanvasText; }
+  .pricing-infinity, .sale-wall { display: none; }
+  .pricing-title-accent, .new-pill { color: CanvasText; }
 }
 
 @theme {
