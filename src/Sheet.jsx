@@ -56,11 +56,13 @@ export function PrintFan({ shots, className = "" }) {
 
 // The sheets open, the last one on top: the keyboard is that one's alone.
 const stack = [];
-// tall: more of a phone's height, and the bottom edge left to its content (one
-// that keeps its button there).
-export default function Sheet({ onClose, label, children, shots, z = "z-[90]", width = "sm:max-w-[460px]", tall = false, ...rest }) {
+// full: on a phone as well the window stands in the middle, as wide as the screen
+// and nearly as high, round at its four corners. It is not pulled down: its
+// cross, "back", or a touch above or below it closes it. Its bottom edge is left
+// to its content.
+export default function Sheet({ onClose, label, children, shots, z = "z-[90]", width = "sm:max-w-[460px]", full = false, ...rest }) {
   const still = useReducedMotion();
-  const [phone] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches);
+  const [phone] = useState(() => !full && typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches);
   const panel = useRef(null);
   const drag = useDragControls();
   const y = useMotionValue(phone && !still ? 900 : 0);
@@ -111,9 +113,9 @@ export default function Sheet({ onClose, label, children, shots, z = "z-[90]", w
   }, [close]);
 
   return (
-    <div className={`fixed inset-0 ${z} flex items-end justify-center sm:items-center sm:p-4`} {...rest}>
+    <div className={`fixed inset-0 ${z} flex justify-center sm:items-center sm:p-4 ${full ? "items-center" : "items-end"}`} {...rest}>
       <motion.div aria-hidden="true" onClick={() => close()} className="absolute inset-0" style={{ opacity: fade }}>
-        <motion.div className="absolute inset-0 bg-black/75" style={{ opacity: phone ? shade : 1 }} />
+        <motion.div className={`absolute inset-0 ${full ? "bg-black/[0.98] sm:bg-black/75" : "bg-black/75"}`} style={{ opacity: phone ? shade : 1 }} />
       </motion.div>
       <motion.div
         className={`relative w-full ${width}`}
@@ -124,9 +126,9 @@ export default function Sheet({ onClose, label, children, shots, z = "z-[90]", w
       >
         {shots && <PrintFan shots={shots} />}
         <div ref={panel} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} style={{ outline: "none", borderRadius: phone ? "26px 26px 0 0" : 24 }}
-          className={`relative z-10 ${tall ? "max-h-[92dvh]" : "max-h-[86dvh] pb-[max(20px,env(safe-area-inset-bottom))] sm:pb-2"} overflow-y-auto overscroll-contain rounded-t-[26px] bg-[#101012] text-[#FAFAFA] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_-20px_60px_rgba(0,0,0,0.5)] outline-none [scrollbar-width:none] sm:max-h-[90dvh] sm:rounded-[24px] sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_40px_100px_-20px_rgba(0,0,0,0.9)]`}>
+          className={`relative z-10 ${full ? "max-h-[calc(100dvh-16px)] bg-[#0a0a0a] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] lg:bg-[#101012]" : "max-h-[86dvh] rounded-t-[26px] bg-[#101012] pb-[max(20px,env(safe-area-inset-bottom))] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_-20px_60px_rgba(0,0,0,0.5)] sm:pb-2"} overflow-y-auto overscroll-contain text-[#FAFAFA] outline-none [scrollbar-width:none] sm:max-h-[90dvh] sm:rounded-[24px] sm:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_40px_100px_-20px_rgba(0,0,0,0.9)]`}>
           {/* The part a finger pulls the sheet down by. */}
-          <div onPointerDown={(e) => phone && drag.start(e)} className="sticky top-0 z-10 -mb-3 grid h-8 touch-none place-items-center bg-[linear-gradient(#101012_60%,transparent)] sm:hidden"><span className="h-1 w-9 rounded-full bg-white/20" /></div>
+          {!full && <div onPointerDown={(e) => phone && drag.start(e)} className="sticky top-0 z-10 -mb-3 grid h-8 touch-none place-items-center bg-[linear-gradient(#101012_60%,transparent)] sm:hidden"><span className="h-1 w-9 rounded-full bg-white/20" /></div>}
           {typeof children === "function" ? children(close) : children}
         </div>
       </motion.div>

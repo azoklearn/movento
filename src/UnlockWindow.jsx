@@ -83,49 +83,46 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
     ["help", t("Priority support", "Support prioritaire")],
   ];
 
-  const after = (
-    <>
-      <p className="mt-[calc(8px+4*var(--u))] text-center text-[12px] leading-5 text-white/60 [text-wrap:balance] min-[350px]:text-[13px]">{t(`Secure payment · Money back within ${refundDays} days`, `Paiement sécurisé · Satisfait ou remboursé ${refundDays} jours`)}</p>
-      <p className="text-center"><a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-[calc(40px+4*var(--u))] items-center text-[14px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9">{offers.label}</a></p>
-    </>
-  );
-
-  // --u goes from 0 on a short screen to 1px on a tall one, and the gaps with
-  // it: the button shows without scrolling, on a small laptop too. Where the
-  // window has to scroll all the same, the button stays at its bottom edge.
+  // On a phone and a tablet the window is that offer's card, grey on black, as
+  // high as the screen: --u goes from 0 on a short screen up to 1.25px on a tall
+  // one, and every gap with it, --m is the card's margin and its own. On a computer
+  // (lg) the card stands beside the design, and --u keeps the button in sight on a
+  // small laptop. Where the window has to scroll all the same, the button stays at
+  // its bottom edge.
   return createPortal(
-    <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="sm:max-w-[460px] lg:max-w-[1040px]" tall>
+    <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="sm:max-w-[460px] lg:max-w-[1040px]" full>
       {(leave) => (
-        <div className="px-5 pt-[calc(4px+8*var(--u))] [--u:clamp(0px,(100dvh_-_580px)/180,1px)] sm:px-7 sm:pt-6 lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
-          <div className="flex items-start justify-between gap-4">
-            <h2 className="pt-2 text-[20px] font-semibold leading-[1.2] tracking-[-0.03em] [text-wrap:balance] lg:text-[19px]">{title}</h2>
-            <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className="-mr-2 grid h-11 w-11 flex-none place-items-center rounded-full bg-white/[0.08] text-white transition hover:bg-white/[0.16] lg:-mr-1 lg:h-10 lg:w-10"><Icon name="close" className="h-4 w-4" /></button>
+        <div className="px-[var(--m)] pb-[calc(4px+10*var(--u))] pt-[calc(11px+9*var(--u))] [--m:clamp(12px,16.4vw_-_40.5px,24px)] [--u:clamp(0px,(100dvh_-_560px)/240,1.25px)] sm:[--u:clamp(0px,(90dvh_-_560px)/240,0.75px)] lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
+          <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:items-start lg:gap-4">
+            <h2 className="text-[clamp(16.5px,4.58vw,18px)] font-semibold leading-[22px] tracking-[-0.03em] [text-wrap:balance] lg:pt-2 lg:text-[19px] lg:leading-[1.2]">{title}</h2>
+            <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className="relative -mr-[calc(var(--m)/3)] grid h-8 w-8 flex-none place-items-center rounded-full bg-white/[0.16] text-white transition before:absolute before:-inset-1.5 hover:bg-white/[0.22] lg:-mr-1 lg:h-10 lg:w-10 lg:bg-white/[0.08] lg:hover:bg-white/[0.16]"><Icon name="close" className="h-4 w-4" /></button>
           </div>
 
-          <div className="lg:mt-[calc(12px+8*var(--u))] lg:grid lg:grid-cols-[408px_minmax(0,1fr)] lg:gap-6">
+          <div className="mt-[calc(11px+15*var(--u))] lg:mt-[calc(12px+8*var(--u))] lg:grid lg:grid-cols-[408px_minmax(0,1fr)] lg:gap-6">
             <div>
-              <div className="lg:rounded-[22px] lg:bg-[#232326] lg:px-7 lg:pt-[calc(18px+10*var(--u))]">
-                <div className="mt-[calc(8px+8*var(--u))] flex items-baseline justify-between gap-4 lg:mt-0">
+              <div data-card className="rounded-[28px] bg-[#303030] px-[var(--m)] pt-[calc(16px+12*var(--u))] lg:rounded-[22px] lg:bg-[#232326] lg:px-7 lg:pt-[calc(18px+10*var(--u))]">
+                <div className="flex items-center justify-between gap-4 lg:items-baseline">
                   <p className="text-[17px] font-semibold tracking-[-0.02em]">{t("Lifetime access", "Accès à vie")}</p>
-                  <p className="text-[14.5px] text-white/65">{t("paid once", "payé une fois")}</p>
+                  <p className="rounded-full bg-[#444] px-3 text-[12.5px] font-medium leading-6 lg:bg-transparent lg:px-0 lg:text-[14.5px] lg:font-normal lg:leading-[inherit] lg:text-white/65">{t("paid once", "payé une fois")}</p>
                 </div>
-                <div className="mt-[calc(6px+6*var(--u))] flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 lg:mt-[calc(10px+10*var(--u))]">
-                  {price && originalPrice && <s data-original-price className="whitespace-nowrap text-[38px] font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 min-[350px]:text-[44px]">{originalPrice}</s>}
-                  <p data-price className={`whitespace-nowrap text-center font-bold leading-[0.95] tracking-[-0.065em] ${originalPrice ? "text-[60px] min-[350px]:text-[68px]" : "text-[calc(76px+12*var(--u))] lg:text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
+                {/* As large as the card allows, one price or two side by side. */}
+                <div className={`flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 [container-type:inline-size] lg:mt-[calc(10px+10*var(--u))] ${originalPrice ? "mt-[calc(9px+18*var(--u))]" : "mt-[calc(6px+10*var(--u))]"}`}>
+                  {price && originalPrice && <s data-original-price className="whitespace-nowrap text-[calc((100cqw-16px)*0.14)] font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 lg:text-[44px]">{originalPrice}</s>}
+                  <p data-price style={{ "--n": Math.max(5, String(price).length) }} className={`whitespace-nowrap text-center font-extrabold leading-[0.95] tracking-[-0.065em] lg:font-bold ${originalPrice ? "text-[calc((100cqw-16px)*0.23)] lg:text-[68px]" : "text-[min(calc(70px+30*var(--u)),calc(180cqw/var(--n)))] lg:text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
                 </div>
-                <div className="mt-[calc(8px+4*var(--u))] min-h-[20px] text-center text-[14.5px] leading-5 text-white/65 [text-wrap:balance]">{under}</div>
-                <ul className="mt-[calc(14px+8*var(--u))] grid gap-[calc(7px+5*var(--u))] lg:gap-[calc(7px+8*var(--u))]">
+                <div className={`min-h-[20px] text-center text-[clamp(13px,3.7vw,14.5px)] leading-5 text-white/65 [text-wrap:balance] lg:mt-[calc(8px+4*var(--u))] ${originalPrice ? "mt-[calc(8px+14*var(--u))]" : "mt-[calc(6px+8*var(--u))]"}`}>{under}</div>
+                <ul className="mt-[calc(14px+12*var(--u))] grid gap-[calc(6px+10*var(--u))] lg:mt-[calc(14px+8*var(--u))] lg:gap-[calc(7px+8*var(--u))]">
                   {lines.map(([id, text]) => (
-                    <li key={id} className="flex items-center gap-3 text-[15.5px] leading-[21px] tracking-[-0.01em] text-white/90"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[19px] w-[19px] flex-none text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
+                    <li key={id} className="flex items-center gap-[11px] text-[clamp(13.5px,3.75vw,15px)] leading-[calc(20px+var(--u))] tracking-[-0.01em] lg:gap-3 lg:text-[15.5px] lg:leading-[21px] lg:text-white/90"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] flex-none text-white/90 lg:h-[19px] lg:w-[19px] lg:text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
                   ))}
                 </ul>
-                <div data-pay className="sticky bottom-0 z-[1] -mx-5 bg-[linear-gradient(transparent,#101012_14px)] px-5 pb-[max(4px,env(safe-area-inset-bottom))] pt-[calc(16px+6*var(--u))] sm:-mx-7 sm:rounded-b-[24px] sm:px-7 sm:pb-3 lg:rounded-b-[22px] lg:bg-[linear-gradient(transparent,#232326_14px)] lg:pb-[calc(18px+10*var(--u))] lg:pt-[calc(14px+14*var(--u))]">
-                  <button type="button" onClick={go} disabled={busy || !price} className="flex h-[calc(50px+4*var(--u))] w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60">{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>
+                <div data-pay className="sticky bottom-0 z-[1] -mx-[var(--m)] rounded-b-[28px] bg-[linear-gradient(transparent,#303030_14px)] px-[var(--m)] pb-[calc(16px+10*var(--u))] pt-[calc(14px+16*var(--u))] lg:-mx-7 lg:rounded-b-[22px] lg:bg-[linear-gradient(transparent,#232326_14px)] lg:px-7 lg:pb-[calc(18px+10*var(--u))] lg:pt-[calc(14px+14*var(--u))]">
+                  <button type="button" onClick={go} disabled={busy || !price} className="flex h-[calc(46px+6*var(--u))] w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 lg:h-[calc(50px+4*var(--u))]">{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>
                   {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>}
-                  <div className="lg:hidden">{after}</div>
                 </div>
               </div>
-              <div className="hidden lg:block">{after}</div>
+              <p className="mt-[calc(8px+6*var(--u))] text-center text-[12.5px] leading-[calc(18px+2*var(--u))] text-white/75 [text-wrap:balance] lg:mt-[calc(8px+4*var(--u))] lg:text-[13px] lg:leading-5 lg:text-white/60">{t(`Secure payment · Money back within ${refundDays} days`, `Paiement sécurisé · Satisfait ou remboursé ${refundDays} jours`)}</p>
+              <p className="text-center"><a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-[calc(34px+8*var(--u))] items-center text-[13.5px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9 lg:text-[14px]">{offers.label}</a></p>
             </div>
             {wide && <Design design={design} />}
           </div>
