@@ -3658,6 +3658,7 @@ function Unlock({ item, upgrade, asking, email, onClose }) {
   return (
     <UnlockWindow t={t} Icon={Icon} name={item.title.split(" — ")[0]} count={availablePrompts.length} refundDays={LEGAL.refundDays} onClose={onClose}
       design={{ poster: posterFor(item), ratio: posterRatio(item) || PREVIEW_RATIO, position: item.previewPosition, video: isVideoPreview(item.preview) && !STILLS_ONLY ? item.preview : "", image: isImagePreview(item.preview) ? item.preview : "", drawn: <GeneratedPreview item={item} /> }}
+      originalPrice={!asking && !upgrade && rises ? eur(PRICE_LIFETIME_STANDARD) : ""}
       price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
       offers={{ href: `/pricing?from=${encodeURIComponent(slugify(item.title))}`, label: PROMPT_PACKS_ON_SALE ? t(`Or 3 months at ${eur(termOf("m3").price)}, or a pack from ${eur(smallest)}`, `Ou 3 mois à ${eur(termOf("m3").price)}, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
       pay={() => openLifetimeCheckout(upgrade, email)} />

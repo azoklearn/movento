@@ -54,7 +54,7 @@ function Design({ design }) {
 
 // price: as it is shown, "" until it is known. under: the line below it. pay():
 // leaves for the payment, or throws what to say.
-export default function UnlockWindow({ t, Icon, name, count, design, price, under, refundDays, offers, pay, onClose }) {
+export default function UnlockWindow({ t, Icon, name, count, design, price, originalPrice, under, refundDays, offers, pay, onClose }) {
   const wide = useWide();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -109,7 +109,10 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, unde
                   <p className="text-[17px] font-semibold tracking-[-0.02em]">{t("Lifetime access", "Accès à vie")}</p>
                   <p className="text-[14.5px] text-white/65">{t("paid once", "payé une fois")}</p>
                 </div>
-                <p data-price className="mt-[calc(6px+6*var(--u))] whitespace-nowrap text-center text-[calc(76px+12*var(--u))] font-bold leading-[0.95] tracking-[-0.065em] lg:mt-[calc(10px+10*var(--u))] lg:text-[calc(72px+28*var(--u))]">{price || <span className="text-white/20">…</span>}</p>
+                <div className="mt-[calc(6px+6*var(--u))] flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 lg:mt-[calc(10px+10*var(--u))]">
+                  {price && originalPrice && <s data-original-price className="whitespace-nowrap text-[38px] font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 min-[350px]:text-[44px]">{originalPrice}</s>}
+                  <p data-price className={`whitespace-nowrap text-center font-bold leading-[0.95] tracking-[-0.065em] ${originalPrice ? "text-[60px] min-[350px]:text-[68px]" : "text-[calc(76px+12*var(--u))] lg:text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
+                </div>
                 <div className="mt-[calc(8px+4*var(--u))] min-h-[20px] text-center text-[14.5px] leading-5 text-white/65 [text-wrap:balance]">{under}</div>
                 <ul className="mt-[calc(14px+8*var(--u))] grid gap-[calc(7px+5*var(--u))] lg:gap-[calc(7px+8*var(--u))]">
                   {lines.map(([id, text]) => (
