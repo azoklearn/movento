@@ -2289,6 +2289,17 @@ const OFFER_FIELD = "h-[52px] w-full rounded-[14px] bg-white/[0.05] px-4 text-[1
 function OfferClock({ left, ...rest }) {
   return <p role="timer" {...rest} className="flex-none text-right text-[13.5px] leading-[1.35] text-white/55">{t("ends in", "se termine dans")}<br /><span className="text-[17px] font-medium tabular-nums tracking-[-0.02em] text-white">{Math.floor(left / 60)}:{pad2(left % 60)}</span></p>;
 }
+// Back from Mollie's page with "back": the page is as it was left, the button
+// that opened it ready again.
+function useReadyAgain(ready) {
+  useEffect(() => {
+    const back = (e) => { if (e.persisted) ready(); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+let winbackShown = false; // on this page, since it opened
 function WinbackOffer({ claim: explicit = "" }) {
   const [offer, setOffer] = useState(null);
   const [claim, setClaim] = useState("");
@@ -2336,6 +2347,7 @@ function WinbackOffer({ claim: explicit = "" }) {
         // The end, on this device's clock: the server says how long is left.
         setOffer({ plan: d.plan, price: d.price, regular: d.regular, endsAt: Date.now() + Number(d.endsIn) * 1000 });
         setNow(Date.now());
+        winbackShown = true;
         track("winback_shown", { plan: d.plan });
       } catch {}
     }, 900);
@@ -2343,6 +2355,7 @@ function WinbackOffer({ claim: explicit = "" }) {
   }, [explicit, cameBack, returns]);
 
   const forget = useCallback(() => { try { if (claim) window.localStorage.setItem(WINBACK_SEEN_KEY, claim); } catch {} }, [claim]);
+  useReadyAgain(() => setBusy(false));
 
   useEffect(() => {
     if (!offer) return undefined;
@@ -2404,10 +2417,12 @@ function WinbackOffer({ claim: explicit = "" }) {
 }
 
 // Leaving the paywall without having started a payment: one last offer,
-// the downsell on each plan (DOWNSELL in api/_shared.js: −5 € on the month,
-// −10 € on the year, −20 € on lifetime). It shows once a visit, when the mouse
-// heads out of the window at the top, or on the phone's back button. The
-// ticket and its ten minutes are the server's; one click goes to Mollie.
+// the downsell on each plan (DOWNSELL in api/_shared.js: lifetime at 149 €,
+// the 3 months at 110 €). It shows once a visit. On /pricing, when the mouse
+// heads out of the window at the top, or on the phone's back button; on the
+// gallery, when the window a locked prompt opens (Unlock) is closed: `closed`
+// counts those times, and nothing else there calls for it. The ticket and its
+// ten minutes are the server's; one click goes to Mollie.
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
   { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
@@ -2415,33 +2430,37 @@ const EXIT_PLANS = [
   { id: "m12", name: ["Yearly", "Annuel"], per: ["a year", "par an"], what: [`${MONTHLY_DAILY_COPIES} prompts of your choice a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts au choix par jour, résiliable`] },
   { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: [`${MONTHLY_DAILY_COPIES} prompts of your choice a day, cancel anytime`, `${MONTHLY_DAILY_COPIES} prompts au choix par jour, résiliable`] },
 ];
-function ExitOffer({ blocked = false }) {
+function ExitOffer({ blocked = false, closed }) {
   const [offer, setOffer] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const blockedRef = useRef(blocked);
   blockedRef.current = blocked;
+  useReadyAgain(() => setBusy(""));
 
   useEffect(() => {
-    if (typeof window === "undefined") return undefined;
+    if (typeof window === "undefined" || closed === 0) return undefined;
     try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY)) return undefined; } catch {}
     let done = false;
     const armedAt = Date.now();
     async function show(source) {
       // Not over another offer, a checkout, or in the first seconds.
-      if (done || blockedRef.current || document.querySelector("[data-winback]") || Date.now() - armedAt < 4000) return;
+      if (done || blockedRef.current || document.querySelector("[data-winback]") || (closed ? winbackShown : Date.now() - armedAt < 4000)) return;
       done = true;
       try { window.sessionStorage.setItem(EXIT_OFFER_KEY, "1"); } catch {}
       try {
         const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "downsell" }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.token || !d.prices) return;
+        // Opened again meanwhile: for the next time it is closed.
+        if (closed && blockedRef.current) { try { window.sessionStorage.removeItem(EXIT_OFFER_KEY); } catch {} return; }
         setOffer({ token: d.token, until: Number(d.until), prices: d.prices });
         setNow(Date.now());
         track("exit_offer_shown", { source });
       } catch {}
     }
+    if (closed) { show("unlock"); return undefined; }
     const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 0) show("mouse"); };
     // The phone's back button: one entry pushed on arrival; going back to it
     // shows the offer instead of leaving, and a second back leaves.
@@ -2453,7 +2472,7 @@ function ExitOffer({ blocked = false }) {
     document.addEventListener("mouseout", onOut);
     window.addEventListener("popstate", onPop);
     return () => { document.removeEventListener("mouseout", onOut); window.removeEventListener("popstate", onPop); };
-  }, []);
+  }, [closed]);
 
   useEffect(() => {
     if (!offer) return undefined;
@@ -3554,7 +3573,7 @@ function PromptWindow({ item, onClose, onCopy, copied, access, live, aiEmail, ai
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
     // While a window is open over this one, Escape closes that one.
-    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel], [data-unlock]")) onClose(); };
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel], [data-unlock], [data-exit-offer], [data-winback]")) onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3658,6 +3677,7 @@ function Unlock({ item, upgrade, asking, email, onClose }) {
   return (
     <UnlockWindow t={t} Icon={Icon} name={item.title.split(" — ")[0]} count={availablePrompts.length} refundDays={LEGAL.refundDays} onClose={onClose}
       design={{ poster: posterFor(item), ratio: posterRatio(item) || PREVIEW_RATIO, position: item.previewPosition, video: isVideoPreview(item.preview) && !STILLS_ONLY ? item.preview : "", image: isImagePreview(item.preview) ? item.preview : "", drawn: <GeneratedPreview item={item} /> }}
+      originalPrice={!asking && !upgrade && rises ? eur(PRICE_LIFETIME_STANDARD) : ""}
       price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
       offers={{ href: `/pricing?from=${encodeURIComponent(slugify(item.title))}`, label: PROMPT_PACKS_ON_SALE ? t(`Or 3 months at ${eur(termOf("m3").price)}, or a pack from ${eur(smallest)}`, `Ou 3 mois à ${eur(termOf("m3").price)}, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
       pay={() => openLifetimeCheckout(upgrade, email)} />
@@ -4270,6 +4290,13 @@ function MoventoPages() {
     setUnlockItem(null);
     if (window.history.state?.unlock) window.history.back();
   };
+  // The times it was closed, by its cross as by "back": ExitOffer's cue.
+  const [unlockClosed, setUnlockClosed] = useState(0);
+  const unlockWas = useRef(null);
+  useEffect(() => {
+    if (unlockWas.current && !unlockItem) setUnlockClosed((n) => n + 1);
+    unlockWas.current = unlockItem;
+  }, [unlockItem]);
 
   // Each prompt still has its own /prompt/<slug> address, so the URL bar can be
   // shared even without a copy button. Opening the popup pushes that URL and
@@ -5059,6 +5086,8 @@ function MoventoPages() {
 
       {!hasPremiumAccess && <StickyOffer hidden={Boolean(previewItem)} />}
       {unlockItem && !hasPremiumAccess && !ownedPrompts.has(unlockItem.file) && !(promptCredits > 0) && <Unlock item={unlockItem} upgrade={packUpgrade} asking={lifetimeAsk.pending} email={packEmail} onClose={closeUnlock} />}
+      {/* Whoever paid for packs has a better price of their own (packUpgrade). */}
+      {!hasPremiumAccess && !packEmail && <ExitOffer closed={unlockClosed} blocked={Boolean(unlockItem)} />}
       <SiteFooter className="pb-24" />
     </main>
   );
@@ -8977,7 +9006,7 @@ function PricingPage({ packUpgrade = null }) {
       <WinbackOffer />
       {/* Leaving the paywall: the exit offer (the email is asked after the
           payment, on /success). */}
-      <ExitOffer blocked={Boolean(checkoutPlan)} />
+      <ExitOffer blocked={Boolean(checkoutPlan || packUpgrade)} />
       <AnimatePresence>
         {checkoutPlan && (
           <CheckoutOverlay

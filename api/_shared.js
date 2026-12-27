@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, lifetimePromptPrice, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -779,9 +779,9 @@ export async function fairUseRefusal(email, file) {
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 199 € → 189 €.
+// lifetime: 149 €, from 199 € as from 399 €.
 // 3 months: 129 € → 110 €.
-export const DOWNSELL = { m1: 5, m3: 19, m12: 10, lifetime: 10 };
+export const DOWNSELL = { m1: 5, m3: 19, m12: 10, get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); } };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
   // Left Mollie's page: the same plan, at the downsell price. For the month
@@ -813,6 +813,8 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
   const payment = await mollieApi(`/payments/${encodeURIComponent(entry.paymentId)}`);
   if (payment.metadata?.claim !== claim) return { eligible: false, reason: "claim mismatch" };
   if (payment.metadata?.offer) return { eligible: false, reason: "already the offer" };
+  // Lifetime less what they paid already (upgradeCheckout): theirs is the better price.
+  if (payment.metadata?.upgrade) return { eligible: false, reason: "a price of their own" };
   // The plan they left, at its offer price: no offer unless that is a real
   // reduction on the price charged today.
   const plan = String(payment.metadata?.plan || "");
