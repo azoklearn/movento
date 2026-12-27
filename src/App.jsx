@@ -2299,8 +2299,26 @@ function useReadyAgain(ready) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
+// "Back" closes the offer on top first, as it closes the window and the popup
+// under it: an entry of its own in the history, which goes with it however it
+// is closed.
+function useBackCloses(open, close) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return undefined;
+    window.history.pushState({ offer: true }, "");
+    const back = () => closeRef.current();
+    window.addEventListener("popstate", back);
+    return () => {
+      window.removeEventListener("popstate", back);
+      if (window.history.state?.offer) window.history.back();
+    };
+  }, [open]);
+}
 let winbackShown = false; // on this page, since it opened
-function WinbackOffer({ claim: explicit = "" }) {
+// back: "back" closes it (the gallery, where it can lie over other windows).
+function WinbackOffer({ claim: explicit = "", back = false }) {
   const [offer, setOffer] = useState(null);
   const [claim, setClaim] = useState("");
   const [busy, setBusy] = useState(false);
@@ -2368,8 +2386,9 @@ function WinbackOffer({ claim: explicit = "" }) {
     return () => clearInterval(id);
   }, [offer, forget]);
 
+  const close = () => { forget(); setOffer(null); track("winback_dismissed", { plan: offer?.plan }); };
+  useBackCloses(back && Boolean(offer), close);
   if (!offer) return null;
-  const close = () => { forget(); setOffer(null); track("winback_dismissed", { plan: offer.plan }); };
   const left = Math.max(0, Math.ceil((offer.endsAt - now) / 1000));
   const life = offer.plan === "lifetime";
   // How often it is paid: said beside the price, never on lifetime.
@@ -2455,6 +2474,8 @@ function ExitOffer({ blocked = false, closed }) {
         if (!r.ok || !d.token || !d.prices) return;
         // Opened again meanwhile: for the next time it is closed.
         if (closed && blockedRef.current) { try { window.sessionStorage.removeItem(EXIT_OFFER_KEY); } catch {} return; }
+        // Closed by its cross, the window is still leaving the history: after it.
+        if (closed && window.history.state?.unlock) await new Promise((gone) => window.addEventListener("popstate", gone, { once: true }));
         setOffer({ token: d.token, until: Number(d.until), prices: d.prices });
         setNow(Date.now());
         track("exit_offer_shown", { source });
@@ -2484,9 +2505,10 @@ function ExitOffer({ blocked = false, closed }) {
     return () => clearInterval(id);
   }, [offer]);
 
+  const close = () => { setOffer(null); track("exit_offer_dismissed"); };
+  useBackCloses(Boolean(offer) && closed > 0, close);
   if (!offer) return null;
   const left = Math.max(0, Math.ceil((offer.until - now) / 1000));
-  const close = () => { setOffer(null); track("exit_offer_dismissed"); };
   const plans = EXIT_PLANS.filter((p) => offer.prices[p.id]);
 
   async function take(plan) {
@@ -4787,7 +4809,7 @@ function MoventoPages() {
 
   return (
     <main className="min-h-screen bg-black text-[#FAFAFA] [overflow:clip]">
-      <WinbackOffer />
+      <WinbackOffer back />
       {showLeadModal && (
         <Sheet onClose={() => setShowLeadModal(false)} label={t("Free prompt", "Prompt gratuit")} z="z-50">
           {/* Opened by a copy click on a free prompt, never on its own. The
