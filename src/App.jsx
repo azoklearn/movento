@@ -180,6 +180,15 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Loud Weather — 3D Concert Seat Preview", category: "Landing Page", type: "Landing", file: "Loud_Weather_3D_Concert_Seat_Preview.md", demo: "https://galerie-movento.vercel.app/loud-weather/", preview: "https://movento.dev/prompt-assets/loud-weather/preview.mp4", tags: ["3D Stadium Fly-In", "View From Your Seat", "Skybox Upgrade"], gradient: "from-[#07050c] via-[#ff4a22] to-[#9a3dff]" },
+  { title: "Evenfall — Walk-In 3D Skyscraper", category: "Landing Page", type: "Landing", file: "Evenfall_Walk_In_3D_Skyscraper.md", demo: "https://galerie-movento.vercel.app/evenfall/", preview: "https://movento.dev/prompt-assets/evenfall/preview.mp4", tags: ["Enter Any Window", "Walkable 3D Apartment", "Dusk City & River"], gradient: "from-[#26343f] via-[#8a6a4a] to-[#ffb566]" },
+  { title: "Sangfroid — Living Snake Jewellery", category: "E-commerce", type: "Landing", file: "Sangfroid_Living_Snake_Jewellery.md", demo: "https://galerie-movento.vercel.app/sangfroid/", preview: "https://movento.dev/prompt-assets/sangfroid/preview.mp4", tags: ["Snake That Follows You", "Thermal Heat View", "Skin-Shedding Colours"], gradient: "from-[#dfe6ec] via-[#7f97a8] to-[#1f6b4a]" },
+  { title: "Fool House — Shattering Card Trick", category: "Landing Page", type: "Landing", file: "Fool_House_Shattering_Card_Trick.md", demo: "https://galerie-movento.vercel.app/fool-house/", preview: "https://movento.dev/prompt-assets/fool-house/preview.mp4", tags: ["Lamp on Your Cursor", "Shattering Glass Card", "Crystal Jester Reveal"], gradient: "from-[#050506] via-[#7b2cff] to-[#ff5a3c]" },
+  { title: "Nikdo — Swappable-Head 3D Figure", category: "Landing Page", type: "Landing", file: "Nikdo_Swappable_Head_3D_Figure.md", demo: "https://galerie-movento.vercel.app/nikdo/", preview: "https://movento.dev/prompt-assets/nikdo/preview.mp4", tags: ["Four Swappable Heads", "Cursor-Following Figure", "Four Colour Worlds"], gradient: "from-[#ffb000] via-[#8a4a00] to-[#2a49ff]" },
+  { title: "Chapeau — Try-Your-Seat Cinema", category: "Landing Page", type: "Landing", file: "Chapeau_Try_Your_Seat_Cinema.md", demo: "https://galerie-movento.vercel.app/chapeau/", preview: "https://movento.dev/prompt-assets/chapeau/preview.mp4", tags: ["Sit in Any Seat", "Film That Lights the Hall", "Tear-Off Ticket"], gradient: "from-[#2a1712] via-[#e2a11a] to-[#b3322a]" },
+  { title: "Froufroid — Ice Cream Builder Wheel", category: "E-commerce", type: "Landing", file: "Froufroid_Ice_Cream_Builder_Wheel.md", demo: "https://galerie-movento.vercel.app/froufroid/", preview: "https://movento.dev/prompt-assets/froufroid/preview.mp4", tags: ["Real-Photo Ice Cream Physics", "Giant Flavour Wheel", "Sauces That Run"], gradient: "from-[#e2f3f1] via-[#f7a9b8] to-[#3a1d11]" },
+  { title: "Toise — Burger by the Centimetre", category: "E-commerce", type: "Landing", file: "Toise_Burger_By_The_Centimetre.md", demo: "https://galerie-movento.vercel.app/toise/", preview: "https://movento.dev/prompt-assets/toise/preview.mp4", tags: ["Stack-It-Yourself Burger", "Letters That Grow", "Live Height & Price"], gradient: "from-[#94cdf3] via-[#142c66] to-[#e09a3a]" },
+  { title: "Masumasu — Pack-Your-Own Bento", category: "E-commerce", type: "Landing", file: "Masumasu_Pack_Your_Own_Bento.md", demo: "https://galerie-movento.vercel.app/masumasu/", preview: "https://movento.dev/prompt-assets/masumasu/preview.mp4", tags: ["Chopsticks Cursor", "Nine-Cell Bento Box", "Turning Oak Tray"], gradient: "from-[#f7a8bc] via-[#b3161c] to-[#20304f]" },
   { title: "Reef Heron — Private Seaplane Fly-Through", category: "Landing Page", type: "Landing", file: "Reef_Heron_Private_Seaplane_Fly_Through.md", demo: "https://galerie-movento.vercel.app/reef-heron/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/seaplane-cabin-flight.mp4", tags: ["3D Cabin Fly-Through", "Split-Flap Route Globe", "Lift-Off Roof Cutaway"], gradient: "from-[#1560C0] via-[#E8E9ED] to-[#C8102E]" },
   { title: "loopwell — Crochet Bouquet Slider", category: "E-commerce", type: "Landing", file: "Loopwell_Crochet_Bouquet_Slider.md", demo: "https://galerie-movento.vercel.app/loopwell/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/bouquet-ribbon-slider.mp4", tags: ["Self-Playing Bouquet Slider", "Knitted Ribbon Wrap", "Scroll-Gathered Finale"], gradient: "from-[#a63c51] via-[#f7d3d2] to-[#7568a2]" },
   { title: "Torvane — Big Wave Jet Ski Ride", category: "Hero Section", type: "Hero", file: "Torvane_Big_Wave_Jet_Ski_Ride.md", demo: "https://galerie-movento.vercel.app/torvane/", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/big-wave-rider.mp4", tags: ["Playable 3D Jet Ski", "Endless Giant Waves", "Live Crew & Spot Menus"], gradient: "from-[#0b2f4a] via-[#1f9a94] to-[#f2c230]" },
@@ -601,6 +610,15 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Loud_Weather_3D_Concert_Seat_Preview.md",
+  "Evenfall_Walk_In_3D_Skyscraper.md",
+  "Sangfroid_Living_Snake_Jewellery.md",
+  "Fool_House_Shattering_Card_Trick.md",
+  "Nikdo_Swappable_Head_3D_Figure.md",
+  "Chapeau_Try_Your_Seat_Cinema.md",
+  "Froufroid_Ice_Cream_Builder_Wheel.md",
+  "Toise_Burger_By_The_Centimetre.md",
+  "Masumasu_Pack_Your_Own_Bento.md",
   "Reef_Heron_Private_Seaplane_Fly_Through.md",
   "Loopwell_Crochet_Bouquet_Slider.md",
   "Torvane_Big_Wave_Jet_Ski_Ride.md",
