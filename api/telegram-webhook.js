@@ -300,7 +300,7 @@ export function abText(tests) {
   if (!tests?.length) return "Aucun test A/B en cours.";
   const pct = (n, d) => (d ? `${(Math.round((n / d) * 1000) / 10).toString().replace(".", ",")} %` : "—");
   const eur = (v) => `${Number(v || 0).toFixed(2).replace(".", ",")} €`;
-  const NAMES = { lifetime: "à vie", m1: "mensuel", m3: "3 mois", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10" };
+  const NAMES = { lifetime: "à vie", m1: "mensuel", m3: "3 mois", m12: "annuel", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10" };
   return tests.map((ab) => {
     const lines = [`🧪 ${ab.title} (${ab.state})`];
     for (const v of ["A", "B"]) {

@@ -282,7 +282,7 @@ export default async function handler(req, res) {
     } catch { return res.status(503).json({ error: "La réduction est momentanément indisponible." }); }
   }
   // Leaving the paywall: a ticket for the downsell, good for ten minutes, on
-  // the month, the year or lifetime (DOWNSELL). The page shows its clock.
+  // the 3 months or lifetime (DOWNSELL). The page shows its clock.
   if (req.body?.action === "downsell") {
     if (!mollieReady()) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
     try {

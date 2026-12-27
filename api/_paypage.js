@@ -25,7 +25,7 @@ import { recordRefCheckout } from "./_refs.js";
 import { MOLLIE_ADDONS, MOLLIE_PACK_SIZES, MOLLIE_PLAN_MONTHS, UPSELL_ADDONS, checkoutProviderFor, mollieApi, mollieReady, mollieRefusal, mollieTestMode, notifyTelegramOnce, RETIRED_PLANS } from "./_shared.js";
 import { priceIn } from "../shared/currency.js";
 import { pricingVariant } from "../shared/pricing-test.js";
-import { CLAIM_TTL, OPTION_PLANS, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, inVariant, listPrice, localeOf, metadataOf, newClaim, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
+import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, inVariant, listPrice, localeOf, metadataOf, newClaim, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
 
 export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status"]);
 
@@ -105,7 +105,7 @@ async function page(req, res) {
     size: MOLLIE_PACK_SIZES[order.plan] || null,
     // What each option costs alone, and what every set of them comes to: the page
     // never adds up a price itself.
-    options: OPTION_PLANS.has(order.plan) ? UPSELL_ADDONS.map((id) => ({ id, price: priceIn(Number(MOLLIE_ADDONS[id].price), currency) })) : [],
+    options: optionsWith(order.plan).map((id) => ({ id, price: priceIn(Number(MOLLIE_ADDONS[id].price), currency) })),
     sets: setsOf(order, currency),
     bigger: biggerThan(order, pricingVariant(req.body?.visitor), currency),
     // A subscription says how often it comes back, and at what price.

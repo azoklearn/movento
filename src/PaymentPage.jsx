@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MoventoLogo } from "./brand.jsx";
 import { everyBasket, setKey } from "../shared/basket.js";
 import { priceIn } from "../shared/currency.js";
-import { PACK_PRICES, PRICE_QUARTER, UPSELL_IDS, lifetimePromptPrice } from "../shared/prompt-pricing.js";
+import { MCP_PLANS, PACK_PRICES, PRICE_QUARTER, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice } from "../shared/prompt-pricing.js";
 import "./payment-page.css";
 
 // Paying on movento.dev itself (/paiement): the order and its options on the
@@ -15,12 +15,13 @@ import "./payment-page.css";
 // The prices are the server's (api/_paypage.js). Until it answers, the page
 // shows those it works out itself from the same shared files.
 //
-// The address says what is bought: ?plan=lifetime|m3|pack2|pack5|pack10, then
-// &options=leads,ai,mcp and the offer held, if any. ?retour=<code> is the way
+// The address says what is bought: ?plan=lifetime|m12|m3|pack2|pack5|pack10,
+// then &options=leads,ai and the offer held, if any. ?retour=<code> is the way
 // back from the bank.
 
-const PLANS = ["lifetime", "m3", "pack2", "pack5", "pack10"];
+const PLANS = ["lifetime", "m12", "m3", "pack2", "pack5", "pack10"];
 const SIZES = { pack2: 2, pack5: 5, pack10: 10 };
+const MONTHS = { m3: 3, m12: 12 };
 const HELD = ["offer", "downsell", "welcome", "promo"];
 const CODE = /^[A-Za-z0-9_-]{16,64}$/;
 function readAddress() {
@@ -299,17 +300,19 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   const form = useRef(null);
 
   const guess = () => {
-    const euros = { lifetime: lifetimePromptPrice(), m3: PRICE_QUARTER, ...PACK_PRICES }[plan];
+    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: PRICE_QUARTER, ...PACK_PRICES }[plan];
     const price = priceIn(euros, currency);
-    const options = plan === "lifetime" || plan === "m3";
-    return { plan, currency, price, size: SIZES[plan] || null, options: options ? UPSELL_IDS.map((id) => ({ id, price: priceIn(optionPrices[id], currency) })) : [], sets: options ? everyBasket(euros, (id) => optionPrices[id], currency) : {}, bigger: null, renews: plan === "m3" ? { months: 3, price } : null };
+    // The MCP comes with these plans: it is not among their options.
+    const options = SIZES[plan] ? [] : UPSELL_IDS.filter((id) => id !== "mcp" || !MCP_PLANS.includes(plan));
+    return { plan, currency, price, size: SIZES[plan] || null, options: options.map((id) => ({ id, price: priceIn(optionPrices[id], currency) })), sets: options.length ? everyBasket(euros, (id) => optionPrices[id], currency) : {}, bigger: null, renews: MONTHS[plan] ? { months: MONTHS[plan], price } : null };
   };
   const onOffer = Object.keys(held).length > 0;
   // An offer's price is not guessed: the total waits for the server.
   const asking = JSON.stringify([plan, currency, held]);
   const quote = answers[asking] || (onOffer ? null : guess());
   const money = (n) => tag(n, currency);
-  const ids = quote?.options.length ? UPSELL_IDS.filter((id) => picked.includes(id)) : [];
+  const offered = ["leads", "ai", "mcp"].filter((id) => quote?.options.some((o) => o.id === id));
+  const ids = UPSELL_IDS.filter((id) => offered.includes(id) && picked.includes(id));
   const sum = (list) => quote.sets[setKey(list)]?.total ?? quote.price;
   const total = quote ? sum(ids) : null;
   const shown = useCount(total);
@@ -483,6 +486,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
 
   const says = {
     lifetime: [t("Lifetime access", "Accès à vie"), t(`All ${count} prompts, and every new one`, `Les ${count} prompts et tous les prochains`)],
+    m12: [t("Yearly access", "Accès annuel"), t(`All ${count} prompts for a year, and every new one`, `Les ${count} prompts pendant un an, et tous les nouveaux`)],
     m3: [t("3 months", "3 mois"), t(`${daily} prompts of your choice a day, out of ${count}`, `${daily} prompts au choix par jour, parmi les ${count}`)],
   }[plan] || [`${SIZES[plan]} prompts`, t(`You choose them right after, out of ${count}`, `Tu les choisis juste après, parmi les ${count}`)];
   const OPTIONS = {
@@ -490,7 +494,6 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
     ai: { line: t("The prompts in your name", "Les prompts à ton nom"), cover: [t("Nadia's", "Chez Nadia"), "#ffd21f", "#111"], name: t("Yes, put my name on it", "Oui, mets mon nom dessus"), text: t(`The same design, rewritten with your brand, your words and your colors. ${edits} times.`, `Le même design, réécrit avec ta marque, tes textes et tes couleurs. ${edits} fois.`) },
     mcp: { line: t("Movento in Claude", "Movento dans Claude"), cover: [t("Movento in Claude", "Movento dans Claude"), "#111", "#fff"], name: t("Yes, I want it in Claude", "Oui, je le veux dans Claude"), text: t("You ask for a site in Claude, Lovable or Cursor. The prompt comes by itself.", "Tu demandes un site dans Claude, Lovable ou Cursor. Le prompt arrive tout seul.") },
   };
-  const offered = quote?.options.length ? ["leads", "ai", "mcp"] : [];
   const priceOf = (id) => quote.options.find((o) => o.id === id).price;
   const every = offered.length > 0 && ids.length === offered.length;
   const alone = offered.reduce((n, id) => n + priceOf(id), 0);
@@ -550,8 +553,10 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
             )}
             {together > 0 && together < alone && (
               <div className="pay-all">
-                <span>{t(`All three together: ${money(together)} instead of ${money(alone)}`, `Les trois ensemble : ${money(together)} au lieu de ${money(alone)}`)}</span>
-                <button type="button" className="pay-link" onClick={() => set(every ? [] : offered)}>{every ? t("Remove all", "Tout enlever") : t("Take all three", "Prendre les trois")}</button>
+                <span>{offered.length > 2
+                  ? t(`All three together: ${money(together)} instead of ${money(alone)}`, `Les trois ensemble : ${money(together)} au lieu de ${money(alone)}`)
+                  : t(`Both together: ${money(together)} instead of ${money(alone)}`, `Les deux ensemble : ${money(together)} au lieu de ${money(alone)}`)}</span>
+                <button type="button" className="pay-link" onClick={() => set(every ? [] : offered)}>{every ? t("Remove all", "Tout enlever") : offered.length > 2 ? t("Take all three", "Prendre les trois") : t("Take both", "Prendre les deux")}</button>
               </div>
             )}
           </div>

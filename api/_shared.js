@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -526,11 +526,12 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //                           7 Dec 2026 with 3 prompt copies a day (fairUse on
 //                           the record). The 29.00 subscriptions taken before
 //                           renew at their own amount, unlimited.
-//   m12                     79.00 a year (PRICE_YEARLY), unlimited, on sale
-//                           again from 7 Dec 2026; the years taken before renew
-//                           at their own amount.
-// (3 months: back on sale from 20 Dec 2026 at PRICE_QUARTER; a renewal charges
-// the amount its subscription was made with, so earlier subscribers keep theirs.)
+//   m12                     PRICE_YEARLY a year, unlimited, on sale again from
+//                           27 Dec 2026.
+//   m3                      PRICE_QUARTER every 3 months, 3 prompt copies a
+//                           day, on sale again from 20 Dec 2026.
+// (A renewal charges the amount its subscription was made with, so earlier
+// subscribers keep theirs.)
 // The site switches to Mollie with CHECKOUT_PROVIDER=mollie.
 export const mollieReady = () => Boolean(process.env.MOLLIE_API_KEY);
 export const mollieTestMode = () => String(process.env.MOLLIE_API_KEY || "").startsWith("test_");
@@ -585,8 +586,9 @@ export const MOLLIE_ADDONS = {
   leads: { price: Number(process.env.MOLLIE_ADDON_LEADS_PRICE || 39).toFixed(2), label: "On trouve tes clients" },
   ai: { price: Number(process.env.MOLLIE_ADDON_AI_PRICE || 29).toFixed(2), label: "On adapte le prompt pour toi (IA)" },
   custom: { price: (49).toFixed(2), label: "2 prompts sur mesure", credits: 2 },
-  // Movento MCP (api/mcp.js). `separate`: never part of "every option", so
-  // the lifetimes that hold them all do not get it for free.
+  // Movento MCP (api/mcp.js), for a monthly subscriber. `separate`: not one of
+  // the options given with a plan; whether a plan comes with it is read from
+  // the plan each time (mcpIncluded).
   mcp: { price: MCP_PRICE.toFixed(2), label: "Movento MCP", separate: true },
 };
 // The options sold after the prompts, the upsell: on the success page and to
@@ -632,17 +634,28 @@ export async function redisClearAddons(email) {
     // Redis unavailable — nothing to clear.
   }
 }
+// Whether the MCP comes with what this email is on (MCP_PLANS), for as long as
+// that runs. No record still running: a seat on someone else's access, which
+// has none of its own, or a payment only Whop knows of.
+async function mcpIncluded(email, record) {
+  if (await redisIsBlocked(email)) return false;
+  if (record && !(record.accessUntil && Date.now() > Date.parse(record.accessUntil))) return (MCP_PLANS.includes(record.kind) || record.type === "lifetime") && recordAccessLevel(record) === "full";
+  if (!whopConfigured() || (await teamOwnerFor(email))) return false;
+  const membership = await findWhopMembership(email).catch(() => null);
+  return Boolean(membership) && MCP_PLANS.includes(membershipPlanKind(membership));
+}
 // The options an email holds: every one of them with a lifetime access
 // granted before LIFETIME_ALL_OPTIONS_BEFORE; otherwise those it paid for or
 // was given (with lifetime + options, with the month, or later from
-// /account). Read from the access record each time, so a lifetime refunded
-// or revoked takes its options with it.
-export async function redisGetAddons(email) {
+// /account), and the MCP with the plans it comes with. Read from the access
+// record each time, so a plan that ends, is refunded or revoked takes what
+// came with it.
+export async function redisGetAddons(email, { withPlan = true } = {}) {
   try {
     const redis = Redis.fromEnv();
     // The MCP bought on its own before it joined the options (mcp:owner).
     const [members, record, mcpOwner] = await Promise.all([redis.smembers(`addons:${email}`), redisGetAccessRecord(email), redis.get(`mcp:owner:${email}`).catch(() => null)]);
-    const stored = [...(members || []), ...(mcpOwner ? ["mcp"] : [])];
+    const stored = [...(mcpOwner || (members || []).includes("mcp") || (withPlan && (await mcpIncluded(email, record))) ? ["mcp"] : []), ...(members || [])];
     const granted = Date.parse(record?.grantedAt || "");
     const before = !Number.isFinite(granted) || granted < LIFETIME_ALL_OPTIONS_BEFORE;
     if (record?.kind === "lifetime" && before && !(await redisIsBlocked(email))) return [...new Set([...INCLUDED_ADDONS, ...parseAddons(stored)])];
@@ -691,7 +704,7 @@ export async function teamOwnerFor(email) {
     const owner = normalizeEmail(await redis.get(`teamof:${email}`));
     if (!owner || owner === email) return null;
     if (!(await redis.sismember(`team:${owner}`, email))) return null;
-    if (!(await redisGetAddons(owner)).includes("team")) return null;
+    if (!(await redisGetAddons(owner, { withPlan: false })).includes("team")) return null;
     if (await redisIsBlocked(owner)) return null;
     const record = await redisGetAccessRecord(owner);
     if (!record || (record.accessUntil && Date.now() > Date.parse(record.accessUntil))) return null;
@@ -722,8 +735,9 @@ export const mollieSubscriptionPlans = new Set(Object.keys(MOLLIE_PLAN_MONTHS));
 export const MOLLIE_GRACE_DAYS = 5;
 
 // Fair use on the 3-month plan: this many different prompts copied a day
-// (api/prompt.js). The year and lifetime are unlimited. Keep in step with the
-// card in src/App.jsx.
+// (api/prompt.js). Lifetime and the year on sale are unlimited; the years sold
+// in mid-December 2026 carry fairUse on their record and keep it.
+// Keep in step with the card in src/App.jsx.
 // The daily allowance: the 3-month plan sold before, and the month at 39 €
 // (its records carry fairUse: true; the month taken at 29 € stays unlimited).
 export const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
@@ -780,16 +794,20 @@ export async function fairUseRefusal(email, file) {
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
 // lifetime: 149 €, from 199 € as from 399 €.
-// 3 months: 129 € → 110 €.
-export const DOWNSELL = { m1: 5, m3: 19, m12: 10, get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); } };
+// 3 months: 129 € → 99 €.
+// The year has none.
+export const DOWNSELL = {
+  m1: 5,
+  get m3() { return Math.max(0, PRICE_QUARTER - PRICE_QUARTER_DOWNSELL); },
+  get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); },
+};
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
   // Left Mollie's page: the same plan, at the downsell price. For the month
-  // and the year it is the subscription's price from then on.
+  // and the 3 months it is the subscription's price from then on.
   prices: {
     get m1() { return downsellPrice("m1"); },
     get m3() { return downsellPrice("m3"); },
-    get m12() { return downsellPrice("m12"); },
     get lifetime() { return downsellPrice("lifetime"); },
   },
   windowHours: 48,
@@ -984,18 +1002,11 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: lifetime (199 €) and the prompt packs
-// (2, 5 or 10 prompts at PACK_PRICES). The month, the
-// year and the prompt packs are off sale; subscribers keep renewing, pack
-// buyers keep their prompts.
-// Lifetime + options, 3 months, the year and
-// the prompt packs are off sale; their subscribers keep their access and
-// their renewals.
-// lifetime_plus (lifetime with every option) is off sale: the options are
-// offered after the lifetime payment instead; its buyers keep them.
-// From 20 Dec 2026 lifetime, the 3 months and the packs are on sale; the month
-// and the year are off sale. Their subscribers keep their access and renewals.
-export const RETIRED_PLANS = new Set(["m1", "monthly", "yearly", "lifetime_plus", "m12", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+// On sale from 27 Dec 2026: the 3 months, the year (m12), lifetime and the
+// prompt packs (PACK_PRICES). Off sale: the month, whose subscribers keep their
+// access and their renewals, the plans of the old Whop shop, and lifetime_plus
+// (lifetime with every option), whose buyers keep them.
+export const RETIRED_PLANS = new Set(["m1", "monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a

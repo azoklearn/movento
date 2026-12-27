@@ -9,7 +9,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { VISITOR_RE, abTag } from "./_onboarding-track.js";
-import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, upsellTotal } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, upsellTotal } from "../shared/prompt-pricing.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
 import { basket, everyBasket } from "../shared/basket.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
@@ -76,11 +76,12 @@ export const inVariant = (plan, variant) => variant !== "B" || B_ONLY.has(plan);
 export const listPrice = (plan, variant) => (variant === "B" && plan === "m1" ? PRICING_B_MONTHLY.toFixed(2) : MOLLIE_PRICES[plan]);
 export const downsellFor = (plan, variant) => (variant === "B" && plan === "m1" ? Number((PRICING_B_MONTHLY - DOWNSELL.m1).toFixed(2)) : downsellPrice(plan));
 
-// The options /paiement offers with a plan, ticked before paying: the same
-// three, at the same prices together, as the pop-up after a purchase. Sent as
-// `options`, a field of its own, so a request that says nothing of them is
-// never charged for one.
-export const OPTION_PLANS = new Set(["lifetime", "m3"]);
+// The options /paiement offers with a plan, ticked before paying: the same, at
+// the same prices together, as the pop-up after a purchase, less the MCP where
+// the plan comes with it. Sent as `options`, a field of its own, so a request
+// that says nothing of them is never charged for one.
+export const OPTION_PLANS = new Set(["lifetime", "m12", "m3"]);
+export const optionsWith = (plan) => (OPTION_PLANS.has(plan) ? UPSELL_ADDONS.filter((a) => !(a === "mcp" && MCP_PLANS.includes(plan))) : []);
 const priceOfAddon = (id) => Number(MOLLIE_ADDONS[id].price);
 
 const refuse = (status, body) => ({ refused: { status, body } });
@@ -155,12 +156,11 @@ export async function orderOf(req) {
   const regular = listPrice(plan, variant);
   const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellFor(plan, variant) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
   // Options: on the month, at the server's prices, paid once with the first
-  // month; on lifetime and the 3 months, those ticked on /paiement. Lifetime +
+  // month; on lifetime, the year and the 3 months, those ticked on /paiement. Lifetime +
   // options carries them all; the prompts-only lifetime none unless ticked.
   const addons = plan === "m1" ? parseAddons(req.body?.addons)
     : plan === "lifetime_plus" ? INCLUDED_ADDONS
-    : OPTION_PLANS.has(plan) ? UPSELL_ADDONS.filter((a) => parseAddons(req.body?.options).includes(a))
-    : [];
+    : optionsWith(plan).filter((a) => parseAddons(req.body?.options).includes(a));
   const extra = plan === "m1" ? addons.reduce((sum, a) => sum + priceOfAddon(a), 0) : OPTION_PLANS.has(plan) ? upsellTotal(addons, priceOfAddon).total : 0;
 
   // The variant this visitor was shown, when a test of the page is running.
@@ -202,10 +202,10 @@ export const sequenceOf = (plan) => (MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first
 // What the payment carries, read back by the webhook and the claim.
 // `base`: the plan's own price, which the renewals charge; the options are
 // paid once, with this first payment only.
-// fairUse: the month sold from 7 Dec 2026 comes with 3 prompt copies a day
+// fairUse: the month and the 3 months come with 3 prompt copies a day
 // (api/prompt.js), carried to the subscription.
 export function metadataOf(req, { plan, base, ab, addons, offer, welcome, testCode, emailPromo, downsell, knownEmail }, { claim, currency }) {
-  return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === "m1" || plan === "m3" || plan === "m12" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
+  return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === "m1" || plan === "m3" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
 }
 
 // The payment behind a claim code. One made with Apple Pay or Google Pay is

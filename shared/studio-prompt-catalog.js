@@ -1,6 +1,105 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Loud_Weather_3D_Concert_Seat_Preview.md",
+    "title": "Loud Weather — 3D Concert Seat Preview",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/loud-weather/preview.mp4",
+    "tags": [
+      "3D Stadium Fly-In",
+      "View From Your Seat",
+      "Skybox Upgrade"
+    ]
+  },
+  {
+    "file": "Evenfall_Walk_In_3D_Skyscraper.md",
+    "title": "Evenfall — Walk-In 3D Skyscraper",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/evenfall/preview.mp4",
+    "tags": [
+      "Enter Any Window",
+      "Walkable 3D Apartment",
+      "Dusk City & River"
+    ]
+  },
+  {
+    "file": "Sangfroid_Living_Snake_Jewellery.md",
+    "title": "Sangfroid — Living Snake Jewellery",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/sangfroid/preview.mp4",
+    "tags": [
+      "Snake That Follows You",
+      "Thermal Heat View",
+      "Skin-Shedding Colours"
+    ]
+  },
+  {
+    "file": "Fool_House_Shattering_Card_Trick.md",
+    "title": "Fool House — Shattering Card Trick",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/fool-house/preview.mp4",
+    "tags": [
+      "Lamp on Your Cursor",
+      "Shattering Glass Card",
+      "Crystal Jester Reveal"
+    ]
+  },
+  {
+    "file": "Nikdo_Swappable_Head_3D_Figure.md",
+    "title": "Nikdo — Swappable-Head 3D Figure",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/nikdo/preview.mp4",
+    "tags": [
+      "Four Swappable Heads",
+      "Cursor-Following Figure",
+      "Four Colour Worlds"
+    ]
+  },
+  {
+    "file": "Chapeau_Try_Your_Seat_Cinema.md",
+    "title": "Chapeau — Try-Your-Seat Cinema",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/chapeau/preview.mp4",
+    "tags": [
+      "Sit in Any Seat",
+      "Film That Lights the Hall",
+      "Tear-Off Ticket"
+    ]
+  },
+  {
+    "file": "Froufroid_Ice_Cream_Builder_Wheel.md",
+    "title": "Froufroid — Ice Cream Builder Wheel",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/froufroid/preview.mp4",
+    "tags": [
+      "Real-Photo Ice Cream Physics",
+      "Giant Flavour Wheel",
+      "Sauces That Run"
+    ]
+  },
+  {
+    "file": "Toise_Burger_By_The_Centimetre.md",
+    "title": "Toise — Burger by the Centimetre",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/toise/preview.mp4",
+    "tags": [
+      "Stack-It-Yourself Burger",
+      "Letters That Grow",
+      "Live Height & Price"
+    ]
+  },
+  {
+    "file": "Masumasu_Pack_Your_Own_Bento.md",
+    "title": "Masumasu — Pack-Your-Own Bento",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/masumasu/preview.mp4",
+    "tags": [
+      "Chopsticks Cursor",
+      "Nine-Cell Bento Box",
+      "Turning Oak Tray"
+    ]
+  },
+  {
     "file": "Reef_Heron_Private_Seaplane_Fly_Through.md",
     "title": "Reef Heron — Private Seaplane Fly-Through",
     "category": "Landing Page",
