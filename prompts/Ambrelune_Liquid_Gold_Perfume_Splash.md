@@ -39,7 +39,7 @@ Base: `https://movento.dev/prompt-assets/ambrelune/` (link to the files or downl
 ```js
 // Six nights of the moon, six ambers. sig: what a centimetre of the liquid takes from red, green, blue; glow: what it gives back; card: the lamp hidden behind it.
 export const NIGHTS = [
-  { n: 1, name: 'Noire', ink: 1, price: 390, sig: [2.1, 4.4, 5.6], glow: [.040, .010, .005], card: [2.0, 1.0, .5], tint: [.80, .27, .11], deep: [.0095, .0032, .0034], hex: '#c25a30' },
+  { n: 1, name: 'Noire', ink: 1, price: 390, sig: [2.1, 4.4, 5.6], glow: [.040, .010, .005], card: [2.0, 1.0, .5], tint: [.80, .27, .11], deep: [.0095, .0032, .0034], hex: '#e08a5e' },
   { n: 4, name: 'Cil', ink: 0.06, price: 320, sig: [.06, .22, .72], glow: [.20, .14, .06], card: [1.75, 1.15, .74], tint: [1, .70, .40], deep: [.0165, .0088, .0062], hex: '#f1d29b' },
   { n: 8, name: 'Quartier', ink: 0.04, price: 340, sig: [.07, .92, 3.0], glow: [.46, .13, .012], card: [2.3, 1.25, .60], tint: [1, .42, .12], deep: [.0185, .0050, .0054], hex: '#f2a02c' },
   { n: 15, name: 'Pleine', ink: 0.04, price: 360, sig: [.03, .50, 2.0], glow: [.62, .25, .034], card: [2.1, 1.35, .70], tint: [1, .56, .20], deep: [.0190, .0074, .0044], hex: '#ffcf5e' },
