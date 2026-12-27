@@ -1564,7 +1564,8 @@ const plans = [
 // with a button that would fail.
 const visiblePlans = plans.filter((plan) => !plan.hidden);
 // Tailwind only sees literal class names, so pick whole strings.
-// Below 768px the cards stack, one per row, as on motionsites.ai.
+// Below 768px the cards stack, one per row, as on motionsites.ai: lifetime, the
+// plan put forward, then comes first (useStacked, in PricingPage).
 const planGridBase = "grid-cols-1";
 // From 768px they sit side by side like motionsites.ai's: cards 364 px wide
 // with 24 px between them, the row as wide as its cards (752 px for two, 1140
@@ -8886,7 +8887,22 @@ function cardPage() {
 // The names engraved on the card: every site of the library.
 const siteNames = () => [...new Set(availablePrompts.map((p) => p.title.split(/ [—–] |: /)[0].trim()))].filter((n) => n.length <= 22);
 
+// Whether the plan cards are one under the other, followed when a phone turns.
+function useStacked() {
+  const [stacked, setStacked] = useState(onPhone);
+  useEffect(() => {
+    const asked = window.matchMedia("(max-width: 767px)");
+    const sync = () => setStacked(asked.matches);
+    asked.addEventListener("change", sync);
+    return () => asked.removeEventListener("change", sync);
+  }, []);
+  return stacked;
+}
+
 function PricingPage({ packUpgrade = null }) {
+  // Side by side, from the shortest to lifetime. One under the other, the other
+  // way round: lifetime first, the year still in the middle.
+  const cards = useStacked() ? [...visiblePlans].reverse() : visiblePlans;
   useEffect(() => {
     if (!LIFETIME_RISES) return undefined;
     const timer = window.setTimeout(() => window.location.reload(), Math.max(0, LIFETIME_PROMO_END - Date.now()));
@@ -9125,8 +9141,8 @@ function PricingPage({ packUpgrade = null }) {
         <div className={page.card ? "" : fromOnboarding ? "mt-8 sm:mt-12" : "mt-8 sm:mt-16"}>
           <PackUpgrade quote={packUpgrade} from="pricing" className={`mx-auto mb-10 w-full ${planGridWidth}`} />
           {!page.card && <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid w-full scroll-mt-28 items-stretch gap-6 ${planGridWidth} ${planGridBase} ${planGridMd} ${planGridLg}`}>
-            {visiblePlans.map((plan, i) => (
-              <PlanCard key={plan.id} wide={visiblePlans.length === 3 && i === 2} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+            {cards.map((plan) => (
+              <PlanCard key={plan.id} wide={visiblePlans.length === 3 && plan === visiblePlans[2]} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>}
           {/* Right under the plans: the prompt packs, then the prompt made to
