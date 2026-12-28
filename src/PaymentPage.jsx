@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MoventoLogo } from "./brand.jsx";
 import { everyBasket, setKey } from "../shared/basket.js";
 import { priceIn } from "../shared/currency.js";
-import { MCP_PLANS, PACK_PRICES, PRICE_QUARTER, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice } from "../shared/prompt-pricing.js";
+import { MCP_PLANS, PACK_PRICES, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice, quarterPrice } from "../shared/prompt-pricing.js";
 import "./payment-page.css";
 
 // Paying on movento.dev itself (/paiement): the order and its options on the
@@ -300,7 +300,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   const form = useRef(null);
 
   const guess = () => {
-    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: PRICE_QUARTER, ...PACK_PRICES }[plan];
+    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: quarterPrice(), ...PACK_PRICES }[plan];
     const price = priceIn(euros, currency);
     // The MCP comes with these plans: it is not among their options.
     const options = SIZES[plan] ? [] : UPSELL_IDS.filter((id) => id !== "mcp" || !MCP_PLANS.includes(plan));
