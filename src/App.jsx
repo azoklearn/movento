@@ -181,6 +181,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Flunk — 3D Soda Can on a Chalkboard", category: "E-commerce", type: "Landing", file: "Flunk_3D_Soda_Can_On_A_Chalkboard.md", demo: "https://galerie-movento.vercel.app/flunk/", preview: "https://movento.dev/prompt-assets/flunk/preview.mp4", tags: ["Shake-to-Launch Can", "Push-Around 3D Fruit", "Unrolling Label"], gradient: "from-[#153a33] via-[#f0799c] to-[#a9e34b]" },
   { title: "Ambrelune — Liquid Gold Perfume Splash", category: "E-commerce", type: "Landing", file: "Ambrelune_Liquid_Gold_Perfume_Splash.md", demo: "https://galerie-movento.vercel.app/ambrelune/", preview: "https://movento.dev/prompt-assets/ambrelune/preview.mp4", tags: ["Turn-the-Moon Stopper", "Ray-Traced Glass Bottle", "Scroll-Driven Crown Splash"], gradient: "from-[#1a0708] via-[#c8641a] to-[#ffcf5e]" },
   { title: "Loud Weather — 3D Concert Seat Preview", category: "Landing Page", type: "Landing", file: "Loud_Weather_3D_Concert_Seat_Preview.md", demo: "https://galerie-movento.vercel.app/loud-weather/", preview: "https://movento.dev/prompt-assets/loud-weather/preview.mp4", tags: ["3D Stadium Fly-In", "View From Your Seat", "Skybox Upgrade"], gradient: "from-[#07050c] via-[#ff4a22] to-[#9a3dff]" },
   { title: "Evenfall — Walk-In 3D Skyscraper", category: "Landing Page", type: "Landing", file: "Evenfall_Walk_In_3D_Skyscraper.md", demo: "https://galerie-movento.vercel.app/evenfall/", preview: "https://movento.dev/prompt-assets/evenfall/preview.mp4", tags: ["Enter Any Window", "Walkable 3D Apartment", "Dusk City & River"], gradient: "from-[#26343f] via-[#8a6a4a] to-[#ffb566]" },
@@ -612,6 +613,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Flunk_3D_Soda_Can_On_A_Chalkboard.md",
   "Ambrelune_Liquid_Gold_Perfume_Splash.md",
   "Loud_Weather_3D_Concert_Seat_Preview.md",
   "Evenfall_Walk_In_3D_Skyscraper.md",
