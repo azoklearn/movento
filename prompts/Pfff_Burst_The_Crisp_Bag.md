@@ -523,7 +523,7 @@ First screen: counters under the header left and right with a row of ticks like 
 
 ## 15. Sound
 
-Off until asked for, all synthesised, everything is air: a fan (noise in a band around 380 Hz that rises with the pressure and the speed of the scroll), crackling foil (high-passed grains), squeaks while you press, one honest bang (a low thump from 150 to 42 Hz, noise from 900 to 180 Hz, foil, nine crumbs), "pfff" (noise falling from 5200 to 1300 Hz) when a balloon lets go, a beep when a bag enters the scanner, a whistle.
+Off until asked for, all synthesised, everything is air: a fan (noise in a band around 380 Hz that rises with the pressure and the speed of the scroll), crackling foil (high-passed grains), squeaks while you press, one honest bang (a low thump from 150 to 42 Hz, noise from 900 to 180 Hz, foil, nine crumbs; it peaks at .7 at most, everything else stays under .35: loud next to the rest, never a fright in headphones), "pfff" (noise falling from 5200 to 1300 Hz) when a balloon lets go, a beep when a bag enters the scanner, a whistle.
 
 ## 16. Access
 
