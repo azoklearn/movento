@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { BESIDE_LIFETIME, lifetimeAlone, LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offSaleNow, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -522,9 +522,9 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
 //   lifetime                One-time catalogue access, priced in shared/prompt-pricing.js.
-//   m1                      39.00 a month (PRICE_MONTHLY), on sale again from
-//                           7 Dec 2026 with 3 prompt copies a day (fairUse on
-//                           the record). The 29.00 subscriptions taken before
+//   m1                      PRICE_MONTHLY a month, 3 prompt copies a day
+//                           (fairUse on the record), on sale again from 28 Dec
+//                           2026. The 29.00 subscriptions taken before 7 Dec
 //                           renew at their own amount, unlimited.
 //   m12                     PRICE_YEARLY a year, unlimited, on sale again from
 //                           27 Dec 2026.
@@ -788,25 +788,23 @@ export async function fairUseRefusal(email, file) {
 // the site. It can first be shown up to `windowHours` after the payment they
 // left, and from that moment it stands for `minutes`, counted here and not on
 // the page: the timer the buyer sees is a real one. Never on a payment that
-// was itself the offer. A plan with no price here gets no offer; for the
-// month, the price is the price of every month, not of the first only.
+// was itself the offer. A plan with no price here gets no offer; for the 3
+// months, the price is the price of every renewal, not of the first only.
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
 // lifetime: 399 € → 149 €, and none while it sells for less than that.
 // 3 months: 129 € → 99 €.
-// The year has none.
+// The month and the year have none.
 export const DOWNSELL = {
-  m1: 5,
   get m3() { return Math.max(0, PRICE_QUARTER - PRICE_QUARTER_DOWNSELL); },
   get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); },
 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
-  // Left Mollie's page: the same plan, at the downsell price. For the month
-  // and the 3 months it is the subscription's price from then on.
+  // Left Mollie's page: the same plan, at the downsell price. For the 3 months
+  // it is the subscription's price from then on.
   prices: {
-    get m1() { return downsellPrice("m1"); },
     get m3() { return downsellPrice("m3"); },
     get lifetime() { return downsellPrice("lifetime"); },
   },
@@ -1002,14 +1000,13 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale from 27 Dec 2026: the 3 months, the year (m12), lifetime and the
-// prompt packs (PACK_PRICES). Off sale: the month, whose subscribers keep their
-// access and their renewals, the plans of the old Whop shop, and lifetime_plus
-// (lifetime with every option), whose buyers keep them. While lifetime is sold
-// alone (lifetimeAlone), the rest is off sale too: read at each request, so that
-// a server already running on 2 January sells them again on time.
-const OFF_SALE = new Set(["m1", "monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
-export const RETIRED_PLANS = { has: (plan) => OFF_SALE.has(plan) || (lifetimeAlone() && BESIDE_LIFETIME.includes(plan)) };
+// On sale: lifetime, and beside it the month until 2 January 2027, then the 3
+// months, the year (m12) and the prompt packs (offSaleNow): read at each
+// request, so that a server already running on 2 January changes over on time.
+// Off sale for good: the plans of the old Whop shop, and lifetime_plus (lifetime
+// with every option). Whoever is on one keeps their access and their renewals.
+const OFF_SALE = new Set(["monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+export const RETIRED_PLANS = { has: (plan) => OFF_SALE.has(plan) || offSaleNow(plan) };
 // Said to a page opened before the plan it asks for went off sale.
 export const NO_LONGER_SOLD = { error: "Cette formule n'est plus en vente. Recharge la page pour voir l'offre du moment.", errorEn: "This plan is no longer on sale. Reload the page to see today's offer." };
 

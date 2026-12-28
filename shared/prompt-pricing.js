@@ -1,10 +1,11 @@
 // The prompt library, from 27 Dec 2026: lifetime (unlimited, paid once), the
 // year (PRICE_YEARLY, unlimited), the 3 months (PRICE_QUARTER, 3 prompt copies
-// a day) and the prompt packs (PACK_PRICES). The month is off sale; every
-// subscriber keeps renewing at the price they took.
-// Holiday offer, from 28 December until 2 January 2027 at 02:00 Paris time:
-// lifetime is 99 € and is sold alone (lifetimeAlone). Then it is 399 € and the
-// others are back on sale beside it. The page and the checkout read the same
+// a day) and the prompt packs (PACK_PRICES). Every subscriber keeps renewing at
+// the price they took.
+// Holiday offer, from 28 December until 2 January 2027 at 02:00 Paris time
+// (holidaySale): lifetime is 99 €, and the only other plan is the month
+// (PRICE_MONTHLY, 3 prompt copies a day). Then lifetime is 399 €, the month goes
+// off sale and the others are back. The page and the checkout read the same
 // deadline and the same prices.
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
@@ -12,21 +13,26 @@ export const PRICE_LIFETIME_CHRISTMAS = 99;
 export const PRICE_LIFETIME_STANDARD = 399;
 // Holiday offer ends 2 January 2027 at 02:00 Paris time.
 export const LIFETIME_PROMO_END = Date.parse("2027-01-02T02:00:00+01:00");
-// Off sale while lifetime is sold alone: no card on the page (src/App.jsx) and
-// no checkout (RETIRED_PLANS in api/_shared.js), both from here, so that they
-// come back together. Whoever bought one keeps it, renewals included.
-export const BESIDE_LIFETIME = ["m3", "m12", "pack2", "pack5", "pack10"];
-export const lifetimeAlone = (now = Date.now()) => LIFETIME_ON_SALE && now < LIFETIME_PROMO_END;
+// What is sold beside lifetime, during the holiday offer and after it: no card
+// on the page (src/App.jsx) and no checkout (RETIRED_PLANS in api/_shared.js)
+// outside these times, both from here, so that they come and go together.
+// Whoever bought one keeps it, renewals included.
+export const holidaySale = (now = Date.now()) => LIFETIME_ON_SALE && now < LIFETIME_PROMO_END;
+const DURING_IT = ["m1"];
+const AFTER_IT = ["m3", "m12", "pack2", "pack5", "pack10"];
+export const offSaleNow = (plan, now = Date.now()) => (holidaySale(now) ? AFTER_IT : DURING_IT).includes(plan);
 // What whoever leaves without paying is offered (the downsell, DOWNSELL in
 // api/_shared.js): lifetime at this price, on the days it sells for more, and
-// the 3 months at theirs, which is then the price of every renewal. The year
-// has no such offer.
+// the 3 months at theirs, which is then the price of every renewal. The month
+// and the year have no such offer.
 export const PRICE_LIFETIME_DOWNSELL = 149;
 export const PRICE_QUARTER_DOWNSELL = 99;
 // The 3 months, renewed every 3 months, with fair use (3 prompt copies a day).
 // 99 € until 26 December 2026; those subscribers keep renewing at 99 €.
 export const PRICE_QUARTER = 129;
-export const PRICE_MONTHLY = 19.99;
+// The month, renewed every month, with the same fair use. On sale again from
+// 28 December 2026; the months taken before renew at their own price and terms.
+export const PRICE_MONTHLY = 39;
 // The year, renewed every year, unlimited like lifetime. Sold again from
 // 27 December 2026; the years taken before renew at their own price and terms.
 export const PRICE_YEARLY = 179;
@@ -44,8 +50,8 @@ export const PROMPT_ADDONS_ON_SALE = false;
 
 // Movento MCP (api/mcp.js): the library inside Lovable, Claude, Cursor, Codex…
 // It comes with these plans from 27 Dec 2026, for those already on one as for
-// new buyers. The monthly subscribers, whose plan is off sale, can still add it
-// for MCP_PRICE, paid once. MCP_DAILY_PROMPTS: the different prompts a member
+// new buyers. The month does not include it: its subscribers can add it for
+// MCP_PRICE, paid once. MCP_DAILY_PROMPTS: the different prompts a member
 // can read through it in a day (Paris time); on the 3 months it shares that
 // plan's own MONTHLY_DAILY_COPIES.
 export const MCP_PLANS = ["lifetime", "m12", "m3", "yearly"];

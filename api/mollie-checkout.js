@@ -25,11 +25,11 @@ import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
 import { christmasPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
-import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, parseAddons, MOLLIE_PACK_SIZES, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
+import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, parseAddons, MOLLIE_PACK_SIZES, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { pricingVariant } from "../shared/pricing-test.js";
 import { EUR_USD, priceIn } from "../shared/currency.js";
 import { recordRefCheckout } from "./_refs.js";
-import { ADDON_EN, CLAIM_TTL, amountOf, currencyOf, customerFor, descriptionOf, downsellFor, inEnglish, inVariant, listPrice, localeOf, looksLikeEmail, metadataOf, newClaim, orderOf, sequenceOf, siteOf } from "./_order.js";
+import { ADDON_EN, CLAIM_TTL, amountOf, currencyOf, customerFor, descriptionOf, inEnglish, inVariant, listPrice, localeOf, looksLikeEmail, metadataOf, newClaim, orderOf, sequenceOf, siteOf } from "./_order.js";
 import { PAGE_ACTIONS, paypage } from "./_paypage.js";
 
 // The card Mollie keeps for an email: a valid mandate on its customer, left
@@ -287,7 +287,7 @@ export default async function handler(req, res) {
   // nothing on sale has a lower price to offer.
   if (req.body?.action === "downsell") {
     const variant = pricingVariant(req.body?.visitor);
-    const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => DOWNSELL[p] > 0 && checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellFor(p, variant), regular: Number(listPrice(p, variant)) }]));
+    const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => DOWNSELL[p] > 0 && checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellPrice(p), regular: Number(listPrice(p, variant)) }]));
     if (!mollieReady() || !Object.keys(prices).length) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
     try {
       const token = randomBytes(24).toString("base64url");

@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STUDIO_PROMPT_CATALOG } from "../shared/studio-prompt-catalog.js";
 import { CARD_TEST } from "../shared/card-test.js";
-import { lifetimeAlone } from "../shared/prompt-pricing.js";
+import { holidaySale } from "../shared/prompt-pricing.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
@@ -106,8 +106,8 @@ const cardFiles = !CARD_TEST.active ? [] : readdirSync(join(dist, "assets")).fil
 page("/pricing", {
   head: cardFiles.map((f) => `<link rel="${f.endsWith(".js") ? "modulepreload" : 'preload" as="style'}" href="/assets/${f}" media="(max-width: 767px)" crossorigin />`).join("\n"),
   title: "Tarifs — Movento",
-  description: `Les tarifs de Movento : l'accès à vie à tous les prompts IA, payé une fois${lifetimeAlone() ? "" : ", ou des packs de 2, 5 ou 10 prompts"}.`,
-  body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement.${lifetimeAlone() ? "" : " Tu peux aussi prendre un pack de 2, 5 ou 10 prompts au choix."}</p><p><a href="/prompts">Voir les prompts</a></p>`,
+  description: `Les tarifs de Movento : l'accès à vie à tous les prompts IA, payé une fois, ou ${holidaySale() ? "un abonnement mensuel" : "des packs de 2, 5 ou 10 prompts"}.`,
+  body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement. ${holidaySale() ? "Tu peux aussi prendre le mensuel, avec 3 prompts au choix par jour, résiliable à tout moment." : "Tu peux aussi prendre un pack de 2, 5 ou 10 prompts au choix."}</p><p><a href="/prompts">Voir les prompts</a></p>`,
   jsonLd: crumbs([["Movento", "/"], ["Tarifs", "/pricing"]]),
 });
 
