@@ -354,7 +354,11 @@ const N = 16, PATH = `uniform float uAge, uPow, uK, uDur; uniform vec3 uO, uA, u
 // where the mouth was, and where it pointed, b seconds into the burst: every drop leaves from there
 void mouth(float b, out vec3 o, out vec3 A) { float x = clamp(b / uDur, 0., .999) * 16.; int i = int(x); o = mix(uP[i], uP[i + 1], fract(x)); A = normalize(mix(uD[i], uD[i + 1], fract(x))); }
 vec3 cone(vec3 A, vec4 r, float wide) { vec3 s = normalize(cross(A, vec3(.31, .2, .93))), u = cross(s, A); float a = r.x * 6.2831853, q = sqrt(r.y) * wide; return normalize(A + s * cos(a) * q + u * sin(a) * q); }`;
-// the drops, vertex shader. uK: scale of the can, uFizz: the small ones that keep jumping
+```
+
+The drops, vertex shader (after `PATH`). `uK`: scale of the can, `uFizz`: the small ones that keep jumping.
+
+```glsl
 uniform float uT, uFizz; varying vec2 vQ; varying float vA, vS; void main(){ vQ = position.xy; vec4 r = fract(aR * vec4(13.7, 7.3, 3.1, 5.7) + .13); float born = aR.x * uDur, t = uAge - born, idle = step(.86, aR.y); vec3 p, v; float s = mix(.0045, .034, pow(aR.w, 7.)) * uK;
         if (idle > .5 && uFizz > 0.) { t = fract(uT * (.5 + aR.z) + aR.x) * .55; vec3 d = cone(uA, r, .55); float sp = mix(1.2, 3.1, aR.z) * uK; p = uO + d * sp * t - vec3(0., 4.9 * uK, 0.) * t * t; v = d * sp - vec3(0., 9.8 * uK, 0.) * t; vA = uFizz * smoothstep(0., .04, t) * smoothstep(.55, .4, t); s = mix(.006, .014, aR.w) * uK; }
         else { vec3 o, A; mouth(born, o, A); vec3 d = cone(A, r, mix(.12, .58, aR.z * aR.z)); o += (d - A * dot(d, A)) * .42 * uK; float sp = mix(4., 17., pow(aR.y, 1.4)) * uPow * uK, k = mix(1.4, 3.4, aR.z); float q = exp(-k * max(t, 0.)); p = o + d * sp * (1. - q) / k - vec3(0., 2.6 * uK, 0.) * t * t; v = d * sp * q - vec3(0., 5.2 * uK, 0.) * t; float life = mix(.7, 1.9, aR.z); vA = step(0., t) * smoothstep(life, life * .6, t) * step(0., uAge); }
@@ -378,7 +382,8 @@ When the scene leaves, the label wraps itself round the can again (`uLaid` back 
 `InstancedMesh` for bodies (56 segments), lids and rings. The big can of the first scene takes the middle seat of the front row and keeps its own detailed mesh.
 
 ```js
-// zone: on an upright screen, the middle and the height of the room for them; as many rows as make them biggest
+// a method of the class Crowd: this.c holds MAX = 24 cans
+  // zone: on an upright screen, the middle and the height of the room for them; as many rows as make them biggest
   seats(n, hw, hh, zone) {
     const step = .60, gap = zone ? 2.22 : 2.42, size = (r) => Math.min(hw * (zone ? 1.86 : 1.66) / ((n / r + (r > 1 ? .5 : 0)) * gap), (zone ? zone[1] : hh) / (3.5 * (1 + (r - 1) * step))), rows = zone ? { 6: [1, 2], 12: [2, 3, 4], 24: [3, 4, 6] }[n].reduce((a, b) => size(b) > size(a) ? b : a) : { 6: 1, 12: 2, 24: 3 }[n], per = n / rows, k = size(rows), high = 3.5 * k * (1 + (rows - 1) * step), y0 = (zone ? zone[0] : 0) - high / 2 + 1.75 * k; this.lines = []; this.k = k; let j = 0;
     for (let r = 0; r < rows; r++) { const y = y0 + r * 3.5 * k * step, off = rows > 1 ? (r % 2 ? .25 : -.25) : 0; this.lines.push([y - 1.75 * k, (per + .55) * gap * k * .5, off * gap * k]); for (let c = 0; c < per; c++) { const o = this.c[j++]; o.seat = [(c - (per - 1) / 2 + off) * gap * k, y, -r * .55, k, r, c]; } } for (; j < MAX; j++) this.c[j].seat = null; this.n = n; this.me = Math.floor((per - 1) / 2);
