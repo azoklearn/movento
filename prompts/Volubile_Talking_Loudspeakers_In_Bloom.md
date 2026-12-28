@@ -22,6 +22,14 @@ Files: `index.html`, `css/style.css`, `js/main.js` (scroll, camera, words, talki
 
 One canvas, `position: fixed`, full screen, behind the text. The page is ordinary HTML: eight sections with a sticky stage of 100 svh each. Everything advances from one `tick(dt)`, `dt` capped at 50 ms.
 
+Names used by the excerpts of `main.js` below:
+
+```js
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, S = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, near = (r, dt) => 1 - Math.exp(-dt * r);
+```
+
+`sc` is the scroll in screens, smoothed, `scT` the real one. `step` is a test mode, `still` means reduced motion. `mid(horn, k)`: a point k in front of the mouth of a horn. `places[i]`: distance and shift of the camera for scene i, computed from the measured text (section 7). `wake`: how awake the flowers are at night, 1.25 after typing, falling by .035 per second.
+
 ## 2. Hosted assets (use as they are, CORS is open)
 
 Base: `https://movento.dev/prompt-assets/volubile/` (link to the files or download them into the same paths). 0.3 MB in all.
@@ -414,6 +422,12 @@ export class Talk {
 No recording and no speech synthesis: a sentence becomes syllables, and a syllable is a saw wave through two formants that move and one that does not, a distorted horn (band 420 – 3100 Hz) and the echo of the street (115, 230 and 420 ms). The timing exists without sound too: flowers, headline, needle and subtitle follow `loud(s, t)` and `said(s, t)` even when the sound is off.
 
 ```js
+let ctx = null, out = null, noise = null, on = false, air = null, seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gain = (v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+export const sound = { get on() { return on; }, toggle() { on = !on; if (on && !ctx) begin(); if (ctx) { ctx.resume(); out.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .08); } return on; } };
+function begin() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); out = gain(0); const c = ctx.createDynamicsCompressor(); out.connect(c); c.connect(ctx.destination); noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * .96 + (Math.random() * 2 - 1) * .2; d[i] = b; }
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); air = gain(0); s.buffer = noise; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; s.connect(f); f.connect(air); air.connect(out); s.start();
+}
 // a sentence becomes syllables: when, how long, how high, how loud, and how many letters have been said
 export function lay(text, pitch, rate = 1) {
   const q = [], end = /[?]\s*$/.test(text); let t = .08, c = 0; const words = text.split(/\s+/);

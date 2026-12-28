@@ -23,6 +23,18 @@ Files: `index.html`, `css/style.css`, `js/main.js` (scroll, jar, bees, words), `
 
 One canvas, `position: fixed`, full screen, behind the text. The page is ordinary HTML: seven sections with a sticky stage of 100 svh each, 400, 460, 160, 180, 100, 150 and 100 svh high. Everything advances from one `tick(dt)`, `dt` capped at 50 ms.
 
+Names used by the excerpts of `main.js` below:
+
+```js
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, S = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, near = (r, dt) => 1 - Math.exp(-dt * r), rr = (a, b) => a + (b - a) * Math.random(), ramp = (s, a, b) => clamp((s - a) / (b - a));
+```
+
+```js
+const spring = (o, k, vk, to, st, da, dt) => { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { o[vk] += ((to - o[k]) * st - o[vk] * da) * h; o[k] += o[vk] * h; } }, toUv = (x, y) => [x / W, 1 - y / Lh];
+```
+
+`s` is the scroll in screens, smoothed, `scT` the real one; `sec` the section in view; `see(k)`: is section k on the screen; `HH` = 2.7, half the height of the picture in units at z = 0; `D` the distance of the camera (24° lens). `places.title`: centre and size of the box of the name in pixels; `places.jar` and `places.mid`: foot of the jar in pixels and its scale, on the first page and between the five steps. `ptr`: the pointer now (`x`, `y`), a frame ago (`px`, `py`), softened from −1 to 1 (`sx`, `sy`), `on` when it is over the page. `pen.t`: seconds since the thread began to write, −1 when it is done. `turn`: how far the change of honey is, 1 when it is done. `tall`: an upright window, `still`: reduced motion.
+
 ## 2. Hosted assets (use as they are, CORS is open)
 
 Base: `https://movento.dev/prompt-assets/butin/` (link to the files or download them into the same paths). 1.6 MB in all.

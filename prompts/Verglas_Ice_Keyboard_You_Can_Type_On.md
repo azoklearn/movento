@@ -21,6 +21,14 @@ Files: `index.html`, `css/style.css`, `js/main.js` (scroll, camera, typing, lamp
 
 One canvas, `position: fixed`, full screen, behind the text. The page is ordinary HTML: six sections, each with a sticky stage of 100 svh. Everything advances from one `tick(dt)`, `dt` capped at 50 ms.
 
+Names used by the excerpts of `main.js` below:
+
+```js
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, S = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, near = (r, dt) => 1 - Math.exp(-dt * r);
+```
+
+`s` is the scroll in screens, smoothed. `still` means reduced motion, `tall` an upright window. `KEY` turns an `event.code` into the number of the key, `ESC` and `SPACE` are two of them. `places[i]`: distance and shift of the camera for scene i, computed from the measured text (section 7). `board.k[i]`: the state of a key (`flash`, `flake`, colour `c`).
+
 ## 2. Hosted assets (use as they are, CORS is open)
 
 Base: `https://movento.dev/prompt-assets/verglas/` (link to the files or download them into the same paths). 0.45 MB in all.

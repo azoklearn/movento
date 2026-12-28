@@ -21,6 +21,22 @@ Files: `index.html`, `css/style.css`, `js/main.js` (scroll, sets, hands, words),
 
 One canvas, `position: fixed`, full screen, behind the text. The page is ordinary HTML: six sections with a sticky stage of 100 svh each, 155, 190, 220, 290, 170 and 125 svh high. Everything advances from one `tick(dt)`, `dt` capped at 50 ms. One unit is about the height of a bag (a bag is 1.3 high and .86 wide). Lens 28°.
 
+Names used by the excerpts of `main.js` below:
+
+```js
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, S = (t) => { t = clamp(t); return t * t * (3 - 2 * t); }, near = (r, dt) => 1 - Math.exp(-dt * r), R = Math.random, rr = (a, b) => a + (b - a) * R();
+```
+
+```js
+const spring = (o, k, vk, to_, st, da, dt) => { const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { o[vk] += ((to_ - o[k]) * st - o[vk] * da) * h; o[k] += o[vk] * h; } };
+```
+
+```js
+const posDir = () => (to - pos >= 0 ? 1 : -1), piece = (bit, x, y, z, s, soft = false) => ({ bit, x, y, z, s, soft, vx: 0, vy: 0, vz: 0, ax: rr(0, TAU), ay: rr(0, TAU), az: rr(0, TAU), sx: rr(-.5, .5), sy: rr(-.5, .5), sz: rr(-.35, .35), c1: bit[0] === 'c' && bit[1] === 'h' && bit !== 'cheese' ? rr(.20, .42) : rr(.02, .10), c2: bit[0] === 'c' && bit[1] === 'h' && bit !== 'cheese' ? rr(-.05, .28) : rr(-.05, .08), ph: rr(0, TAU), q: new THREE.Quaternion(), g: 0, life: 9e9 });
+```
+
+`cur` is the flavour on the blower, `tint[i]` the colour of its foil, `word` the balloons that belong to it, `loose` the ones that were let go, `bits` everything that flies. `fit` holds the measures computed from the text: `fit.word` (room for the letters), `fit.bs` and `fit.by` (size and height of the bag), `fit.hh` (half the height of the picture). `tall` means an upright window, `still` reduced motion. `eul(q, x, y, z)` writes angles into a quaternion.
+
 ## 2. Hosted assets (use as they are, CORS is open)
 
 Base: `https://movento.dev/prompt-assets/pfff/` (link to the files or download them into the same paths). 1.5 MB in all.
