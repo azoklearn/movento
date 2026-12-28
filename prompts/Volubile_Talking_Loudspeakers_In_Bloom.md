@@ -502,9 +502,9 @@ export const COPY = {
 
 Text is cream `#fff3dd`, orange `#ff5a24` for the one button and the fader, `#ff9a3d` for everything printed on the edge of the film, Volubile Voix for headlines and buttons. Around the picture runs the black edge of the film: at the top the name on the left, a menu numbered like the frames of a film (1 Hello, 2A Definition, 3 Names, 4A Sites …, the current one with a small arrow), language and sound on the right; at the bottom "VOLUBILE 400", the frame number and "24 × 36". The lens darkens the picture softly behind the text (`uniform vec4 box`, `dim`), never a box in CSS.
 
-Upright phone: the picture on top, the words below, no menu. On phones the browser bars come and go: lay the scenes out in 100 svh, draw the canvas in 100 lvh, ignore resizes that change neither. Keep the bottom right corner (200 × 46 px) free.
+Upright phone: the picture on top, the words below, no menu. On phones the browser bars come and go: lay the scenes out in 100 svh, draw the canvas in 100 lvh, ignore resizes that change neither. When the size does change (a phone turned, a window made larger), stay at the same place of the story: remember the position in screens, measure again, then scroll to position × new height at once, and treat a scroll event that arrives before the new height was measured as such a change. Keep the bottom right corner (200 × 46 px) free.
 
-The date stamp is an SVG of seven-segment figures, orange, with a glow, today's date and the hour of the scene.
+The date stamp is an SVG of seven-segment figures, orange, with a glow, today's date and the hour of the scene. It sits in the bottom right corner of the picture, above those free 46 px; on an upright phone at the bottom left, on the film border.
 
 ## 14. Access
 

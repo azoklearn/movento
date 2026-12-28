@@ -415,7 +415,7 @@ White text on the dark flowers, `ink` on the two light ones (acacia, linden: `li
 
 First screen: the six honeys at the top left, the name of the house in the middle, bag, language and sound on the right, "Honey is theft." at the bottom left. Then: name, sentence, sizes, button at the bottom left, jar in the middle, letter on the right.
 
-Upright phone: the honeys in one line that can be swiped; the jar above, words below; the steps with the photograph on top and the paper below; the figures under the big sentence. On phones the browser bars come and go: lay the scenes out in 100 svh, draw the canvas in 100 lvh (`setViewOffset`), ignore resizes that change neither. Keep the bottom right corner (200 × 46 px) free.
+Upright phone: the honeys in one line that can be swiped; the jar above, words below; the steps with the photograph on top and the paper below; the figures under the big sentence. On phones the browser bars come and go: lay the scenes out in 100 svh, draw the canvas in 100 lvh (`setViewOffset`), ignore resizes that change neither. When the size does change (a phone turned, a window made larger), stay at the same place of the story: remember the position in screens, measure again, then scroll to position × new height at once, and treat a scroll event that arrives before the new height was measured as such a change. Keep the bottom right corner (200 × 46 px) free.
 
 ## 14. Sound
 

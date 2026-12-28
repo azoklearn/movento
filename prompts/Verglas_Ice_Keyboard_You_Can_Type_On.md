@@ -184,7 +184,7 @@ export class Parts {
 }
 ```
 
-`uE` (0 to 1) is how far it is open. The cap is the G key itself, lifted by `OFF[4] · uE`. When it is fully open the stem is pressed once in a while (`max(0, sin 1.5 t)^8`). The four names are HTML; an SVG line goes from each part, projected on the screen, to its name.
+`uE` (0 to 1) is how far it is open. The cap is the G key itself, lifted by `OFF[4] · uE`. When it is fully open the stem is pressed once in a while (`max(0, sin 1.5 t)^8`). The four names are HTML; an SVG line goes from each part, projected on the screen, to its name. Keep the names on the page: never under the header, never past the right edge.
 
 ## 6. The lake
 
@@ -384,7 +384,7 @@ export const COPY = {
 
 Text `#e9f6ff` on black, secondary text `#9db7ca`, orange `#ff8a3c` only for warmth. The one button is a block of ice: white, 12 px corners, a blue edge under it that disappears when it is pressed. Header: the name in Givre, six links with a fine line under the current one, language, sound. No boxes, no cards: words on the left, the keyboard on the right, each scene.
 
-Upright phone: the keyboard above, the words below, no links; the keyboard leans more so that it fills the narrow picture (the `tall` values above). On phones the browser bars come and go: lay the scenes out in 100 svh, draw the canvas in 100 lvh, ignore resizes that change neither. Keep the bottom right corner (200 × 46 px) free.
+Upright phone: the keyboard above, the words below, no links; the keyboard leans more so that it fills the narrow picture (the `tall` values above). On phones the browser bars come and go: lay the scenes out in 100 svh, draw the canvas in 100 lvh, ignore resizes that change neither. When the size does change (a phone turned, a window made larger), stay at the same place of the story: remember the position in screens, measure again, then scroll to position × new height at once, and treat a scroll event that arrives before the new height was measured as such a change. Keep the bottom right corner (200 × 46 px) free.
 
 ## 14. Sound
 
