@@ -1,6 +1,50 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Volubile_Talking_Loudspeakers_In_Bloom.md",
+    "title": "Volubile — Talking Loudspeakers in Bloom",
+    "category": "Agency",
+    "preview": "https://movento.dev/prompt-assets/volubile/preview.mp4",
+    "tags": [
+      "Growing 3D Flowers",
+      "A Day in One Scroll",
+      "Speakers That Answer"
+    ]
+  },
+  {
+    "file": "Verglas_Ice_Keyboard_You_Can_Type_On.md",
+    "title": "Verglas — Ice Keyboard You Can Type On",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/verglas/preview.mp4",
+    "tags": [
+      "Your Keyboard Plays It",
+      "Words Under the Ice",
+      "Exploded Switch"
+    ]
+  },
+  {
+    "file": "Pfff_Burst_The_Crisp_Bag.md",
+    "title": "Pfff — Burst the Crisp Bag",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/pfff/preview.mp4",
+    "tags": [
+      "Press-to-Burst 3D Bag",
+      "Foil Balloon Letters",
+      "X-Ray Window"
+    ]
+  },
+  {
+    "file": "Butin_Honey_You_Can_Draw_With.md",
+    "title": "Butin — Honey You Can Draw With",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/butin/preview.mp4",
+    "tags": [
+      "Honey That Sticks to the Pointer",
+      "Pollen Becomes a Jar",
+      "Letter Written by Scrolling"
+    ]
+  },
+  {
     "file": "Flunk_3D_Soda_Can_On_A_Chalkboard.md",
     "title": "Flunk — 3D Soda Can on a Chalkboard",
     "category": "E-commerce",

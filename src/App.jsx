@@ -181,6 +181,10 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Volubile — Talking Loudspeakers in Bloom", category: "Agency", type: "Landing", file: "Volubile_Talking_Loudspeakers_In_Bloom.md", demo: "https://galerie-movento.vercel.app/volubile/", preview: "https://movento.dev/prompt-assets/volubile/preview.mp4", tags: ["Growing 3D Flowers", "A Day in One Scroll", "Speakers That Answer"], gradient: "from-[#1c56c8] via-[#f2541b] to-[#ff6fc0]" },
+  { title: "Verglas — Ice Keyboard You Can Type On", category: "E-commerce", type: "Landing", file: "Verglas_Ice_Keyboard_You_Can_Type_On.md", demo: "https://galerie-movento.vercel.app/verglas/", preview: "https://movento.dev/prompt-assets/verglas/preview.mp4", tags: ["Your Keyboard Plays It", "Words Under the Ice", "Exploded Switch"], gradient: "from-[#05090f] via-[#3f9fd8] to-[#e9f6ff]" },
+  { title: "Pfff — Burst the Crisp Bag", category: "E-commerce", type: "Landing", file: "Pfff_Burst_The_Crisp_Bag.md", demo: "https://galerie-movento.vercel.app/pfff/", preview: "https://movento.dev/prompt-assets/pfff/preview.mp4", tags: ["Press-to-Burst 3D Bag", "Foil Balloon Letters", "X-Ray Window"], gradient: "from-[#2453f5] via-[#ffd23c] to-[#ea2a1c]" },
+  { title: "Butin — Honey You Can Draw With", category: "E-commerce", type: "Landing", file: "Butin_Honey_You_Can_Draw_With.md", demo: "https://galerie-movento.vercel.app/butin/", preview: "https://movento.dev/prompt-assets/butin/preview.mp4", tags: ["Honey That Sticks to the Pointer", "Pollen Becomes a Jar", "Letter Written by Scrolling"], gradient: "from-[#1b0d38] via-[#6a3bd6] to-[#ffc65a]" },
   { title: "Flunk — 3D Soda Can on a Chalkboard", category: "E-commerce", type: "Landing", file: "Flunk_3D_Soda_Can_On_A_Chalkboard.md", demo: "https://galerie-movento.vercel.app/flunk/", preview: "https://movento.dev/prompt-assets/flunk/preview.mp4", tags: ["Shake-to-Launch Can", "Push-Around 3D Fruit", "Unrolling Label"], gradient: "from-[#153a33] via-[#f0799c] to-[#a9e34b]" },
   { title: "Ambrelune — Liquid Gold Perfume Splash", category: "E-commerce", type: "Landing", file: "Ambrelune_Liquid_Gold_Perfume_Splash.md", demo: "https://galerie-movento.vercel.app/ambrelune/", preview: "https://movento.dev/prompt-assets/ambrelune/preview.mp4", tags: ["Turn-the-Moon Stopper", "Ray-Traced Glass Bottle", "Scroll-Driven Crown Splash"], gradient: "from-[#1a0708] via-[#c8641a] to-[#ffcf5e]" },
   { title: "Loud Weather — 3D Concert Seat Preview", category: "Landing Page", type: "Landing", file: "Loud_Weather_3D_Concert_Seat_Preview.md", demo: "https://galerie-movento.vercel.app/loud-weather/", preview: "https://movento.dev/prompt-assets/loud-weather/preview.mp4", tags: ["3D Stadium Fly-In", "View From Your Seat", "Skybox Upgrade"], gradient: "from-[#07050c] via-[#ff4a22] to-[#9a3dff]" },
@@ -613,6 +617,10 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Volubile_Talking_Loudspeakers_In_Bloom.md",
+  "Verglas_Ice_Keyboard_You_Can_Type_On.md",
+  "Pfff_Burst_The_Crisp_Bag.md",
+  "Butin_Honey_You_Can_Draw_With.md",
   "Flunk_3D_Soda_Can_On_A_Chalkboard.md",
   "Ambrelune_Liquid_Gold_Perfume_Splash.md",
   "Loud_Weather_3D_Concert_Seat_Preview.md",
