@@ -277,7 +277,7 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
 
   // quote: what the server asks (api/mollie-checkout.js "upgrade-quote"), its
   // amounts in the visitor's own currency already. count: the prompts they
-  // hold in packs, 0 for a subscriber. later: the price once Christmas is over.
+  // hold in packs, 0 for a subscriber. later: what it costs them from 2 January.
   function LifetimeLaunch({ email, quote: asked, count = 0, mine = [], perDay = 0, later = 0, onClose }) {
     const still = useReducedMotion();
     const box = useBox();
@@ -364,7 +364,7 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
                   {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] text-rose-300">{error}</p>}
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-4 text-[14.5px]">
-                  <span className="text-white/65">{later > quote.price ? t(`${tag(later)} from December 26`, `${tag(later)} dès le 26 décembre`) : ""}</span>
+                  <span className="text-white/65">{later > quote.price ? t(`${tag(later)} from January 2`, `${tag(later)} dès le 2 janvier`) : ""}</span>
                   <button type="button" onClick={() => close("later")} className="h-11 min-w-11 flex-none text-right text-white/60 transition hover:text-white">{LATER()}</button>
                 </div>
               </div>

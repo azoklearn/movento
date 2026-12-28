@@ -5,11 +5,11 @@
 import React from "react";
 
 // The day the text last changed. A date that is true, not today's.
-const UPDATED = { fr: "27 décembre 2026", en: "December 27, 2026" };
+const UPDATED = { fr: "28 décembre 2026", en: "December 28, 2026" };
 
 export default function LegalPages({ page, lang, c, nav, footer }) {
   const fr = lang === "fr";
-  const { ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE, MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICE_QUARTER, PRICE_YEAR, PRICING_B_MONTHLY, PRICING_TEST, PROMPT_PACKS, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice } = c;
+  const { ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE, MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICE_QUARTER, PRICE_YEAR, PRICING_B_MONTHLY, PRICING_TEST, PROMPT_PACKS, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimeAlone, lifetimePriceRises, lifetimePromptPrice } = c;
   const addon = (id) => eur(ADDONS.find((a) => a.id === id).price);
   const mail = <a href={`mailto:${LEGAL.email}`} className="underline underline-offset-4">{LEGAL.email}</a>;
   const SellerIdentity = () => (
@@ -35,7 +35,8 @@ export default function LegalPages({ page, lang, c, nav, footer }) {
       <div>
         <h2>3. Offres et prix</h2>
         <ul>
-          {LIFETIME_ON_SALE ? <li><strong className="text-white/80">À vie : {eur(lifetimePromptPrice())}</strong>, en un seul paiement, sans abonnement, copies illimitées, Movento MCP inclus. {lifetimePriceRises() ? <>Ce prix est une offre de Noël valable jusqu'au 2 janvier 2027 à 2 h (heure de Paris) ; ensuite, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li> : <li>L'accès à vie n'est plus proposé à l'achat depuis le 17 décembre 2026. Ceux qui l'ont acheté le gardent, aux conditions de leur achat.</li>}
+          {LIFETIME_ON_SALE ? <li><strong className="text-white/80">À vie : {eur(lifetimePromptPrice())}</strong>, en un seul paiement, sans abonnement, copies illimitées, Movento MCP inclus. {lifetimePriceRises() ? <>Ce prix est une offre de fin d'année valable jusqu'au 2 janvier 2027 à 2 h (heure de Paris) ; ensuite, l'accès à vie est vendu {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li> : <li>L'accès à vie n'est plus proposé à l'achat depuis le 17 décembre 2026. Ceux qui l'ont acheté le gardent, aux conditions de leur achat.</li>}
+          {lifetimeAlone() && <li>Jusqu'à cette date, l'accès à vie est la seule formule en vente pour accéder au catalogue. L'abonnement annuel, l'abonnement 3 mois et les packs de prompts décrits ci-dessous reviennent en vente le 2 janvier 2027 à 2 h (heure de Paris) ; ceux déjà pris continuent au prix et aux conditions de leur achat.</li>}
           {PRICING_TEST.active && <li>Test de prix : depuis le 17 décembre 2026, une partie des visiteurs, tirée au hasard, se voit proposer uniquement l'abonnement mensuel à {eur(PRICING_B_MONTHLY)} par mois, aux mêmes conditions que le mensuel ci-dessus. Le prix applicable est celui affiché sur la page des offres et rappelé avant le paiement ; un abonnement souscrit à ce prix se renouvelle à ce prix.</li>}
           <li>Une offre ponctuelle peut proposer une formule à un prix inférieur, indiqué avant le paiement et valable pendant la durée affichée avec l'offre.</li>
           <li><strong className="text-white/80">Prompt sur mesure : {eur(CUSTOM_ORDER_PRICE)}</strong>, en un seul paiement, sans abonnement ni accès au catalogue. Tu décris un site qui t'inspire ou ton propre site (texte et images) ; nous rédigeons son prompt à la main et le mettons à ta disposition sur un lien privé dans les {CUSTOM_ORDER_HOURS} heures qui suivent le paiement. Une demande que nous ne pouvons pas réaliser (page inaccessible, contenu illicite…) est remboursée. Le prompt étant réalisé selon tes spécifications, le droit de rétractation ne s'applique pas une fois sa réalisation commencée (art. L221-28 du Code de la consommation). Tu restes responsable de l'usage du prompt, notamment du respect des droits sur les textes, images et marques que tu fournis ou du site d'origine.</li>
@@ -93,7 +94,8 @@ export default function LegalPages({ page, lang, c, nav, footer }) {
       <div>
         <h2>3. Plans and prices</h2>
         <ul>
-          {LIFETIME_ON_SALE ? <li><strong className="text-white/80">Lifetime: {eur(lifetimePromptPrice())}</strong>, paid once, no subscription, unlimited copies, Movento MCP included. {lifetimePriceRises() ? <>This is a Christmas price, valid until January 2, 2027 at 2 am (Paris time); after that, lifetime access is sold for {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li> : <li>Lifetime access is no longer sold. Those who bought it keep it, on the terms of their purchase.</li>}
+          {LIFETIME_ON_SALE ? <li><strong className="text-white/80">Lifetime: {eur(lifetimePromptPrice())}</strong>, paid once, no subscription, unlimited copies, Movento MCP included. {lifetimePriceRises() ? <>This is a year-end price, valid until January 2, 2027 at 2 am (Paris time); after that, lifetime access is sold for {eur(PRICE_LIFETIME_STANDARD)}.</> : null}</li> : <li>Lifetime access is no longer sold. Those who bought it keep it, on the terms of their purchase.</li>}
+          {lifetimeAlone() && <li>Until then, lifetime access is the only plan on sale for the library. The yearly subscription, the 3-month subscription and the prompt packs described below are back on sale on January 2, 2027 at 2 am (Paris time); those already taken carry on at the price and on the terms they were taken at.</li>}
           <li><strong className="text-white/80">Yearly subscription: {eur(PRICE_YEAR)}</strong>, renewed every year until cancelled, unlimited copies, Movento MCP included. Those taken before December 27, 2026 keep renewing at the price and on the terms they were taken at.</li>
           <li><strong className="text-white/80">3-month subscription: {eur(PRICE_QUARTER)}</strong>, renewed every 3 months until cancelled, with a fair use of {MONTHLY_DAILY_COPIES} prompt copies a day, Movento MCP included. Those taken up to and including December 26, 2026, or at an offer price, renew at the price they were taken at.</li>
           <li><strong className="text-white/80">Prompt packs</strong>: {PROMPT_PACKS.map((p) => `${p.size} prompts for ${eur(p.price)}`).join(", ")}, paid once, no subscription. You pick the prompts from the library right after paying and keep them with no time limit.</li>

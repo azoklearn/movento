@@ -4,9 +4,9 @@ import Sheet from "./Sheet.jsx";
 
 // What a locked prompt's button opens, over the prompt: one offer, lifetime.
 // Its price in large, what it holds, one button to Mollie's page; beside it, on
-// a computer, the design that was clicked, playing. The other offers are one
-// link away, on /pricing. Closed (the cross, Escape, a click outside, "back"),
-// it leaves the visitor on the prompt.
+// a computer, the design that was clicked, playing. The other offers, when
+// there are any (`offers`), are one link away, on /pricing. Closed (the cross,
+// Escape, a click outside, "back"), it leaves the visitor on the prompt.
 const LINE = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
 const DRAWN = {
   all: <path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 1 0 0 8c1.9 0 3.5-1.3 5.5-4Zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 1 0 0-8c-1.9 0-3.5 1.3-5.5 4Z" />,
@@ -87,14 +87,15 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
 
   // On a phone and a tablet the window is that offer's card, grey on black, as
   // high as the screen: --u goes from 0 on a short screen up to 1.25px on a tall
-  // one, and every gap with it, --m is the card's margin and its own. On a computer
-  // (lg) the card stands beside the design, and --u keeps the button in sight on a
-  // small laptop. Where the window has to scroll all the same, the button stays at
-  // its bottom edge.
+  // one (further without the link under the card, whose height it takes), and
+  // every gap with it, --m is the card's margin and its own. On a computer (lg)
+  // the card stands beside the design, and --u keeps the button in sight on a
+  // small laptop. Where the window has to scroll all the same, the button stays
+  // at its bottom edge.
   return createPortal(
     <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="sm:max-w-[460px] lg:max-w-[1040px]" full>
       {(leave) => (
-        <div className="px-[var(--m)] pb-[calc(4px+10*var(--u))] pt-[calc(11px+9*var(--u))] [--m:clamp(12px,16.4vw_-_40.5px,24px)] [--u:clamp(0px,(100dvh_-_560px)/240,1.25px)] sm:[--u:clamp(0px,(90dvh_-_560px)/240,0.75px)] lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
+        <div className={`px-[var(--m)] pb-[calc(4px+10*var(--u))] pt-[calc(11px+9*var(--u))] [--m:clamp(12px,16.4vw_-_40.5px,24px)] ${offers ? "[--u:clamp(0px,(100dvh_-_560px)/240,1.25px)]" : "[--u:clamp(0px,(100dvh_-_526px)/232,1.4px)]"} sm:[--u:clamp(0px,(90dvh_-_560px)/240,0.75px)] lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]`}>
           <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:items-start lg:gap-4">
             <h2 className="text-[clamp(16.5px,4.58vw,18px)] font-semibold leading-[22px] tracking-[-0.03em] [text-wrap:balance] lg:pt-2 lg:text-[19px] lg:leading-[1.2]">{title}</h2>
             <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className="relative -mr-[calc(var(--m)/3)] grid h-8 w-8 flex-none place-items-center rounded-full bg-white/[0.16] text-white transition before:absolute before:-inset-1.5 hover:bg-white/[0.22] lg:-mr-1 lg:h-10 lg:w-10 lg:bg-white/[0.08] lg:hover:bg-white/[0.16]"><Icon name="close" className="h-4 w-4" /></button>
@@ -124,7 +125,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
                 </div>
               </div>
               <p className="mt-[calc(8px+6*var(--u))] text-center text-[12.5px] leading-[calc(18px+2*var(--u))] text-white/75 [text-wrap:balance] lg:mt-[calc(8px+4*var(--u))] lg:text-[13px] lg:leading-5 lg:text-white/60">{t(`Secure payment · Money back within ${refundDays} days`, `Paiement sécurisé · Satisfait ou remboursé ${refundDays} jours`)}</p>
-              <p className="text-center"><a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-[calc(34px+8*var(--u))] items-center text-[13.5px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9 lg:text-[14px]">{offers.label}</a></p>
+              {offers && <p className="text-center"><a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-[calc(34px+8*var(--u))] items-center text-[13.5px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9 lg:text-[14px]">{offers.label}</a></p>}
             </div>
             {wide && <Design design={design} />}
           </div>

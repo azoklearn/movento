@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { BESIDE_LIFETIME, lifetimeAlone, LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -793,7 +793,7 @@ export async function fairUseRefusal(email, file) {
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 149 €, from 199 € as from 399 €.
+// lifetime: 399 € → 149 €, and none while it sells for less than that.
 // 3 months: 129 € → 99 €.
 // The year has none.
 export const DOWNSELL = {
@@ -1005,8 +1005,13 @@ export function bestCheckoutUrl(plan) {
 // On sale from 27 Dec 2026: the 3 months, the year (m12), lifetime and the
 // prompt packs (PACK_PRICES). Off sale: the month, whose subscribers keep their
 // access and their renewals, the plans of the old Whop shop, and lifetime_plus
-// (lifetime with every option), whose buyers keep them.
-export const RETIRED_PLANS = new Set(["m1", "monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+// (lifetime with every option), whose buyers keep them. While lifetime is sold
+// alone (lifetimeAlone), the rest is off sale too: read at each request, so that
+// a server already running on 2 January sells them again on time.
+const OFF_SALE = new Set(["m1", "monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+export const RETIRED_PLANS = { has: (plan) => OFF_SALE.has(plan) || (lifetimeAlone() && BESIDE_LIFETIME.includes(plan)) };
+// Said to a page opened before the plan it asks for went off sale.
+export const NO_LONGER_SOLD = { error: "Cette formule n'est plus en vente. Recharge la page pour voir l'offre du moment.", errorEn: "This plan is no longer on sale. Reload the page to see today's offer." };
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a

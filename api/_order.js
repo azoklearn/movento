@@ -13,7 +13,7 @@ import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, upsellT
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
 import { basket, everyBasket } from "../shared/basket.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
-import { amountIn, checkoutProviderFor, DOWNSELL, downsellPrice, INCLUDED_ADDONS, MOLLIE_ADDONS, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, mollieApi, mollieWinbackEligibility, normalizeEmail, parseAddons, RETIRED_PLANS, strikeText, UPSELL_ADDONS } from "./_shared.js";
+import { amountIn, checkoutProviderFor, DOWNSELL, downsellPrice, INCLUDED_ADDONS, MOLLIE_ADDONS, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, mollieApi, mollieWinbackEligibility, NO_LONGER_SOLD, normalizeEmail, parseAddons, RETIRED_PLANS, strikeText, UPSELL_ADDONS } from "./_shared.js";
 
 export const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 export const CLAIM_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -93,7 +93,8 @@ const OFFER_OVER = { error: "Cette offre est terminée. Les formules restent dis
 export async function orderOf(req) {
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);
-  if (RETIRED_PLANS.has(plan) || checkoutProviderFor(plan) !== "mollie") return refuse(400, NOT_SOLD);
+  if (RETIRED_PLANS.has(plan)) return refuse(400, NO_LONGER_SOLD);
+  if (checkoutProviderFor(plan) !== "mollie") return refuse(400, NOT_SOLD);
   const variant = pricingVariant(req.body?.visitor);
   // The test code (TEST-…) still buys lifetime from either variant.
   if (!inVariant(plan, variant) && !req.body?.code) return refuse(400, NOT_SOLD);
