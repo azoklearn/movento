@@ -74,7 +74,6 @@ const testCodeMatches = (code) => createHash("sha256").update(String(code || "")
 const B_ONLY = new Set(["m1"]);
 export const inVariant = (plan, variant) => variant !== "B" || B_ONLY.has(plan);
 export const listPrice = (plan, variant) => (variant === "B" && plan === "m1" ? PRICING_B_MONTHLY.toFixed(2) : MOLLIE_PRICES[plan]);
-export const downsellFor = (plan, variant) => (variant === "B" && plan === "m1" ? Number((PRICING_B_MONTHLY - DOWNSELL.m1).toFixed(2)) : downsellPrice(plan));
 
 // The options /paiement offers with a plan, ticked before paying: the same, at
 // the same prices together, as the pop-up after a purchase, less the MCP where
@@ -155,7 +154,7 @@ export async function orderOf(req) {
     testCode = true;
   }
   const regular = listPrice(plan, variant);
-  const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellFor(plan, variant) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
+  const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
   // Options: on the month, at the server's prices, paid once with the first
   // month; on lifetime, the year and the 3 months, those ticked on /paiement. Lifetime +
   // options carries them all; the prompts-only lifetime none unless ticked.
