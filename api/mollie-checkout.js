@@ -24,7 +24,7 @@ import { VISITOR_RE, recordAbStart } from "./_onboarding-track.js";
 import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
-import { christmasPromoActive, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, offerEnd, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, parseAddons, MOLLIE_PACK_SIZES, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { pricingVariant } from "../shared/pricing-test.js";
 import { EUR_USD, priceIn } from "../shared/currency.js";
@@ -291,7 +291,7 @@ export default async function handler(req, res) {
     if (!mollieReady() || !Object.keys(prices).length) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
     try {
       const token = randomBytes(24).toString("base64url");
-      const until = Date.now() + 10 * 60 * 1000;
+      const until = offerEnd(Date.now() + 10 * 60 * 1000);
       await Redis.fromEnv().set(`mollie:downsell:${token}`, { until }, { ex: 11 * 60 });
       return res.json({ token, until, prices });
     } catch { return res.status(503).json({ error: "L'offre est momentanément indisponible." }); }

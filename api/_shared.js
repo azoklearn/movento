@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offSaleNow, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, lifetimeDownsell, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offerEnd, offSaleNow, quarterDownsell, quarterPrice, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -523,12 +523,12 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
 //   lifetime                One-time catalogue access, priced in shared/prompt-pricing.js.
 //   m1                      PRICE_MONTHLY a month, 3 prompt copies a day
-//                           (fairUse on the record), on sale again from 28 Dec
-//                           2026. The 29.00 subscriptions taken before 7 Dec
-//                           renew at their own amount, unlimited.
-//   m12                     PRICE_YEARLY a year, unlimited, on sale again from
-//                           27 Dec 2026.
-//   m3                      PRICE_QUARTER every 3 months, 3 prompt copies a
+//                           (fairUse on the record), last sold on 28 Dec 2026.
+//                           The 29.00 subscriptions taken before 7 Dec renew at
+//                           their own amount, unlimited.
+//   m12                     PRICE_YEARLY a year, unlimited, on sale from 2 Jan
+//                           2027 (offSaleNow).
+//   m3                      quarterPrice() every 3 months, 3 prompt copies a
 //                           day, on sale again from 20 Dec 2026.
 // (A renewal charges the amount its subscription was made with, so earlier
 // subscribers keep theirs.)
@@ -553,7 +553,7 @@ export const LIFETIME_PLANS = new Set(["lifetime", "lifetime_plus"]);
 export const LIFETIME_ALL_OPTIONS_BEFORE = Date.parse("2026-11-23T05:00:00Z");
 export const MOLLIE_PRICES = {
   m1: PRICE_MONTHLY.toFixed(2),
-  m3: PRICE_QUARTER.toFixed(2),
+  get m3() { return quarterPrice().toFixed(2); },
   m12: PRICE_YEARLY.toFixed(2),
   get lifetime() { return lifetimePromptPrice().toFixed(2); },
   get lifetime_plus() { return lifetimePrice("lifetime_plus"); },
@@ -793,12 +793,12 @@ export async function fairUseRefusal(email, file) {
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 399 € → 149 €, and none while it sells for less than that.
-// 3 months: 129 € → 99 €.
+// lifetime: 145 € → 135 € during the holiday offer, then 399 € → 149 €.
+// 3 months: 99 € → 80 €, then 129 € → 99 €.
 // The month and the year have none.
 export const DOWNSELL = {
-  get m3() { return Math.max(0, PRICE_QUARTER - PRICE_QUARTER_DOWNSELL); },
-  get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); },
+  get m3() { return Math.max(0, quarterPrice() - quarterDownsell()); },
+  get lifetime() { return Math.max(0, lifetimePromptPrice() - lifetimeDownsell()); },
 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
@@ -851,7 +851,7 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
   const redis = Redis.fromEnv();
   const shownKey = `mollie:offer-shown:${claim}`;
   await redis.set(shownKey, now, { nx: true, ex: 7 * 86400 });
-  const endsAt = (Number(await redis.get(shownKey)) || now) + MOLLIE_WINBACK.minutes * 60 * 1000;
+  const endsAt = offerEnd((Number(await redis.get(shownKey)) || now) + MOLLIE_WINBACK.minutes * 60 * 1000, now);
   if (now > endsAt + grace) return { eligible: false, reason: "offer ended" };
   return { eligible: true, payment, plan, price, regular, expiresAt: new Date(endsAt).toISOString(), endsIn: Math.max(0, Math.round((endsAt - now) / 1000)) };
 }
@@ -1000,12 +1000,12 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: lifetime, and beside it the month until 2 January 2027, then the 3
-// months, the year (m12) and the prompt packs (offSaleNow): read at each
-// request, so that a server already running on 2 January changes over on time.
-// Off sale for good: the plans of the old Whop shop, and lifetime_plus (lifetime
-// with every option). Whoever is on one keeps their access and their renewals.
-const OFF_SALE = new Set(["monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+// On sale: lifetime, the 3 months and the prompt packs, and from 2 January 2027
+// the year (m12, offSaleNow): read at each request, so that a server already
+// running on 2 January sells it on time. Off sale: the month, the plans of the
+// old Whop shop, and lifetime_plus (lifetime with every option). Whoever is on
+// one keeps their access and their renewals.
+const OFF_SALE = new Set(["m1", "monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
 export const RETIRED_PLANS = { has: (plan) => OFF_SALE.has(plan) || offSaleNow(plan) };
 // Said to a page opened before the plan it asks for went off sale.
 export const NO_LONGER_SOLD = { error: "Cette formule n'est plus en vente. Recharge la page pour voir l'offre du moment.", errorEn: "This plan is no longer on sale. Reload the page to see today's offer." };
