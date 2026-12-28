@@ -322,20 +322,28 @@ vec3 bead(vec3 V, vec3 N, float r, float soft) { float c = max(-dot(V, N), .02),
 
 ## 12. Scroll, camera, fall
 
-Section heights 160, 140, 150, 220, 170, 260, 170 vh. `s = scrollY / innerHeight`, followed with `1 − e^(−8·dt)`. The words sit in fixed layers and only fade; each layer is on in these ranges of `s`: −1 to .62, 1.5 to 2.74, 3.12 to 4.32, 4.72 to 6.42, 6.88 to 8.1, 8.62 to 10.05, 10.55 to the end.
+Section heights 160, 140, 150, 220, 170, 260, 170 svh. `s = scrollY / H`, followed with `1 − e^(−8·dt)`. `H` is the small height of the screen (`100svh`, measured on a hidden element), never `innerHeight`: on a phone the bars of the browser come and go, `innerHeight` changes with them and the film would jump. The canvas covers the large height `L` (`100lvh`) with `camera.aspect = W / H` and `setViewOffset(W, H, 0, 0, W, L)`; a resize that changes neither `W`, `H` nor `L` is ignored. The words sit in fixed layers and only fade; each layer is on in these ranges of `s`: −1 to .62, 1.5 to 2.74, 3.12 to 4.32, 4.72 to 6.42, 6.88 to 8.1, 8.62 to 10.05, 10.55 to the end.
 
 Lens 24°. For each scene: distance, height the camera looks at, how much from above, place of the flacon across the picture (−1 to 1). In between a smoothstep, the distance on a log scale.
 
 ```js
 const hw = (D) => D * TF * asp;
+// upright, the words come first and the flacon gets the room they leave. low, top: where a block of words ends and begins, in pixels; put: heights a to b of the flacon between two of them
+const low = (q) => { let e = $(q), y = e.offsetHeight; while (e && !e.matches('.pin')) { y += e.offsetTop; e = e.offsetParent; } return y; }, top = (q) => low(q) - $(q).offsetHeight, px = (D) => H / 2 / (D * TF);
+const put = (q, a, b, y0, y1) => { const k = Math.min(px(q.D), Math.max(y1 - y0, 60) / (b - a)); q.D = H / 2 / TF / k; q.cy = b - (H / 2 - y0 - Math.max(0, y1 - y0 - (b - a) * k) / 2) / k; };
 function poses() {
   const p = tall
     ? { hero: { D: 34, cy: .18, x: 0, ry: -.30 }, moon: { D: 14.6, cy: 6.15, x: 0, ry: -.12 }, rise: { D: 33.5, cy: .15, x: 0, ry: .32 }, six: { D: 30, cy: 3, x: 0, ry: 0 }, num: { D: 24.5, cy: -.30, x: 0, ry: -.10 }, pool: { D: 38, cy: 2.5, el: .18, x: 0, y: -.62, ry: -.25 }, dip: { D: 32.5, cy: 1.7, el: .21, x: 0, y: -.62, ry: -.25 }, rest: { D: 38, cy: 2.5, el: .17, x: 0, y: -.62, ry: -.25 } }
     : { hero: { D: 18.6, cy: 2.98, x: .37, ry: -.32 }, moon: { D: 8.8, cy: 4.75, x: .42, ry: -.12 }, rise: { D: 16.6, cy: 2.75, x: -.40, ry: .34 }, six: { D: 24, cy: 3, x: 0, ry: 0 }, num: { D: 12.6, cy: 2.05, x: .38, ry: -.12 }, pool: { D: 25, cy: 1.40, el: .165, x: 0, sx: .25, y: .62, ry: -.25 }, dip: { D: 19.4, cy: .15, el: .205, x: 0, sx: .22, y: .62, ry: -.25 }, rest: { D: 25, cy: 1.75, el: .16, x: 0, sx: .25, y: .62, ry: -.25 } };
+  if (tall && $('h1').textContent) {
+    const t2 = low('#s2 .txt') + 14, t6 = low('#s6 .txt') + 8; put(p.hero, -.3, 6.2, 60, top('h1') + 6); put(p.rise, -.3, 6.2, 60, top('#s3 h2') - 6); put(p.moon, 4.24, 6.08, t2, Math.max(t2 + 60, Math.min(t2 + 1.84 * px(p.moon.D), H - 96)));
+    p.num.cy = (top('#s5 h2') - 14 - H / 2) / px(p.num.D); { const q = p.pool, k = Math.min(px(q.D), (H - 64 - t6) / 8.4); q.D = H / 2 / TF / k; q.cy = Math.max(q.cy, 5.5 - (H / 2 - t6) / k); }
+    { const q = p.rest, t7 = low('#s7 .txt') + 6, k = Math.min(px(q.D), (H - 50 - t7) / 7.1); q.D = H / 2 / TF / k; q.cy = Math.max(q.cy, 4.2 - (H / 2 - t7) / k); }
+  }
   for (const k in p) { const q = p[k]; q.el = q.el || .02; q.X = q.x * hw(q.D); q.cx = -(q.sx || 0) * hw(q.D); }
   P.k = p; P.keys = [[0, 'hero'], [.25, 'hero'], [1.7, 'moon'], [2.70, 'moon'], [3.38, 'rise'], [4.15, 'rise'], [4.95, 'six'], [6.25, 'six'], [7.0, 'num'], [7.95, 'num'], [8.75, 'pool'], [9.12, 'pool'], [9.66, 'dip'], [9.92, 'dip'], [10.75, 'rest'], [99, 'rest']];
   // six places: an arc across a wide picture, two rows of three on an upright one
-  const w6 = hw(p.six.D), h6 = p.six.D * TF; P.slot = NIGHTS.map((_, i) => { if (tall) return { x: (i % 3 - 1) * w6 * .645, y: 3 + h6 * (i < 3 ? .222 : -.385), s: Math.min(h6 * .0725, w6 * .165), ry: (i % 3 - 1) * -.10 }; const g = Math.min(3.35, w6 * 1.86 / 6), d = i - 2.5; return { x: d * g, y: 3 + h6 * (flat ? -.13 : -.262) - .135 * d * d * (g / 3.35), s: Math.min(flat ? .53 : .70, g * .208), ry: -d * .055 }; });
+  const w6 = hw(p.six.D), h6 = p.six.D * TF, a6 = tall ? low('#s4 .head') + 12 : 0, r6 = tall ? (top('.card') - 6 - a6) / 2 : 0; P.slot = NIGHTS.map((_, i) => { if (tall) return { x: (i % 3 - 1) * w6 * .645, y: 3 + (H / 2 - a6 - r6 * (i < 3 ? 1 : 2) + 54) / px(p.six.D), s: Math.min((r6 - 58) / px(p.six.D) / 6.7, w6 * .165), ry: (i % 3 - 1) * -.10 }; const g = Math.min(3.35, w6 * 1.86 / 6), d = i - 2.5; return { x: d * g, y: 3 + h6 * (flat ? -.13 : -.262) - .135 * d * d * (g / 3.35), s: Math.min(flat ? .53 : .70, g * .208), ry: -d * .055 }; });
 }
 const at = (s) => { const k = P.keys; let i = 0; while (i < k.length - 2 && s > k[i + 1][0]) i++; return [P.k[k[i][1]], P.k[k[i + 1][1]], S((s - k[i][0]) / (k[i + 1][0] - k[i][0])), k[i][1], k[i + 1][1]]; };
 ```
@@ -386,7 +394,7 @@ export const COPY = {
 
 Ivory `#f8ecd8` on maroon black; the only accent is `--a`, the hex of the current amber, on one word of each headline, the button and the marks. Headlines in the display face with one word in italics, up to 104 px. Buttons are flat, corners 2 px. Round the stopper a ring of thirty thin marks, the current night in the accent colour, with "Turn the moon" next to it.
 
-Words on the left, except for the notes (right). On an upright phone the flacon stands in the upper half and the words below it; in the scenes with the stopper, the plunge and the last drop the words are on top. The six stand in two rows of three.
+Words on the left, except for the notes (right). On an upright phone the flacon stands in the upper half and the words below it; in the scenes with the stopper, the plunge and the last drop the words are on top. The six stand in two rows of three. There the words come first: measure them and give the flacon exactly the room they leave (`low`, `top` and `put` in the code above), because a real phone with its bars has only 664 px of height. Below 600 px drop the short texts of the first two scenes.
 
 Keep the bottom right corner (200 × 46 px) free.
 
@@ -410,4 +418,4 @@ Compiling is not enough, the graphics card prepares a thing the first time it is
 - Choose another flacon, scroll back up: the first screen shows it, with its night.
 - The number on the glass and in the text are always the same.
 - No facet of the glass is a flat colour, no black or white dots at the tip of the ribbon during the opening.
-- 390 × 844, 844 × 390, 1280 × 720, 1440 × 900 and 2560 × 1080, English and French.
+- 390 × 664 (an iPhone with its bars), 375 × 553, 390 × 844, 844 × 340, 1280 × 720, 1440 × 900 and 2560 × 1080, English and French.
