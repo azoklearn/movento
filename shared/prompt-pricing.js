@@ -2,16 +2,23 @@
 // year (PRICE_YEARLY, unlimited), the 3 months (PRICE_QUARTER, 3 prompt copies
 // a day) and the prompt packs (PACK_PRICES). The month is off sale; every
 // subscriber keeps renewing at the price they took.
-// Holiday offer: lifetime is 199 € until 2 January 2027 at 02:00 Paris time,
-// then 399 €. The checkout uses the same deadline and price.
+// Holiday offer, from 28 December until 2 January 2027 at 02:00 Paris time:
+// lifetime is 99 € and is sold alone (lifetimeAlone). Then it is 399 € and the
+// others are back on sale beside it. The page and the checkout read the same
+// deadline and the same prices.
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
-export const PRICE_LIFETIME_CHRISTMAS = 199;
+export const PRICE_LIFETIME_CHRISTMAS = 99;
 export const PRICE_LIFETIME_STANDARD = 399;
 // Holiday offer ends 2 January 2027 at 02:00 Paris time.
 export const LIFETIME_PROMO_END = Date.parse("2027-01-02T02:00:00+01:00");
+// Off sale while lifetime is sold alone: no card on the page (src/App.jsx) and
+// no checkout (RETIRED_PLANS in api/_shared.js), both from here, so that they
+// come back together. Whoever bought one keeps it, renewals included.
+export const BESIDE_LIFETIME = ["m3", "m12", "pack2", "pack5", "pack10"];
+export const lifetimeAlone = (now = Date.now()) => LIFETIME_ON_SALE && now < LIFETIME_PROMO_END;
 // What whoever leaves without paying is offered (the downsell, DOWNSELL in
-// api/_shared.js): lifetime at this price, whatever it sells for that day, and
+// api/_shared.js): lifetime at this price, on the days it sells for more, and
 // the 3 months at theirs, which is then the price of every renewal. The year
 // has no such offer.
 export const PRICE_LIFETIME_DOWNSELL = 149;

@@ -207,14 +207,16 @@ addArm(tex, warm, W) {
 
 ## 8. Camera
 
-Lens 26°. For each section: centre, height and width that have to be in the picture, turn, tilt, shift. Between two sections everything is mixed with a smoothstep (the distance on a log scale). Section heights 190, 230, 230, 190, 200 vh, each with a sticky 100vh child; positions are in screen heights.
+Lens 26°. For each section: centre, height and width that have to be in the picture, turn, tilt, shift. Between two sections everything is mixed with a smoothstep (the distance on a log scale). Section heights 190, 230, 230, 190, 200 svh, each with a sticky 100svh child; positions are in screen heights `H`, the small height of the screen (`100svh`, measured on a hidden element), never `innerHeight`: on a phone the bars of the browser come and go, `innerHeight` changes with them and the scene would jump. The canvas covers the large height `L` (`100lvh`), and a resize that changes neither `W`, `H` nor `L` is ignored.
 
 ```js
-const POSE = (n) => ({ hero: tall ? [[0, 0, 1.5], 20, 30.6, 0, 0, 0, .115] : [[0, 0, 1.5], 20.6, 34.2, 0, 0, 0, .062], wrist: tall ? [[-1.7, WY + 2.2, 0], 20, 17.5, 0, .02, 0, .19] : [[-1.4, WY + .6, 0], 19.6, 21, 0, .02, .17, 0], shed: tall ? [[.3, WY + .4 - (turns - 1) * .5, 0], 13, 11.6, -.34, .17, 0, .21] : [[.4, WY + .2 - (turns - 1) * .5, 0], 14, 14.5, -.34, .17, -.19, 0], family: tall ? [[0, WY - .8, 0], 20, 17, 0, .05, 0, .02] : [[2.1, WY - 1.0, 0], 22, 46, 0, .05, 0, -.02], home: tall ? [[.2, BOX.y + 2.6, 0], 14, 15.5, 0, .60, 0, .235] : [[.2, BOX.y + 2.4, 0], 16.5, 18, 0, .58, .19, 0] })[n];
+// upright, the words come first: the box is as big as the room above them allows
+const boxed = { k: 1, y: .235 }; function measure() { if (!tall) return; let e = $('#s5 .ask h2'), y = 0; while (e && !e.matches('.pin')) { y += e.offsetTop; e = e.offsetParent; } const u = W / 390, room = Math.max(90, y - 70); boxed.k = Math.min(1, room / 235 / u); boxed.y = (H / 2 + 16 * u * boxed.k - 62 - room / 2) / H; }
+const POSE = (n) => ({ hero: tall ? [[0, 0, 1.5], 20, 30.6, 0, 0, 0, .115] : [[0, 0, 1.5], 20.6, 34.2, 0, 0, 0, .062], wrist: tall ? [[-1.7, WY + 2.2, 0], 20, 17.5, 0, .02, 0, H < 760 ? .235 : .19] : [[-1.4, WY + .6, 0], 19.6, 21, 0, .02, .17, 0], shed: tall ? [[.3, WY + .4 - (turns - 1) * .5, 0], 13, 11.6, -.34, .17, 0, .21] : [[.4, WY + .2 - (turns - 1) * .5, 0], 14, 14.5, -.34, .17, -.19, 0], family: tall ? [[0, WY - .8, 0], 20, 17, 0, .05, 0, H < 600 ? -.05 : .02] : [[2.1, WY - 1.0, 0], 22, 46, 0, .05, 0, -.02], home: tall ? [[.2, BOX.y + 2.6, 0], 14, 15.5 / boxed.k, 0, .60, 0, boxed.y] : [[.2, BOX.y + 2.4, 0], 16.5, 18, 0, .58, .19, 0] })[n];
 const KEYS = [[0, 'hero'], [.22, 'hero'], [1.85, 'wrist'], [3.2, 'wrist'], [4.1, 'shed'], [5.5, 'shed'], [6.4, 'family'], [7.4, 'family'], [8.35, 'home'], [9.6, 'home']];
 function camera(s) {
   let i = 0; while (i < KEYS.length - 2 && s > KEYS[i + 1][0]) i++; const A = POSE(KEYS[i][1]), B = POSE(KEYS[i + 1][1]), t = S((s - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0])), D = (p) => Math.max(p[1] / 2 / TF, p[2] / 2 / TF / asp), v = view; v.c.set(...A[0]).lerp(V3(...B[0]), t); if (tall) v.c.x += [RX, 0, NX][0] * S((6.62 - s) / .16) * S((s - 5.75) / .5) + NX * S((s - 7.0) / .18) * S((8.0 - s) / .45); v.d = Math.exp(mix(Math.log(D(A)), Math.log(D(B)), t)); v.az = mix(A[3], B[3], t) + orb * S((s - 3.6) / .4) * S((6.0 - s) / .4); v.el = mix(A[4], B[4], t); v.sx = mix(A[5], B[5], t); v.sy = mix(A[6], B[6], t);
-  const px = ptr.on ? (ptr.x / W - .5) : 0, py = ptr.on ? (ptr.y / H - .5) : 0; ptr.sx = (ptr.sx || 0) + (px - (ptr.sx || 0)) * .06; ptr.sy = (ptr.sy || 0) + (py - (ptr.sy || 0)) * .06; const az = v.az + ptr.sx * .10, el = v.el - ptr.sy * .06, ce = Math.cos(el); v.c.y += (v.ld = (v.ld || 0) + ((v.lead || 0) - (v.ld || 0)) * .12); cam.position.set(v.c.x + v.d * Math.sin(az) * ce, v.c.y + v.d * Math.sin(el), v.c.z + v.d * Math.cos(az) * ce); cam.lookAt(v.c); cam.setViewOffset(W, H, -v.sx * W, v.sy * H, W, H); cam.updateMatrixWorld();
+  const px = ptr.on ? (ptr.x / W - .5) : 0, py = ptr.on ? (ptr.y / H - .5) : 0; ptr.sx = (ptr.sx || 0) + (px - (ptr.sx || 0)) * .06; ptr.sy = (ptr.sy || 0) + (py - (ptr.sy || 0)) * .06; const az = v.az + ptr.sx * .10, el = v.el - ptr.sy * .06, ce = Math.cos(el); v.c.y += (v.ld = (v.ld || 0) + ((v.lead || 0) - (v.ld || 0)) * .12); cam.position.set(v.c.x + v.d * Math.sin(az) * ce, v.c.y + v.d * Math.sin(el), v.c.z + v.d * Math.cos(az) * ce); cam.lookAt(v.c); cam.setViewOffset(W, H, -v.sx * W, v.sy * H, W, L); cam.updateMatrixWorld();
 }
 ```
 
@@ -266,4 +268,4 @@ Stones, skin tones, metals and turns are radio groups with arrow keys; Escape en
 - Change the metal three times quickly: one shedding ends, the next begins with the last choice.
 - One, two, three turns, then scroll on to the box.
 - Hold the mouse still, drag, tap: heat, turning, hiss, never two at once.
-- 390 × 844, 1280 × 720 and 1440 × 900, English and French.
+- 390 × 664 (an iPhone with its bars), 390 × 844, 1280 × 720 and 1440 × 900, English and French.

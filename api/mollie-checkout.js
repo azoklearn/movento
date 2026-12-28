@@ -228,7 +228,8 @@ async function upgradeQuote(email, currency) {
   const last = running ? await lastSubscriptionPayment(running, currency) : null;
   const credit = Number((packs.reduce((sum, p) => sum + p.amount, 0) + (last?.amount || 0)).toFixed(2));
   const price = Number((lifetime - credit).toFixed(2));
-  if (credit > 0 && price < UPGRADE_MIN) return { status: 409, body: { error: "Écris-nous : on passe ton accès à vie à la main.", errorEn: "Write to us: we will switch your access to lifetime by hand.", contact: true } };
+  // Nothing left to pay (`covered`): no payment to open, the switch is by hand.
+  if (credit > 0 && price < UPGRADE_MIN) return { status: 409, body: { error: "Ce que tu as déjà payé couvre l'accès à vie. Écris-nous : on te l'ouvre à la main.", errorEn: "What you have already paid covers lifetime access. Write to us and we will open it for you by hand.", contact: true, covered: true } };
   return { status: 200, body: { lifetime, credit, price, packs, ...(running ? { subscription: { kind: running.kind, until: running.accessUntil || null, stops: !running.cancelScheduled, paid: last?.amount || 0, paidAt: last?.paidAt || null } } : {}) } };
 }
 async function upgradeCheckout(req, res, email, { pay }) {
@@ -282,15 +283,16 @@ export default async function handler(req, res) {
     } catch { return res.status(503).json({ error: "La réduction est momentanément indisponible." }); }
   }
   // Leaving the paywall: a ticket for the downsell, good for ten minutes, on
-  // the 3 months or lifetime (DOWNSELL). The page shows its clock.
+  // the 3 months or lifetime (DOWNSELL). The page shows its clock. None while
+  // nothing on sale has a lower price to offer.
   if (req.body?.action === "downsell") {
-    if (!mollieReady()) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
+    const variant = pricingVariant(req.body?.visitor);
+    const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => DOWNSELL[p] > 0 && checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellFor(p, variant), regular: Number(listPrice(p, variant)) }]));
+    if (!mollieReady() || !Object.keys(prices).length) return res.status(400).json({ error: "Cette offre n'est pas disponible." });
     try {
       const token = randomBytes(24).toString("base64url");
       const until = Date.now() + 10 * 60 * 1000;
       await Redis.fromEnv().set(`mollie:downsell:${token}`, { until }, { ex: 11 * 60 });
-      const variant = pricingVariant(req.body?.visitor);
-      const prices = Object.fromEntries(Object.keys(DOWNSELL).filter((p) => DOWNSELL[p] > 0 && checkoutProviderFor(p) === "mollie" && !RETIRED_PLANS.has(p) && inVariant(p, variant)).map((p) => [p, { price: downsellFor(p, variant), regular: Number(listPrice(p, variant)) }]));
       return res.json({ token, until, prices });
     } catch { return res.status(503).json({ error: "L'offre est momentanément indisponible." }); }
   }

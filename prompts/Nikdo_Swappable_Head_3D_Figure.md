@@ -218,10 +218,10 @@ function scope(man) {
 
 ## 9. Camera and scroll
 
-Page height 330 % (360 % upright). `S` follows `scrollY / innerHeight` at rate 6.5 per second; the framing blends between three settings of [height looked at, metres in the picture, shift]:
+Page height 330 svh (360 svh upright). `S` follows `scrollY / H` at rate 6.5 per second. `H` is the small height of the screen (`100svh`, measured on a hidden element), never `innerHeight`: on a phone the bars of the browser come and go, `innerHeight` changes with them and the picture would jump. The canvas covers the large height `L` (`100lvh`, `setViewOffset(W, H, 0, 0, W, L)`), the text layers are `100svh` high, and a resize that changes neither `W`, `H` nor `L` is ignored; the framing blends between three settings of [height looked at, metres in the picture, shift]:
 
 ```js
-const VIEW = { wide: [{ y: 1.665, h: 1.18, x: 0, up: 0 }, { y: 1.06, h: 2.42, x: 0, up: 0 }, { y: 1.32, h: 1.78, x: .34, up: 0 }], tall: [{ y: 1.52, h: 1.50, x: 0, up: .02 }, { y: 1.00, h: 2.62, x: 0, up: -.06 }, { y: 1.44, h: 1.95, x: 0, up: .36 }] };
+const VIEW = { wide: [{ y: 1.665, h: 1.18, x: 0, up: 0 }, { y: 1.06, h: 2.42, x: 0, up: 0 }, { y: 1.32, h: 1.78, x: .34, up: 0 }], tall: [{ y: 1.52, h: 1.50, x: .22, up: .02 }, { y: 1.00, h: 2.78, x: 0, up: -.18 }, { y: 1.44, h: 1.95, x: 0, up: .36 }] };
 ```
 
 Field of view 26°. Sections fade over .3 screens and move 26 px. Fast pointer: more than 3.4 screen heights per second, then nothing for 1.3 s.
@@ -234,7 +234,7 @@ export const COPY = {
     heads: [['Moth', 'Two feathers for feeling the room. They fold if you rush him.'], ['Bowl', 'Eleven litres and one tenant. She follows you with her whole body.'], ['Blinds', 'Look through them: nobody home. Come at him fast and they slam shut.'], ['Scope', 'Rises out of the collar to see who is there. Ducks if it is you.']],
     h2: ['NOBODY,', 'FULL LENGTH.'], facts: { collar: ['Collar', 'Takes any head up to 19 cm across'], down: ['Filling', '900 g of down. No one else inside'], strap: ['Harness', 'So he can be hung up after the shoot'], boots: ['Boots', 'Size 47. Nobody’s'] },
     h3: ['HE IS FREE', 'ON THURSDAY.'], body: 'Nikdo stands in for anyone: lookbooks, shop windows, record covers. Give him a head, a colour and a job. We write the request for you.', job: 'His job', jobs: ['Stand still', 'Look at the product', 'Be somebody else', 'Turn up'], days: 'Days', copy: 'Copy the request', copied: 'Copied. Paste it into a mail to book@nikdo.example', day: (n) => n === 1 ? '1 day' : n + ' days', brief: (h, c, j, n, d) => `Hello Nikdo,\n\nWe would like to book you for ${n === 1 ? 'one day' : n + ' days'}, starting ${d}.\nHead: ${h}. Colour: ${c}.\nThe job: ${j.toLowerCase()}.\n\nYou do not have to say anything.`, noGL: 'This page draws with WebGL 2, which this browser does not offer.' },
-  fr: { title: 'Nikdo : prête-lui une tête', h: ['PRÊTE-LUI', 'UNE TÊTE.'], sub: 'Il est venu sans. Nikdo, c’est « personne » en tchèque.', more: 'Fais défiler pour voir le reste', pick: 'Choisis une tête', themes: 'Couleur', themeNames: { yolk: 'Jaune d’œuf', cobalt: 'Cobalt', brick: 'Brique', chalk: 'Craie' }, lang: 'EN', langLabel: 'Switch to English', on: 'Mettre le son', off: 'Couper le son',
+  fr: { title: 'Nikdo : prête-lui une tête', h: ['PRÊTE-LUI', 'UNE TÊTE.'], sub: 'Il est venu sans. Nikdo, c’est «\u00a0personne\u00a0» en tchèque.', more: 'Fais défiler pour voir le reste', pick: 'Choisis une tête', themes: 'Couleur', themeNames: { yolk: 'Jaune d’œuf', cobalt: 'Cobalt', brick: 'Brique', chalk: 'Craie' }, lang: 'EN', langLabel: 'Switch to English', on: 'Mettre le son', off: 'Couper le son',
     heads: [['Papillon', 'Deux plumes pour sentir la pièce. Elles se replient si tu le brusques.'], ['Bocal', 'Onze litres et une locataire. Elle te suit de tout son corps.'], ['Stores', 'Regarde à travers : personne. Fonce sur lui et ils claquent.'], ['Périscope', 'Il sort du col pour voir qui est là. Il replonge si c’est toi.']],
     h2: ['PERSONNE,', 'EN PIED.'], facts: { collar: ['Col', 'Accepte toute tête jusqu’à 19 cm de large'], down: ['Garnissage', '900 g de duvet. Personne d’autre dedans'], strap: ['Harnais', 'Pour le suspendre après la séance'], boots: ['Bottes', 'Du 47. À personne'] },
     h3: ['IL EST LIBRE', 'JEUDI.'], body: 'Nikdo remplace n’importe qui : lookbook, vitrine, pochette de disque. Donne-lui une tête, une couleur et un travail. On écrit la demande à ta place.', job: 'Son travail', jobs: ['Ne pas bouger', 'Regarder le produit', 'Être quelqu’un d’autre', 'Venir'], days: 'Durée', copy: 'Copier la demande', copied: 'Copié. Colle-le dans un mail à book@nikdo.example', day: (n) => n === 1 ? '1 jour' : n + ' jours', brief: (h, c, j, n, d) => `Bonjour Nikdo,\n\nNous aimerions te réserver pour ${n === 1 ? 'une journée' : n + ' jours'}, à partir du ${d}.\nTête : ${h}. Couleur : ${c}.\nLe travail : ${j.toLowerCase()}.\n\nTu n’es pas obligé de parler.`, noGL: 'Cette page dessine avec WebGL 2, que ce navigateur ne propose pas.' },
@@ -253,11 +253,12 @@ The headlines have two lines of exactly the same length: set both to `inline-blo
 *{box-sizing:border-box;margin:0}
 html{background:var(--page);scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
-body{height:330vh;color:var(--ink);font:480 16px/1.35 Anybody,system-ui,sans-serif;font-stretch:88%;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:color .5s .2s;overflow-x:hidden}
+body{height:330vh;height:330svh;color:var(--ink);font:480 16px/1.35 Anybody,system-ui,sans-serif;font-stretch:88%;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:color .5s .2s;overflow-x:hidden}
 [data-theme=cobalt]{color:var(--pale)}
 button{font:inherit;color:inherit;font-stretch:inherit;border:0;background:none;padding:0;cursor:pointer}
 button:focus-visible,input:focus-visible+span{outline:3px solid currentColor;outline-offset:3px}
-#view,#lines{position:fixed;inset:0;width:100%;height:100%;display:block}
+#view,#lines{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;display:block}
+#probe{position:absolute;left:0;top:0;width:0;visibility:hidden}#probe i{position:absolute;height:100vh;height:100svh}#probe i+i{height:100vh;height:100lvh}
 #view{touch-action:pan-y;cursor:grab}
 #view.held{cursor:grabbing}
 #lines{pointer-events:none}
@@ -275,7 +276,7 @@ header>*{pointer-events:auto}
 .tools svg{width:22px;height:22px;fill:currentColor}
 .tools .wave,.tools .mute{fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round}
 #sound[aria-pressed=false] .wave,#sound[aria-pressed=true] .mute{display:none}
-main section{position:fixed;inset:0;pointer-events:none;visibility:hidden}
+main section{position:fixed;left:0;right:0;top:0;height:100vh;height:100svh;pointer-events:none;visibility:hidden}
 h1,.big{font-weight:860;font-size:clamp(40px,5.700vw,96px);line-height:.86;letter-spacing:-.012em}
 h1 span,.big span{display:block;white-space:nowrap}
 .lead{position:absolute;left:var(--m);bottom:clamp(20px,4vh,40px)}
@@ -332,4 +333,4 @@ Heads and colours are radio groups with names in both languages, 1 to 4 and T wo
 - Blinds: you can see the wall through them.
 - Change the colour while a head is falling. The small pictures change too.
 - Cobalt has light text, the other three dark; every word is readable in all four, in all three sections.
-- 390 × 844, 1280 × 720 and 1440 × 900, English and French: no text is cut, the tags do not leave the screen.
+- 390 × 664 (an iPhone with its bars), 390 × 844, 1280 × 720 and 1440 × 900, English and French: no text is cut, the tags do not leave the screen.

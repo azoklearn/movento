@@ -9,6 +9,7 @@
 // /prompt/<slug>, which opens the prompt in the gallery.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { lifetimeAlone } from "../shared/prompt-pricing.js";
 
 const SITE = "https://movento.dev";
 // The card a shared link shows (public/share/movento-card.png).
@@ -93,7 +94,7 @@ export const GUIDES = [
         ["Quel outil IA choisir pour créer un site web ?", "Lovable pour aller vite et mettre en ligne, Cursor ou Claude pour les sites les plus animés. Les prompts marchent avec les trois, ainsi qu'avec v0 et Bolt."],
         ["Combien de prompts contient la bibliothèque ?", "Plus de COUNT, et de nouveaux arrivent chaque jour."],
         ["Puis-je modifier le site après ?", "Oui. Une fois le site généré, tu demandes tes modifications à l'IA en langage normal."],
-        ["Y a-t-il un abonnement ?", "Tu peux prendre l'accès à vie, payé une fois, ou un pack de quelques prompts. Satisfait ou remboursé 14 jours."],
+        ["Y a-t-il un abonnement ?", lifetimeAlone() ? "Non. L'accès à vie se paie une seule fois. Satisfait ou remboursé 14 jours." : "Tu peux prendre l'accès à vie, payé une fois, ou un pack de quelques prompts. Satisfait ou remboursé 14 jours."],
       ],
     },
     en: {
@@ -111,7 +112,7 @@ export const GUIDES = [
         ["Which AI tool is best for building a website?", "Lovable to move fast and publish, Cursor or Claude for the most animated sites. The prompts work with all three, plus v0 and Bolt."],
         ["How many prompts are in the library?", "More than COUNT, with new ones every day."],
         ["Can I edit the site afterwards?", "Yes. Once the site is generated, ask the AI for changes in plain English."],
-        ["Is it a subscription?", "You can take lifetime access, paid once, or a pack of a few prompts. 14-day money-back guarantee."],
+        ["Is it a subscription?", lifetimeAlone() ? "No. Lifetime access is paid once. 14-day money-back guarantee." : "You can take lifetime access, paid once, or a pack of a few prompts. 14-day money-back guarantee."],
       ],
     },
   },

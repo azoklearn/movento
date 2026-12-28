@@ -1,6 +1,28 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Flunk_3D_Soda_Can_On_A_Chalkboard.md",
+    "title": "Flunk — 3D Soda Can on a Chalkboard",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/flunk/preview.mp4",
+    "tags": [
+      "Shake-to-Launch Can",
+      "Push-Around 3D Fruit",
+      "Unrolling Label"
+    ]
+  },
+  {
+    "file": "Ambrelune_Liquid_Gold_Perfume_Splash.md",
+    "title": "Ambrelune — Liquid Gold Perfume Splash",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/ambrelune/preview.mp4",
+    "tags": [
+      "Turn-the-Moon Stopper",
+      "Ray-Traced Glass Bottle",
+      "Scroll-Driven Crown Splash"
+    ]
+  },
+  {
     "file": "Loud_Weather_3D_Concert_Seat_Preview.md",
     "title": "Loud Weather — 3D Concert Seat Preview",
     "category": "Landing Page",
