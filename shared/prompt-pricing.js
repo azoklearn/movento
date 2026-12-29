@@ -41,7 +41,7 @@ export const PACK_PRICES = { pack2: 49, pack5: 99, pack10: 149 };
 // the videos. `file` is what the payment opens (prompts/). The page (SoloOffer in
 // src/App.jsx) and the checkout (api/_shared.js MOLLIE_PRICES) both read it here,
 // so the price shown is the price charged.
-export const SOLO = { plan: "solo", name: "Ciao Energy", file: "Ciao_Energy_3D_Can_Carousel.md", price: 9.99 };
+export const SOLO = { plan: "solo", name: "Ciao Energy", file: "Ciao_Energy_3D_Can_Carousel.md", price: 19.99 };
 // Prompt copies a day on the 3 months (FAIR_USE_KINDS in api/_shared.js). The
 // month had the same limit until 29 December 2026; no month has one any more.
 export const MONTHLY_DAILY_COPIES = 3;
