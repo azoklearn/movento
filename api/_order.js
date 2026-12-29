@@ -9,7 +9,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { VISITOR_RE, abTag } from "./_onboarding-track.js";
-import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, upsellTotal } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, SOLO, upsellTotal } from "../shared/prompt-pricing.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
 import { basket, everyBasket } from "../shared/basket.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
@@ -27,7 +27,7 @@ export const siteOf = (req) => `https://${req.headers["x-forwarded-host"] || req
 export const inEnglish = (req) => req.body?.lang === "en";
 export const localeOf = (req) => (inEnglish(req) ? "en_US" : "fr_FR");
 export const currencyOf = (req) => currencyAsked(req.body?.currency);
-const PLAN_EN = { lifetime: "Lifetime access", lifetime_plus: "Lifetime access + options", m1: "Monthly", m3: "3 months", m12: "Yearly" };
+const PLAN_EN = { lifetime: "Lifetime access", lifetime_plus: "Lifetime access + options", m1: "Monthly", m3: "3 months", m12: "Yearly", [SOLO.plan]: `${SOLO.name} prompt` };
 export const ADDON_EN = { mcp: "Movento MCP", ai: "The prompt in your brand (AI)", leads: "Clients to contact" };
 
 export async function customerFor(email) {
@@ -179,8 +179,8 @@ export const addonName = (id, english) => (english ? ADDON_EN[id] : "") || MOLLI
 // What the payment is called at Mollie and on the receipt.
 export function descriptionOf({ plan, base, offer, downsell, emailPromo, testCode, addons }, currency, english) {
   const options = addons.map((a) => ` + ${addonName(a, english)}`).join("");
-  if (english) return `Movento — ${MOLLIE_PACK_SIZES[plan] ? `${MOLLIE_PACK_SIZES[plan]} prompts` : PLAN_EN[plan] || MOLLIE_PLAN_LABELS[plan]}${offer || downsell || emailPromo ? " · special offer" : ""}${OPTION_PLANS.has(plan) ? options : ""}`;
-  if (MOLLIE_PACK_SIZES[plan]) return `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts`;
+  if (english) return `Movento — ${PLAN_EN[plan] || (MOLLIE_PACK_SIZES[plan] ? `${MOLLIE_PACK_SIZES[plan]} prompts` : MOLLIE_PLAN_LABELS[plan])}${offer || downsell || emailPromo ? " · special offer" : ""}${OPTION_PLANS.has(plan) ? options : ""}`;
+  if (MOLLIE_PACK_SIZES[plan] > 1) return `Movento — Pack de ${MOLLIE_PACK_SIZES[plan]} prompts`;
   if (plan === "lifetime") {
     if (testCode) return "Movento — Accès à vie · code de test";
     if (emailPromo && currency === "EUR") return `Movento — Accès à vie · offre de Noël ${strikeText(`${Number(MOLLIE_PRICES.lifetime)}€`)} → ${EMAIL_PROMO.price}€${options}`;
@@ -199,8 +199,9 @@ export const sequenceOf = (plan) => (MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first
 // What the payment carries, read back by the webhook and the claim.
 // `base`: the plan's own price, which the renewals charge; the options are
 // paid once, with this first payment only.
+// file: the prompt this payment opens, sold on its own (SOLO).
 export function metadataOf(req, { plan, base, ab, addons, offer, welcome, testCode, emailPromo, downsell, knownEmail }, { claim, currency }) {
-  return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
+  return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === SOLO.plan ? { file: SOLO.file } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
 }
 
 // The payment behind a claim code. One made with Apple Pay or Google Pay is

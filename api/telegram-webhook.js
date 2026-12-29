@@ -20,7 +20,7 @@ export function telegramWebhookSecret(botToken = process.env.TELEGRAM_BOT_TOKEN)
   return createHash("sha256").update(`movento-telegram:${botToken}`).digest("hex").slice(0, 48);
 }
 
-const PLAN_NAMES = { m1: "Mensuel", m3: "3 mois", m12: "Annuel", lifetime: "À vie", pack2: "Pack 2 prompts", pack5: "Pack 5 prompts", pack10: "Pack 10 prompts", sub: "Abonnement" };
+const PLAN_NAMES = { m1: "Mensuel", m3: "3 mois", m12: "Annuel", lifetime: "À vie", pack2: "Pack 2 prompts", pack5: "Pack 5 prompts", pack10: "Pack 10 prompts", solo: "Prompt Ciao Energy", sub: "Abonnement" };
 
 // Midnight in Paris, as a UTC instant, for today or the first of the month.
 export function parisStart(now = new Date(), { month = false } = {}) {
@@ -300,7 +300,7 @@ export function abText(tests) {
   if (!tests?.length) return "Aucun test A/B en cours.";
   const pct = (n, d) => (d ? `${(Math.round((n / d) * 1000) / 10).toString().replace(".", ",")} %` : "—");
   const eur = (v) => `${Number(v || 0).toFixed(2).replace(".", ",")} €`;
-  const NAMES = { lifetime: "à vie", m1: "mensuel", m3: "3 mois", m12: "annuel", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10" };
+  const NAMES = { lifetime: "à vie", m1: "mensuel", m3: "3 mois", m12: "annuel", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10", solo: "Ciao Energy" };
   return tests.map((ab) => {
     const lines = [`🧪 ${ab.title} (${ab.state})`];
     for (const v of ["A", "B"]) {

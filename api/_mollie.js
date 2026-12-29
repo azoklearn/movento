@@ -32,10 +32,12 @@ import {
   redisCreditCustomPrompts,
   redisGrantAddons,
   redisAddPromptCredit,
+  redisGivePrompt,
   redisGetAccessRecord,
   redisSetAccess,
   notifyTelegramOnce,
 } from "./_shared.js";
+import { SOLO } from "../shared/prompt-pricing.js";
 import { isSaasMolliePlan } from "../shared/saas-config.js";
 import { grantSaasPayment, saasMolliePlanFromDescription } from "./_saas-billing.js";
 
@@ -275,10 +277,12 @@ export async function grantPaid(payment, email) {
   if (!renewal && plan !== "addons") await recordAbSale(payment, plan);
 
   // A pack: its prompts credited once per payment, whoever calls first (the
-  // webhook or the claim). The credits are spent on /choose.
+  // webhook or the claim). The credits are spent on /choose. A prompt sold on its
+  // own is already chosen: it opens at once.
   if (MOLLIE_PACK_SIZES[plan]) {
+    if (plan === SOLO.plan) await redisGivePrompt(email, payment.metadata?.file || SOLO.file, payment.id);
     const first = await redis().set(`mollie:packdone:${payment.id}`, email, { nx: true });
-    if (first) await redisAddPromptCredit(email, MOLLIE_PACK_SIZES[plan]);
+    if (first && plan !== SOLO.plan) await redisAddPromptCredit(email, MOLLIE_PACK_SIZES[plan]);
     // Kept for the upgrade to lifetime (/upgrade), which takes off what the
     // packs cost: the payment, whatever customer Mollie filed it under.
     await redis().hset(`mollie:packpaid:${email}`, { [payment.id]: String(payment.amount?.value || "") }).catch(() => {});

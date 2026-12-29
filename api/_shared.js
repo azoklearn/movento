@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, lifetimeDownsell, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offerEnd, offSaleNow, PRICE_QUARTER, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, SOLO, lifetimeDownsell, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offerEnd, offSaleNow, PRICE_QUARTER, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -560,8 +560,12 @@ export const MOLLIE_PRICES = {
   pack2: PACK_PRICES.pack2.toFixed(2),
   pack5: PACK_PRICES.pack5.toFixed(2),
   pack10: PACK_PRICES.pack10.toFixed(2),
+  // One prompt on its own (SOLO), opened as soon as it is paid.
+  [SOLO.plan]: SOLO.price.toFixed(2),
 };
-export const MOLLIE_PACK_SIZES = { pack2: 2, pack5: 5, pack10: 10 };
+// A prompt sold on its own counts as a pack of one, already chosen: paid once, and
+// taken off lifetime like the others.
+export const MOLLIE_PACK_SIZES = { pack2: 2, pack5: 5, pack10: 10, [SOLO.plan]: 1 };
 
 // Add-ons ticked on the lifetime card, charged in the same payment:
 //   kit   the freelance kit (quote, contract, outreach messages, price grid),
@@ -725,7 +729,7 @@ export const MOLLIE_LIFETIME_PROMO = {
   get label() { return lifetimeRisen() ? "" : process.env.MOLLIE_LIFETIME_PROMO_LABEL || "Black Friday"; },
 };
 export const strikeText = (text) => [...String(text)].map((c) => `${c}\u0336`).join("");
-export const MOLLIE_PLAN_LABELS = { custom_order: "Prompt sur mesure", mcp: "Option MCP", m1: "Mensuel", m3: "3 mois", m12: "Annuel", lifetime: "À vie", lifetime_plus: "À vie + options", addons: "Options", pack2: "Pack 2 prompts", pack5: "Pack 5 prompts", pack10: "Pack 10 prompts" };
+export const MOLLIE_PLAN_LABELS = { custom_order: "Prompt sur mesure", mcp: "Option MCP", m1: "Mensuel", m3: "3 mois", m12: "Annuel", lifetime: "À vie", lifetime_plus: "À vie + options", addons: "Options", pack2: "Pack 2 prompts", pack5: "Pack 5 prompts", pack10: "Pack 10 prompts", [SOLO.plan]: `Prompt ${SOLO.name}` };
 // How many months one payment of each subscription pays for: the Mollie
 // subscription's interval, and how far a paid payment opens the catalogue.
 export const MOLLIE_PLAN_MONTHS = { m1: 1, m3: 3, m12: 12 };
@@ -1236,18 +1240,45 @@ export async function redisAddPromptCredit(normalizedEmail, amount = 1) {
   return await redis.incrby(`credits:${normalizedEmail}`, amount);
 }
 
+async function readOwnedPrompts(redis, normalizedEmail) {
+  const value = await redis.get(`prompts:${normalizedEmail}`);
+  if (!value) return [];
+  // Upstash deserializes JSON on the way out, but a value stored as a raw
+  // string still comes back as one — same defensive read as the access record.
+  const list = typeof value === "string" ? JSON.parse(value) : value;
+  return Array.isArray(list) ? list.filter(isSafePromptFile) : [];
+}
 export async function redisGetOwnedPrompts(normalizedEmail) {
   try {
-    const redis = Redis.fromEnv();
-    const value = await redis.get(`prompts:${normalizedEmail}`);
-    if (!value) return [];
-    // Upstash deserializes JSON on the way out, but a value stored as a raw
-    // string still comes back as one — same defensive read as the access record.
-    const list = typeof value === "string" ? JSON.parse(value) : value;
-    return Array.isArray(list) ? list.filter(isSafePromptFile) : [];
+    return await readOwnedPrompts(Redis.fromEnv(), normalizedEmail);
   } catch {
     return [];
   }
+}
+
+// A prompt bought on its own (SOLO): opened by its payment, with no credit to
+// spend. `prompts:from:{email}` keeps which payment opened which file, and that
+// the email already held it from a pack, so that a refund takes back what that one
+// payment gave and nothing else. Both can be called again for the same payment. A
+// list that cannot be read throws: it is never written over as if it were empty.
+const promptsFrom = (email) => `prompts:from:${email}`;
+export async function redisGivePrompt(normalizedEmail, file, paymentId) {
+  const redis = Redis.fromEnv();
+  const owned = await readOwnedPrompts(redis, normalizedEmail);
+  const from = (await redis.hgetall(promptsFrom(normalizedEmail))) || {};
+  const held = owned.includes(file) && !Object.values(from).includes(file);
+  await redis.hset(promptsFrom(normalizedEmail), { [paymentId]: file, ...(held ? { [`pack:${file}`]: file } : {}) });
+  if (!owned.includes(file)) await redis.set(`prompts:${normalizedEmail}`, [...owned, file]);
+}
+// Answers whether the prompt went.
+export async function redisTakePrompt(normalizedEmail, paymentId) {
+  const redis = Redis.fromEnv();
+  const file = await redis.hget(promptsFrom(normalizedEmail), paymentId);
+  if (!file) return false;
+  await redis.hdel(promptsFrom(normalizedEmail), paymentId);
+  if (Object.values((await redis.hgetall(promptsFrom(normalizedEmail))) || {}).includes(file)) return false;
+  await redis.set(`prompts:${normalizedEmail}`, (await readOwnedPrompts(redis, normalizedEmail)).filter((f) => f !== file));
+  return true;
 }
 
 // Spends one credit on one prompt. Returns what happened so the caller can tell

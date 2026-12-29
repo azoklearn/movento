@@ -24,6 +24,7 @@ import { recordAbStart } from "./_onboarding-track.js";
 import { recordRefCheckout } from "./_refs.js";
 import { MOLLIE_ADDONS, MOLLIE_PACK_SIZES, MOLLIE_PLAN_MONTHS, UPSELL_ADDONS, checkoutProviderFor, mollieApi, mollieReady, mollieRefusal, mollieTestMode, notifyTelegramOnce, RETIRED_PLANS } from "./_shared.js";
 import { priceIn } from "../shared/currency.js";
+import { SOLO } from "../shared/prompt-pricing.js";
 import { pricingVariant } from "../shared/pricing-test.js";
 import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, inVariant, listPrice, localeOf, metadataOf, newClaim, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
 
@@ -195,7 +196,8 @@ async function wallet(req, res) {
       ],
       customerId,
       sequenceType: sequenceOf(order.plan),
-      redirectUrl: `${site}/paiement?retour=${claim}`,
+      // The prompt sold on its own is paid from its own page, not from /paiement.
+      redirectUrl: order.plan === SOLO.plan ? `${site}/success?provider=mollie&claim=${claim}&plan=${SOLO.plan}&pay=wallet` : `${site}/paiement?retour=${claim}`,
       metadata: { ...metadataOf(req, order, { claim, currency }), via: "wallet" },
       payment: { webhookUrl: `${site}/api/mollie-webhook` },
     },

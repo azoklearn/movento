@@ -107,7 +107,7 @@ export default function AdminOnboarding({ token, base = "" }) {
                       const r = ab.variants?.[v] || {};
                       const pct = r.views ? `${(Math.round((r.sales / r.views) * 1000) / 10).toString().replace(".", ",")} %` : "—";
                       const per = r.views ? `${(r.revenue / r.views).toFixed(2).replace(".", ",")} €` : "—";
-                      const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${{ lifetime: "à vie", m1: "mensuel", m3: "3 mois", m12: "annuel", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10" }[k] || k}`).join(", ");
+                      const plans = Object.entries(r.plans || {}).map(([k, n]) => `${n} ${{ lifetime: "à vie", m1: "mensuel", m3: "3 mois", m12: "annuel", pack2: "pack de 2", pack5: "pack de 5", pack10: "pack de 10", solo: "Ciao Energy" }[k] || k}`).join(", ");
                       return (
                         <tr key={v} className="border-t border-white/[0.06] align-top text-white/75">
                           <td className="py-2 pr-3 font-semibold text-white">{v}</td>

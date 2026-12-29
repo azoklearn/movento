@@ -37,8 +37,10 @@ import {
   redisRemoveAddons,
   redisUncreditCustomPrompts,
   redisGetCustomCredits,
+  redisTakePrompt,
 } from "./_shared.js";
 import { inEuros } from "../shared/currency.js";
+import { SOLO } from "../shared/prompt-pricing.js";
 import { Redis } from "@upstash/redis";
 import { isSaasMolliePlan, SAAS_PLANS, saasPlanOfMollie } from "../shared/saas-config.js";
 import { grantSaasPayment, revokeSaasPayment } from "./_saas-billing.js";
@@ -159,6 +161,12 @@ export default async function handler(req, res) {
         }
         const sent = await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${test}${chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement"} Mollie — ${label}\n${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}\n${who}\nOptions retirées.`);
         return done(200, "remboursé : options retirées", sent ? "envoyé" : "non envoyé");
+      }
+      // One prompt bought on its own: it goes, unless another payment opened it.
+      if (plan === SOLO.plan) {
+        const gone = email ? await redisTakePrompt(email, payment.id) : false;
+        const sent = await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${test}${chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement"} Mollie — ${label}\n${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}\n${who}${gone ? "\nPrompt retiré." : ""}`);
+        return done(200, gone ? "remboursé : prompt retiré" : "remboursé : aucun prompt à retirer", sent ? "envoyé" : "non envoyé");
       }
       const previous = email ? await redisGetAccessRecord(email) : null;
       const ours = previous?.provider === "mollie" && (previous.transactionId === payment.id || (plan !== "lifetime" && plan !== "lifetime_plus" && previous.kind === plan));

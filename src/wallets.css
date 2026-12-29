@@ -1,0 +1,16 @@
+/* Apple Pay, Google Pay and the line under them, folded away when there are none. */
+.pay-quick { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s, visibility 0.3s; }
+.pay-quick > div { min-width: 0; min-height: 0; }
+.pay-quick[data-state="none"] { grid-template-rows: 0fr; visibility: hidden; }
+.pay-quick[data-state="none"] > div { overflow: hidden; }
+/* Mollie leaves 4 pixels around its buttons. */
+.pay-fast { display: flow-root; min-height: 48px; }
+.pay-fast > * { margin: -4px; }
+.pay-quick[data-state="loading"] .pay-fast, .pay-quick[data-stale] .pay-fast { background: var(--pay-wait, #f1f1ee); }
+.pay-quick[data-stale] .pay-fast { pointer-events: none; }
+.pay-quick[data-stale] .pay-fast > * { opacity: 0.4; }
+/* Mollie's frames, until they are drawn: browsers leave out what is off the
+   screen, so they wait in its corner, unseen, and are there when scrolled to. */
+.pay-fast > [data-drawing], .pay-field > .mollie-component--is-loading { position: fixed; top: 0; left: 0; z-index: -1; margin: 0; opacity: 0 !important; pointer-events: none; }
+.pay-or { display: flex; align-items: center; gap: 16px; margin: 22px 0 18px; font-size: 14.5px; color: #5f5f5c; }
+.pay-or::before, .pay-or::after { content: ""; flex: 1; height: 1px; background: #dcdcd9; }

@@ -16,7 +16,7 @@ import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/prici
 import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, holidaySale, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
+import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, holidaySale, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTERS from "./posters.json";
 import { applyPageMeta, isKnownPath } from "./pageMeta.js";
@@ -32,6 +32,7 @@ const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
 const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
 // Paying here rather than on Mollie's page (/paiement).
 const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
+const SoloPay = React.lazy(() => import("./SoloPay.jsx"));
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -3001,6 +3002,51 @@ async function openPackCheckout(id) {
   window.location.assign(d.checkoutUrl);
 }
 
+// The prompt sold on its own (SOLO): Apple Pay in place where the device has it,
+// else Mollie's page, like a pack.
+const SOLO_ON_SALE = CHECKOUT_PROVIDER_PUBLIC === "mollie";
+function PaySolo({ label, from }) {
+  const session = async () => {
+    const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "wallet", plan: SOLO.plan, lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}) }) });
+    if (!r.ok) throw new Error(`no session (${r.status})`);
+    return r.json();
+  };
+  return (
+    <React.Suspense fallback={<div className="h-12" />}>
+      <SoloPay t={t} lang={lang} currency={CURRENCY} label={label} session={session}
+        onPaying={(claim) => { track("solo_apple_pay", { from }); rememberStartedPayment(claim, SOLO.plan); }}
+        buy={() => openPackCheckout(SOLO.plan)} />
+    </React.Suspense>
+  );
+}
+function SoloOffer({ className }) {
+  const item = availablePrompts.find((p) => p.file === SOLO.file);
+  if (!item) return null;
+  return (
+    <section id="solo" className={`grid scroll-mt-24 grid-cols-1 items-center ${className}`}>
+      <div>
+        <h2 className="text-[clamp(1.9rem,4vw,2.6rem)] font-[380] leading-[1.03] tracking-[-0.045em] text-[#FAFAFA]">{t("Just one prompt?", "Juste un prompt ?")}</h2>
+        <p className="mt-4 max-w-[320px] text-sm text-[#ABABAB]">{t("The Ciao Energy site and its 3D cans, on its own. Paid once, yours for good, no subscription.", "Le site de Ciao Energy et ses canettes en 3D, tout seul. Payé une fois, à toi pour toujours, sans abonnement.")}</p>
+      </div>
+      <div className="w-full rounded-[24px] bg-[#262626] p-8">
+        <a href={promptPath(item)} className="block overflow-hidden rounded-[14px]"><img src={posterFor(item)} alt={t("The Ciao Energy site", "Le site de Ciao Energy")} loading="lazy" className="aspect-video w-full object-cover transition duration-500 hover:scale-[1.02]" /></a>
+        <h3 className="mt-6 text-xl font-bold leading-7 text-[#F5F5F5]">{SOLO.name}</h3>
+        <div className="mb-6 mt-3 flex items-baseline gap-2">
+          <span className="text-[42px] font-bold leading-none tracking-[-0.02em] text-[#F5F5F5]">{eur(SOLO.price)}</span>
+          <span className="text-sm text-[#ABABAB]">{t("paid once", "payé une fois")}</span>
+        </div>
+        <PaySolo from="pricing" />
+      </div>
+    </section>
+  );
+}
+// What was paid once before lifetime, as it is called when taken off its price:
+// packs, or the prompt sold on its own.
+const paidBefore = (packs = []) => {
+  const many = packs.length > 1, prompt = packs.length > 0 && packs.every((p) => p.size === 1);
+  return { en: `your ${prompt ? "prompt" : "pack"}${many ? "s" : ""}`, fr: `${many ? "tes" : "ton"} ${prompt ? "prompt" : "pack"}${many ? "s" : ""}` };
+};
+
 // Lifetime, straight to Mollie's page, from the window a locked prompt opens.
 // `upgrade`: what it costs whoever paid for packs (useLifetimeQuote), charged
 // by the same rules as /upgrade, to the signed-in email only.
@@ -3702,7 +3748,7 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
     return () => window.clearTimeout(timer);
   }, [rises]);
   const under = testCode() && !upgrade ? t("Test code: charged €1 at checkout", "Code de test : 1 € au paiement")
-    : upgrade ? t(`${amountTag(upgrade.lifetime)} less the ${amountTag(upgrade.credit)} of your ${upgrade.packs?.length > 1 ? "packs" : "pack"}`, `${amountTag(upgrade.lifetime)} moins les ${amountTag(upgrade.credit)} de ${upgrade.packs?.length > 1 ? "tes packs" : "ton pack"}`)
+    : upgrade ? t(`${amountTag(upgrade.lifetime)} less the ${amountTag(upgrade.credit)} of ${paidBefore(upgrade.packs).en}`, `${amountTag(upgrade.lifetime)} moins les ${amountTag(upgrade.credit)} de ${paidBefore(upgrade.packs).fr}`)
     : rises ? <>{t(`${eur(PRICE_LIFETIME_STANDARD)} from January 2`, `${eur(PRICE_LIFETIME_STANDARD)} dès le 2 janvier`)}{"\u00a0· "}<span className="whitespace-nowrap">{t("", "encore ")}<span className="text-white"><PromoTimeLeftInline end={LIFETIME_PROMO_END} /></span>{t(" left", "")}</span></>
     : t("No subscription", "Sans abonnement");
   const smallest = Math.min(...PROMPT_PACKS.map((p) => p.price));
@@ -3712,7 +3758,8 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
       originalPrice={!asking && !upgrade && rises ? eur(PRICE_LIFETIME_STANDARD) : ""}
       price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
       offers={{ href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
-      pay={() => (covered ? window.location.assign("/upgrade") : openLifetimeCheckout(upgrade, email))} />
+      pay={() => (covered ? window.location.assign("/upgrade") : openLifetimeCheckout(upgrade, email))}
+      solo={SOLO_ON_SALE && item.file === SOLO.file ? <PaySolo from="unlock_window" label={<><p className="text-[15px] font-semibold leading-5 tracking-[-0.015em]">{t("Just this prompt", "Juste ce prompt")}</p><p className="text-[14px] leading-5 text-white/75">{t(`${eur(SOLO.price)} once`, `${eur(SOLO.price)} une fois`)}</p></>} /> : null} />
   );
 }
 
@@ -4791,7 +4838,7 @@ function MoventoPages() {
   // (?paid=), nor on /success, which waits for the access to open.
   const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} lifetime={lifetimeOffer} />;
   const withOffers = (page) => <>{page}{memberOffers}</>;
-  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} />);
+  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} solo={SOLO_ON_SALE && !hasPremiumAccess && !ownedPrompts.has(SOLO.file)} />);
   if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
   if (isTikTokPage) return withOffers(<TikTokPage />);
   if (isChoosePage) return withOffers(<ChoosePromptsPage hasAccess={hasPremiumAccess && !trialActive} packUpgrade={packUpgrade} />);
@@ -5736,7 +5783,7 @@ function PackUpgrade({ quote, from, className = "" }) {
         <p className="text-[19px] font-medium leading-6 tracking-[-0.025em] text-[#FAFAFA]">{t(`Lifetime access for ${amountTag(quote.price)}`, `L'accès à vie pour ${amountTag(quote.price)}`)}</p>
         <p className="mt-1.5 text-[15px] leading-6 text-white/65">{quote.subscription
           ? t(`The ${amountTag(quote.credit)} ${quote.packs?.length ? "you already paid" : "of your last payment"} come off the ${amountTag(quote.lifetime)}. ${quote.subscription.stops ? "Your subscription stops." : "No more subscription."}`, `Les ${amountTag(quote.credit)} ${quote.packs?.length ? "déjà payés" : "de ton dernier paiement"} sont déduits des ${amountTag(quote.lifetime)}. ${quote.subscription.stops ? "Ton abonnement s'arrête." : "Plus d'abonnement."}`)
-          : t(`The ${amountTag(quote.credit)} of your ${quote.packs?.length > 1 ? "packs" : "pack"} come off the ${amountTag(quote.lifetime)}. You keep the prompts you chose.`, `Les ${amountTag(quote.credit)} de ${quote.packs?.length > 1 ? "tes packs" : "ton pack"} sont déduits des ${amountTag(quote.lifetime)}. Tu gardes les prompts déjà choisis.`)}</p>
+          : t(`The ${amountTag(quote.credit)} of ${paidBefore(quote.packs).en} come off the ${amountTag(quote.lifetime)}. You keep the prompts you chose.`, `Les ${amountTag(quote.credit)} de ${paidBefore(quote.packs).fr} sont déduits des ${amountTag(quote.lifetime)}. Tu gardes les prompts déjà choisis.`)}</p>
       </div>
       <a href="/upgrade" onClick={() => track("pack_upgrade_opened", { from })} className="inline-flex h-[52px] flex-none items-center justify-center rounded-[14px] bg-white px-6 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Pay the difference", "Payer la différence")}</a>
     </div>
@@ -5788,7 +5835,7 @@ function UpgradeOffer({ email }) {
       <dl className="mt-4 divide-y divide-white/[0.07]">
         <div className={row}><dt className="text-white/60">{t("Lifetime access", "Accès à vie")}</dt><dd className="font-medium text-white">{amountTag(quote.lifetime)}</dd></div>
         {quote.packs.map((p, i) => (
-          <div key={i} className={row}><dt className="text-white/60">{t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/55"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{amountTag(p.amount)}</dd></div>
+          <div key={i} className={row}><dt className="text-white/60">{p.size === 1 ? t("Prompt already paid", "Prompt déjà payé") : t(`Pack of ${p.size} prompts already paid`, `Pack de ${p.size} prompts déjà payé`)}{p.paidAt ? <span className="text-white/55"> · {new Date(p.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="font-medium text-emerald-300">−{amountTag(p.amount)}</dd></div>
         ))}
         {quote.subscription?.paid > 0 && <div className={row}><dt className="text-white/60">{t("Last payment of your subscription", "Dernier paiement de ton abonnement")}{quote.subscription.paidAt ? <span className="text-white/55"> · {new Date(quote.subscription.paidAt).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US")}</span> : null}</dt><dd className="flex-none font-medium text-emerald-300">−{amountTag(quote.subscription.paid)}</dd></div>}
         {quote.subscription?.stops && <div className={row}><dt className="text-white/60">{t("Your subscription", "Ton abonnement")}</dt><dd className="font-medium text-white">{t("stops, nothing more charged", "s'arrête, plus rien de prélevé")}</dd></div>}
@@ -7845,7 +7892,33 @@ function SuccessPage() {
     if (typeof window === "undefined") return "";
     return new URLSearchParams(window.location.search).get("status") || "";
   });
-  const paymentFailed = outcome === "failed" || outcome === "canceled";
+  // The prompt sold on its own: once open, the buyer goes straight to it.
+  const [soloPaid] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("plan") === SOLO.plan);
+  // Paid with Apple Pay on the site: Mollie sends the buyer here whatever became
+  // of the payment, so it is asked before saying anything of it.
+  const [viaWallet, setViaWallet] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const params = new URLSearchParams(window.location.search);
+    return params.get("pay") === "wallet" && params.get("claim") ? "asking" : "";
+  });
+  useEffect(() => {
+    if (!viaWallet) return undefined;
+    let alive = true;
+    (async () => {
+      const claim = new URLSearchParams(window.location.search).get("claim");
+      let known = "";
+      for (let n = 0; n < 5 && alive; n += 1) {
+        known = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", claim }) }).then((r) => r.json()).then((d) => d.status || "").catch(() => "");
+        if (known && known !== "open") break;
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      // Anything but a refusal: the form below, which checks again by itself.
+      if (alive) setViaWallet(known === "failed" ? "failed" : "");
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const paymentFailed = outcome === "failed" || outcome === "canceled" || viaWallet === "failed";
   // Really back from a payment, and not here from a bookmark or a typed
   // address: only then does the page say a payment went through.
   const [cameFromPayment] = useState(() => {
@@ -7962,6 +8035,14 @@ function SuccessPage() {
         setStatus({ loading: false, ok: false, error: "" });
         return;
       }
+      // The prompt sold on its own, open: its page, where it is copied.
+      const owned = Array.isArray(data.owned) ? data.owned : [];
+      if (!data.hasAccess && owned.includes(SOLO.file) && (soloPaid || !(Number(data.credits) > 0))) {
+        window.localStorage.setItem("movento_access_email", normalized);
+        forgetStartedPayment();
+        window.location.assign(promptPath(availablePrompts.find((p) => p.file === SOLO.file)));
+        return;
+      }
       if (data.hasAccess) {
         window.localStorage.setItem("movento_access_email", normalized);
         forgetStartedPayment();
@@ -8013,7 +8094,9 @@ function SuccessPage() {
       <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => {}} />
       <SiteNav countdown={false} />
 
-      {paymentFailed ? (
+      {viaWallet === "asking" ? (
+        <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 text-center sm:px-8 sm:pt-20"><h1 role="status" className={PAGE_TITLE}>{t("Checking your payment…", "On vérifie ton paiement…")}</h1></section>
+      ) : paymentFailed ? (
         <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 sm:px-8 sm:pt-20">
           <h1 className={PAGE_TITLE}>{outcome === "canceled" ? t("Payment cancelled.", "Paiement annulé.") : t("The payment did not go through.", "Le paiement n'est pas passé.")}</h1>
           {/* No charge and no access, said plainly. A buyer who thinks they
@@ -8025,7 +8108,7 @@ function SuccessPage() {
               : t("Your bank did not approve it: nothing was charged and no access was opened. You can try again with the same card or another one.", "Ta banque ne l'a pas validé : rien n'a été prélevé et aucun accès n'a été ouvert. Tu peux réessayer avec la même carte ou une autre.")}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <a href="/pricing" className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
+            <a href={soloPaid ? "/pricing#solo" : "/pricing"} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
             {/* The one case where a buyer genuinely did pay and still landed
                 here: the webhook is the record, so point them at a human
                 rather than at the form again. */}
@@ -8532,7 +8615,7 @@ function LegalRoute({ page }) {
   const c = {
     ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE,
     MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_MONTHLY, PRICING_TEST,
-    PRICE_MONTH: termOf("m1").price, PRICE_YEAR: termOf("m12").price, PROMPT_PACKS, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, holidaySale, lifetimePriceRises, lifetimePromptPrice,
+    PRICE_MONTH: termOf("m1").price, PRICE_YEAR: termOf("m12").price, PROMPT_PACKS, SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, holidaySale, lifetimePriceRises, lifetimePromptPrice,
   };
   return (
     <React.Suspense fallback={<div className="min-h-screen bg-black" />}>
@@ -8913,7 +8996,7 @@ function useStacked() {
   return stacked;
 }
 
-function PricingPage({ packUpgrade = null, covered = false }) {
+function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
   // Side by side, from the shortest to lifetime. One under the other, the other
   // way round: lifetime first, the year still in the middle.
   const cards = useStacked() ? [...visiblePlans].reverse() : visiblePlans;
@@ -8934,7 +9017,7 @@ function PricingPage({ packUpgrade = null, covered = false }) {
   useEffect(() => { track("pricing_seen", refProps()); }, []);
   // The link to the other offers under a locked prompt (Unlock) leads to the
   // month, with the packs right after: on a phone, lifetime's card comes first.
-  useEffect(() => { const id = window.location.hash.slice(1); if (id === "m1") document.getElementById(id)?.scrollIntoView(); }, []);
+  useEffect(() => { const id = window.location.hash.slice(1); if (id === "m1" || id === "solo") document.getElementById(id)?.scrollIntoView(); }, []);
   // The plans were seen: counted once per visitor for their variant of the
   // pricing test (api/saas.js "ab-view"), the base of its conversion rate.
   useEffect(() => {
@@ -9162,8 +9245,9 @@ function PricingPage({ packUpgrade = null, covered = false }) {
               <PlanCard key={plan.id} wide={visiblePlans.length === 3 && plan === visiblePlans[2]} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : isSinglePlan ? { badge: "" } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>}
-          {/* Right under the plans: the prompt packs, then the prompt made to
-              order. Packs only sell on Mollie, the only checkout they exist on. */}
+          {/* Right under the plans: the prompt sold on its own, the prompt packs,
+              then the prompt made to order. Packs only sell on Mollie, the only checkout they exist on. */}
+          {!page.card && solo && <SoloOffer className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
           {!page.card && packsOnSale && <PromptPacks className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}

@@ -1,5 +1,6 @@
 // The prompt library: lifetime (paid once), the month (PRICE_MONTHLY) and the
-// year (PRICE_YEARLY), all three unlimited, and the prompt packs (PACK_PRICES).
+// year (PRICE_YEARLY), all three unlimited, the prompt packs (PACK_PRICES), and
+// one prompt sold on its own (SOLO).
 // Every subscriber keeps renewing at the price they took.
 // Holiday offer, until 2 January 2027 at 02:00 Paris time (holidaySale): lifetime
 // is 145 €, and the year, dearer than lifetime, is off sale. Then lifetime is
@@ -36,6 +37,11 @@ export const PRICE_YEARLY = 179;
 // The bigger the pack, the less a prompt costs. The 10 cost a little more than
 // lifetime during the holiday offer, as they did from 22 to 25 December.
 export const PACK_PRICES = { pack2: 49, pack5: 99, pack10: 149 };
+// One prompt sold on its own, paid once and kept for good: Ciao Energy, the one of
+// the videos. `file` is what the payment opens (prompts/). The page (SoloOffer in
+// src/App.jsx) and the checkout (api/_shared.js MOLLIE_PRICES) both read it here,
+// so the price shown is the price charged.
+export const SOLO = { plan: "solo", name: "Ciao Energy", file: "Ciao_Energy_3D_Can_Carousel.md", price: 9.99 };
 // Prompt copies a day on the 3 months (FAIR_USE_KINDS in api/_shared.js). The
 // month had the same limit until 29 December 2026; no month has one any more.
 export const MONTHLY_DAILY_COPIES = 3;
