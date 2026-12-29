@@ -93,7 +93,7 @@ export const GUIDES = [
         ["Quel outil IA choisir pour créer un site web ?", "Lovable pour aller vite et mettre en ligne, Cursor ou Claude pour les sites les plus animés. Les prompts marchent avec les trois, ainsi qu'avec v0 et Bolt."],
         ["Combien de prompts contient la bibliothèque ?", "Plus de COUNT, et de nouveaux arrivent chaque jour."],
         ["Puis-je modifier le site après ?", "Oui. Une fois le site généré, tu demandes tes modifications à l'IA en langage normal."],
-        ["Y a-t-il un abonnement ?", "Tu as le choix : l'accès à vie et les packs de prompts se paient une seule fois, et l'abonnement au mois s'arrête quand tu veux. Satisfait ou remboursé 14 jours."],
+        ["Y a-t-il un abonnement ?", "Non. L'accès à vie se paie une seule fois. Satisfait ou remboursé 14 jours."],
       ],
     },
     en: {
@@ -111,7 +111,7 @@ export const GUIDES = [
         ["Which AI tool is best for building a website?", "Lovable to move fast and publish, Cursor or Claude for the most animated sites. The prompts work with all three, plus v0 and Bolt."],
         ["How many prompts are in the library?", "More than COUNT, with new ones every day."],
         ["Can I edit the site afterwards?", "Yes. Once the site is generated, ask the AI for changes in plain English."],
-        ["Is it a subscription?", "It's up to you: lifetime access and the prompt packs are paid once, and the monthly plan stops whenever you like. 14-day money-back guarantee."],
+        ["Is it a subscription?", "No. Lifetime access is paid once. 14-day money-back guarantee."],
       ],
     },
   },
