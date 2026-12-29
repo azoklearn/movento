@@ -1,6 +1,7 @@
 // Movento MCP: the prompt library inside Lovable, Claude, Cursor, Codex and
-// any other MCP client. It comes with lifetime, the year and the 3 months
-// (MCP_PLANS); a monthly subscriber adds it for MCP_PRICE, paid once.
+// any other MCP client. It comes with lifetime, the year, the 3 months and the
+// month (MCP_PLANS); a subscriber of the old Whop month adds it for MCP_PRICE,
+// paid once.
 //
 // One endpoint, two kinds of request:
 //
@@ -13,8 +14,9 @@
 //    A key opens nothing unless its email still holds an access with the MCP
 //    and is not blocked from /admin. MCP_DAILY_PROMPTS different prompts a day
 //    (Paris time): enough to work, too few to pull the whole catalogue in one
-//    go. On the 3 months, the plan's own copies of the day (3), counted with
-//    those made on the site. Every prompt read is logged for the email.
+//    go. On the month and the 3 months, the plan's own copies of the day (3),
+//    counted with those made on the site. Every prompt read is logged for the
+//    email.
 //
 // 2. The account page (signed in as the email, api/_auth.js), with `action`:
 //      status    what the email holds, and today's count
@@ -85,7 +87,7 @@ const TOOLS = [
   {
     name: "get_prompt",
     title: "Get a Movento prompt",
-    description: `The full text of one Movento prompt, ready to build the site it describes. Counted: ${MCP_DAILY_PROMPTS} different prompts a day per member, ${FAIR_USE_DAILY_COPIES} on the 3-month plan (reading the same prompt again the same day is free).`,
+    description: `The full text of one Movento prompt, ready to build the site it describes. Counted: ${MCP_DAILY_PROMPTS} different prompts a day per member, ${FAIR_USE_DAILY_COPIES} on the monthly and 3-month plans (reading the same prompt again the same day is free).`,
     inputSchema: {
       type: "object",
       properties: { slug: { type: "string", description: "The prompt's slug, from search_prompts." } },
@@ -133,12 +135,13 @@ async function getPrompt(email, { slug = "" } = {}) {
   const p = BY_SLUG.get(slugify(slug));
   if (!p) return text(`No prompt has the slug "${slug}". Find it with search_prompts.`, true);
   const r = redis();
-  // On the 3 months: the plan's copies of the day, one count with the site's.
+  // On the month and the 3 months: the plan's copies of the day, one count with
+  // the site's.
   const fair = hasFairUse(await redisGetAccessRecord(email));
   const limit = fair ? FAIR_USE_DAILY_COPIES : MCP_DAILY_PROMPTS;
   if (fair) {
     const refusal = await fairUseRefusal(email, p.file);
-    if (refusal) return text(`Daily limit reached: ${limit} different prompts a day on the 3-month plan, copies on movento.dev included. Prompts already taken today can be read again; the count starts over at midnight (Paris time). The yearly plan and lifetime access allow ${MCP_DAILY_PROMPTS} a day here: ${SITE}/pricing.`, true);
+    if (refusal) return text(`Daily limit reached: ${limit} different prompts a day on your plan, copies on movento.dev included. Prompts already taken today can be read again; the count starts over at midnight (Paris time). The yearly plan and lifetime access allow ${MCP_DAILY_PROMPTS} a day here: ${SITE}/pricing.`, true);
   }
   const dayKey = fair ? fairUseKey(email) : `mcp:day:${email}:${parisDay()}`;
   const already = fair ? 1 : await r.sismember(dayKey, p.slug).catch(() => 0);

@@ -1,4 +1,4 @@
-import { MOLLIE_PRICES, mollieTestMode, activeCheckoutUrl, appendAffiliate, appendPromo, bestCheckoutUrl, CHECKOUT_PROMO_CODE, checkoutProviderFor, checkoutUrls, gumroadCheckoutUrls, gumroadWebhookReady, isGumroadUrl, methodNotAllowed, onWhopCheckout, paddleClientToken, paddleEnvironment, paddlePriceIds, resolvePlanId, RETIRED_PLANS } from "./_shared.js";
+import { MOLLIE_PRICES, mollieTestMode, activeCheckoutUrl, appendAffiliate, appendPromo, bestCheckoutUrl, CHECKOUT_PROMO_CODE, checkoutProviderFor, checkoutUrls, gumroadCheckoutUrls, gumroadWebhookReady, isGumroadUrl, methodNotAllowed, NO_LONGER_SOLD, onWhopCheckout, paddleClientToken, paddleEnvironment, paddlePriceIds, resolvePlanId, RETIRED_PLANS } from "./_shared.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
@@ -33,11 +33,11 @@ export default async function handler(req, res) {
 
   if (!checkoutUrl) {
     return res.status(400).json({
-      error: checkoutProviderFor(plan) === "none" && !RETIRED_PLANS.has(plan)
+      ...(RETIRED_PLANS.has(plan) ? NO_LONGER_SOLD : { error: checkoutProviderFor(plan) === "none"
         ? "Cette offre n'est pas encore disponible au paiement. Réessaie dans quelques minutes, ou écris-nous à movento.dev@gmail.com."
         : onWhopCheckout()
           ? "Plan invalide ou lien de checkout Whop manquant."
-          : "Plan invalide ou lien de checkout manquant pour cette offre.",
+          : "Plan invalide ou lien de checkout manquant pour cette offre." }),
       // Only what a caller could actually buy: a plan whose link is still
       // waiting to be configured is as unbuyable as a retired one, and
       // listing it would send whoever read this error straight back into a 400.

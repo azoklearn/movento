@@ -13,7 +13,7 @@ import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, upsellT
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
 import { basket, everyBasket } from "../shared/basket.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
-import { amountIn, checkoutProviderFor, DOWNSELL, downsellPrice, INCLUDED_ADDONS, MOLLIE_ADDONS, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, mollieApi, mollieWinbackEligibility, normalizeEmail, parseAddons, RETIRED_PLANS, strikeText, UPSELL_ADDONS } from "./_shared.js";
+import { amountIn, checkoutProviderFor, DOWNSELL, downsellPrice, INCLUDED_ADDONS, MOLLIE_ADDONS, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, mollieApi, mollieWinbackEligibility, NO_LONGER_SOLD, normalizeEmail, parseAddons, RETIRED_PLANS, strikeText, UPSELL_ADDONS } from "./_shared.js";
 
 export const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 export const CLAIM_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -74,13 +74,12 @@ const testCodeMatches = (code) => createHash("sha256").update(String(code || "")
 const B_ONLY = new Set(["m1"]);
 export const inVariant = (plan, variant) => variant !== "B" || B_ONLY.has(plan);
 export const listPrice = (plan, variant) => (variant === "B" && plan === "m1" ? PRICING_B_MONTHLY.toFixed(2) : MOLLIE_PRICES[plan]);
-export const downsellFor = (plan, variant) => (variant === "B" && plan === "m1" ? Number((PRICING_B_MONTHLY - DOWNSELL.m1).toFixed(2)) : downsellPrice(plan));
 
 // The options /paiement offers with a plan, ticked before paying: the same, at
 // the same prices together, as the pop-up after a purchase, less the MCP where
 // the plan comes with it. Sent as `options`, a field of its own, so a request
 // that says nothing of them is never charged for one.
-export const OPTION_PLANS = new Set(["lifetime", "m12", "m3"]);
+export const OPTION_PLANS = new Set(["lifetime", "m12", "m3", "m1"]);
 export const optionsWith = (plan) => (OPTION_PLANS.has(plan) ? UPSELL_ADDONS.filter((a) => !(a === "mcp" && MCP_PLANS.includes(plan))) : []);
 const priceOfAddon = (id) => Number(MOLLIE_ADDONS[id].price);
 
@@ -93,7 +92,8 @@ const OFFER_OVER = { error: "Cette offre est terminée. Les formules restent dis
 export async function orderOf(req) {
   const plan = String(req.body?.plan || "");
   const email = normalizeEmail(req.body?.email);
-  if (RETIRED_PLANS.has(plan) || checkoutProviderFor(plan) !== "mollie") return refuse(400, NOT_SOLD);
+  if (RETIRED_PLANS.has(plan)) return refuse(400, NO_LONGER_SOLD);
+  if (checkoutProviderFor(plan) !== "mollie") return refuse(400, NOT_SOLD);
   const variant = pricingVariant(req.body?.visitor);
   // The test code (TEST-…) still buys lifetime from either variant.
   if (!inVariant(plan, variant) && !req.body?.code) return refuse(400, NOT_SOLD);
@@ -154,14 +154,11 @@ export async function orderOf(req) {
     testCode = true;
   }
   const regular = listPrice(plan, variant);
-  const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellFor(plan, variant) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
-  // Options: on the month, at the server's prices, paid once with the first
-  // month; on lifetime, the year and the 3 months, those ticked on /paiement. Lifetime +
-  // options carries them all; the prompts-only lifetime none unless ticked.
-  const addons = plan === "m1" ? parseAddons(req.body?.addons)
-    : plan === "lifetime_plus" ? INCLUDED_ADDONS
-    : optionsWith(plan).filter((a) => parseAddons(req.body?.options).includes(a));
-  const extra = plan === "m1" ? addons.reduce((sum, a) => sum + priceOfAddon(a), 0) : OPTION_PLANS.has(plan) ? upsellTotal(addons, priceOfAddon).total : 0;
+  const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
+  // Options: those ticked on /paiement, paid once with the plan. Lifetime +
+  // options carries them all; the other plans none unless ticked.
+  const addons = plan === "lifetime_plus" ? INCLUDED_ADDONS : optionsWith(plan).filter((a) => parseAddons(req.body?.options).includes(a));
+  const extra = OPTION_PLANS.has(plan) ? upsellTotal(addons, priceOfAddon).total : 0;
 
   // The variant this visitor was shown, when a test of the page is running.
   const ab = testCode ? "" : await abTag(req.body?.visitor);

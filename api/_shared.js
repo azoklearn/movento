@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_QUARTER_DOWNSELL, PRICE_YEARLY, PRICE_LIFETIME_DOWNSELL, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, lifetimeDownsell, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offerEnd, offSaleNow, quarterDownsell, quarterPrice, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -522,13 +522,13 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
 //   lifetime                One-time catalogue access, priced in shared/prompt-pricing.js.
-//   m1                      39.00 a month (PRICE_MONTHLY), on sale again from
-//                           7 Dec 2026 with 3 prompt copies a day (fairUse on
-//                           the record). The 29.00 subscriptions taken before
-//                           renew at their own amount, unlimited.
-//   m12                     PRICE_YEARLY a year, unlimited, on sale again from
-//                           27 Dec 2026.
-//   m3                      PRICE_QUARTER every 3 months, 3 prompt copies a
+//   m1                      PRICE_MONTHLY a month, 3 prompt copies a day
+//                           (fairUse on the record), on sale from 29 Dec 2026.
+//                           The 29.00 subscriptions taken before 7 Dec renew at
+//                           their own amount, unlimited.
+//   m12                     PRICE_YEARLY a year, unlimited, on sale from 2 Jan
+//                           2027 (offSaleNow).
+//   m3                      quarterPrice() every 3 months, 3 prompt copies a
 //                           day, on sale again from 20 Dec 2026.
 // (A renewal charges the amount its subscription was made with, so earlier
 // subscribers keep theirs.)
@@ -553,7 +553,7 @@ export const LIFETIME_PLANS = new Set(["lifetime", "lifetime_plus"]);
 export const LIFETIME_ALL_OPTIONS_BEFORE = Date.parse("2026-11-23T05:00:00Z");
 export const MOLLIE_PRICES = {
   m1: PRICE_MONTHLY.toFixed(2),
-  m3: PRICE_QUARTER.toFixed(2),
+  get m3() { return quarterPrice().toFixed(2); },
   m12: PRICE_YEARLY.toFixed(2),
   get lifetime() { return lifetimePromptPrice().toFixed(2); },
   get lifetime_plus() { return lifetimePrice("lifetime_plus"); },
@@ -586,9 +586,9 @@ export const MOLLIE_ADDONS = {
   leads: { price: Number(process.env.MOLLIE_ADDON_LEADS_PRICE || 39).toFixed(2), label: "On trouve tes clients" },
   ai: { price: Number(process.env.MOLLIE_ADDON_AI_PRICE || 29).toFixed(2), label: "On adapte le prompt pour toi (IA)" },
   custom: { price: (49).toFixed(2), label: "2 prompts sur mesure", credits: 2 },
-  // Movento MCP (api/mcp.js), for a monthly subscriber. `separate`: not one of
-  // the options given with a plan; whether a plan comes with it is read from
-  // the plan each time (mcpIncluded).
+  // Movento MCP (api/mcp.js), for whoever is on a plan without it. `separate`:
+  // not one of the options given with a plan; whether a plan comes with it is
+  // read from the plan each time (mcpIncluded).
   mcp: { price: MCP_PRICE.toFixed(2), label: "Movento MCP", separate: true },
 };
 // The options sold after the prompts, the upsell: on the success page and to
@@ -734,44 +734,40 @@ export const MOLLIE_PLAN_MONTHS = { m1: 1, m3: 3, m12: 12 };
 export const mollieSubscriptionPlans = new Set(Object.keys(MOLLIE_PLAN_MONTHS));
 export const MOLLIE_GRACE_DAYS = 5;
 
-// Fair use on the 3-month plan: this many different prompts copied a day
-// (api/prompt.js). Lifetime and the year on sale are unlimited; the years sold
-// in mid-December 2026 carry fairUse on their record and keep it.
-// Keep in step with the card in src/App.jsx.
-// The daily allowance: the 3-month plan sold before, and the month at 39 €
-// (its records carry fairUse: true; the month taken at 29 € stays unlimited).
+// Fair use on the month and the 3 months: this many different prompts copied a
+// day (api/prompt.js). Lifetime and the year on sale are unlimited; the years
+// sold in mid-December 2026 carry fairUse on their record and keep it, and the
+// months taken at 29 € have none and stay unlimited.
+// Keep in step with the cards in src/App.jsx.
 export const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 export const FAIR_USE_KINDS = new Set(["m3"]);
 // The day in Paris, so the allowance resets at the buyer's midnight.
 export const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
-// Fair use on the 3-month plan and the month at 39 € (record.fairUse):
-// FAIR_USE_DAILY_COPIES different prompts a day.
-// Copying one already taken today again is free. Answers null when the copy
-// may go ahead, or the refusal to send. A Redis failure lets the copy through:
-// a paying customer is not refused because the counter could not be read.
-// Shared by the copy button (api/prompt.js) and the MCP (api/mcp.js): one
-// count for both.
-// Only the 3 months sold from now on. The older 3-month plan sold on Whop
-// (its records carry a Whop plan id) was bought as unlimited and stays so.
+// Whether a record has it: the payments since December 2026 say so (fairUse).
+// The older 3-month plan sold on Whop (its records carry a Whop plan id) was
+// bought as unlimited and stays so.
 export const hasFairUse = (record) => record?.fairUse === true || (FAIR_USE_KINDS.has(record?.kind) && /^(mollie|paddle|gumroad|admin_grant)_/.test(String(record.plan || "")));
 export const fairUseKey = (email) => `fairuse:${email}:${parisDay()}`;
+// How the refusal names the plan that has it.
+const FAIR_USE_NAMES = { m1: ["mensuelle", "monthly"], m3: ["3 mois", "3-month"], m12: ["annuelle", "yearly"] };
+// FAIR_USE_DAILY_COPIES different prompts a day: copying one already taken today
+// again is free. Answers null when the copy may go ahead, or the refusal to send.
+// A Redis failure lets the copy through: a paying customer is not refused because
+// the counter could not be read. Shared by the copy button (api/prompt.js) and
+// the MCP (api/mcp.js): one count for both.
 export async function fairUseRefusal(email, file) {
   let record;
   try { record = await redisGetAccessRecord(email); } catch { return null; }
   if (!hasFairUse(record)) return null;
-  const monthly = record?.fairUse === true;
+  const [plan, planEn] = FAIR_USE_NAMES[record.kind] || FAIR_USE_NAMES.m3;
   try {
     const redis = Redis.fromEnv();
     const key = fairUseKey(email);
     if (await redis.sismember(key, file)) return null;
     if ((await redis.scard(key)) >= FAIR_USE_DAILY_COPIES) {
       return {
-        error: monthly
-          ? `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre ${record?.kind === "m12" ? "annuelle" : "mensuelle"}). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`
-          : `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre 3 mois). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`,
-        errorEn: monthly
-          ? `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (${record?.kind === "m12" ? "yearly" : "monthly"} plan). Come back tomorrow, or move to lifetime access for unlimited copies.`
-          : `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (3-month plan). Come back tomorrow, or move to lifetime access for unlimited copies.`,
+        error: `Tu as copié tes ${FAIR_USE_DAILY_COPIES} prompts du jour (offre ${plan}). Reviens demain, ou passe à l'accès à vie pour des copies illimitées.`,
+        errorEn: `You have copied your ${FAIR_USE_DAILY_COPIES} prompts for today (${planEn} plan). Come back tomorrow, or move to lifetime access for unlimited copies.`,
         fairUse: true,
       };
     }
@@ -788,25 +784,23 @@ export async function fairUseRefusal(email, file) {
 // the site. It can first be shown up to `windowHours` after the payment they
 // left, and from that moment it stands for `minutes`, counted here and not on
 // the page: the timer the buyer sees is a real one. Never on a payment that
-// was itself the offer. A plan with no price here gets no offer; for the
-// month, the price is the price of every month, not of the first only.
+// was itself the offer. A plan with no price here gets no offer; for the 3
+// months, the price is the price of every renewal, not of the first only.
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 149 €, from 199 € as from 399 €.
-// 3 months: 129 € → 99 €.
-// The year has none.
+// lifetime: 145 € → 135 € during the holiday offer, then 399 € → 149 €.
+// 3 months: 99 € → 80 €, then 129 € → 99 €.
+// The month and the year have none.
 export const DOWNSELL = {
-  m1: 5,
-  get m3() { return Math.max(0, PRICE_QUARTER - PRICE_QUARTER_DOWNSELL); },
-  get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); },
+  get m3() { return Math.max(0, quarterPrice() - quarterDownsell()); },
+  get lifetime() { return Math.max(0, lifetimePromptPrice() - lifetimeDownsell()); },
 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
-  // Left Mollie's page: the same plan, at the downsell price. For the month
-  // and the 3 months it is the subscription's price from then on.
+  // Left Mollie's page: the same plan, at the downsell price. For the 3 months
+  // it is the subscription's price from then on.
   prices: {
-    get m1() { return downsellPrice("m1"); },
     get m3() { return downsellPrice("m3"); },
     get lifetime() { return downsellPrice("lifetime"); },
   },
@@ -853,7 +847,7 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
   const redis = Redis.fromEnv();
   const shownKey = `mollie:offer-shown:${claim}`;
   await redis.set(shownKey, now, { nx: true, ex: 7 * 86400 });
-  const endsAt = (Number(await redis.get(shownKey)) || now) + MOLLIE_WINBACK.minutes * 60 * 1000;
+  const endsAt = offerEnd((Number(await redis.get(shownKey)) || now) + MOLLIE_WINBACK.minutes * 60 * 1000, now);
   if (now > endsAt + grace) return { eligible: false, reason: "offer ended" };
   return { eligible: true, payment, plan, price, regular, expiresAt: new Date(endsAt).toISOString(), endsIn: Math.max(0, Math.round((endsAt - now) / 1000)) };
 }
@@ -1002,11 +996,15 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale from 27 Dec 2026: the 3 months, the year (m12), lifetime and the
-// prompt packs (PACK_PRICES). Off sale: the month, whose subscribers keep their
-// access and their renewals, the plans of the old Whop shop, and lifetime_plus
-// (lifetime with every option), whose buyers keep them.
-export const RETIRED_PLANS = new Set(["m1", "monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+// On sale: lifetime, the 3 months, the month and the prompt packs, and from 2
+// January 2027 the year (m12, offSaleNow): read at each request, so that a server
+// already running on 2 January sells it on time. Off sale: the plans of the old
+// Whop shop, and lifetime_plus (lifetime with every option). Whoever is on one
+// keeps their access and their renewals.
+const OFF_SALE = new Set(["monthly", "yearly", "lifetime_plus", ...(LIFETIME_ON_SALE ? [] : ["lifetime"])]);
+export const RETIRED_PLANS = { has: (plan) => OFF_SALE.has(plan) || offSaleNow(plan) };
+// Said to a page opened before the plan it asks for went off sale.
+export const NO_LONGER_SOLD = { error: "Cette formule n'est plus en vente. Recharge la page pour voir l'offre du moment.", errorEn: "This plan is no longer on sale. Reload the page to see today's offer." };
 
 // Which of our plans a Whop plan_xxx belongs to ("monthly" | "yearly" |
 // "lifetime"), or null when it matches none. This is the reliable way to tell a
