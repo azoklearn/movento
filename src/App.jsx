@@ -182,6 +182,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Aïe — Chilli Crisp You Cut With Your Mouse", category: "E-commerce", type: "Landing", file: "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md", demo: "https://galerie-movento.vercel.app/aie/", preview: "https://movento.dev/prompt-assets/aie/preview.mp4", tags: ["Slice It With the Pointer", "Letters Filled by Falling Chillies", "A Screen That Sweats"], gradient: "from-[#7fd0e6] via-[#f7ab00] to-[#d2211b]" },
   { title: "Volubile — Talking Loudspeakers in Bloom", category: "Agency", type: "Landing", file: "Volubile_Talking_Loudspeakers_In_Bloom.md", demo: "https://galerie-movento.vercel.app/volubile/", preview: "https://movento.dev/prompt-assets/volubile/preview.mp4", tags: ["Growing 3D Flowers", "A Day in One Scroll", "Speakers That Answer"], gradient: "from-[#1c56c8] via-[#f2541b] to-[#ff6fc0]" },
   { title: "Verglas — Ice Keyboard You Can Type On", category: "E-commerce", type: "Landing", file: "Verglas_Ice_Keyboard_You_Can_Type_On.md", demo: "https://galerie-movento.vercel.app/verglas/", preview: "https://movento.dev/prompt-assets/verglas/preview.mp4", tags: ["Your Keyboard Plays It", "Words Under the Ice", "Exploded Switch"], gradient: "from-[#05090f] via-[#3f9fd8] to-[#e9f6ff]" },
   { title: "Pfff — Burst the Crisp Bag", category: "E-commerce", type: "Landing", file: "Pfff_Burst_The_Crisp_Bag.md", demo: "https://galerie-movento.vercel.app/pfff/", preview: "https://movento.dev/prompt-assets/pfff/preview.mp4", tags: ["Press-to-Burst 3D Bag", "Foil Balloon Letters", "X-Ray Window"], gradient: "from-[#2453f5] via-[#ffd23c] to-[#ea2a1c]" },
@@ -618,6 +619,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md",
   "Volubile_Talking_Loudspeakers_In_Bloom.md",
   "Verglas_Ice_Keyboard_You_Can_Type_On.md",
   "Pfff_Burst_The_Crisp_Bag.md",
