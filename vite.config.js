@@ -1,14 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { LIFETIME_PROMO_END, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, holidaySale, lifetimePromptPrice, quarterPrice } from "./shared/prompt-pricing.js";
+import { LIFETIME_PROMO_END, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, holidaySale, lifetimePromptPrice } from "./shared/prompt-pricing.js";
 
 // The offers of index.html's structured data ("offers": []), written from the
 // prices the site sells at, on the day it is built.
 const untilThen = holidaySale() ? { priceValidUntil: new Date(LIFETIME_PROMO_END).toISOString().slice(0, 10) } : {};
 const offers = () => [
   { name: "À vie", price: lifetimePromptPrice(), ...untilThen },
-  { name: "3 mois", price: quarterPrice(), ...untilThen },
   { name: "Mensuel", price: PRICE_MONTHLY },
   ...(holidaySale() ? [] : [{ name: "Annuel", price: PRICE_YEARLY }]),
   { name: "Pack 2 prompts", price: PACK_PRICES.pack2 },

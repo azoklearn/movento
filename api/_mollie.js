@@ -224,7 +224,7 @@ async function grantSubscription(payment, email, previous, kind, subscriptionId)
   }
   const fresh = mollieAccessRecord({ kind, paymentId: payment.id, customerId: payment.customerId, subscriptionId, accessUntil: mollieAccessUntil(MOLLIE_PLAN_MONTHS[kind], paidAt) }, {
     ...(previous?.provider === "mollie" && previous.grantedAt ? { grantedAt: previous.grantedAt } : {}),
-    // The month and the 3 months: 3 copies a day. Read from the payment (the
+    // The 3 months: 3 copies a day (hasFairUse). Read from the payment (the
     // first one, or a renewal carrying the subscription's metadata), else kept
     // from the same subscription's record.
     ...(payment.metadata?.fairUse === "1" || (previous?.fairUse && previous.subscriptionId && previous.subscriptionId === subscriptionId) ? { fairUse: true } : {}),

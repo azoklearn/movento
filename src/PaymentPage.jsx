@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MoventoLogo } from "./brand.jsx";
 import { everyBasket, setKey } from "../shared/basket.js";
 import { priceIn } from "../shared/currency.js";
-import { MCP_PLANS, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice, quarterPrice } from "../shared/prompt-pricing.js";
+import { MCP_PLANS, PACK_PRICES, PRICE_MONTHLY, PRICE_QUARTER, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice } from "../shared/prompt-pricing.js";
 import "./payment-page.css";
 
 // Paying on movento.dev itself (/paiement): the order and its options on the
@@ -300,7 +300,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   const form = useRef(null);
 
   const guess = () => {
-    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: quarterPrice(), m1: PRICE_MONTHLY, ...PACK_PRICES }[plan];
+    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: PRICE_QUARTER, m1: PRICE_MONTHLY, ...PACK_PRICES }[plan];
     const price = priceIn(euros, currency);
     // The MCP comes with these plans: it is not among their options.
     const options = SIZES[plan] ? [] : UPSELL_IDS.filter((id) => id !== "mcp" || !MCP_PLANS.includes(plan));
@@ -488,7 +488,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
     lifetime: [t("Lifetime access", "Accès à vie"), t(`All ${count} prompts, and every new one`, `Les ${count} prompts et tous les prochains`)],
     m12: [t("Yearly access", "Accès annuel"), t(`All ${count} prompts for a year, and every new one`, `Les ${count} prompts pendant un an, et tous les nouveaux`)],
     m3: [t("3 months", "3 mois"), t(`${daily} prompts of your choice a day, out of ${count}`, `${daily} prompts au choix par jour, parmi les ${count}`)],
-    m1: [t("Monthly", "Mensuel"), t(`${daily} prompts of your choice a day, out of ${count}`, `${daily} prompts au choix par jour, parmi les ${count}`)],
+    m1: [t("Monthly", "Mensuel"), t(`All ${count} prompts, no limit`, `Les ${count} prompts, sans limite`)],
   }[plan] || [`${SIZES[plan]} prompts`, t(`You choose them right after, out of ${count}`, `Tu les choisis juste après, parmi les ${count}`)];
   const OPTIONS = {
     leads: { line: t("We find your clients", "On trouve tes clients"), cover: [t("Your clients", "Tes clients"), "#ff6a35", "#111"], name: t("Yes, find me clients", "Oui, trouve-moi des clients"), text: t("Real businesses in your town to contact, with the message ready to send.", "De vraies entreprises de ta ville à démarcher, avec le message prêt à envoyer.") },
