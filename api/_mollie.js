@@ -3,11 +3,10 @@
 // payment into access. Kept apart from both so the two paths grant the same
 // way.
 //
-// Three subscriptions can be on a customer: the month (off sale, still
-// renewing for the people on it), 3 months and the year. Each first payment
-// sets up its own interval, and every payment opens the catalogue for that
-// many months plus the grace days. A member has one at a time: taking another
-// stops the one it replaces.
+// Three subscriptions can be on a customer: the month, 3 months and the year.
+// Each first payment sets up its own interval, and every payment opens the
+// catalogue for that many months plus the grace days. A member has one at a
+// time: taking another stops the one it replaces.
 //
 // Who a payment belongs to. The buyer gives their email AFTER paying (asking
 // before was friction), so a payment can be paid with no email known yet.

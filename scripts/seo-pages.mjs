@@ -105,8 +105,8 @@ const cardFiles = !CARD_TEST.active ? [] : readdirSync(join(dist, "assets")).fil
 page("/pricing", {
   head: cardFiles.map((f) => `<link rel="${f.endsWith(".js") ? "modulepreload" : 'preload" as="style'}" href="/assets/${f}" media="(max-width: 767px)" crossorigin />`).join("\n"),
   title: "Tarifs — Movento",
-  description: "Les tarifs de Movento : l'accès à vie à tous les prompts IA, payé une fois, ou des packs de 2, 5 ou 10 prompts.",
-  body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement. Tu peux aussi prendre un pack de 2, 5 ou 10 prompts au choix.</p><p><a href="/prompts">Voir les prompts</a></p>`,
+  description: "Les tarifs de Movento : l'accès à vie à tous les prompts IA, payé une fois, un abonnement au mois ou pour 3 mois, ou des packs de 2, 5 ou 10 prompts.",
+  body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement. Tu peux aussi t'abonner au mois ou pour 3 mois, avec 3 prompts au choix par jour, et arrêter quand tu veux, ou prendre un pack de 2, 5 ou 10 prompts au choix.</p><p><a href="/prompts">Voir les prompts</a></p>`,
   jsonLd: crumbs([["Movento", "/"], ["Tarifs", "/pricing"]]),
 });
 

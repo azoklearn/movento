@@ -7,10 +7,11 @@
 // back from Mollie with it can attach an email to that one payment
 // (api/mollie-claim.js); nobody without it can.
 //
-// 3 months and the year are subscriptions, so Mollie needs a customer to store the card
-// against (sequenceType "first"): one is created with no email, and the email
-// is added to it on the claim. When the email IS already known (a returning
-// visitor), it is passed along and the customer reused, as before.
+// The month, 3 months and the year are subscriptions, so Mollie needs a
+// customer to store the card against (sequenceType "first"): one is created
+// with no email, and the email is added to it on the claim. When the email IS
+// already known (a returning visitor), it is passed along and the customer
+// reused, as before.
 //
 // What is charged comes from MOLLIE_PRICES, never from the request.
 //
