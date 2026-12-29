@@ -7993,6 +7993,50 @@ function BackgroundsPage({ hasAccess }) {
   );
 }
 
+// On a refused payment: an email to be helped by, since Mollie takes payments
+// without one (api/_payment-help.js).
+function PaymentHelp({ known }) {
+  const [claim] = useState(() => new URLSearchParams(window.location.search).get("claim") || "");
+  const [typed, setTyped] = useState(null);
+  const [state, setState] = useState({ busy: false, sent: "", error: "" });
+  const email = typed ?? known ?? "";
+  if (!claim) return null;
+  const send = async (e) => {
+    e.preventDefault();
+    if (state.busy) return;
+    const address = cleanEmail(email);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) { setState({ busy: false, sent: "", error: t("Enter a valid email address.", "Entre une adresse email valide.") }); return; }
+    setState({ busy: true, sent: "", error: "" });
+    const failed = t("That could not be sent. Email us at movento.dev@gmail.com.", "L'envoi n'a pas marché. Écris-nous à movento.dev@gmail.com.");
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "help", claim, email: address }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) { setState({ busy: false, sent: "", error: d.tooMany ? failed : apiError(d, failed) }); return; }
+      track("payment_help_asked");
+      setState({ busy: false, sent: address, error: "" });
+    } catch {
+      setState({ busy: false, sent: "", error: failed });
+    }
+  };
+  return (
+    <div data-payment-help className="mt-12 border-t border-white/12 pt-8">
+      <h2 className="text-[21px] font-medium leading-[1.2] tracking-[-0.03em] text-[#FAFAFA]">{t("Still stuck? Leave your email.", "Ça bloque ? Laisse ton email.")}</h2>
+      {state.sent ? (
+        <p role="status" className="mt-2 text-[16px] leading-7 text-white/75 [overflow-wrap:anywhere]">{t(`Got it. We will write to you at ${state.sent}.`, `C'est reçu. On t'écrit à ${state.sent}.`)}</p>
+      ) : (
+        <>
+          <p className="mt-2 text-[16px] leading-7 text-white/65">{t("We look at what went wrong and write back to you.", "On regarde ce qui a coincé et on te répond.")}</p>
+          <form onSubmit={send} noValidate className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <input value={email} onChange={(e) => setTyped(e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label={t("Your email", "Ton email")} placeholder="email@example.com" className={`${OFFER_FIELD} min-w-0 flex-none sm:w-auto sm:flex-1`} />
+            <button type="submit" disabled={state.busy} className="h-[52px] flex-none rounded-[14px] px-7 text-[15.5px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)] transition hover:bg-white hover:text-black disabled:opacity-60">{state.busy ? t("Sending…", "Envoi…") : t("Get help", "Demander de l'aide")}</button>
+          </form>
+          {state.error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-rose-300">{state.error}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
 function SuccessPage() {
   const [email, setEmail] = useState(getStoredAccessEmail);
   // Signed in (the account made on the onboarding): the email is already
@@ -8041,12 +8085,13 @@ function SuccessPage() {
   });
   // The prompt sold on its own: once open, the buyer goes straight to it.
   const [soloPaid] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("plan") === SOLO.plan);
-  // Paid with Apple Pay on the site: Mollie sends the buyer here whatever became
-  // of the payment, so it is asked before saying anything of it.
+  // Mollie sends the buyer here whatever became of the payment, refused ones
+  // too, so it is asked before saying anything of it: "asking", then "failed" or
+  // "canceled", or nothing for a payment that is not lost.
   const [viaWallet, setViaWallet] = useState(() => {
     if (typeof window === "undefined") return "";
     const params = new URLSearchParams(window.location.search);
-    return params.get("pay") === "wallet" && params.get("claim") ? "asking" : "";
+    return params.get("claim") && (params.get("provider") === "mollie" || params.get("pay") === "wallet") ? "asking" : "";
   });
   useEffect(() => {
     if (!viaWallet) return undefined;
@@ -8054,18 +8099,20 @@ function SuccessPage() {
     (async () => {
       const claim = new URLSearchParams(window.location.search).get("claim");
       let known = "";
+      let why = "";
       for (let n = 0; n < 5 && alive; n += 1) {
-        known = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", claim }) }).then((r) => r.json()).then((d) => d.status || "").catch(() => "");
+        known = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", claim }) }).then((r) => r.json()).then((d) => { why = d.reason || ""; return d.status || ""; }).catch(() => "");
         if (known && known !== "open") break;
         await new Promise((resolve) => setTimeout(resolve, 1500));
       }
       // Anything but a refusal: the form below, which checks again by itself.
-      if (alive) setViaWallet(known === "failed" ? "failed" : "");
+      if (alive) setViaWallet(known === "failed" ? (why === "canceled" ? "canceled" : "failed") : "");
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const paymentFailed = outcome === "failed" || outcome === "canceled" || viaWallet === "failed";
+  const paymentFailed = outcome === "failed" || outcome === "canceled" || viaWallet === "failed" || viaWallet === "canceled";
+  const cancelled = outcome === "canceled" || viaWallet === "canceled";
   // Really back from a payment, and not here from a bookmark or a typed
   // address: only then does the page say a payment went through.
   const [cameFromPayment] = useState(() => {
@@ -8107,7 +8154,7 @@ function SuccessPage() {
   // checks by itself, every few seconds for half a minute, instead of asking
   // the buyer to press a button and read "not yet".
   useEffect(() => {
-    // Apple Pay first says whether it went through.
+    // Mollie first says whether it went through.
     if (typeof window === "undefined" || viaWallet) return;
     // Back after the password was given (see unlock): finish opening the
     // access without asking for the email a second time.
@@ -8246,12 +8293,12 @@ function SuccessPage() {
         <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 text-center sm:px-8 sm:pt-20"><h1 role="status" className={PAGE_TITLE}>{t("Checking your payment…", "On vérifie ton paiement…")}</h1></section>
       ) : paymentFailed ? (
         <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 sm:px-8 sm:pt-20">
-          <h1 className={PAGE_TITLE}>{outcome === "canceled" ? t("Payment cancelled.", "Paiement annulé.") : t("The payment did not go through.", "Le paiement n'est pas passé.")}</h1>
+          <h1 className={PAGE_TITLE}>{cancelled ? t("Payment cancelled.", "Paiement annulé.") : t("The payment did not go through.", "Le paiement n'est pas passé.")}</h1>
           {/* No charge and no access, said plainly. A buyer who thinks they
               paid and cannot copy a prompt writes to support; a buyer who
               knows the card was declined just pays again. */}
           <p className="mt-5 max-w-lg text-[16.5px] leading-7 text-white/65">
-            {outcome === "canceled"
+            {cancelled
               ? t("Nothing was charged. You can pick up where you left off whenever you like.", "Rien n'a été prélevé. Tu peux reprendre où tu t'es arrêté quand tu veux.")
               : t("Your bank did not approve it: nothing was charged and no access was opened. You can try again with the same card or another one.", "Ta banque ne l'a pas validé : rien n'a été prélevé et aucun accès n'a été ouvert. Tu peux réessayer avec la même carte ou une autre.")}
           </p>
@@ -8262,6 +8309,7 @@ function SuccessPage() {
                 rather than at the form again. */}
             <a href={supportUrl()} className="inline-flex min-h-11 items-center text-[14.5px] text-white/60 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Already charged? Write to us", "Déjà débité ? Écris-nous")}</a>
           </div>
+          {!cancelled && <PaymentHelp known={email} />}
         </section>
       ) : (
       <section className="relative z-10 mx-auto w-full max-w-2xl flex-1 px-5 pb-24 pt-12 sm:px-8 sm:pt-20">

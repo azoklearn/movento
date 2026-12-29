@@ -21,6 +21,7 @@
 import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { recordAbStart } from "./_onboarding-track.js";
+import { help } from "./_payment-help.js";
 import { recordRefCheckout } from "./_refs.js";
 import { MOLLIE_ADDONS, MOLLIE_PACK_SIZES, MOLLIE_PLAN_MONTHS, UPSELL_ADDONS, checkoutProviderFor, mollieApi, mollieReady, mollieRefusal, mollieTestMode, notifyTelegramOnce, RETIRED_PLANS } from "./_shared.js";
 import { priceIn } from "../shared/currency.js";
@@ -28,7 +29,7 @@ import { SOLO } from "../shared/prompt-pricing.js";
 import { pricingVariant } from "../shared/pricing-test.js";
 import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, listPrice, localeOf, metadataOf, newClaim, openSession, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
 
-export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status"]);
+export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status", "help"]);
 
 // Tries per address over a quarter of an hour. A payment form is where stolen
 // card numbers get tried by the hundred; past a few cards the buyer is sent to
@@ -36,7 +37,7 @@ export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status"]);
 const WINDOW = 15 * 60;
 // A wallet button opens its session when it is about to be seen, several on a
 // page, and phones share their address with many others: a lot more of those.
-const TRIES = { page: 120, card: 8, wallet: 600, status: 300 };
+const TRIES = { page: 120, card: 8, wallet: 600, status: 300, help: 12 };
 function addressOf(req) {
   const ip = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   // One household is one IPv6 block, not one address.
@@ -236,7 +237,7 @@ export async function paypage(req, res) {
   if (!mollieReady()) return res.status(400).json({ error: "Le paiement n'est pas disponible.", errorEn: "Payment is not available." });
   if (await tooMany(req, action)) return res.status(429).json({ tooMany: true, error: "Trop d'essais ici. Continue sur la page de paiement de Mollie.", errorEn: "Too many tries here. Continue on Mollie's payment page." });
   try {
-    return await { page, card, wallet, status }[action](req, res);
+    return await { page, card, wallet, status, help }[action](req, res);
   } catch (error) {
     console.error(`Payment page "${action}" failed:`, error);
     return res.status(502).json({ error: "Le paiement n'a pas pu démarrer. Réessaie dans un instant.", errorEn: "The payment could not start. Try again in a moment." });
