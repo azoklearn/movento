@@ -97,7 +97,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
   return createPortal(
     <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="sm:max-w-[460px] lg:max-w-[1040px]" full>
       {(leave) => (
-        <div style={{ "--solo": solo ? "98px" : "0px" }} className="px-[var(--m)] pb-[calc(4px+10*var(--u))] pt-[calc(11px+9*var(--u))] [--m:clamp(12px,16.4vw_-_40.5px,24px)] [--u:clamp(0px,(100dvh_-_560px_-_var(--solo))/240,1.25px)] sm:[--u:clamp(0px,(90dvh_-_560px_-_var(--solo))/240,0.75px)] lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
+        <div style={{ "--solo": solo ? "112px" : "0px" }} className="px-[var(--m)] pb-[calc(4px+10*var(--u))] pt-[calc(11px+9*var(--u))] [--m:clamp(12px,16.4vw_-_40.5px,24px)] [--u:clamp(0px,(100dvh_-_560px_-_var(--solo))/240,1.25px)] sm:[--u:clamp(0px,(90dvh_-_560px_-_var(--solo))/240,0.75px)] lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
           <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:items-start lg:gap-4">
             <h2 className="text-[clamp(16.5px,4.58vw,18px)] font-semibold leading-[22px] tracking-[-0.03em] [text-wrap:balance] lg:pt-2 lg:text-[19px] lg:leading-[1.2]">{title}</h2>
             <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className="relative -mr-[calc(var(--m)/3)] grid h-8 w-8 flex-none place-items-center rounded-full bg-white/[0.16] text-white transition before:absolute before:-inset-1.5 hover:bg-white/[0.22] lg:-mr-1 lg:h-10 lg:w-10 lg:bg-white/[0.08] lg:hover:bg-white/[0.16]"><Icon name="close" className="h-4 w-4" /></button>

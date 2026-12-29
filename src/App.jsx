@@ -3031,7 +3031,7 @@ function SoloOffer({ className }) {
       <div className="w-full rounded-[24px] bg-[#262626] p-8">
         <a href={promptPath(item)} className="block overflow-hidden rounded-[14px]"><img src={posterFor(item)} alt={t("The Ciao Energy site", "Le site de Ciao Energy")} loading="lazy" className="aspect-video w-full object-cover transition duration-500 hover:scale-[1.02]" /></a>
         <h3 className="mt-6 text-xl font-bold leading-7 text-[#F5F5F5]">{SOLO.name}</h3>
-        <div className="mb-6 mt-3 flex items-baseline gap-2">
+        <div className="mb-6 mt-3 flex flex-wrap items-baseline gap-2">
           <span className="text-[42px] font-bold leading-none tracking-[-0.02em] text-[#F5F5F5]">{eur(SOLO.price)}</span>
           <span className="text-sm text-[#ABABAB]">{t("paid once", "payé une fois")}</span>
         </div>
