@@ -14,7 +14,7 @@
 //    A key opens nothing unless its email still holds an access with the MCP
 //    and is not blocked from /admin. MCP_DAILY_PROMPTS different prompts a day
 //    (Paris time): enough to work, too few to pull the whole catalogue in one
-//    go. On the month and the 3 months, the plan's own copies of the day (3),
+//    go. On the 3 months, the plan's own copies of the day (3),
 //    counted with those made on the site. Every prompt read is logged for the
 //    email.
 //
@@ -87,7 +87,7 @@ const TOOLS = [
   {
     name: "get_prompt",
     title: "Get a Movento prompt",
-    description: `The full text of one Movento prompt, ready to build the site it describes. Counted: ${MCP_DAILY_PROMPTS} different prompts a day per member, ${FAIR_USE_DAILY_COPIES} on the monthly and 3-month plans (reading the same prompt again the same day is free).`,
+    description: `The full text of one Movento prompt, ready to build the site it describes. Counted: ${MCP_DAILY_PROMPTS} different prompts a day per member, ${FAIR_USE_DAILY_COPIES} on the 3-month plan (reading the same prompt again the same day is free).`,
     inputSchema: {
       type: "object",
       properties: { slug: { type: "string", description: "The prompt's slug, from search_prompts." } },
@@ -135,7 +135,7 @@ async function getPrompt(email, { slug = "" } = {}) {
   const p = BY_SLUG.get(slugify(slug));
   if (!p) return text(`No prompt has the slug "${slug}". Find it with search_prompts.`, true);
   const r = redis();
-  // On the month and the 3 months: the plan's copies of the day, one count with
+  // On the 3 months: the plan's copies of the day, one count with
   // the site's.
   const fair = hasFairUse(await redisGetAccessRecord(email));
   const limit = fair ? FAIR_USE_DAILY_COPIES : MCP_DAILY_PROMPTS;

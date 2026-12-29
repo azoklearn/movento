@@ -199,10 +199,8 @@ export const sequenceOf = (plan) => (MOLLIE_PACK_SIZES[plan] ? "oneoff" : "first
 // What the payment carries, read back by the webhook and the claim.
 // `base`: the plan's own price, which the renewals charge; the options are
 // paid once, with this first payment only.
-// fairUse: the month and the 3 months come with 3 prompt copies a day
-// (api/prompt.js), carried to the subscription.
 export function metadataOf(req, { plan, base, ab, addons, offer, welcome, testCode, emailPromo, downsell, knownEmail }, { claim, currency }) {
-  return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === "m1" || plan === "m3" ? { fairUse: "1" } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
+  return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
 }
 
 // The payment behind a claim code. One made with Apple Pay or Google Pay is
