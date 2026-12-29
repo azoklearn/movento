@@ -3687,21 +3687,21 @@ async function sendToComputer(item) {
 function PromptFeature({ phone = false, ...props }) {
   return phone ? <PromptOnPhone {...props} /> : <PromptWindow {...props} />;
 }
-function PromptOnPhone({ item, index = 0, count = 1, onStep, onClose, onCopy, copied, access, aiEmail }) {
+function PromptOnPhone({ item, index = 0, count = 1, itemAt, onStep, onClose, onCopy, copied, access, aiEmail }) {
   const [aiOpen, setAiOpen] = useState(false);
   const [sent, setSent] = useState("");
   useEffect(() => { setSent(""); }, [item.file]);
   if (typeof document === "undefined") return null;
   const unlocked = access.hasPremiumAccess || access.owned || FREE_PROMPT_FILES.has(item.file);
   return createPortal(
-    <PromptSheet item={item} index={index} count={count} onStep={onStep} onClose={onClose} t={t} Icon={Icon}
-      media={(x) => ({ poster: posterFor(x), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
+    <PromptSheet item={item} index={index} count={count} itemAt={itemAt} onStep={onStep} onClose={onClose} t={t} Icon={Icon}
+      media={(x) => ({ poster: posterFor(x), ratio: posterRatio(x), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
       how={t("Copy the prompt, paste it into Lovable, Cursor or Claude, then ask for your changes.", "Copie le prompt, colle-le dans Lovable, Cursor ou Claude, puis demande tes modifs.")}
       action={{ onClick: onCopy, done: copied, label: copied ? t("Copied", "Copié") : unlocked ? t("Copy the prompt", "Copier le prompt") : access.credits > 0 ? t("Choose this one", "Choisir celui-ci") : t("Unlock this prompt", "Débloquer ce prompt") }}
       links={[
-        SHOW_DEMO_LINKS && item.demo && { id: "demo", label: t("Open the live site", "Voir le site en ligne"), href: item.demo, out: true, onClick: () => track("prompt_demo_opened", { prompt: item.title, category: item.category }) },
-        { id: "send", label: sent === "copied" ? t("Link copied", "Lien copié") : t("Send it to my computer", "L'envoyer sur mon ordi"), onClick: async () => setSent(await sendToComputer(item)) },
-        aiEmail && { id: "ai", label: t("Adapt it to my brand", "L'adapter à ma marque"), onClick: () => { setAiOpen(true); track("ai_panel_opened", { prompt: item.title }); } },
+        SHOW_DEMO_LINKS && item.demo && { id: "demo", label: t("See the site", "Voir le site"), href: item.demo, out: true, onClick: () => track("prompt_demo_opened", { prompt: item.title, category: item.category }) },
+        { id: "send", label: sent === "copied" ? t("Link copied", "Lien copié") : t("Send to my computer", "Envoyer sur mon ordi"), onClick: async () => setSent(await sendToComputer(item)) },
+        aiEmail && { id: "ai", wide: true, label: t("Adapt it to my brand", "L'adapter à ma marque"), onClick: () => { setAiOpen(true); track("ai_panel_opened", { prompt: item.title }); } },
       ]}
       extra={aiOpen ? <AiCustomizer item={item} email={aiEmail} onClose={() => setAiOpen(false)} /> : null}
     />, document.body);
@@ -4456,7 +4456,8 @@ function MoventoPages() {
   // From one open prompt to its neighbour (a swipe, on a phone): the address
   // follows, without a history entry per prompt.
   const stepPreview = (d) => {
-    const next = filtered[filtered.indexOf(previewItem) + d];
+    const from = filtered.indexOf(previewItem);
+    const next = from < 0 ? null : filtered[(from + d + filtered.length) % filtered.length];
     if (!next) return;
     setPreviewItem(next);
     window.history.replaceState({}, "", promptPath(next));
@@ -5197,6 +5198,7 @@ function MoventoPages() {
               phone={phone}
               index={filtered.indexOf(previewItem)}
               count={filtered.indexOf(previewItem) < 0 ? 0 : filtered.length}
+              itemAt={(i) => filtered[i]}
               onStep={stepPreview}
               item={previewItem}
               onClose={closePreview}
