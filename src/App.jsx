@@ -12,11 +12,11 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
-import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { PRICING_B_LIFETIME, PRICING_TEST, lifetimePriceFor, pricingTestOn, pricingVariant } from "../shared/pricing-test.js";
 import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, holidaySale, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
+import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, OFF_SALE, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTERS from "./posters.json";
 import { applyPageMeta, isKnownPath } from "./pageMeta.js";
@@ -32,7 +32,7 @@ const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
 const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
 // Paying here rather than on Mollie's page (/paiement).
 const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
-const SoloPay = React.lazy(() => import("./SoloPay.jsx"));
+import { ApplePay } from "./ApplePay.jsx";
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -1172,28 +1172,32 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // reads for RETIRED_PLANS, so the cards and the checkout switch together on
 // the deploy that sets it:
 //   (Historical: the line-up once depended on the processor; it no longer does.)
-// The line-up is the same whoever sells it: the month, the year
-// from 2 January (HOLIDAY_SALE) and lifetime. Mirror any change in
-// RETIRED_PLANS (api/_shared.js).
+// The line-up is the same whoever sells it: the month and lifetime. What is off sale is
+// said once, for here and the checkout (OFF_SALE, shared/prompt-pricing.js).
 // The pricing A/B test (shared/pricing-test.js): drawn from this browser's
 // visitor id, the same way the checkout draws it, so the price on the card is
-// the price charged. B is offered the month alone, at PRICING_B_MONTHLY.
+// the price charged. B is offered lifetime alone, at PRICING_B_LIFETIME.
 const PRICING_VARIANT = typeof window === "undefined" ? "A" : pricingVariant(visitorId());
-// No lifetime on sale: for variant B while the test ran, and for everyone
-// since lifetime went off sale (LIFETIME_ON_SALE).
-const MONTH_ONLY = PRICING_VARIANT === "B" || !LIFETIME_ON_SALE;
-// During the holiday offer lifetime costs less, and the year is off sale. At its
-// end the year comes back, here and at the checkout (shared/prompt-pricing.js).
-const HOLIDAY_SALE = !MONTH_ONLY && holidaySale();
+// Counted once a visit, where the price is read: /pricing, or the window a
+// locked prompt opens (api/saas.js "ab-view"). The base of its conversion rate.
+function countPriceSeen() {
+  if (!pricingTestOn()) return;
+  try { const key = `movento_ab_${PRICING_TEST.id}`; if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* counted once server-side anyway */ }
+  fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "ab-view", visitor: visitorId() }) }).catch(() => {});
+  track("pricing_ab_view", { variant: PRICING_VARIANT });
+}
+// No lifetime on sale (LIFETIME_ON_SALE).
+const MONTH_ONLY = !LIFETIME_ON_SALE;
+const offSale = (id) => !MONTH_ONLY && (OFF_SALE.includes(id) || (id === "m1" && PRICING_VARIANT === "B"));
 const PLAN_TERMS = [
   // The month: unlimited copies, renewed every month. The months taken before
   // keep their own price.
-  { id: "m1", price: MONTH_ONLY ? PRICING_B_MONTHLY : PROMPT_MONTH_PRICE, anchor: MONTH_ONLY ? PRICING_B_MONTHLY : PROMPT_MONTH_PRICE, days: 30, retired: false, banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
+  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: offSale("m1"), banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // The 3 months: off sale, MONTHLY_DAILY_COPIES prompt copies a day for those
   // who have it (api/prompt.js).
   { id: "m3", price: PRICE_QUARTER, anchor: PRICE_QUARTER, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
   // The year: unlimited copies.
-  { id: "m12", price: PROMPT_YEAR_PRICE, anchor: PROMPT_YEAR_PRICE, days: 365, retired: HOLIDAY_SALE, banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
+  { id: "m12", price: PROMPT_YEAR_PRICE, anchor: PROMPT_YEAR_PRICE, days: 365, retired: offSale("m12"), banner: t("for a year", "l'année"), every: t("every year.", "chaque année.") },
 ];
 const termOf = (id) => PLAN_TERMS.find((term) => term.id === id);
 const discountOf = (id) => {
@@ -1211,17 +1215,16 @@ const discountOf = (id) => {
 // (api/_shared.js), which is what refuses a checkout on it.
 // On sale with every processor. Off sale, lifetime members
 // keep their access, their ebook and their support.
-// Off sale for variant B of the pricing test only.
 const LIFETIME_RETIRED = MONTH_ONLY;
 // The archived Black Friday campaign also covered the lifetime + options offer.
 const LIFETIME_RISE_AT = "2026-12-01T00:00:00+01:00";
 const LIFETIME_RISEN = Date.now() >= Date.parse(LIFETIME_RISE_AT);
-// The Christmas offer is lifetime's: variant B, without lifetime, has none.
+// The Christmas offer is lifetime's.
 const CHRISTMAS_PROMO = !MONTH_ONLY && christmasPromoActive();
 // Whether lifetime costs more after Christmas. Only then does the page announce
 // a later price and count down to it: no countdown to a price that stays.
 const LIFETIME_RISES = !MONTH_ONLY && lifetimePriceRises();
-const PRICE_LIFETIME = lifetimePromptPrice();
+const PRICE_LIFETIME = PRICING_VARIANT === "B" ? PRICING_B_LIFETIME : lifetimePromptPrice();
 const PRICE_LIFETIME_PLUS = LIFETIME_RISEN ? 199 : 149;
 // The prices they go up to, while the offer runs; null once they have.
 const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : PRICE_LIFETIME;
@@ -1674,7 +1677,7 @@ function ChristmasDecor() {
 // list of 14 px rows 16 px apart. Flat panels (#262626, the plan put forward a
 // step lighter, #303030) rather than glows, so the cards read as one row.
 // `wide`: alone on its row between 768 and 1023 px, its list in two columns.
-function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = false }) {
+function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = false, applePay = null }) {
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
   // The coloured button: on the plan put forward, or on the only plan there is.
@@ -1706,13 +1709,15 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = 
       {plan.deadline && <PromoCountdown end={plan.deadline} className="mt-4" />}
       {plan.billedNote && <p className={`text-sm leading-5 text-[#ABABAB] ${plan.deadline || plan.nextPrice ? "mt-3" : ""}`}>{plan.billedNote}</p>}
 
+      <PlanApplePay order={applePay} from="plan_card" className="mt-6 flex-none">
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`mt-6 flex h-12 w-full flex-none items-center justify-center gap-1.5 rounded-[20px] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${primary ? "bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] text-white hover:opacity-90" : "bg-white text-black hover:opacity-90"}`}
+        className={`flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${primary ? "bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] text-white hover:opacity-90" : "bg-white text-black hover:opacity-90"}`}
       >
         {loading ? t("Loading…", "Chargement…") : plan.cta}
       </button>
+      </PlanApplePay>
       {/* The guarantee the refund policy (/remboursement) already gives,
           said where the decision is made. */}
       <a href="/remboursement" className="mt-4 inline-flex items-center justify-center gap-1.5 self-center text-xs font-medium text-[#ABABAB] transition hover:text-white">
@@ -2372,7 +2377,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
     // thrown at the page the moment it opens.
     const timer = setTimeout(async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-offer?claim=${encodeURIComponent(candidate)}${cameBack ? "&left=1" : ""}`);
+        const r = await fetch(`${API_BASE_URL}/api/mollie-offer?claim=${encodeURIComponent(candidate)}${cameBack ? "&left=1" : ""}&visitor=${visitorId()}`);
         const d = await r.json().catch(() => ({}));
         if (!alive || !d.eligible || !(Number(d.endsIn) > 0)) return;
         setClaim(candidate);
@@ -2440,7 +2445,9 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
             <p className="flex items-end gap-2.5"><span className="text-[54px] font-medium leading-[0.86] tracking-[-0.06em] tabular-nums">{price}</span><span className="text-[13.5px] leading-[1.35] text-white/55"><s>{regular}</s><br />{life ? t("paid once", "payé une fois") : per}</span></p>
             <OfferClock left={left} data-winback-timer />
           </div>
-          <button type="button" onClick={take} disabled={busy} className={`${OFFER_CTA} mt-6`}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Take it at ${price}`, `Prendre à ${price}`)}</button>
+          <PlanApplePay order={{ plan: offer.plan, offer: claim, ...(cameBack ? { left: true } : {}) }} from="winback" className="mt-6">
+            <button type="button" onClick={take} disabled={busy} className={OFFER_CTA}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Take it at ${price}`, `Prendre à ${price}`)}</button>
+          </PlanApplePay>
           {error && <p role="alert" className="mt-3 text-center text-[13px] text-rose-300">{error}</p>}
           <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("No thanks", "Non merci")}</button>
         </div>
@@ -2450,8 +2457,8 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 }
 
 // Leaving the paywall without having started a payment: one last offer,
-// the downsell on lifetime (DOWNSELL in api/_shared.js: 135 € during the
-// holiday offer, then 149 €; the month and the year have none). It shows once a
+// the downsell on lifetime and on the month (DOWNSELL in api/_shared.js: 79 €
+// during the holiday offer, then 149 €; the month at 24.99 €; none for variant B of the pricing test). It shows once a
 // visit. On /pricing, when the mouse heads out of the window at the top, or on the phone's back button; on the gallery, when the
 // window a locked prompt opens (Unlock) is closed: `closed` counts those times,
 // and nothing else there calls for it. The ticket and its ten minutes are the
@@ -2459,6 +2466,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
   { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
+  { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: ["Every prompt, cancel anytime", "Tous les prompts, résiliable"] },
 ];
 function ExitOffer({ blocked = false, closed }) {
   const [offer, setOffer] = useState(null);
@@ -2470,7 +2478,7 @@ function ExitOffer({ blocked = false, closed }) {
   useReadyAgain(() => setBusy(""));
 
   useEffect(() => {
-    if (typeof window === "undefined" || closed === 0) return undefined;
+    if (typeof window === "undefined" || closed === 0 || PRICING_VARIANT === "B") return undefined;
     try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY)) return undefined; } catch {}
     let done = false;
     const armedAt = Date.now();
@@ -2522,13 +2530,13 @@ function ExitOffer({ blocked = false, closed }) {
   if (!offer) return null;
   const left = Math.max(0, Math.ceil((offer.until - now) / 1000));
   const plans = EXIT_PLANS.filter((p) => offer.prices[p.id]);
+  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
 
   async function take(plan) {
     if (busy) return;
     setBusy(plan);
     setError("");
     try {
-      const known = getStoredLeadEmail() || getStoredAccessEmail();
       const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
@@ -2553,8 +2561,8 @@ function ExitOffer({ blocked = false, closed }) {
           <div className="mt-5 border-t border-white/[0.09]">
             {plans.map((p) => {
               const { price, regular } = offer.prices[p.id];
-              return (
-                <button key={p.id} type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className="group flex w-full items-center gap-4 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70 disabled:opacity-60">
+              const what = (
+                <>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] font-semibold tracking-[-0.02em]">{t(...p.name)}</span>
                     <span className="mt-0.5 block text-[13.5px] leading-[1.42] text-white/55">{t(...p.what)}</span>
@@ -2563,8 +2571,23 @@ function ExitOffer({ blocked = false, closed }) {
                     <span className="flex items-baseline justify-end gap-1.5"><s className="text-[14px] text-white/55">{eur(regular)}</s><span className="text-[26px] font-medium leading-none tracking-[-0.05em] tabular-nums">{eur(price)}</span></span>
                     <span className="mt-1 block whitespace-nowrap text-[12.5px] text-white/50">{t(...p.per)}</span>
                   </span>
+                </>
+              );
+              return (
+                <PlanApplePay key={p.id} order={{ plan: p.id, downsell: offer.token, ...(known ? { email: known } : {}) }} from="exit_offer">{(apple) => (apple ? (
+                <div className="border-b border-white/[0.09] py-4">
+                  <div className="flex items-center gap-4 text-left">{what}</div>
+                  <div className="pay-pair mt-4">
+                    <button type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className={OFFER_CTA}>{busy ? t("Loading…", "Chargement…") : t(`Take it at ${eur(price)}`, `Prendre à ${eur(price)}`)}</button>
+                    {apple}
+                  </div>
+                </div>
+                ) : (
+                <button type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className="group flex w-full items-center gap-4 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70 disabled:opacity-60">
+                  {what}
                   <span aria-hidden="true" className={`grid h-10 w-10 flex-none place-items-center rounded-full transition ${p.featured ? "bg-white text-black" : "bg-white/[0.08] text-white group-hover:bg-white/[0.14]"}`}>{busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />}</span>
                 </button>
+                ))}</PlanApplePay>
               );
             })}
           </div>
@@ -2713,7 +2736,7 @@ const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).re
 // the account page, and to members as they arrive. In their own file, loaded
 // only when one of these is shown.
 let upsellKit = null;
-const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, tag: amountTag, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
+const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, tag: amountTag, walletSession, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
 const UpsellOptions = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsPanel })));
 const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsSheet })));
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
@@ -2984,10 +3007,9 @@ const planBasePrice = (plan) => (plan.id === "lifetime" ? PRICE_LIFETIME : plan.
 // A sum in euros with at most two decimals, so 29.99 + 19 is never 48.989999.
 const money = (n) => Math.round(n * 100) / 100;
 
-// On sale under the lifetime card on /pricing: 2, 5 or 10 prompts paid once
-// (PACK_PRICES), picked on /choose after the payment. Mirrored by RETIRED_PLANS
-// in api/_shared.js.
-const PROMPT_PACKS_ON_SALE = true;
+// Under the lifetime card on /pricing, when they are on sale: 2, 5 or 10 prompts
+// paid once (PACK_PRICES), picked on /choose after the payment.
+const PROMPT_PACKS_ON_SALE = !offSale("pack2");
 const PROMPT_PACKS = [
   { id: "pack2", size: 2, price: PACK_PRICES.pack2 },
   { id: "pack5", size: 5, price: PACK_PRICES.pack5 },
@@ -3004,21 +3026,60 @@ async function openPackCheckout(id) {
   window.location.assign(d.checkoutUrl);
 }
 
-// The prompt sold on its own (SOLO): Apple Pay in place where the device has it,
-// else Mollie's page, like a pack.
+// Apple Pay beside a payment button (ApplePay.jsx), on an iPhone only. What it is
+// drawn from: the same order as the button's, asked of the server as a session.
+// `most`: the price shown; dearer meanwhile, there is no Apple Pay, and the button
+// says so.
+async function walletSession(order, most = 0, api = "mollie-checkout") {
+  const r = await fetch(`${API_BASE_URL}/api/${api}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), ...order }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.token) throw new Error(`no session (${r.status})`);
+  if (most && d.total > most + 0.001) throw new Error("dearer than shown");
+  return d;
+}
+// For a plan or a pack. order: what is sent for it (null: no Apple Pay here).
+function PlanApplePay({ order, most, from, children, className }) {
+  return (
+    <ApplePay lang={lang} off={!order || CHECKOUT_PROVIDER_PUBLIC !== "mollie"} basket={JSON.stringify([order, CURRENCY])} className={className}
+      session={() => walletSession({ action: "wallet", site: true, ...order }, most)}
+      onPaying={(claim) => { track("apple_pay", { plan: order.plan, from }); rememberStartedPayment(claim, order.plan); }}>{children}</ApplePay>
+  );
+}
+// Lifetime at the price of whoever already paid for something (/upgrade).
+function UpgradeApplePay({ email, price, from, off, children, className }) {
+  return (
+    <ApplePay lang={lang} off={off || !email} basket={`${email} ${price} ${CURRENCY}`} className={className}
+      session={() => walletSession({ action: "upgrade", wallet: true, email }, price)}
+      onPaying={() => track("apple_pay", { plan: "upgrade", from })}>{children}</ApplePay>
+  );
+}
+
+// The prompt sold on its own (SOLO), paid like a pack. `label`: set beside the
+// button, or over it and Apple Pay (the window over a prompt).
 const SOLO_ON_SALE = CHECKOUT_PROVIDER_PUBLIC === "mollie";
 function PaySolo({ label, from }) {
-  const session = async () => {
-    const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "wallet", plan: SOLO.plan, lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}) }) });
-    if (!r.ok) throw new Error(`no session (${r.status})`);
-    return r.json();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useReadyAgain(() => setBusy(false));
+  const buy = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try { await openPackCheckout(SOLO.plan); } catch (e) { setError(e.message); setBusy(false); }
   };
+  const button = <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}</button>;
   return (
-    <React.Suspense fallback={<div className="h-12" />}>
-      <SoloPay t={t} lang={lang} currency={CURRENCY} label={label} session={session}
-        onPaying={(claim) => { track("solo_apple_pay", { from }); rememberStartedPayment(claim, SOLO.plan); }}
-        buy={() => openPackCheckout(SOLO.plan)} />
-    </React.Suspense>
+    <div data-solo-pay>
+      <PlanApplePay order={{ plan: SOLO.plan }} from={from}>{(apple) => (apple ? (
+        <>
+          {label && <div className="mb-2.5 flex items-baseline justify-between gap-4">{label}</div>}
+          <div className="pay-pair">{button}{apple}</div>
+        </>
+      ) : label ? (
+        <div className="flex items-center justify-between gap-4"><div className="min-w-0">{label}</div><div className="w-[150px] flex-none">{button}</div></div>
+      ) : button)}</PlanApplePay>
+      {error && <p role="alert" className="mt-3 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>}
+    </div>
   );
 }
 function SoloOffer({ className }) {
@@ -3052,12 +3113,15 @@ const paidBefore = (packs = []) => {
 // Lifetime, straight to Mollie's page, from the window a locked prompt opens.
 // `upgrade`: what it costs whoever paid for packs (useLifetimeQuote), charged
 // by the same rules as /upgrade, to the signed-in email only.
+const lifetimeOrder = () => {
+  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
+  return { plan: "lifetime", ...(known ? { email: known } : {}) };
+};
 async function openLifetimeCheckout(upgrade, email) {
   track("checkout_started", { plan: "lifetime", source: "unlock_window", ...refProps() });
-  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
   const order = upgrade
-    ? { action: "upgrade", email, lang, currency: CURRENCY }
-    : { lang, currency: CURRENCY, visitor: visitorId(), plan: "lifetime", ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(testCode() ? { code: testCode() } : {}) };
+    ? { action: "upgrade", email, lang, currency: CURRENCY, visitor: visitorId() }
+    : { lang, currency: CURRENCY, visitor: visitorId(), ...lifetimeOrder(), ...(getRef() ? { ref: getRef() } : {}), ...(testCode() ? { code: testCode() } : {}) };
   const failed = t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
   const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(order) }).catch(() => { throw new Error(failed); });
   const d = await r.json().catch(() => ({}));
@@ -3121,9 +3185,11 @@ function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 
           <span className="text-[42px] font-bold leading-none tracking-[-0.02em] text-[#F5F5F5]">{eur(pick.price)}</span>
           <span className="text-sm text-[#ABABAB]">{t(`for ${pick.size} prompts`, `pour ${pick.size} prompts`)}</span>
         </div>
-        <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">
-          {busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}
-        </button>
+        <PlanApplePay order={{ plan: pick.id }} from="packs">
+          <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">
+            {busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}
+          </button>
+        </PlanApplePay>
         {error && <p className="mt-3 text-center text-xs text-red-300">{error}</p>}
       </div>
     </section>
@@ -3626,21 +3692,21 @@ async function sendToComputer(item) {
 function PromptFeature({ phone = false, ...props }) {
   return phone ? <PromptOnPhone {...props} /> : <PromptWindow {...props} />;
 }
-function PromptOnPhone({ item, index = 0, count = 1, onStep, onClose, onCopy, copied, access, aiEmail }) {
+function PromptOnPhone({ item, index = 0, count = 1, itemAt, onStep, onClose, onCopy, copied, access, aiEmail }) {
   const [aiOpen, setAiOpen] = useState(false);
   const [sent, setSent] = useState("");
   useEffect(() => { setSent(""); }, [item.file]);
   if (typeof document === "undefined") return null;
   const unlocked = access.hasPremiumAccess || access.owned || FREE_PROMPT_FILES.has(item.file);
   return createPortal(
-    <PromptSheet item={item} index={index} count={count} onStep={onStep} onClose={onClose} t={t} Icon={Icon}
-      media={(x) => ({ poster: posterFor(x), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
+    <PromptSheet item={item} index={index} count={count} itemAt={itemAt} onStep={onStep} onClose={onClose} t={t} Icon={Icon}
+      media={(x) => ({ poster: posterFor(x), ratio: posterRatio(x), isVideo: isVideoPreview(x.preview), isImage: isImagePreview(x.preview), fallback: <GeneratedPreview item={x} /> })}
       how={t("Copy the prompt, paste it into Lovable, Cursor or Claude, then ask for your changes.", "Copie le prompt, colle-le dans Lovable, Cursor ou Claude, puis demande tes modifs.")}
       action={{ onClick: onCopy, done: copied, label: copied ? t("Copied", "Copié") : unlocked ? t("Copy the prompt", "Copier le prompt") : access.credits > 0 ? t("Choose this one", "Choisir celui-ci") : t("Unlock this prompt", "Débloquer ce prompt") }}
       links={[
-        SHOW_DEMO_LINKS && item.demo && { id: "demo", label: t("Open the live site", "Voir le site en ligne"), href: item.demo, out: true, onClick: () => track("prompt_demo_opened", { prompt: item.title, category: item.category }) },
-        { id: "send", label: sent === "copied" ? t("Link copied", "Lien copié") : t("Send it to my computer", "L'envoyer sur mon ordi"), onClick: async () => setSent(await sendToComputer(item)) },
-        aiEmail && { id: "ai", label: t("Adapt it to my brand", "L'adapter à ma marque"), onClick: () => { setAiOpen(true); track("ai_panel_opened", { prompt: item.title }); } },
+        SHOW_DEMO_LINKS && item.demo && { id: "demo", label: t("See the site", "Voir le site"), href: item.demo, out: true, onClick: () => track("prompt_demo_opened", { prompt: item.title, category: item.category }) },
+        { id: "send", label: sent === "copied" ? t("Link copied", "Lien copié") : t("Send to my computer", "Envoyer sur mon ordi"), onClick: async () => setSent(await sendToComputer(item)) },
+        aiEmail && { id: "ai", wide: true, label: t("Adapt it to my brand", "L'adapter à ma marque"), onClick: () => { setAiOpen(true); track("ai_panel_opened", { prompt: item.title }); } },
       ]}
       extra={aiOpen ? <AiCustomizer item={item} email={aiEmail} onClose={() => setAiOpen(false)} /> : null}
     />, document.body);
@@ -3749,6 +3815,7 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
     const timer = window.setTimeout(() => setRises(false), Math.max(0, LIFETIME_PROMO_END - Date.now()));
     return () => window.clearTimeout(timer);
   }, [rises]);
+  useEffect(countPriceSeen, []);
   const under = testCode() && !upgrade ? t("Test code: charged €1 at checkout", "Code de test : 1 € au paiement")
     : upgrade ? t(`${amountTag(upgrade.lifetime)} less the ${amountTag(upgrade.credit)} of ${paidBefore(upgrade.packs).en}`, `${amountTag(upgrade.lifetime)} moins les ${amountTag(upgrade.credit)} de ${paidBefore(upgrade.packs).fr}`)
     : rises ? <>{t(`${eur(PRICE_LIFETIME_STANDARD)} from January 2`, `${eur(PRICE_LIFETIME_STANDARD)} dès le 2 janvier`)}{"\u00a0· "}<span className="whitespace-nowrap">{t("", "encore ")}<span className="text-white"><PromoTimeLeftInline end={LIFETIME_PROMO_END} /></span>{t(" left", "")}</span></>
@@ -3758,9 +3825,12 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
     <UnlockWindow t={t} Icon={Icon} name={item.title.split(" — ")[0]} count={availablePrompts.length} refundDays={LEGAL.refundDays} onClose={onClose}
       design={{ poster: posterFor(item), ratio: posterRatio(item) || PREVIEW_RATIO, position: item.previewPosition, video: isVideoPreview(item.preview) && !STILLS_ONLY ? item.preview : "", image: isImagePreview(item.preview) ? item.preview : "", drawn: <GeneratedPreview item={item} /> }}
       originalPrice={!asking && !upgrade && rises ? eur(PRICE_LIFETIME_STANDARD) : ""}
-      price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
-      offers={{ href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
+      price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePriceFor(visitorId()))} under={asking ? "" : under}
+      offers={isSinglePlan && !PROMPT_PACKS_ON_SALE ? null : { href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t(`Or ${eur(termOf("m1").price)} a month`, `Ou ${eur(termOf("m1").price)} par mois`), onClick: () => track("unlock_other_offers") }}
       pay={() => (covered ? window.location.assign("/upgrade") : openLifetimeCheckout(upgrade, email))}
+      beside={(button) => (upgrade
+        ? <UpgradeApplePay email={email} price={upgrade.price} from="unlock_window">{button}</UpgradeApplePay>
+        : <PlanApplePay order={asking || covered || testCode() ? null : lifetimeOrder()} most={priceIn(rises ? PRICE_LIFETIME : lifetimePriceFor(visitorId()), CURRENCY)} from="unlock_window">{button}</PlanApplePay>)}
       solo={SOLO_ON_SALE && item.file === SOLO.file ? <PaySolo from="unlock_window" label={<><p className="text-[15px] font-semibold leading-5 tracking-[-0.015em]">{t("Just this prompt", "Juste ce prompt")}</p><p className="text-[14px] leading-5 text-white/75">{t(`${eur(SOLO.price)} once`, `${eur(SOLO.price)} une fois`)}</p></>} /> : null} />
   );
 }
@@ -4116,16 +4186,16 @@ function runSelfTests() {
   // mirroring RETIRED_PLANS in api/_shared.js and the checkout's own draw.
   if (MONTH_ONLY) {
     console.assert(!validatePlanId("lifetime") && visiblePlans.map((plan) => plan.id).join() === "m1,m12", "no lifetime: the month and the year");
-    console.assert(PRICING_B_MONTHLY === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the month at its test price, and no Christmas offer shown");
+    console.assert(!CHRISTMAS_PROMO && !LIFETIME_RISES, "no Christmas offer shown");
   } else {
-    console.assert(visiblePlans.map((plan) => plan.id).join() === ["m1", ...(HOLIDAY_SALE ? [] : ["m12"]), "lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "the month, the year from 2 January and lifetime are on sale, in this order");
-    console.assert(!validatePlanId("m3") && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "the 3 months are off sale, and those taken keep their fair use");
-    console.assert(termOf("m1").price === 40 && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the month at 40 €, unlimited");
-    console.assert(termOf("m12").price === 179 && plans.find((plan) => plan.id === "m12")?.features.includes(FEATURE_UNLIMITED), "the year at 179 €, unlimited");
+    console.assert(visiblePlans.map((plan) => plan.id).join() === [...(PRICING_VARIANT === "B" ? [] : ["m1"]), "lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "the month (variant A) and lifetime are on sale, in this order");
+    console.assert(!validatePlanId("m3") && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "those who took the 3 months keep their fair use");
+    console.assert(termOf("m1").price === 29.99 && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the month at 29.99 €, unlimited");
+    console.assert(termOf("m12").price === 179 && plans.find((plan) => plan.id === "m12")?.features.includes(FEATURE_UNLIMITED), "the years taken are unlimited");
     console.assert(visiblePlans.every((plan) => plan.features.includes(FEATURE_MCP) === MCP_PLANS.includes(plan.id === "lifetime_plus" ? "lifetime" : plan.id)), "a card shows the MCP when its plan includes it, and only then");
-    console.assert(PROMPT_PACKS_ON_SALE && PROMPT_PACKS.map((p) => `${p.size}:${p.price}`).join() === "2:49,5:99,10:149", "the packs of 2, 5 and 10 prompts at 49, 99 and 149 €");
+    console.assert(!PROMPT_PACKS_ON_SALE, "the prompt packs are off sale");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (LIFETIME_RISES ? 145 : 399), "lifetime price follows the holiday offer");
+    console.assert(PRICE_LIFETIME === (PRICING_VARIANT === "B" ? 39 : LIFETIME_RISES ? 89 : 399), "lifetime price follows the holiday offer");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
@@ -4392,7 +4462,8 @@ function MoventoPages() {
   // From one open prompt to its neighbour (a swipe, on a phone): the address
   // follows, without a history entry per prompt.
   const stepPreview = (d) => {
-    const next = filtered[filtered.indexOf(previewItem) + d];
+    const from = filtered.indexOf(previewItem);
+    const next = from < 0 ? null : filtered[(from + d + filtered.length) % filtered.length];
     if (!next) return;
     setPreviewItem(next);
     window.history.replaceState({}, "", promptPath(next));
@@ -4840,7 +4911,7 @@ function MoventoPages() {
   // (?paid=), nor on /success, which waits for the access to open.
   const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} lifetime={lifetimeOffer} />;
   const withOffers = (page) => <>{page}{memberOffers}</>;
-  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} solo={SOLO_ON_SALE && !hasPremiumAccess && !ownedPrompts.has(SOLO.file)} />);
+  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} asking={lifetimeAsk.pending} solo={SOLO_ON_SALE && !hasPremiumAccess && !ownedPrompts.has(SOLO.file)} />);
   if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
   if (isTikTokPage) return withOffers(<TikTokPage />);
   if (isChoosePage) return withOffers(<ChoosePromptsPage hasAccess={hasPremiumAccess && !trialActive} packUpgrade={packUpgrade} />);
@@ -5133,6 +5204,7 @@ function MoventoPages() {
               phone={phone}
               index={filtered.indexOf(previewItem)}
               count={filtered.indexOf(previewItem) < 0 ? 0 : filtered.length}
+              itemAt={(i) => filtered[i]}
               onStep={stepPreview}
               item={previewItem}
               onClose={closePreview}
@@ -5769,7 +5841,7 @@ function useLifetimeQuote(email) {
       setState({ for: email, quote, covered });
       try { window.sessionStorage.setItem(LIFETIME_QUOTE_KEY, JSON.stringify({ id, at: Date.now(), quote, covered })); } catch { /* storage off */ }
     };
-    fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY }) })
+    fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY, visitor: visitorId() }) })
       .then(async (r) => { const d = await r.json().catch(() => ({})); done(r.ok && d.price > 0 && (d.credit > 0 || d.subscription) ? d : null, d.covered === true); })
       .catch(() => { if (live) setState({ for: email, quote: null }); });
     return () => { live = false; };
@@ -5799,7 +5871,7 @@ function UpgradeOffer({ email }) {
     let live = true;
     (async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY }) });
+        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY, visitor: visitorId() }) });
         const d = await r.json().catch(() => ({}));
         if (!live) return;
         if (r.status === 401) return setQuote({ loading: false, signIn: true });
@@ -5815,7 +5887,7 @@ function UpgradeOffer({ email }) {
     if (paying.loading) return;
     setPaying({ loading: true, error: "" });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency: CURRENCY }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency: CURRENCY, visitor: visitorId() }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.checkoutUrl) { track("upgrade_checkout", { price: d.price }); window.location.assign(d.checkoutUrl); return; }
       setPaying({ loading: false, error: apiError(d, t("The payment could not start.", "Le paiement n'a pas pu démarrer.")) });
@@ -5843,9 +5915,11 @@ function UpgradeOffer({ email }) {
         {quote.subscription?.stops && <div className={row}><dt className="text-white/60">{t("Your subscription", "Ton abonnement")}</dt><dd className="font-medium text-white">{t("stops, nothing more charged", "s'arrête, plus rien de prélevé")}</dd></div>}
         <div className={`${row} pt-4`}><dt className="font-semibold text-white">{t("You pay", "Tu paies")}</dt><dd className="text-2xl font-semibold tracking-tight text-white">{amountTag(quote.price)}</dd></div>
       </dl>
-      <button type="button" onClick={pay} disabled={paying.loading} className="mt-6 flex w-full items-center justify-center rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-white/90 disabled:opacity-60">
-        {paying.loading ? "…" : t(`Go lifetime for ${amountTag(quote.price)}`, `Passer à vie pour ${amountTag(quote.price)}`)}
-      </button>
+      <UpgradeApplePay email={email} price={quote.price} from="upgrade_page" className="mt-6">
+        <button type="button" onClick={pay} disabled={paying.loading} className="flex w-full items-center justify-center rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-white/90 disabled:opacity-60">
+          {paying.loading ? "…" : t(`Go lifetime for ${amountTag(quote.price)}`, `Passer à vie pour ${amountTag(quote.price)}`)}
+        </button>
+      </UpgradeApplePay>
       {paying.error && <p role="alert" className="mt-3 text-sm text-red-300">{paying.error}</p>}
       <p className="mt-4 text-xs leading-5 text-white/55">{t("Paid once, secure payment by Mollie. Every prompt, and every one added later, for this email.", "Payé une fois, paiement sécurisé par Mollie. Tous les prompts, et tous ceux à venir, pour cet email.")}{" "}{t("VAT not applicable (art. 293 B of the French tax code).", "TVA non applicable, art. 293 B du CGI.")}</p>
       {other}
@@ -5861,7 +5935,7 @@ function CustomOrderPage() {
     <main className="relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <SiteNav countdown={false} />
       <div className="relative z-10 mx-auto max-w-[1080px] px-5 pb-20 pt-10 sm:px-8 sm:pt-16">
-        {orderId && orderKey ? <CustomOrderStatus id={orderId} k={orderKey} left={params.get("left") === "1"} /> : <CustomOrderForm />}
+        {orderId && orderKey ? <CustomOrderStatus id={orderId} k={orderKey} left={params.get("left") === "1"} wallet={params.get("pay") === "wallet"} /> : <CustomOrderForm />}
       </div>
       <SiteFooter />
     </main>
@@ -5879,7 +5953,45 @@ function CustomOrderForm() {
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
   const fileRef = useRef(null);
+  const draft = useRef(null); // { order, key, sent: the pictures there already }
   useEffect(() => { track("custom_order_viewed"); }, []);
+
+  // The brief as it is now, kept on the server: the same order each time.
+  // `early`: for the Apple Pay button, before anything is ordered.
+  const post = async (body) => {
+    const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(apiError(d, t("Something went wrong. Try again.", "Un souci est survenu. Réessaie.")));
+    return d;
+  };
+  async function save({ early = false, say = () => {} } = {}) {
+    const known = draft.current;
+    const { order, key } = await post({ action: "draft", email: cleanEmail(email), kind, url, brand, notes, ...(early ? { early } : {}), ...(known ? { order: known.order, key: known.key, images: images.length } : {}) });
+    const kept = (draft.current = known || { order, key, sent: [] });
+    for (let n = 0; n < images.length; n++) {
+      if (kept.sent[n] === images[n].id) continue;
+      say(n);
+      await post({ action: "image", order, key, n, data: images[n].data });
+      kept.sent[n] = images[n].id;
+    }
+    kept.sent.length = images.length;
+    return { order, key };
+  }
+  function remember({ order, key }) {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(CUSTOM_ORDERS_KEY) || "[]").filter((o) => o.order !== order);
+      window.localStorage.setItem(CUSTOM_ORDERS_KEY, JSON.stringify([{ order, key, at: Date.now(), what: kind === "brand" ? brand : url }, ...saved].slice(0, 10)));
+      window.localStorage.setItem("movento_lead_email", cleanEmail(email));
+    } catch {}
+    track("custom_order_checkout", { kind, images: images.length, ...refProps() });
+  }
+  // Apple Pay stands beside the button once there is a whole brief to pay for,
+  // and typing has stopped. What was still changed after that goes with the payment.
+  const site = /^\S+\.[^\s.]{2,}$/.test(url.trim());
+  const whole = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail(email)) && notes.trim().length >= 15 && (kind === "brand" ? brand.trim().length >= 2 && (!url.trim() || site) : site);
+  const brief = whole ? JSON.stringify([cleanEmail(email), kind, url.trim(), kind === "brand" ? brand.trim() : "", images.map((i) => i.id)]) : "";
+  const [settled, setSettled] = useState("");
+  useEffect(() => { const timer = setTimeout(() => setSettled(brief), 900); return () => clearTimeout(timer); }, [brief]);
 
   async function addFiles(list) {
     const files = [...(list || [])].filter((f) => /^image\//.test(f.type)).slice(0, CUSTOM_ORDER_MAX_IMAGES - images.length);
@@ -5899,27 +6011,12 @@ function CustomOrderForm() {
     event.preventDefault();
     if (busy) return;
     setError("");
-    const post = async (body) => {
-      const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(apiError(d, t("Something went wrong. Try again.", "Un souci est survenu. Réessaie.")));
-      return d;
-    };
     try {
       setBusy(t("Saving your brief…", "Enregistrement de ta demande…"));
-      const { order, key } = await post({ action: "draft", email: cleanEmail(email), kind, url, brand, notes });
-      for (let n = 0; n < images.length; n++) {
-        setBusy(t(`Sending picture ${n + 1} of ${images.length}…`, `Envoi de l'image ${n + 1} sur ${images.length}…`));
-        await post({ action: "image", order, key, n, data: images[n].data });
-      }
+      const { order, key } = await save({ say: (n) => setBusy(t(`Sending picture ${n + 1} of ${images.length}…`, `Envoi de l'image ${n + 1} sur ${images.length}…`)) });
       setBusy(t("Taking you to the payment…", "Redirection vers le paiement…"));
-      try {
-        const saved = JSON.parse(window.localStorage.getItem(CUSTOM_ORDERS_KEY) || "[]");
-        window.localStorage.setItem(CUSTOM_ORDERS_KEY, JSON.stringify([{ order, key, at: Date.now(), what: kind === "brand" ? brand : url }, ...saved].slice(0, 10)));
-        window.localStorage.setItem("movento_lead_email", cleanEmail(email));
-      } catch {}
       const { checkoutUrl } = await post({ action: "checkout", lang, currency: CURRENCY, order, key, visitor: visitorId(), ref: getRef() || undefined });
-      track("custom_order_checkout", { kind, images: images.length, ...refProps() });
+      remember({ order, key });
       window.location.assign(checkoutUrl);
     } catch (err) {
       setError(err.message);
@@ -6019,10 +6116,14 @@ function CustomOrderForm() {
           <span className="text-[14px] text-white/55">{t(`One prompt, delivered within ${CUSTOM_ORDER_HOURS} h`, `Un prompt, livré en ${CUSTOM_ORDER_HOURS} h maximum`)}</span>
           <span className="text-[30px] font-semibold tracking-[-0.04em] text-white">{eur(CUSTOM_ORDER_PRICE)}</span>
         </div>
-        <button type="submit" disabled={Boolean(busy)} className="mv-chrome-wrap group relative mt-4 flex w-full rounded-full p-[1.5px] transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-70">
+        <ApplePay lang={lang} off={!brief || brief !== settled} basket={`${settled} ${CURRENCY}`} className="mt-4"
+          session={async () => walletSession({ action: "checkout", wallet: true, ...await save({ early: true }) }, 0, "custom-order")}
+          onPaying={async () => { remember(await save()); }}>
+        <button type="submit" disabled={Boolean(busy)} className="mv-chrome-wrap group relative flex w-full rounded-full p-[1.5px] transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-70">
           <span aria-hidden="true" className="mv-chrome-spin" />
           <span className="mv-chrome relative flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{busy || t(`Order my prompt — ${eur(CUSTOM_ORDER_PRICE)}`, `Commander mon prompt — ${eur(CUSTOM_ORDER_PRICE)}`)}</span></span>
         </button>
+        </ApplePay>
         {error && <p role="alert" className="mt-3 text-center text-[13px] text-red-300">{error}</p>}
         <p className="mt-3.5 text-center text-[11.5px] leading-5 text-white/55">
           {t("Secure payment by Mollie. If we cannot make your request, you are refunded.", "Paiement sécurisé par Mollie. Si on ne peut pas réaliser ta demande, tu es remboursé.")} <a href="/cgv" className="underline underline-offset-2 hover:text-white/70">{t("Terms", "CGV")}</a>
@@ -6032,7 +6133,7 @@ function CustomOrderForm() {
   );
 }
 
-function CustomOrderStatus({ id, k, left }) {
+function CustomOrderStatus({ id, k, left, wallet = false }) {
   const [state, setState] = useState({ loading: true });
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -6042,7 +6143,7 @@ function CustomOrderStatus({ id, k, left }) {
     let tries = 0;
     const load = async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", order: id, key: k }) });
+        const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", order: id, key: k, ...(wallet ? { wallet } : {}) }) });
         const d = await r.json().catch(() => ({}));
         if (!alive) return;
         if (!r.ok) { setState({ loading: false, error: apiError(d, t("Order not found.", "Commande introuvable.")) }); return; }
@@ -6056,7 +6157,7 @@ function CustomOrderStatus({ id, k, left }) {
     };
     load();
     return () => { alive = false; };
-  }, [id, k, left]);
+  }, [id, k, left, wallet]);
 
   async function retry() {
     setBusy(true);
@@ -6083,7 +6184,9 @@ function CustomOrderStatus({ id, k, left }) {
           <>
             <h1 className="text-[30px] font-[400] tracking-[-0.04em] text-white">{t("Your payment did not go through", "Ton paiement n'a pas abouti")}</h1>
             <p className="mt-3 text-[15px] leading-7 text-white/55">{t("Your brief and your pictures are kept. You can pay again, with another card if needed.", "Ta demande et tes images sont gardées. Tu peux payer à nouveau, avec une autre carte si besoin.")}</p>
-            <button type="button" onClick={retry} disabled={busy} className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Pay ${eur(CUSTOM_ORDER_PRICE)}`, `Payer ${eur(CUSTOM_ORDER_PRICE)}`)}</button>
+            <ApplePay lang={lang} basket={`${id} ${CURRENCY}`} className="mt-6" session={() => walletSession({ action: "checkout", wallet: true, order: id, key: k }, 0, "custom-order")} onPaying={() => track("apple_pay", { plan: "custom_order", from: "order_page" })}>
+            <button type="button" onClick={retry} disabled={busy} className="inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Pay ${eur(CUSTOM_ORDER_PRICE)}`, `Payer ${eur(CUSTOM_ORDER_PRICE)}`)}</button>
+            </ApplePay>
             {state.error && <p className="mt-3 text-[13px] text-red-300">{state.error}</p>}
           </>
         )}
@@ -7959,7 +8062,8 @@ function SuccessPage() {
   // checks by itself, every few seconds for half a minute, instead of asking
   // the buyer to press a button and read "not yet".
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    // Apple Pay first says whether it went through.
+    if (typeof window === "undefined" || viaWallet) return;
     // Back after the password was given (see unlock): finish opening the
     // access without asking for the email a second time.
     try {
@@ -7990,7 +8094,7 @@ function SuccessPage() {
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [viaWallet]);
 
   // `address` lets the Mollie return check pass the email it read from the
   // URL: the state set from it is not visible yet in this render's closure.
@@ -8087,10 +8191,10 @@ function SuccessPage() {
 
   return (
     <main className="relative flex min-h-screen flex-col bg-black text-[#FAFAFA]">
-      {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
+      {status.ok && upgradeAsk && !viaWallet && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
       {/* The MCP, shown to a new member once their access is open. */}
-      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => {}} />
+      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk && !viaWallet} delay={2600} onBought={() => {}} />
       <SiteNav countdown={false} />
 
       {viaWallet === "asking" ? (
@@ -8107,7 +8211,7 @@ function SuccessPage() {
               : t("Your bank did not approve it: nothing was charged and no access was opened. You can try again with the same card or another one.", "Ta banque ne l'a pas validé : rien n'a été prélevé et aucun accès n'a été ouvert. Tu peux réessayer avec la même carte ou une autre.")}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <a href={soloPaid ? "/pricing#solo" : "/pricing"} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
+            <a href={soloPaid ? "/pricing#solo" : upgradeAsk ? "/upgrade" : "/pricing"} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
             {/* The one case where a buyer genuinely did pay and still landed
                 here: the webhook is the record, so point them at a human
                 rather than at the form again. */}
@@ -8613,8 +8717,8 @@ function SiteFooter({ className = "" }) {
 function LegalRoute({ page }) {
   const c = {
     ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE,
-    MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_MONTHLY, PRICING_TEST,
-    PRICE_MONTH: termOf("m1").price, PRICE_YEAR: termOf("m12").price, PROMPT_PACKS, SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, holidaySale, lifetimePriceRises, lifetimePromptPrice,
+    MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_LIFETIME, pricingTestOn,
+    PRICE_MONTH: termOf("m1").price, SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice,
   };
   return (
     <React.Suspense fallback={<div className="min-h-screen bg-black" />}>
@@ -8995,7 +9099,7 @@ function useStacked() {
   return stacked;
 }
 
-function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
+function PricingPage({ packUpgrade = null, covered = false, asking = false, solo = false }) {
   // Side by side, from the shortest to lifetime. One under the other, the other
   // way round: lifetime first, the year still in the middle.
   const cards = useStacked() ? [...visiblePlans].reverse() : visiblePlans;
@@ -9017,14 +9121,8 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
   // The link to the other offers under a locked prompt (Unlock) leads to the
   // month, with the packs right after: on a phone, lifetime's card comes first.
   useEffect(() => { const id = window.location.hash.slice(1); if (id === "m1" || id === "solo") document.getElementById(id)?.scrollIntoView(); }, []);
-  // The plans were seen: counted once per visitor for their variant of the
-  // pricing test (api/saas.js "ab-view"), the base of its conversion rate.
-  useEffect(() => {
-    if (!PRICING_TEST.active) return;
-    try { if (sessionStorage.getItem("movento_ab_view")) return; sessionStorage.setItem("movento_ab_view", "1"); } catch { /* counted once server-side anyway */ }
-    fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "ab-view", visitor: visitorId() }) }).catch(() => {});
-    track("pricing_ab_view", { variant: PRICING_VARIANT });
-  }, []);
+  // The plans were seen, for the pricing test.
+  useEffect(countPriceSeen, []);
   async function activateWelcome() {
     const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "welcome" }) });
     const data = await response.json().catch(() => ({}));
@@ -9095,6 +9193,14 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
     setCheckoutPlan(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
   }
 
+  // The same for the Apple Pay button of a plan's card; none for lifetime when it
+  // costs this visitor something else than the card says.
+  const prefill = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
+  const orderFor = (id) => {
+    if (id === "lifetime" && (packUpgrade || covered || asking || testCode())) return null;
+    return { plan: id, ...(prefill ? { email: prefill } : {}), ...(id === "lifetime" && noelActive ? { promo: noelKey } : id === "lifetime" && welcomeActive ? { welcome: welcome.token } : {}) };
+  };
+
   // "The longer the term, the less a day costs" had three terms to prove it
   // against. With one offer left there is no comparison to draw, so the line
   // states what you get and what you are committing to.
@@ -9117,7 +9223,7 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
             ? soloTerm
               ? t(`All ${availablePrompts.length} premium prompts and every one added next, unlimited. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir, en illimité. Résiliation quand tu veux, sans engagement.`)
               : t(`All ${availablePrompts.length} premium prompts and every one added next. One payment, no subscription, no renewal.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Un seul paiement, pas d'abonnement, pas de renouvellement.`)
-            : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take them by the month, for a year, or keep them for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-les au mois, pour un an, ou garde-les pour toujours.`);
+            : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take them by the month, or keep them for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-les au mois, ou garde-les pour toujours.`);
   const scrollToPlans = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
   // Suppressed while the pack has its own card in the grid above: offering the
   // same thing twice on one screen reads as two different deals.
@@ -9183,7 +9289,7 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
               <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-400 text-[#04150d]"><Icon name="tick" className="h-2.5 w-2.5" /></span>
               {t("Your result", "Ton résultat")}
             </span>
-          ) : LIFETIME_RISES ? null : (
+          ) : LIFETIME_RISES || isSinglePlan ? null : (
           <span className="hidden items-center gap-2 sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {LIFETIME_RISES
@@ -9241,7 +9347,7 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
           <PackUpgrade quote={packUpgrade} from="pricing" className={`mx-auto mb-10 w-full ${isSinglePlan ? "max-w-[712px]" : planGridWidth}`} />
           {!page.card && <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid w-full scroll-mt-28 items-stretch gap-6 ${planGridWidth} ${planGridBase} ${planGridMd} ${planGridLg}`}>
             {cards.map((plan) => (
-              <PlanCard key={plan.id} wide={visiblePlans.length === 3 && plan === visiblePlans[2]} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : isSinglePlan ? { badge: "" } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} wide={visiblePlans.length === 3 && plan === visiblePlans[2]} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : isSinglePlan ? { badge: "" } : {}) }} pricingPage applePay={orderFor(plan.id)} featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>}
           {/* Right under the plans: the prompt sold on its own, the prompt packs,

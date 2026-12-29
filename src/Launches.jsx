@@ -1,7 +1,9 @@
+import { visitorId } from "./visitor.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePageLock } from "./Sheet.jsx";
 import CITY from "./ville.json";
+import { ApplePay } from "./ApplePay.jsx";
 
 // The two full-screen launches shown to who has already paid for something:
 //   LeadsLaunch     "On trouve tes clients": a town at night, the shops with no
@@ -19,7 +21,7 @@ export const LIFETIME_SHOTS = ["/prints/mur.webp"];
 // public/prints/mur.webp: 56 designs of the library, 8 by 7.
 const WALL = { cols: 8, rows: 7 };
 
-export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency, apiBase, apiError, useBuy, Pay, Added, prices, promptCount }) {
+export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency, apiBase, apiError, useBuy, Pay, BesideApple, walletSession, Added, prices, promptCount }) {
   const LATER = () => t("Later", "Plus tard");
 
   // The window, followed while it is open.
@@ -207,7 +209,7 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
                   <div className={`sm:max-w-[27rem] ${short ? "pt-4" : "pt-7 min-[900px]:pt-10"}`}>
                     <motion.p {...rise(still, 2)} className="flex items-end gap-3"><span className="text-[54px] font-[400] leading-[0.88] tracking-[-0.06em] tabular-nums">{price}</span><span className="text-[14.5px] leading-[1.35] text-white/60">{t("paid once", "payé une fois")}<br />{t("10 searches a day", "10 recherches par jour")}</span></motion.p>
                     <motion.div {...rise(still, 3)} className={short ? "mt-4" : "mt-6"}>
-                      <Pay busy={busy} onClick={() => buy(["leads"], "leads_launch")}>{card ? t(`Pay ${price} in 1 click`, `Payer ${price} en 1 clic`) : t("Find my clients", "Trouver mes clients")}</Pay>
+                      <BesideApple email={email} ids={["leads"]} source="leads_launch"><Pay busy={busy} onClick={() => buy(["leads"], "leads_launch")}>{card ? t(`Pay ${price} in 1 click`, `Payer ${price} en 1 clic`) : t("Find my clients", "Trouver mes clients")}</Pay></BesideApple>
                       {card && <p className="mt-2.5 text-center text-[13.5px] text-white/55">{t(`Charged to your ${card.label}.`, `Débité sur ta ${card.label}.`)}</p>}
                       {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] text-rose-300">{error}</p>}
                     </motion.div>
@@ -315,7 +317,7 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
       setError("");
       track("lifetime_launch_pay", { price: quote.price });
       try {
-        const r = await fetch(`${apiBase}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency }) });
+        const r = await fetch(`${apiBase}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency, visitor: visitorId() }) });
         const d = await r.json().catch(() => ({}));
         // The quote can be some minutes old: never charged more than the button said.
         if (r.ok && d.price > quote.price) { setQuote({ ...quote, price: d.price, lifetime: quote.lifetime + d.price - quote.price }); setBusy(false); setError(t(`The price has just changed: it is now ${tag(d.price)}.`, `Le prix vient de changer : c'est maintenant ${tag(d.price)}.`)); return; }
@@ -360,7 +362,9 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
                   ? t(`${tag(quote.lifetime)} less the ${tag(quote.credit)} you already paid`, `${tag(quote.lifetime)} moins tes ${tag(quote.credit)} déjà payés`)
                   : t(`${tag(quote.lifetime)} less the ${tag(quote.credit)} of your ${quote.packs?.every((p) => p.size === 1) ? "prompt" : "pack"}${quote.packs?.length > 1 ? "s" : ""}`, `${tag(quote.lifetime)} moins les ${tag(quote.credit)} de ${quote.packs?.length > 1 ? "tes" : "ton"} ${quote.packs?.every((p) => p.size === 1) ? "prompt" : "pack"}${quote.packs?.length > 1 ? "s" : ""}`)) : t("nothing more to pay after", "plus rien à payer ensuite")}</span></p>
                 <div className={short ? "mt-4" : "mt-6"}>
-                  <Pay busy={busy} onClick={pay}>{t(`Unlock everything · ${price}`, `Tout débloquer · ${price}`)}</Pay>
+                  <ApplePay lang={lang} off={!email} basket={`${email} ${quote.price} ${currency}`} session={() => walletSession({ action: "upgrade", wallet: true, email }, quote.price)} onPaying={() => track("apple_pay", { plan: "upgrade", from: "lifetime_launch" })}>
+                    <Pay busy={busy} onClick={pay}>{t(`Unlock everything · ${price}`, `Tout débloquer · ${price}`)}</Pay>
+                  </ApplePay>
                   {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] text-rose-300">{error}</p>}
                 </div>
                 <div className="mt-1.5 flex items-center justify-between gap-4 text-[14.5px]">

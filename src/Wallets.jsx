@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import "./wallets.css";
 
 // Mollie in the browser: its scripts, and its Apple Pay and Google Pay buttons.
-// Used by the payment page (PaymentPage.jsx) and by the prompt sold on its own
-// (SoloPay.jsx).
+// Used by the payment page (PaymentPage.jsx) and beside the site's other payment
+// buttons (ApplePay.jsx).
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Mollie's two scripts: the first has the card fields, the second the Apple Pay
@@ -55,12 +55,13 @@ export function Wallets({ shown, basket, locale, open, onPay, or, onState }) {
       if (!session?.token) throw new Error("no session");
       const at = Date.now();
       const checkout = Mollie.Checkout(session.token, { locale });
-      checkout.on("submit", (event) => {
+      checkout.on("submit", async (event) => {
         event.defer();
         // Buttons drawn for another basket, or from a session about to end.
         if (!mine() || now.current.basket !== drawnFor || Date.now() - at > SESSION_LIFE + 60000) { event.reject(); draw.current(); return; }
-        now.current.onPay(session.claim);
-        event.resolve();
+        // The page may have something to keep first, and can still stop it.
+        const go = await Promise.resolve(now.current.onPay?.(session.claim)).catch(() => false);
+        if (go === false) event.reject(); else event.resolve();
       });
       const buttons = Object.fromEntries(["applepay", "googlepay", "paypal"].map((id) => [id, { visibility: now.current.shown[id] ? "automatic" : "hidden" }]));
       const component = checkout.create("express-component", { buttons });

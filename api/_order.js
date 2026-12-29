@@ -8,9 +8,10 @@
 // the request.
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { VISITOR_RE, abTag } from "./_onboarding-track.js";
+import { VISITOR_RE, abTag, recordAbStart } from "./_onboarding-track.js";
+import { recordRefCheckout } from "./_refs.js";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, SOLO, upsellTotal } from "../shared/prompt-pricing.js";
-import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
+import { PRICING_B_LIFETIME, pricingVariant } from "../shared/pricing-test.js";
 import { basket, everyBasket } from "../shared/basket.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 import { amountIn, checkoutProviderFor, DOWNSELL, downsellPrice, INCLUDED_ADDONS, MOLLIE_ADDONS, MOLLIE_LIFETIME_PROMO, MOLLIE_PACK_SIZES, MOLLIE_PLAN_LABELS, MOLLIE_PRICES, mollieApi, mollieWinbackEligibility, NO_LONGER_SOLD, normalizeEmail, parseAddons, RETIRED_PLANS, strikeText, UPSELL_ADDONS } from "./_shared.js";
@@ -70,10 +71,9 @@ const TEST_CODE = { sha256: "66d4e2024cdf44ef96acf565c247ec8f3640766b87170154386
 const testCodeMatches = (code) => createHash("sha256").update(String(code || "").trim().toUpperCase()).digest("hex") === TEST_CODE.sha256;
 
 // The pricing A/B test (shared/pricing-test.js): the visitor's variant sets
-// what is for sale and at what price. B is offered the month alone.
-const B_ONLY = new Set(["m1"]);
-export const inVariant = (plan, variant) => variant !== "B" || B_ONLY.has(plan);
-export const listPrice = (plan, variant) => (variant === "B" && plan === "m1" ? PRICING_B_MONTHLY.toFixed(2) : MOLLIE_PRICES[plan]);
+// what lifetime costs. B's page shows lifetime alone; the month asked for from a
+// page opened before the test is still sold, at its price.
+export const listPrice = (plan, variant) => (variant === "B" && plan === "lifetime" ? PRICING_B_LIFETIME.toFixed(2) : MOLLIE_PRICES[plan]);
 
 // The options /paiement offers with a plan, ticked before paying: the same, at
 // the same prices together, as the pop-up after a purchase, less the MCP where
@@ -95,8 +95,6 @@ export async function orderOf(req) {
   if (RETIRED_PLANS.has(plan)) return refuse(400, NO_LONGER_SOLD);
   if (checkoutProviderFor(plan) !== "mollie") return refuse(400, NOT_SOLD);
   const variant = pricingVariant(req.body?.visitor);
-  // The test code (TEST-…) still buys lifetime from either variant.
-  if (!inVariant(plan, variant) && !req.body?.code) return refuse(400, NOT_SOLD);
   // Optional: used when known, never required.
   const knownEmail = looksLikeEmail(email) ? email : "";
 
@@ -154,7 +152,8 @@ export async function orderOf(req) {
     testCode = true;
   }
   const regular = listPrice(plan, variant);
-  const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
+  // An offer never costs more than the price this visitor is shown.
+  const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? Math.min(downsellPrice(plan), Number(regular)) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? Math.min(offer.price, Number(regular)) : regular;
   // Options: those ticked on /paiement, paid once with the plan. Lifetime +
   // options carries them all; the other plans none unless ticked.
   const addons = plan === "lifetime_plus" ? INCLUDED_ADDONS : optionsWith(plan).filter((a) => parseAddons(req.body?.options).includes(a));
@@ -204,6 +203,28 @@ export function metadataOf(req, { plan, base, ab, addons, offer, welcome, testCo
   return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === SOLO.plan ? { file: SOLO.file } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
 }
 
+// Apple Pay and Google Pay on our own pages: Mollie draws their buttons from a
+// session, opened before anyone has clicked, and makes the payment itself from
+// what the session holds. `claim` is the code in its return address.
+export async function openSession(req, { claim, plan, amount, description, lines, customerId, sequenceType, redirectUrl, metadata }) {
+  const session = await mollieApi("/sessions", {
+    method: "POST",
+    body: {
+      amount,
+      description,
+      lines: lines || [{ type: "digital", description, quantity: 1, unitPrice: amount, totalAmount: amount }],
+      customerId,
+      sequenceType,
+      redirectUrl,
+      metadata: { ...metadata, claim, via: "wallet" },
+      payment: { webhookUrl: `${siteOf(req)}/api/mollie-webhook` },
+    },
+  });
+  if (!session?.clientAccessToken) throw new Error("Mollie returned no session token");
+  await Redis.fromEnv().set(`mollie:claim:${claim}`, { sessionId: session.id, customerId, plan }, { ex: 3 * 86400 });
+  return { token: session.clientAccessToken, claim, total: Number(amount.value) };
+}
+
 // The payment behind a claim code. One made with Apple Pay or Google Pay is
 // created by Mollie, not by us: until then the code only knows the session it
 // came from ({ sessionId, customerId }), and the payment is looked for among
@@ -237,6 +258,11 @@ export async function linkSessionPayment(payment) {
   const paid = payment.status === "paid";
   const next = { ...(entry || {}), plan: payment.metadata.plan, paymentId: payment.id, ...(paid ? { paid: true } : {}) };
   await redis.set(`mollie:claim:${claim}`, next, { ex: CLAIM_TTL });
+  // Counted as a checkout started now, not when the button was drawn.
+  if (!entry?.paymentId) {
+    await recordRefCheckout(payment.metadata.ref, payment.metadata.visitor);
+    if (payment.metadata.ab) await recordAbStart(payment.metadata.ab, payment.metadata.visitor);
+  }
   // Bought: this browser's next purchase gets a customer of its own, since
   // this one now carries the buyer's card and email.
   if (paid && payment.metadata.visitor) await redis.del(walletCustomerKey(payment.metadata.visitor)).catch(() => {});

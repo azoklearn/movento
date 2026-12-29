@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Sheet from "./Sheet.jsx";
+import SiteLoop from "./SiteLoop.jsx";
 
 // What a locked prompt's button opens, over the prompt: one offer, lifetime.
-// Its price in large, what it holds, one button to Mollie's page; beside it, on
-// a computer, the design that was clicked, playing. The other offers are one
+// Its price in large, what it holds, one button to Mollie's page; over it, on a
+// phone, the band of sites of /pricing; beside it, on a computer, the design that
+// was clicked, playing. The other offers are one
 // link away, on /pricing. Closed (the cross, Escape, a click outside, "back"),
 // it leaves the visitor on the prompt.
 const LINE = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -54,10 +56,11 @@ function Design({ design }) {
 }
 
 // price: as it is shown, "" until it is known. under: the line below it. pay():
-// leaves for the payment, or throws what to say. solo: the way to buy this one
-// prompt alone (SoloPay.jsx), when it is sold that way: under the card on a phone,
+// leaves for the payment, or throws what to say. beside(button): sets Apple Pay
+// beside it, on an iPhone. solo: the way to buy this one
+// prompt alone, when it is sold that way: under the button on a phone,
 // under the design on a computer.
-export default function UnlockWindow({ t, Icon, name, count, design, price, originalPrice, under, refundDays, offers, pay, solo, onClose }) {
+export default function UnlockWindow({ t, Icon, name, count, design, price, originalPrice, under, refundDays, offers, pay, beside = (button) => button, solo, onClose }) {
   const wide = useWide();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -75,6 +78,9 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
     try { await pay(); } catch (e) { setError(e.message); setBusy(false); }
   };
 
+  // A price with cents is longer: a little smaller, so that it stays on one line
+  // with the struck one.
+  const long = Boolean(originalPrice) && String(price).length > 6;
   const title = t(`Unlock ${name} and the ${count - 1} other prompts`, `Débloque ${name} et les ${count - 1} autres prompts`);
   const lines = [
     ["all", t(`All ${count} prompts, no limit`, `Les ${count} prompts, sans limite`)],
@@ -87,50 +93,76 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
     ["help", t("Priority support", "Support prioritaire")],
   ];
 
-  // On a phone and a tablet the window is that offer's card, grey on black, as
-  // high as the screen: --u goes from 0 on a short screen up to 1.25px on a tall
-  // one, and every gap with it, --m is the card's margin and its own. On a computer
-  // (lg) the card stands beside the design, and --u keeps the button in sight on a
-  // small laptop. Where the window has to scroll all the same, the button stays at
-  // its bottom edge. --solo: the height the prompt sold alone takes from the gaps.
-  const alone = solo && <div data-solo className="mt-2 rounded-[22px] bg-[#303030] px-[var(--m)] py-3 lg:mt-4 lg:bg-[#232326] lg:px-6 lg:py-4">{solo}</div>;
-  return createPortal(
-    <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="sm:max-w-[460px] lg:max-w-[1040px]" full>
-      {(leave) => (
-        <div style={{ "--solo": solo ? "112px" : "0px" }} className="px-[var(--m)] pb-[calc(4px+10*var(--u))] pt-[calc(11px+9*var(--u))] [--m:clamp(12px,16.4vw_-_40.5px,24px)] [--u:clamp(0px,(100dvh_-_560px_-_var(--solo))/240,1.25px)] sm:[--u:clamp(0px,(90dvh_-_560px_-_var(--solo))/240,0.75px)] lg:px-8 lg:pb-[calc(6px+10*var(--u))] lg:pt-[calc(16px+12*var(--u))] lg:[--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
-          <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:items-start lg:gap-4">
-            <h2 className="text-[clamp(16.5px,4.58vw,18px)] font-semibold leading-[22px] tracking-[-0.03em] [text-wrap:balance] lg:pt-2 lg:text-[19px] lg:leading-[1.2]">{title}</h2>
-            <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className="relative -mr-[calc(var(--m)/3)] grid h-8 w-8 flex-none place-items-center rounded-full bg-white/[0.16] text-white transition before:absolute before:-inset-1.5 hover:bg-white/[0.22] lg:-mr-1 lg:h-10 lg:w-10 lg:bg-white/[0.08] lg:hover:bg-white/[0.16]"><Icon name="close" className="h-4 w-4" /></button>
-          </div>
+  const list = (look) => lines.map(([id, text]) => (
+    <li key={id} className={look}><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[19px] w-[19px] flex-none text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
+  ));
+  const button = (look) => beside(<button type="button" onClick={go} disabled={busy || !price} className={`flex w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 ${look}`}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>);
+  const oops = error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>;
+  const safe = t(`Secure payment · Money back within ${refundDays} days`, `Paiement sécurisé · Satisfait ou remboursé ${refundDays} jours`);
+  const others = offers && <a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-11 items-center text-[14px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9">{offers.label}</a>;
+  const cross = (leave, look) => <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className={`grid flex-none place-items-center rounded-full text-white transition ${look}`}><Icon name="close" className="h-4 w-4" /></button>;
 
-          <div className="mt-[calc(11px+15*var(--u))] lg:mt-[calc(12px+8*var(--u))] lg:grid lg:grid-cols-[408px_minmax(0,1fr)] lg:gap-6">
+  // On a phone and a tablet: the band of sites of /pricing (SiteLoop.jsx) going
+  // round over the title, then the price and its button, in sight without
+  // scrolling, and what it holds under them. --u: from 0 on a short screen to 1px
+  // on a tall one, and the gaps with it.
+  if (!wide) return createPortal(
+    <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="sm:max-w-[460px]" full>
+      {(leave) => (
+        <div className="relative px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] text-center [--u:clamp(0px,(100dvh_-_560px)/200,1px)]">
+          <div className="sticky top-3 z-20 flex h-0 justify-end">{cross(leave, "relative -mr-2 h-11 w-11 bg-black/70 before:absolute before:-inset-1.5")}</div>
+          <h2 className="unlock-title relative z-0 pt-[calc(150px+44*var(--u))] text-[clamp(23px,7vw,28px)] font-semibold leading-[1.08] tracking-[-0.045em] [text-wrap:balance]"><SiteLoop /><span data-lamp className="block">{title}</span></h2>
+          <div data-card>
+            <div className="mt-[calc(10px+8*var(--u))] flex flex-wrap items-baseline justify-center gap-x-3">
+              {price && originalPrice && <s data-original-price className={`whitespace-nowrap font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 ${long ? "text-[clamp(25px,7.8vw,34px)]" : "text-[clamp(30px,9.4vw,40px)]"}`}>{originalPrice}</s>}
+              <p data-price className={`whitespace-nowrap font-extrabold leading-[0.95] tracking-[-0.065em] ${long ? "text-[clamp(50px,16.6vw,72px)]" : "text-[clamp(56px,18.5vw,78px)]"}`}>{price || <span className="text-white/20">…</span>}</p>
+            </div>
+            <p className="mt-2 text-[14.5px] leading-5 text-white/80">{t("Lifetime access, paid once", "Accès à vie, payé une fois")}</p>
+            <div className="min-h-[20px] text-[14px] leading-5 text-white/60 [text-wrap:balance]">{under}</div>
+            <div data-pay className="mt-[calc(12px+6*var(--u))]">{button("h-[52px]")}{oops}</div>
+          </div>
+          <p className="mt-2.5 text-[12.5px] leading-[18px] text-white/60">{safe}</p>
+          {solo && <div data-solo className="mt-4 rounded-[24px] bg-white/[0.09] px-4 py-3 text-left">{solo}</div>}
+          <ul className="mx-auto mt-[calc(16px+6*var(--u))] grid w-fit gap-[9px] text-left">{list("flex items-center gap-3 text-[15px] leading-5 tracking-[-0.01em] text-white/90")}</ul>
+          <p className="mt-3">{others}</p>
+        </div>
+      )}
+    </Sheet>, document.body);
+
+  // On a computer the card stands beside the design, and --u keeps the button in
+  // sight on a small laptop. Where the window has to scroll all the same, the
+  // button stays at its bottom edge.
+  const alone = solo && <div data-solo className="mt-4 rounded-[22px] bg-[#232326] px-6 py-4">{solo}</div>;
+  return createPortal(
+    <Sheet data-unlock onClose={onClose} label={title} z="z-[70]" width="max-w-[1040px]" full>
+      {(leave) => (
+        <div className="px-8 pb-[calc(6px+10*var(--u))] pt-[calc(16px+12*var(--u))] [--u:clamp(0px,(100dvh_-_640px)/260,1px)]">
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="pt-2 text-[19px] font-semibold leading-[1.2] tracking-[-0.03em] [text-wrap:balance]">{title}</h2>
+            {cross(leave, "-mr-1 h-10 w-10 bg-white/[0.08] hover:bg-white/[0.16]")}
+          </div>
+          <div className="mt-[calc(12px+8*var(--u))] grid grid-cols-[408px_minmax(0,1fr)] gap-6">
             <div>
-              <div data-card className="rounded-[28px] bg-[#303030] px-[var(--m)] pt-[calc(16px+12*var(--u))] lg:rounded-[22px] lg:bg-[#232326] lg:px-7 lg:pt-[calc(18px+10*var(--u))]">
-                <div className="flex items-center justify-between gap-4 lg:items-baseline">
+              <div data-card className="rounded-[22px] bg-[#232326] px-7 pt-[calc(18px+10*var(--u))]">
+                <div className="flex items-baseline justify-between gap-4">
                   <p className="text-[17px] font-semibold tracking-[-0.02em]">{t("Lifetime access", "Accès à vie")}</p>
-                  <p className="rounded-full bg-[#444] px-3 text-[12.5px] font-medium leading-6 lg:bg-transparent lg:px-0 lg:text-[14.5px] lg:font-normal lg:leading-[inherit] lg:text-white/65">{t("paid once", "payé une fois")}</p>
+                  <p className="text-[14.5px] text-white/65">{t("paid once", "payé une fois")}</p>
                 </div>
-                {/* As large as the card allows, one price or two side by side. */}
-                <div className={`flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 [container-type:inline-size] lg:mt-[calc(10px+10*var(--u))] ${originalPrice ? "mt-[calc(9px+18*var(--u))]" : "mt-[calc(6px+10*var(--u))]"}`}>
-                  {price && originalPrice && <s data-original-price className="whitespace-nowrap text-[calc((100cqw-16px)*0.14)] font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 lg:text-[44px]">{originalPrice}</s>}
-                  <p data-price style={{ "--n": Math.max(5, String(price).length) }} className={`whitespace-nowrap text-center font-extrabold leading-[0.95] tracking-[-0.065em] lg:font-bold ${originalPrice ? "text-[calc((100cqw-16px)*0.23)] lg:text-[68px]" : "text-[min(calc(70px+30*var(--u)),calc(180cqw/var(--n)))] lg:text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
+                <div className="mt-[calc(10px+10*var(--u))] flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+                  {price && originalPrice && <s data-original-price className={`whitespace-nowrap font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 ${long ? "text-[38px]" : "text-[44px]"}`}>{originalPrice}</s>}
+                  <p data-price className={`whitespace-nowrap text-center font-bold leading-[0.95] tracking-[-0.065em] ${long ? "text-[62px]" : originalPrice ? "text-[68px]" : "text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
                 </div>
-                <div className={`min-h-[20px] text-center text-[clamp(13px,3.7vw,14.5px)] leading-5 text-white/65 [text-wrap:balance] lg:mt-[calc(8px+4*var(--u))] ${originalPrice ? "mt-[calc(8px+14*var(--u))]" : "mt-[calc(6px+8*var(--u))]"}`}>{under}</div>
-                <ul className="mt-[calc(11px+15*var(--u))] grid gap-[min(3px+19*var(--u),5px+10*var(--u))] lg:mt-[calc(13px+9*var(--u))] lg:gap-[calc(4px+11*var(--u))]">
-                  {lines.map(([id, text]) => (
-                    <li key={id} className="flex items-center gap-[11px] text-[clamp(13.5px,3.75vw,15px)] leading-[calc(20px+var(--u))] tracking-[-0.01em] lg:gap-3 lg:text-[15.5px] lg:leading-[21px] lg:text-white/90"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] flex-none text-white/90 lg:h-[19px] lg:w-[19px] lg:text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
-                  ))}
-                </ul>
-                <div data-pay className="sticky bottom-0 z-[1] -mx-[var(--m)] rounded-b-[28px] bg-[linear-gradient(transparent,#303030_14px)] px-[var(--m)] pb-[calc(16px+10*var(--u))] pt-[calc(12px+18*var(--u))] lg:-mx-7 lg:rounded-b-[22px] lg:bg-[linear-gradient(transparent,#232326_14px)] lg:px-7 lg:pb-[calc(18px+10*var(--u))] lg:pt-[calc(14px+14*var(--u))]">
-                  <button type="button" onClick={go} disabled={busy || !price} className="flex h-[calc(46px+6*var(--u))] w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 lg:h-[calc(50px+4*var(--u))]">{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>
-                  {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>}
+                <div className="mt-[calc(8px+4*var(--u))] min-h-[20px] text-center text-[14.5px] leading-5 text-white/65 [text-wrap:balance]">{under}</div>
+                <ul className="mt-[calc(13px+9*var(--u))] grid gap-[calc(4px+11*var(--u))]">{list("flex items-center gap-3 text-[15.5px] leading-[21px] tracking-[-0.01em] text-white/90")}</ul>
+                <div data-pay className="sticky bottom-0 z-[1] -mx-7 rounded-b-[22px] bg-[linear-gradient(transparent,#232326_14px)] px-7 pb-[calc(18px+10*var(--u))] pt-[calc(14px+14*var(--u))]">
+                  {button("h-[calc(50px+4*var(--u))]")}
+                  {oops}
                 </div>
               </div>
-              {!wide && alone}
-              <p className="mt-[calc(8px+6*var(--u))] text-center text-[12.5px] leading-[calc(18px+2*var(--u))] text-white/75 [text-wrap:balance] lg:mt-[calc(8px+4*var(--u))] lg:text-[13px] lg:leading-5 lg:text-white/60">{t(`Secure payment · Money back within ${refundDays} days`, `Paiement sécurisé · Satisfait ou remboursé ${refundDays} jours`)}</p>
-              <p className="text-center"><a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-[calc(34px+8*var(--u))] items-center text-[13.5px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9 lg:text-[14px]">{offers.label}</a></p>
+              <p className="mt-[calc(8px+4*var(--u))] text-center text-[13px] leading-5 text-white/60">{safe}</p>
+              <p className="text-center">{others}</p>
             </div>
-            {wide && (alone ? <div className="grid grid-rows-[minmax(0,1fr)_auto]"><Design design={design} />{alone}</div> : <Design design={design} />)}
+            {alone ? <div className="grid grid-rows-[minmax(0,1fr)_auto]"><Design design={design} />{alone}</div> : <Design design={design} />}
           </div>
         </div>
       )}
