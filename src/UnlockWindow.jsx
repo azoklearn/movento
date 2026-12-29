@@ -78,6 +78,9 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
     try { await pay(); } catch (e) { setError(e.message); setBusy(false); }
   };
 
+  // A price with cents is longer: a little smaller, so that it stays on one line
+  // with the struck one.
+  const long = Boolean(originalPrice) && String(price).length > 6;
   const title = t(`Unlock ${name} and the ${count - 1} other prompts`, `Débloque ${name} et les ${count - 1} autres prompts`);
   const lines = [
     ["all", t(`All ${count} prompts, no limit`, `Les ${count} prompts, sans limite`)],
@@ -96,7 +99,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
   const button = (look) => beside(<button type="button" onClick={go} disabled={busy || !price} className={`flex w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 ${look}`}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>);
   const oops = error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>;
   const safe = t(`Secure payment · Money back within ${refundDays} days`, `Paiement sécurisé · Satisfait ou remboursé ${refundDays} jours`);
-  const others = <a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-11 items-center text-[14px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9">{offers.label}</a>;
+  const others = offers && <a href={offers.href} onClick={offers.onClick} className="inline-flex min-h-11 items-center text-[14px] text-white/80 underline decoration-white/30 underline-offset-4 transition hover:text-white hover:decoration-white lg:min-h-9">{offers.label}</a>;
   const cross = (leave, look) => <button type="button" onClick={() => leave()} aria-label={t("Close", "Fermer")} className={`grid flex-none place-items-center rounded-full text-white transition ${look}`}><Icon name="close" className="h-4 w-4" /></button>;
 
   // On a phone and a tablet: the band of sites of /pricing (SiteLoop.jsx) going
@@ -111,8 +114,8 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
           <h2 className="unlock-title relative z-0 pt-[calc(150px+44*var(--u))] text-[clamp(23px,7vw,28px)] font-semibold leading-[1.08] tracking-[-0.045em] [text-wrap:balance]"><SiteLoop /><span data-lamp className="block">{title}</span></h2>
           <div data-card>
             <div className="mt-[calc(10px+8*var(--u))] flex flex-wrap items-baseline justify-center gap-x-3">
-              {price && originalPrice && <s data-original-price className="whitespace-nowrap text-[clamp(30px,9.4vw,40px)] font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2">{originalPrice}</s>}
-              <p data-price className="whitespace-nowrap text-[clamp(56px,18.5vw,78px)] font-extrabold leading-[0.95] tracking-[-0.065em]">{price || <span className="text-white/20">…</span>}</p>
+              {price && originalPrice && <s data-original-price className={`whitespace-nowrap font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 ${long ? "text-[clamp(25px,7.8vw,34px)]" : "text-[clamp(30px,9.4vw,40px)]"}`}>{originalPrice}</s>}
+              <p data-price className={`whitespace-nowrap font-extrabold leading-[0.95] tracking-[-0.065em] ${long ? "text-[clamp(50px,16.6vw,72px)]" : "text-[clamp(56px,18.5vw,78px)]"}`}>{price || <span className="text-white/20">…</span>}</p>
             </div>
             <p className="mt-2 text-[14.5px] leading-5 text-white/80">{t("Lifetime access, paid once", "Accès à vie, payé une fois")}</p>
             <div className="min-h-[20px] text-[14px] leading-5 text-white/60 [text-wrap:balance]">{under}</div>
@@ -146,8 +149,8 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
                   <p className="text-[14.5px] text-white/65">{t("paid once", "payé une fois")}</p>
                 </div>
                 <div className="mt-[calc(10px+10*var(--u))] flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
-                  {price && originalPrice && <s data-original-price className="whitespace-nowrap text-[44px] font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2">{originalPrice}</s>}
-                  <p data-price className={`whitespace-nowrap text-center font-bold leading-[0.95] tracking-[-0.065em] ${originalPrice ? "text-[68px]" : "text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
+                  {price && originalPrice && <s data-original-price className={`whitespace-nowrap font-semibold leading-none tracking-[-0.045em] text-white/45 decoration-2 ${long ? "text-[38px]" : "text-[44px]"}`}>{originalPrice}</s>}
+                  <p data-price className={`whitespace-nowrap text-center font-bold leading-[0.95] tracking-[-0.065em] ${long ? "text-[62px]" : originalPrice ? "text-[68px]" : "text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
                 </div>
                 <div className="mt-[calc(8px+4*var(--u))] min-h-[20px] text-center text-[14.5px] leading-5 text-white/65 [text-wrap:balance]">{under}</div>
                 <ul className="mt-[calc(13px+9*var(--u))] grid gap-[calc(4px+11*var(--u))]">{list("flex items-center gap-3 text-[15.5px] leading-[21px] tracking-[-0.01em] text-white/90")}</ul>
