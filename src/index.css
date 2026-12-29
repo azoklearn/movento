@@ -105,6 +105,14 @@
   .site-loop { --lamp: 420px; height: 860px; }
 }
 
+/* Over the unlock window's title (UnlockWindow.jsx): from the window's top edge
+   down to the price. */
+.unlock-title .site-loop {
+  top: 0;
+  width: calc(100% + 40px);
+  height: 420px;
+}
+
 /* A payment button and Apple Pay beside it, on an iPhone (src/ApplePay.jsx):
    the same width, and the height of Mollie's own button. Half the width, a long
    label takes two lines. */

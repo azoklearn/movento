@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 // Behind the sale's title on /pricing: the library itself. Twenty-four of its
 // sites on a band that closes into an infinity sign, in three dimensions, going
 // round without end. The title stands where the band crosses itself; on a phone,
-// just under it. The scene
+// just under it. The unlock window has it over its title as well, on a phone.
+// The scene
 // turns a little with the pointer. Whoever asks for less motion gets one still
 // picture; without WebGL the title keeps its black ground.
 const SITES = 24; // public/pricing-loop.webp: 4 across, 6 down, 512 x 320 each
@@ -143,7 +144,9 @@ export default function SiteLoop() {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
-    const title = canvas.closest("h1");
+    const title = canvas.closest("h1, h2");
+    // The words themselves, where the title holds the room for the band as well.
+    const words = title.querySelector("[data-lamp]") || title;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const picture = new Image();
     let stage = null, loop = null, gone = false;
@@ -212,7 +215,7 @@ export default function SiteLoop() {
       const { gl, set } = stage;
       phone = w < 700;
       loop = band(...(phone ? [3.7, 1.75, 0.42] : [4.6, 2.1, 0.5]));
-      const box = title.getBoundingClientRect();
+      const box = words.getBoundingClientRect();
       const lamp = box.top + box.height / 2 - canvas.getBoundingClientRect().top;
       const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3000000 / (w * h)));
       canvas.width = Math.round(w * scale);
@@ -238,7 +241,7 @@ export default function SiteLoop() {
     const ro = new ResizeObserver(resize);
     const controller = new AbortController();
     const options = { signal: controller.signal, passive: true };
-    picture.onload = () => { start(); io.observe(canvas); ro.observe(canvas); ro.observe(title); };
+    picture.onload = () => { start(); io.observe(canvas); ro.observe(canvas); ro.observe(words); };
     picture.src = "/pricing-loop.webp";
     window.addEventListener("pointermove", move, options);
     document.addEventListener("visibilitychange", update, options);
