@@ -90,19 +90,32 @@ export async function closeCustomRequest(redis, id, { prompt = "", reason = "" }
 // custom:open, so /admin delivers it like the others.
 export const ORDER_MAX_IMAGES = 6;
 const ORDER_TTL = 120 * 86400;
-export async function createOrderDraft(redis, { email, kind, url, brand, notes }) {
+// `early`: kept while the form is being filled, for its Apple Pay button. Three
+// days, unless it is ordered.
+const orderTtl = (order) => (order.early ? 3 * 86400 : ORDER_TTL);
+const keepImages = (redis, order) => Promise.all(Array.from({ length: order.images || 0 }, (_, n) => redis.expire(`customorder:img:${order.id}:${n}`, ORDER_TTL)));
+export const saveOrder = (redis, order) => redis.set(`customorder:${order.id}`, order, { ex: orderTtl(order) });
+export async function createOrderDraft(redis, { email, kind, url, brand, notes, early }) {
   const id = randomBytes(9).toString("base64url");
   const key = randomBytes(18).toString("base64url");
-  const draft = { id, key, email, kind, url, brand, notes, images: 0, createdAt: new Date().toISOString() };
-  await redis.set(`customorder:${id}`, draft, { ex: ORDER_TTL });
+  const draft = { id, key, email, kind, url, brand, notes, images: 0, ...(early ? { early: true } : {}), createdAt: new Date().toISOString() };
+  await saveOrder(redis, draft);
   return draft;
+}
+// The brief changed before it is paid. Fewer pictures than before: the last
+// ones are no longer counted.
+export async function updateOrderDraft(redis, order, { email, kind, url, brand, notes, images, early }) {
+  const kept = Number.isInteger(images) && images >= 0 ? Math.min(order.images || 0, images) : order.images || 0;
+  const next = { ...order, email, kind, url, brand, notes, images: kept, early: Boolean(order.early && early) };
+  await saveOrder(redis, next);
+  if (order.early && !next.early) await keepImages(redis, next);
 }
 export async function readOrder(redis, id) {
   return /^[A-Za-z0-9_-]{12}$/.test(String(id || "")) ? asObject(await redis.get(`customorder:${id}`)) : null;
 }
 export async function saveOrderImage(redis, order, n, dataUrl) {
-  await redis.set(`customorder:img:${order.id}:${n}`, dataUrl, { ex: ORDER_TTL });
-  if (n + 1 > (order.images || 0)) await redis.set(`customorder:${order.id}`, { ...order, images: n + 1 }, { ex: ORDER_TTL });
+  await redis.set(`customorder:img:${order.id}:${n}`, dataUrl, { ex: orderTtl(order) });
+  if (n + 1 > (order.images || 0)) await saveOrder(redis, { ...order, images: n + 1 });
 }
 export async function orderImages(redis, id, count) {
   const keys = Array.from({ length: Math.min(ORDER_MAX_IMAGES, Number(count) || 0) }, (_, n) => `customorder:img:${id}:${n}`);
@@ -124,6 +137,7 @@ export async function markOrderPaid(redis, id, paymentId, now = Date.now()) {
   await redis.set(`custom:req:${id}`, entry);
   await redis.lpush(`custom:list:${order.email}`, id);
   await redis.zadd("custom:open", { score: now, member: id });
-  await redis.set(`customorder:${id}`, { ...order, paidAt: entry.createdAt }, { ex: ORDER_TTL });
+  await redis.set(`customorder:${id}`, { ...order, early: false, paidAt: entry.createdAt }, { ex: ORDER_TTL });
+  if (order.early) await keepImages(redis, order);
   return entry;
 }

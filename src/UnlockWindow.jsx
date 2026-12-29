@@ -54,10 +54,11 @@ function Design({ design }) {
 }
 
 // price: as it is shown, "" until it is known. under: the line below it. pay():
-// leaves for the payment, or throws what to say. solo: the way to buy this one
-// prompt alone (SoloPay.jsx), when it is sold that way: under the card on a phone,
+// leaves for the payment, or throws what to say. beside(button): sets Apple Pay
+// beside it, on an iPhone. solo: the way to buy this one
+// prompt alone, when it is sold that way: under the card on a phone,
 // under the design on a computer.
-export default function UnlockWindow({ t, Icon, name, count, design, price, originalPrice, under, refundDays, offers, pay, solo, onClose }) {
+export default function UnlockWindow({ t, Icon, name, count, design, price, originalPrice, under, refundDays, offers, pay, beside = (button) => button, solo, onClose }) {
   const wide = useWide();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -122,7 +123,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
                   ))}
                 </ul>
                 <div data-pay className="sticky bottom-0 z-[1] -mx-[var(--m)] rounded-b-[28px] bg-[linear-gradient(transparent,#303030_14px)] px-[var(--m)] pb-[calc(16px+10*var(--u))] pt-[calc(12px+18*var(--u))] lg:-mx-7 lg:rounded-b-[22px] lg:bg-[linear-gradient(transparent,#232326_14px)] lg:px-7 lg:pb-[calc(18px+10*var(--u))] lg:pt-[calc(14px+14*var(--u))]">
-                  <button type="button" onClick={go} disabled={busy || !price} className="flex h-[calc(46px+6*var(--u))] w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 lg:h-[calc(50px+4*var(--u))]">{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>
+                  {beside(<button type="button" onClick={go} disabled={busy || !price} className="flex h-[calc(46px+6*var(--u))] w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 lg:h-[calc(50px+4*var(--u))]">{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>)}
                   {error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>}
                 </div>
               </div>

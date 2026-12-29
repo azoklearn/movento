@@ -32,7 +32,7 @@ const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
 const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
 // Paying here rather than on Mollie's page (/paiement).
 const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
-const SoloPay = React.lazy(() => import("./SoloPay.jsx"));
+import { ApplePay } from "./ApplePay.jsx";
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -1672,7 +1672,7 @@ function ChristmasDecor() {
 // list of 14 px rows 16 px apart. Flat panels (#262626, the plan put forward a
 // step lighter, #303030) rather than glows, so the cards read as one row.
 // `wide`: alone on its row between 768 and 1023 px, its list in two columns.
-function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = false }) {
+function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = false, applePay = null }) {
   // Nothing to line up with, and no other card to be the best of.
   const highlight = featured && !isSinglePlan;
   // The coloured button: on the plan put forward, or on the only plan there is.
@@ -1704,13 +1704,15 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = 
       {plan.deadline && <PromoCountdown end={plan.deadline} className="mt-4" />}
       {plan.billedNote && <p className={`text-sm leading-5 text-[#ABABAB] ${plan.deadline || plan.nextPrice ? "mt-3" : ""}`}>{plan.billedNote}</p>}
 
+      <PlanApplePay order={applePay} from="plan_card" className="mt-6 flex-none">
       <button
         onClick={() => onBuy(plan)}
         disabled={loading}
-        className={`mt-6 flex h-12 w-full flex-none items-center justify-center gap-1.5 rounded-[20px] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${primary ? "bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] text-white hover:opacity-90" : "bg-white text-black hover:opacity-90"}`}
+        className={`flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${primary ? "bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] text-white hover:opacity-90" : "bg-white text-black hover:opacity-90"}`}
       >
         {loading ? t("Loading…", "Chargement…") : plan.cta}
       </button>
+      </PlanApplePay>
       {/* The guarantee the refund policy (/remboursement) already gives,
           said where the decision is made. */}
       <a href="/remboursement" className="mt-4 inline-flex items-center justify-center gap-1.5 self-center text-xs font-medium text-[#ABABAB] transition hover:text-white">
@@ -2438,7 +2440,9 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
             <p className="flex items-end gap-2.5"><span className="text-[54px] font-medium leading-[0.86] tracking-[-0.06em] tabular-nums">{price}</span><span className="text-[13.5px] leading-[1.35] text-white/55"><s>{regular}</s><br />{life ? t("paid once", "payé une fois") : per}</span></p>
             <OfferClock left={left} data-winback-timer />
           </div>
-          <button type="button" onClick={take} disabled={busy} className={`${OFFER_CTA} mt-6`}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Take it at ${price}`, `Prendre à ${price}`)}</button>
+          <PlanApplePay order={{ plan: offer.plan, offer: claim, ...(cameBack ? { left: true } : {}) }} from="winback" className="mt-6">
+            <button type="button" onClick={take} disabled={busy} className={OFFER_CTA}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t(`Take it at ${price}`, `Prendre à ${price}`)}</button>
+          </PlanApplePay>
           {error && <p role="alert" className="mt-3 text-center text-[13px] text-rose-300">{error}</p>}
           <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("No thanks", "Non merci")}</button>
         </div>
@@ -2520,13 +2524,13 @@ function ExitOffer({ blocked = false, closed }) {
   if (!offer) return null;
   const left = Math.max(0, Math.ceil((offer.until - now) / 1000));
   const plans = EXIT_PLANS.filter((p) => offer.prices[p.id]);
+  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
 
   async function take(plan) {
     if (busy) return;
     setBusy(plan);
     setError("");
     try {
-      const known = getStoredLeadEmail() || getStoredAccessEmail();
       const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
@@ -2551,8 +2555,8 @@ function ExitOffer({ blocked = false, closed }) {
           <div className="mt-5 border-t border-white/[0.09]">
             {plans.map((p) => {
               const { price, regular } = offer.prices[p.id];
-              return (
-                <button key={p.id} type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className="group flex w-full items-center gap-4 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70 disabled:opacity-60">
+              const what = (
+                <>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] font-semibold tracking-[-0.02em]">{t(...p.name)}</span>
                     <span className="mt-0.5 block text-[13.5px] leading-[1.42] text-white/55">{t(...p.what)}</span>
@@ -2561,8 +2565,23 @@ function ExitOffer({ blocked = false, closed }) {
                     <span className="flex items-baseline justify-end gap-1.5"><s className="text-[14px] text-white/55">{eur(regular)}</s><span className="text-[26px] font-medium leading-none tracking-[-0.05em] tabular-nums">{eur(price)}</span></span>
                     <span className="mt-1 block whitespace-nowrap text-[12.5px] text-white/50">{t(...p.per)}</span>
                   </span>
+                </>
+              );
+              return (
+                <PlanApplePay key={p.id} order={{ plan: p.id, downsell: offer.token, ...(known ? { email: known } : {}) }} from="exit_offer">{(apple) => (apple ? (
+                <div className="border-b border-white/[0.09] py-4">
+                  <div className="flex items-center gap-4 text-left">{what}</div>
+                  <div className="pay-pair mt-4">
+                    <button type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className={OFFER_CTA}>{busy ? t("Loading…", "Chargement…") : t(`Take it at ${eur(price)}`, `Prendre à ${eur(price)}`)}</button>
+                    {apple}
+                  </div>
+                </div>
+                ) : (
+                <button type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className="group flex w-full items-center gap-4 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70 disabled:opacity-60">
+                  {what}
                   <span aria-hidden="true" className={`grid h-10 w-10 flex-none place-items-center rounded-full transition ${p.featured ? "bg-white text-black" : "bg-white/[0.08] text-white group-hover:bg-white/[0.14]"}`}>{busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />}</span>
                 </button>
+                ))}</PlanApplePay>
               );
             })}
           </div>
@@ -2711,7 +2730,7 @@ const addonsTotal = (ids) => ADDONS.filter((a) => (ids || []).includes(a.id)).re
 // the account page, and to members as they arrive. In their own file, loaded
 // only when one of these is shown.
 let upsellKit = null;
-const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, tag: amountTag, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
+const loadUpsell = () => (upsellKit ||= import("./Upsell.jsx").then((m) => m.default({ t, eur, Icon, track, apiBase: API_BASE_URL, apiError, visitorId, lang, currency: CURRENCY, tag: amountTag, walletSession, gap: (a, b) => amountTag(priceIn(a, CURRENCY) - priceIn(b, CURRENCY)), promptCount: availablePrompts.length, aiEdits: AI_EDITS_INCLUDED, prices: Object.fromEntries(ADDONS.map((a) => [a.id, a.price])) })));
 const UpsellOptions = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsPanel })));
 const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.OptionsSheet })));
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
@@ -3002,21 +3021,60 @@ async function openPackCheckout(id) {
   window.location.assign(d.checkoutUrl);
 }
 
-// The prompt sold on its own (SOLO): Apple Pay in place where the device has it,
-// else Mollie's page, like a pack.
+// Apple Pay beside a payment button (ApplePay.jsx), on an iPhone only. What it is
+// drawn from: the same order as the button's, asked of the server as a session.
+// `most`: the price shown; dearer meanwhile, there is no Apple Pay, and the button
+// says so.
+async function walletSession(order, most = 0, api = "mollie-checkout") {
+  const r = await fetch(`${API_BASE_URL}/api/${api}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), ...order }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.token) throw new Error(`no session (${r.status})`);
+  if (most && d.total > most + 0.001) throw new Error("dearer than shown");
+  return d;
+}
+// For a plan or a pack. order: what is sent for it (null: no Apple Pay here).
+function PlanApplePay({ order, most, from, children, className }) {
+  return (
+    <ApplePay lang={lang} off={!order || CHECKOUT_PROVIDER_PUBLIC !== "mollie"} basket={JSON.stringify([order, CURRENCY])} className={className}
+      session={() => walletSession({ action: "wallet", site: true, ...order }, most)}
+      onPaying={(claim) => { track("apple_pay", { plan: order.plan, from }); rememberStartedPayment(claim, order.plan); }}>{children}</ApplePay>
+  );
+}
+// Lifetime at the price of whoever already paid for something (/upgrade).
+function UpgradeApplePay({ email, price, from, off, children, className }) {
+  return (
+    <ApplePay lang={lang} off={off || !email} basket={`${email} ${price} ${CURRENCY}`} className={className}
+      session={() => walletSession({ action: "upgrade", wallet: true, email }, price)}
+      onPaying={() => track("apple_pay", { plan: "upgrade", from })}>{children}</ApplePay>
+  );
+}
+
+// The prompt sold on its own (SOLO), paid like a pack. `label`: set beside the
+// button, or over it and Apple Pay (the window over a prompt).
 const SOLO_ON_SALE = CHECKOUT_PROVIDER_PUBLIC === "mollie";
 function PaySolo({ label, from }) {
-  const session = async () => {
-    const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "wallet", plan: SOLO.plan, lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}) }) });
-    if (!r.ok) throw new Error(`no session (${r.status})`);
-    return r.json();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useReadyAgain(() => setBusy(false));
+  const buy = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try { await openPackCheckout(SOLO.plan); } catch (e) { setError(e.message); setBusy(false); }
   };
+  const button = <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}</button>;
   return (
-    <React.Suspense fallback={<div className="h-12" />}>
-      <SoloPay t={t} lang={lang} currency={CURRENCY} label={label} session={session}
-        onPaying={(claim) => { track("solo_apple_pay", { from }); rememberStartedPayment(claim, SOLO.plan); }}
-        buy={() => openPackCheckout(SOLO.plan)} />
-    </React.Suspense>
+    <div data-solo-pay>
+      <PlanApplePay order={{ plan: SOLO.plan }} from={from}>{(apple) => (apple ? (
+        <>
+          {label && <div className="mb-2.5 flex items-baseline justify-between gap-4">{label}</div>}
+          <div className="pay-pair">{button}{apple}</div>
+        </>
+      ) : label ? (
+        <div className="flex items-center justify-between gap-4"><div className="min-w-0">{label}</div><div className="w-[150px] flex-none">{button}</div></div>
+      ) : button)}</PlanApplePay>
+      {error && <p role="alert" className="mt-3 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>}
+    </div>
   );
 }
 function SoloOffer({ className }) {
@@ -3050,12 +3108,15 @@ const paidBefore = (packs = []) => {
 // Lifetime, straight to Mollie's page, from the window a locked prompt opens.
 // `upgrade`: what it costs whoever paid for packs (useLifetimeQuote), charged
 // by the same rules as /upgrade, to the signed-in email only.
+const lifetimeOrder = () => {
+  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
+  return { plan: "lifetime", ...(known ? { email: known } : {}) };
+};
 async function openLifetimeCheckout(upgrade, email) {
   track("checkout_started", { plan: "lifetime", source: "unlock_window", ...refProps() });
-  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
   const order = upgrade
     ? { action: "upgrade", email, lang, currency: CURRENCY }
-    : { lang, currency: CURRENCY, visitor: visitorId(), plan: "lifetime", ...(getRef() ? { ref: getRef() } : {}), ...(known ? { email: known } : {}), ...(testCode() ? { code: testCode() } : {}) };
+    : { lang, currency: CURRENCY, visitor: visitorId(), ...lifetimeOrder(), ...(getRef() ? { ref: getRef() } : {}), ...(testCode() ? { code: testCode() } : {}) };
   const failed = t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
   const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(order) }).catch(() => { throw new Error(failed); });
   const d = await r.json().catch(() => ({}));
@@ -3119,9 +3180,11 @@ function PromptPacks({ className = "relative z-10 mx-auto max-w-4xl gap-10 px-6 
           <span className="text-[42px] font-bold leading-none tracking-[-0.02em] text-[#F5F5F5]">{eur(pick.price)}</span>
           <span className="text-sm text-[#ABABAB]">{t(`for ${pick.size} prompts`, `pour ${pick.size} prompts`)}</span>
         </div>
-        <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">
-          {busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}
-        </button>
+        <PlanApplePay order={{ plan: pick.id }} from="packs">
+          <button type="button" onClick={buy} disabled={busy} className="flex h-12 w-full items-center justify-center gap-1.5 rounded-[20px] bg-white px-4 text-sm font-semibold text-black transition hover:opacity-90 disabled:opacity-60">
+            {busy ? t("Loading…", "Chargement…") : t("Buy now", "Acheter")}
+          </button>
+        </PlanApplePay>
         {error && <p className="mt-3 text-center text-xs text-red-300">{error}</p>}
       </div>
     </section>
@@ -3759,6 +3822,9 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
       price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
       offers={{ href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
       pay={() => (covered ? window.location.assign("/upgrade") : openLifetimeCheckout(upgrade, email))}
+      beside={(button) => (upgrade
+        ? <UpgradeApplePay email={email} price={upgrade.price} from="unlock_window">{button}</UpgradeApplePay>
+        : <PlanApplePay order={asking || covered || testCode() ? null : lifetimeOrder()} most={priceIn(rises ? PRICE_LIFETIME : lifetimePromptPrice(), CURRENCY)} from="unlock_window">{button}</PlanApplePay>)}
       solo={SOLO_ON_SALE && item.file === SOLO.file ? <PaySolo from="unlock_window" label={<><p className="text-[15px] font-semibold leading-5 tracking-[-0.015em]">{t("Just this prompt", "Juste ce prompt")}</p><p className="text-[14px] leading-5 text-white/75">{t(`${eur(SOLO.price)} once`, `${eur(SOLO.price)} une fois`)}</p></>} /> : null} />
   );
 }
@@ -4838,7 +4904,7 @@ function MoventoPages() {
   // (?paid=), nor on /success, which waits for the access to open.
   const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} lifetime={lifetimeOffer} />;
   const withOffers = (page) => <>{page}{memberOffers}</>;
-  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} solo={SOLO_ON_SALE && !hasPremiumAccess && !ownedPrompts.has(SOLO.file)} />);
+  if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} asking={lifetimeAsk.pending} solo={SOLO_ON_SALE && !hasPremiumAccess && !ownedPrompts.has(SOLO.file)} />);
   if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
   if (isTikTokPage) return withOffers(<TikTokPage />);
   if (isChoosePage) return withOffers(<ChoosePromptsPage hasAccess={hasPremiumAccess && !trialActive} packUpgrade={packUpgrade} />);
@@ -5841,9 +5907,11 @@ function UpgradeOffer({ email }) {
         {quote.subscription?.stops && <div className={row}><dt className="text-white/60">{t("Your subscription", "Ton abonnement")}</dt><dd className="font-medium text-white">{t("stops, nothing more charged", "s'arrête, plus rien de prélevé")}</dd></div>}
         <div className={`${row} pt-4`}><dt className="font-semibold text-white">{t("You pay", "Tu paies")}</dt><dd className="text-2xl font-semibold tracking-tight text-white">{amountTag(quote.price)}</dd></div>
       </dl>
-      <button type="button" onClick={pay} disabled={paying.loading} className="mt-6 flex w-full items-center justify-center rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-white/90 disabled:opacity-60">
-        {paying.loading ? "…" : t(`Go lifetime for ${amountTag(quote.price)}`, `Passer à vie pour ${amountTag(quote.price)}`)}
-      </button>
+      <UpgradeApplePay email={email} price={quote.price} from="upgrade_page" className="mt-6">
+        <button type="button" onClick={pay} disabled={paying.loading} className="flex w-full items-center justify-center rounded-full bg-white px-5 py-3.5 text-sm font-bold text-black transition hover:bg-white/90 disabled:opacity-60">
+          {paying.loading ? "…" : t(`Go lifetime for ${amountTag(quote.price)}`, `Passer à vie pour ${amountTag(quote.price)}`)}
+        </button>
+      </UpgradeApplePay>
       {paying.error && <p role="alert" className="mt-3 text-sm text-red-300">{paying.error}</p>}
       <p className="mt-4 text-xs leading-5 text-white/55">{t("Paid once, secure payment by Mollie. Every prompt, and every one added later, for this email.", "Payé une fois, paiement sécurisé par Mollie. Tous les prompts, et tous ceux à venir, pour cet email.")}{" "}{t("VAT not applicable (art. 293 B of the French tax code).", "TVA non applicable, art. 293 B du CGI.")}</p>
       {other}
@@ -5859,7 +5927,7 @@ function CustomOrderPage() {
     <main className="relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <SiteNav countdown={false} />
       <div className="relative z-10 mx-auto max-w-[1080px] px-5 pb-20 pt-10 sm:px-8 sm:pt-16">
-        {orderId && orderKey ? <CustomOrderStatus id={orderId} k={orderKey} left={params.get("left") === "1"} /> : <CustomOrderForm />}
+        {orderId && orderKey ? <CustomOrderStatus id={orderId} k={orderKey} left={params.get("left") === "1"} wallet={params.get("pay") === "wallet"} /> : <CustomOrderForm />}
       </div>
       <SiteFooter />
     </main>
@@ -5877,7 +5945,45 @@ function CustomOrderForm() {
   const [error, setError] = useState("");
   const [drag, setDrag] = useState(false);
   const fileRef = useRef(null);
+  const draft = useRef(null); // { order, key, sent: the pictures there already }
   useEffect(() => { track("custom_order_viewed"); }, []);
+
+  // The brief as it is now, kept on the server: the same order each time.
+  // `early`: for the Apple Pay button, before anything is ordered.
+  const post = async (body) => {
+    const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(apiError(d, t("Something went wrong. Try again.", "Un souci est survenu. Réessaie.")));
+    return d;
+  };
+  async function save({ early = false, say = () => {} } = {}) {
+    const known = draft.current;
+    const { order, key } = await post({ action: "draft", email: cleanEmail(email), kind, url, brand, notes, ...(early ? { early } : {}), ...(known ? { order: known.order, key: known.key, images: images.length } : {}) });
+    const kept = (draft.current = known || { order, key, sent: [] });
+    for (let n = 0; n < images.length; n++) {
+      if (kept.sent[n] === images[n].id) continue;
+      say(n);
+      await post({ action: "image", order, key, n, data: images[n].data });
+      kept.sent[n] = images[n].id;
+    }
+    kept.sent.length = images.length;
+    return { order, key };
+  }
+  function remember({ order, key }) {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(CUSTOM_ORDERS_KEY) || "[]").filter((o) => o.order !== order);
+      window.localStorage.setItem(CUSTOM_ORDERS_KEY, JSON.stringify([{ order, key, at: Date.now(), what: kind === "brand" ? brand : url }, ...saved].slice(0, 10)));
+      window.localStorage.setItem("movento_lead_email", cleanEmail(email));
+    } catch {}
+    track("custom_order_checkout", { kind, images: images.length, ...refProps() });
+  }
+  // Apple Pay stands beside the button once there is a whole brief to pay for,
+  // and typing has stopped. What was still changed after that goes with the payment.
+  const site = /^\S+\.[^\s.]{2,}$/.test(url.trim());
+  const whole = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail(email)) && notes.trim().length >= 15 && (kind === "brand" ? brand.trim().length >= 2 && (!url.trim() || site) : site);
+  const brief = whole ? JSON.stringify([cleanEmail(email), kind, url.trim(), kind === "brand" ? brand.trim() : "", images.map((i) => i.id)]) : "";
+  const [settled, setSettled] = useState("");
+  useEffect(() => { const timer = setTimeout(() => setSettled(brief), 900); return () => clearTimeout(timer); }, [brief]);
 
   async function addFiles(list) {
     const files = [...(list || [])].filter((f) => /^image\//.test(f.type)).slice(0, CUSTOM_ORDER_MAX_IMAGES - images.length);
@@ -5897,27 +6003,12 @@ function CustomOrderForm() {
     event.preventDefault();
     if (busy) return;
     setError("");
-    const post = async (body) => {
-      const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(apiError(d, t("Something went wrong. Try again.", "Un souci est survenu. Réessaie.")));
-      return d;
-    };
     try {
       setBusy(t("Saving your brief…", "Enregistrement de ta demande…"));
-      const { order, key } = await post({ action: "draft", email: cleanEmail(email), kind, url, brand, notes });
-      for (let n = 0; n < images.length; n++) {
-        setBusy(t(`Sending picture ${n + 1} of ${images.length}…`, `Envoi de l'image ${n + 1} sur ${images.length}…`));
-        await post({ action: "image", order, key, n, data: images[n].data });
-      }
+      const { order, key } = await save({ say: (n) => setBusy(t(`Sending picture ${n + 1} of ${images.length}…`, `Envoi de l'image ${n + 1} sur ${images.length}…`)) });
       setBusy(t("Taking you to the payment…", "Redirection vers le paiement…"));
-      try {
-        const saved = JSON.parse(window.localStorage.getItem(CUSTOM_ORDERS_KEY) || "[]");
-        window.localStorage.setItem(CUSTOM_ORDERS_KEY, JSON.stringify([{ order, key, at: Date.now(), what: kind === "brand" ? brand : url }, ...saved].slice(0, 10)));
-        window.localStorage.setItem("movento_lead_email", cleanEmail(email));
-      } catch {}
       const { checkoutUrl } = await post({ action: "checkout", lang, currency: CURRENCY, order, key, visitor: visitorId(), ref: getRef() || undefined });
-      track("custom_order_checkout", { kind, images: images.length, ...refProps() });
+      remember({ order, key });
       window.location.assign(checkoutUrl);
     } catch (err) {
       setError(err.message);
@@ -6017,10 +6108,14 @@ function CustomOrderForm() {
           <span className="text-[14px] text-white/55">{t(`One prompt, delivered within ${CUSTOM_ORDER_HOURS} h`, `Un prompt, livré en ${CUSTOM_ORDER_HOURS} h maximum`)}</span>
           <span className="text-[30px] font-semibold tracking-[-0.04em] text-white">{eur(CUSTOM_ORDER_PRICE)}</span>
         </div>
-        <button type="submit" disabled={Boolean(busy)} className="mv-chrome-wrap group relative mt-4 flex w-full rounded-full p-[1.5px] transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-70">
+        <ApplePay lang={lang} off={!brief || brief !== settled} basket={`${settled} ${CURRENCY}`} className="mt-4"
+          session={async () => walletSession({ action: "checkout", wallet: true, ...await save({ early: true }) }, 0, "custom-order")}
+          onPaying={async () => { remember(await save()); }}>
+        <button type="submit" disabled={Boolean(busy)} className="mv-chrome-wrap group relative flex w-full rounded-full p-[1.5px] transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-70">
           <span aria-hidden="true" className="mv-chrome-spin" />
           <span className="mv-chrome relative flex h-[52px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold"><span className="relative z-[1]">{busy || t(`Order my prompt — ${eur(CUSTOM_ORDER_PRICE)}`, `Commander mon prompt — ${eur(CUSTOM_ORDER_PRICE)}`)}</span></span>
         </button>
+        </ApplePay>
         {error && <p role="alert" className="mt-3 text-center text-[13px] text-red-300">{error}</p>}
         <p className="mt-3.5 text-center text-[11.5px] leading-5 text-white/55">
           {t("Secure payment by Mollie. If we cannot make your request, you are refunded.", "Paiement sécurisé par Mollie. Si on ne peut pas réaliser ta demande, tu es remboursé.")} <a href="/cgv" className="underline underline-offset-2 hover:text-white/70">{t("Terms", "CGV")}</a>
@@ -6030,7 +6125,7 @@ function CustomOrderForm() {
   );
 }
 
-function CustomOrderStatus({ id, k, left }) {
+function CustomOrderStatus({ id, k, left, wallet = false }) {
   const [state, setState] = useState({ loading: true });
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -6040,7 +6135,7 @@ function CustomOrderStatus({ id, k, left }) {
     let tries = 0;
     const load = async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", order: id, key: k }) });
+        const r = await fetch(`${API_BASE_URL}/api/custom-order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", order: id, key: k, ...(wallet ? { wallet } : {}) }) });
         const d = await r.json().catch(() => ({}));
         if (!alive) return;
         if (!r.ok) { setState({ loading: false, error: apiError(d, t("Order not found.", "Commande introuvable.")) }); return; }
@@ -6054,7 +6149,7 @@ function CustomOrderStatus({ id, k, left }) {
     };
     load();
     return () => { alive = false; };
-  }, [id, k, left]);
+  }, [id, k, left, wallet]);
 
   async function retry() {
     setBusy(true);
@@ -6081,7 +6176,9 @@ function CustomOrderStatus({ id, k, left }) {
           <>
             <h1 className="text-[30px] font-[400] tracking-[-0.04em] text-white">{t("Your payment did not go through", "Ton paiement n'a pas abouti")}</h1>
             <p className="mt-3 text-[15px] leading-7 text-white/55">{t("Your brief and your pictures are kept. You can pay again, with another card if needed.", "Ta demande et tes images sont gardées. Tu peux payer à nouveau, avec une autre carte si besoin.")}</p>
-            <button type="button" onClick={retry} disabled={busy} className="mt-6 inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Pay ${eur(CUSTOM_ORDER_PRICE)}`, `Payer ${eur(CUSTOM_ORDER_PRICE)}`)}</button>
+            <ApplePay lang={lang} basket={`${id} ${CURRENCY}`} className="mt-6" session={() => walletSession({ action: "checkout", wallet: true, order: id, key: k }, 0, "custom-order")} onPaying={() => track("apple_pay", { plan: "custom_order", from: "order_page" })}>
+            <button type="button" onClick={retry} disabled={busy} className="inline-flex h-12 items-center justify-center rounded-full bg-white px-7 text-[15px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Pay ${eur(CUSTOM_ORDER_PRICE)}`, `Payer ${eur(CUSTOM_ORDER_PRICE)}`)}</button>
+            </ApplePay>
             {state.error && <p className="mt-3 text-[13px] text-red-300">{state.error}</p>}
           </>
         )}
@@ -7957,7 +8054,8 @@ function SuccessPage() {
   // checks by itself, every few seconds for half a minute, instead of asking
   // the buyer to press a button and read "not yet".
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    // Apple Pay first says whether it went through.
+    if (typeof window === "undefined" || viaWallet) return;
     // Back after the password was given (see unlock): finish opening the
     // access without asking for the email a second time.
     try {
@@ -7988,7 +8086,7 @@ function SuccessPage() {
     })();
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [viaWallet]);
 
   // `address` lets the Mollie return check pass the email it read from the
   // URL: the state set from it is not visible yet in this render's closure.
@@ -8085,10 +8183,10 @@ function SuccessPage() {
 
   return (
     <main className="relative flex min-h-screen flex-col bg-black text-[#FAFAFA]">
-      {status.ok && upgradeAsk && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
+      {status.ok && upgradeAsk && !viaWallet && <UpgradeDiscoveryScreen onClose={() => { setUpgradeAsk(false); try { setDiscAnswered(Boolean(window.localStorage.getItem(DISCOVERY_KEY))); } catch {} }} />}
       <WinbackOffer />
       {/* The MCP, shown to a new member once their access is open. */}
-      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk} delay={2600} onBought={() => {}} />
+      <MemberOffers email={clean(email)} held={addons} fairUse={fairUse} active={status.ok && !upgradeAsk && !viaWallet} delay={2600} onBought={() => {}} />
       <SiteNav countdown={false} />
 
       {viaWallet === "asking" ? (
@@ -8105,7 +8203,7 @@ function SuccessPage() {
               : t("Your bank did not approve it: nothing was charged and no access was opened. You can try again with the same card or another one.", "Ta banque ne l'a pas validé : rien n'a été prélevé et aucun accès n'a été ouvert. Tu peux réessayer avec la même carte ou une autre.")}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <a href={soloPaid ? "/pricing#solo" : "/pricing"} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
+            <a href={soloPaid ? "/pricing#solo" : upgradeAsk ? "/upgrade" : "/pricing"} className="inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Try again", "Réessayer")}</a>
             {/* The one case where a buyer genuinely did pay and still landed
                 here: the webhook is the record, so point them at a human
                 rather than at the form again. */}
@@ -8993,7 +9091,7 @@ function useStacked() {
   return stacked;
 }
 
-function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
+function PricingPage({ packUpgrade = null, covered = false, asking = false, solo = false }) {
   // Side by side, from the shortest to lifetime. One under the other, the other
   // way round: lifetime first, the year still in the middle.
   const cards = useStacked() ? [...visiblePlans].reverse() : visiblePlans;
@@ -9092,6 +9190,14 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
     track("checkout_started", { plan: plan.id, source, ...refProps() });
     setCheckoutPlan(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" ? (welcomeActive && welcome.until > Date.now() ? { ...plan, price: eur(PRICE_LIFETIME - 10), welcomeToken: welcome.token } : { ...plan, price: eur(PRICE_LIFETIME), welcomeToken: undefined }) : plan);
   }
+
+  // The same for the Apple Pay button of a plan's card; none for lifetime when it
+  // costs this visitor something else than the card says.
+  const prefill = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
+  const orderFor = (id) => {
+    if (id === "lifetime" && (packUpgrade || covered || asking || testCode())) return null;
+    return { plan: id, ...(prefill ? { email: prefill } : {}), ...(id === "lifetime" && noelActive ? { promo: noelKey } : id === "lifetime" && welcomeActive ? { welcome: welcome.token } : {}) };
+  };
 
   // "The longer the term, the less a day costs" had three terms to prove it
   // against. With one offer left there is no comparison to draw, so the line
@@ -9239,7 +9345,7 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
           <PackUpgrade quote={packUpgrade} from="pricing" className={`mx-auto mb-10 w-full ${isSinglePlan ? "max-w-[712px]" : planGridWidth}`} />
           {!page.card && <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }} id="plans" className={`mx-auto grid w-full scroll-mt-28 items-stretch gap-6 ${planGridWidth} ${planGridBase} ${planGridMd} ${planGridLg}`}>
             {cards.map((plan) => (
-              <PlanCard key={plan.id} wide={visiblePlans.length === 3 && plan === visiblePlans[2]} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : isSinglePlan ? { badge: "" } : {}) }} pricingPage featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
+              <PlanCard key={plan.id} wide={visiblePlans.length === 3 && plan === visiblePlans[2]} plan={{ ...plan, ...(plan.id === "lifetime" && noelActive ? noelPlan(plan) : plan.id === "lifetime" && welcomeActive ? { price: eur(PRICE_LIFETIME - 10), billedNote: `Offre bienvenue : −10 € · expire dans ${Math.ceil((welcome.until - welcomeNow) / 1000)} s` } : {}), ...(personal && plan.id === "lifetime" ? { badge: t("Recommended for you", "Recommandé pour toi") } : isSinglePlan ? { badge: "" } : {}) }} pricingPage applePay={orderFor(plan.id)} featured={plan.featured} loading={Boolean(checkoutPlan)} onBuy={(p) => startCheckout(p, fromOnboarding ? `onboarding_${fromOnboarding.pour}` : fromQuiz ? "quiz_result" : "plan_card")} />
             ))}
           </motion.div>}
           {/* Right under the plans: the prompt sold on its own, the prompt packs,

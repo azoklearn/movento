@@ -26,7 +26,7 @@ import { MOLLIE_ADDONS, MOLLIE_PACK_SIZES, MOLLIE_PLAN_MONTHS, UPSELL_ADDONS, ch
 import { priceIn } from "../shared/currency.js";
 import { SOLO } from "../shared/prompt-pricing.js";
 import { pricingVariant } from "../shared/pricing-test.js";
-import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, inVariant, listPrice, localeOf, metadataOf, newClaim, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
+import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, inVariant, listPrice, localeOf, metadataOf, newClaim, openSession, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
 
 export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status"]);
 
@@ -34,13 +34,15 @@ export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status"]);
 // card numbers get tried by the hundred; past a few cards the buyer is sent to
 // Mollie's own page, which has its own defences.
 const WINDOW = 15 * 60;
-const TRIES = { page: 120, card: 8, wallet: 80, status: 200 };
+// A wallet button opens its session when it is about to be seen, several on a
+// page, and phones share their address with many others: a lot more of those.
+const TRIES = { page: 120, card: 8, wallet: 600, status: 300 };
 function addressOf(req) {
   const ip = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   // One household is one IPv6 block, not one address.
   return ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
 }
-async function tooMany(req, action) {
+export async function tooMany(req, action) {
   try {
     const key = `pay:tries:${action}:${addressOf(req)}`;
     const p = Redis.fromEnv().pipeline();
@@ -184,27 +186,26 @@ async function wallet(req, res) {
   const site = siteOf(req);
   const claim = newClaim();
   const customerId = await walletCustomer(visitor);
-  const session = await mollieApi("/sessions", {
-    method: "POST",
-    body: {
-      amount,
-      description: descriptionOf(order, currency, english),
-      lines: [
-        line("digital", descriptionOf({ ...order, addons: [] }, currency, english), price),
-        ...lines.map((l) => line("digital", addonName(l.id, english), l.price)),
-        ...(off > 0 ? [line("discount", english ? "Taken together" : "Prises ensemble", -off)] : []),
-      ],
-      customerId,
-      sequenceType: sequenceOf(order.plan),
-      // The prompt sold on its own is paid from its own page, not from /paiement.
-      redirectUrl: order.plan === SOLO.plan ? `${site}/success?provider=mollie&claim=${claim}&plan=${SOLO.plan}&pay=wallet` : `${site}/paiement?retour=${claim}`,
-      metadata: { ...metadataOf(req, order, { claim, currency }), via: "wallet" },
-      payment: { webhookUrl: `${site}/api/mollie-webhook` },
-    },
-  });
-  if (!session?.clientAccessToken) throw new Error("Mollie returned no session token");
-  await Redis.fromEnv().set(`mollie:claim:${claim}`, { sessionId: session.id, customerId, plan: order.plan }, { ex: 3 * 86400 });
-  return res.json({ token: session.clientAccessToken, claim, total });
+  const solo = order.plan === SOLO.plan;
+  return res.json(await openSession(req, {
+    claim,
+    plan: order.plan,
+    amount,
+    description: descriptionOf(order, currency, english),
+    lines: [
+      line("digital", descriptionOf({ ...order, addons: [] }, currency, english), price),
+      ...lines.map((l) => line("digital", addonName(l.id, english), l.price)),
+      ...(off > 0 ? [line("discount", english ? "Taken together" : "Prises ensemble", -off)] : []),
+    ],
+    customerId,
+    sequenceType: sequenceOf(order.plan),
+    // Paid from a button of the site (`site`), the buyer comes back where Mollie's
+    // own page would have sent them; from /paiement, to /paiement.
+    redirectUrl: solo || req.body?.site === true
+      ? `${site}/success?provider=mollie&claim=${claim}${solo ? `&plan=${SOLO.plan}` : order.knownEmail ? `&email=${encodeURIComponent(order.knownEmail)}` : ""}&pay=wallet`
+      : `${site}/paiement?retour=${claim}`,
+    metadata: metadataOf(req, order, { claim, currency }),
+  }));
 }
 
 // Back from the bank with the claim code. Nothing is granted here: /success

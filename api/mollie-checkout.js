@@ -30,8 +30,12 @@ import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwne
 import { pricingVariant } from "../shared/pricing-test.js";
 import { EUR_USD, priceIn } from "../shared/currency.js";
 import { recordRefCheckout } from "./_refs.js";
-import { ADDON_EN, CLAIM_TTL, amountOf, currencyOf, customerFor, descriptionOf, inEnglish, inVariant, listPrice, localeOf, looksLikeEmail, metadataOf, newClaim, orderOf, sequenceOf, siteOf } from "./_order.js";
-import { PAGE_ACTIONS, paypage } from "./_paypage.js";
+import { ADDON_EN, CLAIM_TTL, amountOf, currencyOf, customerFor, descriptionOf, inEnglish, inVariant, listPrice, localeOf, looksLikeEmail, metadataOf, newClaim, openSession, orderOf, sequenceOf, siteOf } from "./_order.js";
+import { PAGE_ACTIONS, paypage, tooMany } from "./_paypage.js";
+
+// `wallet: true` with an order: the session its Apple Pay button is drawn from
+// (openSession, api/_order.js), instead of a payment on Mollie's page.
+const TOO_MANY = { tooMany: true, error: "Trop d'essais ici. Continue sur la page de paiement de Mollie.", errorEn: "Too many tries here. Continue on Mollie's payment page." };
 
 // The card Mollie keeps for an email: a valid mandate on its customer, left
 // by a payment that stored the card (lifetime, the month, the year). Only a card or
@@ -141,12 +145,17 @@ async function addonsCheckout(req, res, email) {
     const customerId = await customerFor(email);
     const claim = randomBytes(18).toString("base64url");
     const back = `${site}/account?email=${encodeURIComponent(email)}`;
+    const redirectUrl = `${back}&paid=${claim}${addons.includes("mcp") ? "#mcp" : ""}`;
+    if (req.body?.wallet === true) {
+      if (await tooMany(req, "wallet")) return res.status(429).json(TOO_MANY);
+      return res.json(await openSession(req, { claim, plan: "addons", amount: amountIn(amount, currencyOf(req)), description, customerId, sequenceType: "oneoff", redirectUrl, metadata }));
+    }
     const payment = await openPayment(currencyOf(req), (currency) => ({
       amount: amountIn(amount, currency),
       description,
       customerId,
       sequenceType: "oneoff",
-      redirectUrl: `${back}&paid=${claim}${addons.includes("mcp") ? "#mcp" : ""}`,
+      redirectUrl,
       cancelUrl: back,
       webhookUrl: `${site}/api/mollie-webhook`,
       locale: localeOf(req),
@@ -246,19 +255,21 @@ async function upgradeCheckout(req, res, email, { pay }) {
     const customerId = await customerFor(email);
     const claim = randomBytes(18).toString("base64url");
     const money = (n) => `${Number(n).toFixed(2).replace(/\.00$/, "").replace(".", ",")}${currencyOf(req) === "USD" ? " $" : "€"}`;
+    const order = {
+      amount: { currency: currencyOf(req), value: price.toFixed(2) },
+      description: inEnglish(req) ? "Movento — Upgrade to lifetime access" : `Movento — Passage à l'accès à vie${credit ? ` (${money(lifetime)} − ${money(credit)} déjà payés)` : ""}`,
+      customerId,
+      sequenceType: "first",
+      redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}&upgrade=1`,
+      metadata: { plan: "lifetime", claim, base: price.toFixed(2), upgrade: "1", credit: credit.toFixed(2), ...(subscription ? { subscription: subscription.kind || "1" } : {}), email },
+    };
+    if (req.body?.wallet === true) {
+      if (await tooMany(req, "wallet")) return res.status(429).json(TOO_MANY);
+      return res.json(await openSession(req, { ...order, claim, plan: "lifetime", redirectUrl: `${order.redirectUrl}&pay=wallet` }));
+    }
     const payment = await mollieApi("/payments", {
       method: "POST",
-      body: {
-        amount: { currency: currencyOf(req), value: price.toFixed(2) },
-        description: inEnglish(req) ? "Movento — Upgrade to lifetime access" : `Movento — Passage à l'accès à vie${credit ? ` (${money(lifetime)} − ${money(credit)} déjà payés)` : ""}`,
-        customerId,
-        sequenceType: "first",
-        redirectUrl: `${site}/success?provider=mollie&claim=${claim}&email=${encodeURIComponent(email)}&upgrade=1`,
-        cancelUrl: `${site}/upgrade`,
-        webhookUrl: `${site}/api/mollie-webhook`,
-        locale: localeOf(req),
-        metadata: { plan: "lifetime", claim, base: price.toFixed(2), upgrade: "1", credit: credit.toFixed(2), ...(subscription ? { subscription: subscription.kind || "1" } : {}), email },
-      },
+      body: { ...order, cancelUrl: `${site}/upgrade`, webhookUrl: `${site}/api/mollie-webhook`, locale: localeOf(req) },
     });
     await Redis.fromEnv().set(`mollie:claim:${claim}`, { paymentId: payment.id, plan: "lifetime" }, { ex: 60 * 86400 });
     const checkoutUrl = payment?._links?.checkout?.href;

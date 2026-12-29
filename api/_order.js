@@ -8,7 +8,8 @@
 // the request.
 import { createHash, randomBytes } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { VISITOR_RE, abTag } from "./_onboarding-track.js";
+import { VISITOR_RE, abTag, recordAbStart } from "./_onboarding-track.js";
+import { recordRefCheckout } from "./_refs.js";
 import { christmasPromoActive, EMAIL_PROMO, emailPromoActive, MCP_PLANS, SOLO, upsellTotal } from "../shared/prompt-pricing.js";
 import { PRICING_B_MONTHLY, pricingVariant } from "../shared/pricing-test.js";
 import { basket, everyBasket } from "../shared/basket.js";
@@ -204,6 +205,28 @@ export function metadataOf(req, { plan, base, ab, addons, offer, welcome, testCo
   return { plan, claim, base: String(priceIn(base, currency)), ...(ab ? { ab } : {}), ...(plan === SOLO.plan ? { file: SOLO.file } : {}), ...(addons.length ? { addons: addons.join(",") } : {}), ...(offer ? { offer: "winback", offerFrom: offer.from } : {}), ...(welcome ? { welcome: "1" } : {}), ...(testCode ? { testCode: "1" } : {}), ...(emailPromo ? { offer: "noel-email" } : {}), ...(downsell ? { offer: "downsell" } : {}), ...(VISITOR_RE.test(String(req.body?.visitor || "")) ? { visitor: String(req.body.visitor) } : {}), ...(/^[a-z0-9_-]{1,64}$/i.test(String(req.body?.ref || "")) ? { ref: String(req.body.ref).toLowerCase() } : {}), ...(knownEmail ? { email: knownEmail } : {}) };
 }
 
+// Apple Pay and Google Pay on our own pages: Mollie draws their buttons from a
+// session, opened before anyone has clicked, and makes the payment itself from
+// what the session holds. `claim` is the code in its return address.
+export async function openSession(req, { claim, plan, amount, description, lines, customerId, sequenceType, redirectUrl, metadata }) {
+  const session = await mollieApi("/sessions", {
+    method: "POST",
+    body: {
+      amount,
+      description,
+      lines: lines || [{ type: "digital", description, quantity: 1, unitPrice: amount, totalAmount: amount }],
+      customerId,
+      sequenceType,
+      redirectUrl,
+      metadata: { ...metadata, claim, via: "wallet" },
+      payment: { webhookUrl: `${siteOf(req)}/api/mollie-webhook` },
+    },
+  });
+  if (!session?.clientAccessToken) throw new Error("Mollie returned no session token");
+  await Redis.fromEnv().set(`mollie:claim:${claim}`, { sessionId: session.id, customerId, plan }, { ex: 3 * 86400 });
+  return { token: session.clientAccessToken, claim, total: Number(amount.value) };
+}
+
 // The payment behind a claim code. One made with Apple Pay or Google Pay is
 // created by Mollie, not by us: until then the code only knows the session it
 // came from ({ sessionId, customerId }), and the payment is looked for among
@@ -237,6 +260,11 @@ export async function linkSessionPayment(payment) {
   const paid = payment.status === "paid";
   const next = { ...(entry || {}), plan: payment.metadata.plan, paymentId: payment.id, ...(paid ? { paid: true } : {}) };
   await redis.set(`mollie:claim:${claim}`, next, { ex: CLAIM_TTL });
+  // Counted as a checkout started now, not when the button was drawn.
+  if (!entry?.paymentId) {
+    await recordRefCheckout(payment.metadata.ref, payment.metadata.visitor);
+    if (payment.metadata.ab) await recordAbStart(payment.metadata.ab, payment.metadata.visitor);
+  }
   // Bought: this browser's next purchase gets a customer of its own, since
   // this one now carries the buyer's card and email.
   if (paid && payment.metadata.visitor) await redis.del(walletCustomerKey(payment.metadata.visitor)).catch(() => {});
