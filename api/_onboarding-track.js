@@ -291,7 +291,7 @@ async function abCounts(test) {
 export async function abReport() {
   const [price, card, month] = await Promise.all([abCounts(PRICING_TEST.id), abCounts(CARD_TEST.id), abCounts(PAST_PRICING_TEST)]);
   return [
-    { id: PRICING_TEST.id, title: "Prix de l'accès à vie", labels: { A: "à vie 89 € + mensuel 29,99 €", B: "à vie 39 € seul" }, state: pricingTestOn() ? "en cours depuis le 29 décembre, jusqu'au 2 janvier à 2 h" : "terminé", variants: price },
+    { id: PRICING_TEST.id, title: "Prix de l'accès à vie", labels: { A: "à vie 89 € + mensuel 29,99 €", B: "à vie 39 € seul" }, state: pricingTestOn() ? "en cours" : "arrêté le 29 décembre", variants: price },
     { id: CARD_TEST.id, title: "Page de tarifs sur mobile", labels: { A: "page actuelle", B: "carte et tirages" }, state: !CARD_TEST.active ? "arrêté le 23 décembre" : CARD_FOR_ALL ? "la carte pour tous depuis le 22 décembre" : cardTestOn() ? "en cours depuis le 26 décembre" : "commence le 26 décembre à minuit", variants: card },
     { id: PAST_PRICING_TEST, title: "Offres du pricing", labels: { A: "à vie + mensuel", B: "mensuel seul 29,99 €" }, state: "arrêté le 17 décembre", variants: month },
   ];

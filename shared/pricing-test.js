@@ -1,4 +1,4 @@
-// A/B test of the pricing, from 29 Dec 2026 to the end of the holiday offer.
+// A/B test of the pricing, on 29 December 2026.
 //   A: the line-up of shared/prompt-pricing.js (lifetime at 89 €, the month).
 //   B: lifetime alone, at PRICING_B_LIFETIME; no month, and no offer to whoever
 //      leaves (the downsell costs more than that).
@@ -7,12 +7,12 @@
 // checkout charges the price of the variant the id falls in, whatever the page
 // sends, so nobody can pick the other variant's price. A browser without an id
 // (storage blocked) is A on both sides.
-// It ends by itself at `until`, when lifetime goes up for everyone. Turn it off
-// before with active: false: everyone is A again. Change `id` to start a new
-// test with fresh counts and a fresh draw.
+// Stopped on 29 December: everyone is A again, and its figures are kept. Change
+// `id` and set active: true to start a new test with fresh counts and a fresh
+// draw; it ends by itself at `until`, when lifetime goes up for everyone.
 import { LIFETIME_PROMO_END, lifetimePromptPrice } from "./prompt-pricing.js";
 
-export const PRICING_TEST = { id: "p2", active: true, started: "2026-12-29", until: LIFETIME_PROMO_END };
+export const PRICING_TEST = { id: "p2", active: false, started: "2026-12-29", until: LIFETIME_PROMO_END };
 export const PRICING_B_LIFETIME = 39;
 // The test before it, kept for its figures: the month alone at 29.99 € (B),
 // for a few hours on 17 December.
