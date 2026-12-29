@@ -51,7 +51,7 @@
   .pricing-title:lang(en) { font-size: clamp(2rem, 9.3vw, 2.6rem); }
 }
 
-/* The sale's title (LIFETIME_RISES), over its wall of tiles (SaleWall.jsx). */
+/* The sale's title (LIFETIME_RISES), over its band of sites (SiteLoop.jsx). */
 .sale-title {
   /* Its first line's length in ems, in each language: on a phone it fills the
      screen's width. */
@@ -65,22 +65,19 @@
   text-transform: uppercase;
   white-space: nowrap;
   color: #fff;
-  text-shadow: 0 0 0.28em #ff2f7ab3, 0 0 0.8em #ff1c66a6, 0 0 1.9em #b00a4c;
 }
 
 .sale-title:lang(en) { --em: 9.45; }
 
 .sale-off {
   display: block;
-  color: #ffdde9;
+  color: #fff;
 }
 
-/* Its top edge is above the page, its light on the title's middle (--lamp down
-   from that edge). What stands under the canvas is all there is where the wall
-   cannot be drawn: the glow, and a grid of seams. */
-.sale-wall {
+/* The band's canvas. Its top edge is above the page, and the title's middle is
+   --lamp down from that edge. */
+.site-loop {
   --lamp: 320px;
-  --cell: 60px;
   position: absolute;
   z-index: -1;
   top: calc(50% - var(--lamp));
@@ -91,18 +88,7 @@
   pointer-events: none;
 }
 
-.sale-wall::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse min(46vw, 560px) 128px at 50% var(--lamp), #ff1b5cd9, #a90b3c80 45%, transparent),
-    linear-gradient(90deg, #ff6f9a59 1px, transparent 1px) calc(50% + var(--cell) / 2) 0 / var(--cell) 100%,
-    linear-gradient(#ff6f9a59 1px, transparent 1px) 0 calc(var(--lamp) + var(--cell) / 2) / 100% var(--cell);
-  mask-image: radial-gradient(ellipse 60% 46% at 50% var(--lamp), #000 24%, transparent);
-}
-
-.sale-wall canvas {
+.site-loop canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -110,13 +96,13 @@
   opacity: 0;
 }
 
-.sale-wall canvas[data-on] {
+.site-loop canvas[data-on] {
   opacity: 1;
   transition: opacity 0.7s;
 }
 
 @media (min-width: 640px) {
-  .sale-wall { --lamp: 420px; --cell: 84px; height: 860px; }
+  .site-loop { --lamp: 420px; height: 860px; }
 }
 
 /* What was added lately, in the list of a plan: a thin ring and its word, cut
@@ -151,7 +137,7 @@
 }
 
 @media (forced-colors: active) {
-  .pricing-infinity, .sale-wall { display: none; }
+  .pricing-infinity, .site-loop { display: none; }
   .pricing-title-accent, .new-pill { color: CanvasText; }
 }
 
@@ -604,7 +590,25 @@ video::-webkit-media-controls-start-playback-button {
   .mv-glow-blob { animation: none; }
 }
 
-/* The hero's "Voir les prompts" button: a chrome pill. A light ring turns around it and a
+/* The hero's "Voir les prompts" button: plain white, and its black dot opens up
+   under the pointer until it fills it. */
+.mv-door {
+  position: relative; display: inline-flex; align-items: center; gap: 18px; height: 58px; padding: 0 7px 0 28px;
+  border-radius: 99px; overflow: hidden; isolation: isolate; background: #fff; color: #0a0a0b;
+  font-size: 16.5px; font-weight: 560; letter-spacing: -0.02em; transition: color .45s, transform .3s;
+}
+.mv-door:active { transform: scale(.98); }
+.mv-door-arrow { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: #fff; }
+.mv-door-arrow::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: #0a0a0b; transition: transform .65s cubic-bezier(.2,.8,.2,1); }
+.mv-door-arrow svg { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+@media (hover: hover) {
+  .mv-door:hover { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
+  .mv-door:hover .mv-door-arrow::before { transform: scale(11); }
+  .mv-door:hover .mv-door-arrow svg { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) { .mv-door, .mv-door * , .mv-door-arrow::before { transition: none; } }
+
+/* A chrome pill, for the custom prompt's buttons. A light ring turns around it and a
    sheen sweeps across every few seconds; both stop under reduced motion. */
 .mv-chrome-wrap { isolation: isolate; overflow: hidden; background: rgba(255,255,255,.35); box-shadow: 0 18px 44px -16px rgba(194,91,245,.9), 0 6px 22px -10px rgba(255,255,255,.35); }
 .mv-chrome-spin { position: absolute; inset: -150%; z-index: -1; background: conic-gradient(from 0deg, #ffffff, #8d93a0, #f4e9ff, #C25BF5, #ffffff, #7c818c, #ffffff); animation: mv-chrome-turn 4s linear infinite; }

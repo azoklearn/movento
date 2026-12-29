@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { MoventoLoader, MoventoLogo } from "./brand.jsx";
 import ChromeRibbons from "./ChromeRibbons.jsx";
 import PricingInfinity from "./PricingInfinity.jsx";
-import SaleWall from "./SaleWall.jsx";
+import SiteLoop from "./SiteLoop.jsx";
 import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
 import UnlockWindow from "./UnlockWindow.jsx";
 import PromptSheet from "./PromptSheet.jsx";
@@ -6943,12 +6943,9 @@ function LandingHero() {
           </motion.p>
           <motion.div {...rise(0.24)} className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
             {/* One door: the prompts. */}
-            <a href="#prompts" onClick={() => track("hero_cta_gallery")} data-hero-prompts className="mv-chrome-wrap group relative inline-flex rounded-full p-[1.5px] transition duration-300 hover:-translate-y-0.5 active:scale-[0.97]">
-              <span aria-hidden="true" className="mv-chrome-spin" />
-              <span className="mv-chrome relative inline-flex h-12 items-center gap-3 rounded-full pl-6 pr-1.5 text-[15px] font-semibold">
-                <span className="relative z-[1]">{t("See the prompts", "Voir les prompts")}</span>
-                <span className="relative z-[1] grid h-9 w-9 place-items-center rounded-full bg-[#0b0b0d] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"><Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" /></span>
-              </span>
+            <a href="#prompts" onClick={() => track("hero_cta_gallery")} data-hero-prompts className="mv-door group">
+              <span className="mv-door-word">{t("See the prompts", "Voir les prompts")}</span>
+              <span className="mv-door-arrow"><Icon name="arrow" className="h-[18px] w-[18px]" /></span>
             </a>
           </motion.div>
           {/* The tools the prompts are written for. */}
@@ -9185,7 +9182,7 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
               {t("Your result", "Ton résultat")}
             </span>
           ) : LIFETIME_RISES ? null : (
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
+          <span className="hidden items-center gap-2 sm:inline-flex rounded-full border border-white/10 bg-white/[0.04] py-1 pl-3 pr-3.5 text-[12.5px] font-medium text-white/80">
             <span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/70" /><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" /></span>
             {LIFETIME_RISES
               ? <>{t("Christmas offer", "Promo de Noël")} <span className="text-white/55">·</span> <span className="font-semibold text-white">{eur(PRICE_LIFETIME)}</span> {t(`lifetime access`, `l'accès à vie`)}<span className="hidden sm:inline">{t(", paid once", ", payé une fois")} <span className="text-white/55">·</span> {t(`${eur(PRICE_LIFETIME_STANDARD)} from 2 Jan.`, `${eur(PRICE_LIFETIME_STANDARD)} à partir du 2 janvier`)} <span className="text-white/55">·</span> <span className="text-white/60">{t("ends in", "fin dans")} <PromoTimeLeftInline end={LIFETIME_PROMO_END} /></span></span></>
@@ -9197,13 +9194,13 @@ function PricingPage({ packUpgrade = null, covered = false, solo = false }) {
           </span>
           )}
           {sale ? (
-          <h1 className="sale-title mt-6 sm:mt-7">
-            <SaleWall />
+          <h1 className="sale-title mt-[132px] sm:mt-7">
+            <SiteLoop />
             {t("Unlimited access", "Accès illimité")} <span className="sale-off">{t(`${eur(PRICE_LIFETIME)} for life`, `${eur(PRICE_LIFETIME)} à vie`)}</span>
           </h1>
           ) : (
-          <h1 className={`pricing-title mt-4 sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[470] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
-            <PricingInfinity />
+          <h1 className={`pricing-title ${personal ? "mt-4" : "mt-[132px]"} sm:mt-7 ${fromOnboarding ? "text-[clamp(2.2rem,5.6vw,4.4rem)]" : "text-[clamp(2.6rem,6.6vw,5.8rem)]"} font-[470] leading-[0.98] tracking-[-0.055em] text-[#FAFAFA]`}>
+            {personal ? <PricingInfinity /> : <SiteLoop />}
             {/* Nothing to choose between with one offer on sale, so the
                 headline stops asking and states what is being sold. */}
             {!MONTH_ONLY && fromOnboarding?.pour === "shop"
