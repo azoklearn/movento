@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md",
+    "title": "Aïe — Chilli Crisp You Cut With Your Mouse",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/aie/preview.mp4",
+    "tags": [
+      "Slice It With the Pointer",
+      "Letters Filled by Falling Chillies",
+      "A Screen That Sweats"
+    ]
+  },
+  {
     "file": "Volubile_Talking_Loudspeakers_In_Bloom.md",
     "title": "Volubile — Talking Loudspeakers in Bloom",
     "category": "Agency",

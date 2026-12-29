@@ -396,7 +396,7 @@ The four winters are a radio group with arrow keys, the engraving a labelled fie
 
 ## 16. Before the first picture
 
-Compile, then draw one full frame, switch included, before the loading screen goes away. If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
+Compile, then draw one full frame, switch included, and wait until the graphics card has finished it (`fenceSync`, then ask `clientWaitSync` every 25 ms; otherwise the first visit freezes for half a second) before the loading screen goes away. If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
 
 **`js/pace.js`**
 

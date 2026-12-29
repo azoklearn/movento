@@ -14,6 +14,7 @@ import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
 import { PRICING_B_LIFETIME, PRICING_TEST, lifetimePriceFor, pricingTestOn, pricingVariant } from "../shared/pricing-test.js";
 import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
+import { VOTE_OTHER, VOTE_QUESTIONS, voteChoice } from "../shared/vote.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
 import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, OFF_SALE, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
@@ -31,6 +32,7 @@ const AdminOnboarding = React.lazy(() => import("./AdminOnboarding.jsx"));
 const PricingCard = React.lazy(() => import("./PricingCard.jsx"));
 const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
 // Paying here rather than on Mollie's page (/paiement).
+const Vote = React.lazy(() => import("./Vote.jsx"));
 const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
 import { ApplePay } from "./ApplePay.jsx";
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
@@ -182,6 +184,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Aïe — Chilli Crisp You Cut With Your Mouse", category: "E-commerce", type: "Landing", file: "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md", demo: "https://galerie-movento.vercel.app/aie/", preview: "https://movento.dev/prompt-assets/aie/preview.mp4", tags: ["Slice It With the Pointer", "Letters Filled by Falling Chillies", "A Screen That Sweats"], gradient: "from-[#7fd0e6] via-[#f7ab00] to-[#d2211b]" },
   { title: "Volubile — Talking Loudspeakers in Bloom", category: "Agency", type: "Landing", file: "Volubile_Talking_Loudspeakers_In_Bloom.md", demo: "https://galerie-movento.vercel.app/volubile/", preview: "https://movento.dev/prompt-assets/volubile/preview.mp4", tags: ["Growing 3D Flowers", "A Day in One Scroll", "Speakers That Answer"], gradient: "from-[#1c56c8] via-[#f2541b] to-[#ff6fc0]" },
   { title: "Verglas — Ice Keyboard You Can Type On", category: "E-commerce", type: "Landing", file: "Verglas_Ice_Keyboard_You_Can_Type_On.md", demo: "https://galerie-movento.vercel.app/verglas/", preview: "https://movento.dev/prompt-assets/verglas/preview.mp4", tags: ["Your Keyboard Plays It", "Words Under the Ice", "Exploded Switch"], gradient: "from-[#05090f] via-[#3f9fd8] to-[#e9f6ff]" },
   { title: "Pfff — Burst the Crisp Bag", category: "E-commerce", type: "Landing", file: "Pfff_Burst_The_Crisp_Bag.md", demo: "https://galerie-movento.vercel.app/pfff/", preview: "https://movento.dev/prompt-assets/pfff/preview.mp4", tags: ["Press-to-Burst 3D Bag", "Foil Balloon Letters", "X-Ray Window"], gradient: "from-[#2453f5] via-[#ffd23c] to-[#ea2a1c]" },
@@ -618,6 +621,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md",
   "Volubile_Talking_Loudspeakers_In_Bloom.md",
   "Verglas_Ice_Keyboard_You_Can_Type_On.md",
   "Pfff_Burst_The_Crisp_Bag.md",
@@ -1341,6 +1345,8 @@ const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 const FEATURE_FAIR_USE = t(`${FAIR_USE_DAILY_COPIES} prompts of your choice a day`, `${FAIR_USE_DAILY_COPIES} prompts au choix par jour`);
 const FEATURE_UNLIMITED = t("Unlimited prompts access", "Accès illimité aux prompts");
 const FEATURE_CLIENT_WORK = t("For personal & client work", "Pour tes projets perso & clients");
+// Lifetime only: its weight in the weekly vote (shared/vote.js, api/vote.js).
+const FEATURE_VOTE = t("Your vote for the next prompts counts double", "Ton vote compte double pour choisir les prochains prompts");
 const CATALOGUE_FEATURES = [
   FEATURE_UNLIMITED,
   FEATURE_APPS,
@@ -1355,7 +1361,7 @@ const CATALOGUE_FEATURES = [
 ];
 // How a feature row is marked on the card: a "new" tag on what was added
 // lately, bold on the line a buyer is looking for before paying.
-const NEW_FEATURES = new Set([FEATURE_APPS, FEATURE_BACKGROUNDS, FEATURE_MCP]);
+const NEW_FEATURES = new Set([FEATURE_VOTE, FEATURE_APPS, FEATURE_BACKGROUNDS, FEATURE_MCP]);
 // What lifetime + options holds beyond the catalogue, written as rows of the
 // card like everything else it includes (the four options of ADDONS, granted
 // with it; keep the wording in step with them).
@@ -1367,7 +1373,7 @@ const PLUS_FEATURES = [
   t("Freelance kit: quote, contract, messages", "Kit freelance : devis, contrat, messages"),
   t("Agency licence: you + 4 teammates", "Licence agence : toi + 4 personnes"),
 ];
-const STRONG_FEATURES = new Set([FEATURE_CLIENT_WORK, ...PLUS_FEATURES]);
+const STRONG_FEATURES = new Set([FEATURE_VOTE, FEATURE_CLIENT_WORK, ...PLUS_FEATURES]);
 
 // The subscriptions renew, so they can be stopped. Lifetime is paid once and
 // has nothing to cancel, which is why it does not share this list.
@@ -1511,8 +1517,9 @@ const plans = [
     badge: CHRISTMAS_PROMO ? t("Recommended", "Recommandé") : BLACK_FRIDAY ? "Black Friday" : t("Best value", "Le plus avantageux"),
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
-    // Its two extras go after support and the ebook, as the last rows.
-    features: CATALOGUE_FEATURES,
+    // Its two extras go after support and the ebook, as the last rows. The
+    // double vote comes second: no other plan has it.
+    features: [CATALOGUE_FEATURES[0], FEATURE_VOTE, ...CATALOGUE_FEATURES.slice(1)],
     extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts before everyone else", "Accès anticipé aux nouveaux prompts avant tout le monde")],
     // Stated plainly rather than buried in the list above. The descriptions the
     // card used to carry are gone: they were most of its height, and beside
@@ -4925,6 +4932,7 @@ function MoventoPages() {
       </React.Suspense>
     );
   }
+  if (legalPath === "/vote") return withOffers(<VotePage known={knownMember} />);
   if (isBackgroundsPage) return withOffers(<BackgroundsPage hasAccess={hasPremiumAccess} />);
   if (isKitPage) return withOffers(<KitPage />);
   if (isTeamPage) return withOffers(<TeamPage />);
@@ -5068,6 +5076,7 @@ function MoventoPages() {
             on a mouse). Stacked on a phone. */}
         {/* The gallery's own title, like a section of a magazine: an eyebrow,
             a light title in two tones, the count on the right. */}
+        {!query && <VoteLine from="gallery" className="mx-1 mb-8 sm:mb-4" />}
         <div data-gallery-head className="mb-4 mt-1 flex flex-col gap-4 px-1 sm:mb-9 sm:mt-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-[clamp(2rem,4.6vw,3.7rem)] font-[380] leading-[1] tracking-[-0.05em] text-[#FAFAFA]">
@@ -6923,9 +6932,10 @@ function EbookCard({ className = "" }) {
 // search sends the visitor to the gallery with ?q= set.
 const NAV_PRIMARY = () => [
   { href: "/prompts", label: "Prompts", match: (p) => p === "/" || p === "/prompts" || p.startsWith("/prompt/") },
+  { href: "/vote", label: t("Vote", "Vote") },
   { href: "/backgrounds", label: "Backgrounds" },
   { href: "/tiktok", label: "TikTok" },
-  { href: "/prompt-sur-mesure", label: t("Made to order", "Sur mesure") },
+  { wide: "max-xl:hidden", href: "/prompt-sur-mesure", label: t("Made to order", "Sur mesure") },
 ];
 const NAV_SECONDARY = () => [
   { href: "/pricing", label: t("Pricing", "Tarifs") },
@@ -6988,7 +6998,7 @@ const DropDot = () => (
 );
 // The countdown, floating under the bar on every page: it stays on screen at
 // the top of the home page, down the gallery and across the site.
-const NO_DROP_OVERLAY = new Set(["/commencer", "/success", "/admin", "/subscription", "/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
+const NO_DROP_OVERLAY = new Set(["/vote", "/commencer", "/success", "/admin", "/subscription", "/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 function NextDropOverlay({ path }) {
   const { h, m, s } = useNextDrop();
   // Shown at the top of the page only: once the reader scrolls it fades out,
@@ -7686,7 +7696,7 @@ function SiteNav({ query, setQuery, searchLabel, countdown = true }) {
         <a href="/" className={`flex h-11 flex-none items-center transition hover:opacity-85 ${searchOpen ? "max-sm:hidden" : ""}`} aria-label="Movento"><Logo /></a>
         <nav className="hidden items-center gap-1 md:flex" aria-label={t("Sections", "Sections")}>
           {NAV_PRIMARY().map((link) => (
-            <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
+            <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`${link.wide || ""} whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
               {link.label}
             </a>
           ))}
@@ -7695,12 +7705,12 @@ function SiteNav({ query, setQuery, searchLabel, countdown = true }) {
         <div className={`ml-auto flex items-center gap-1 ${searchOpen ? "max-sm:min-w-0 max-sm:flex-1" : ""}`}>
           <nav className="hidden items-center gap-1 lg:flex" aria-label={t("Pricing and account", "Tarifs et compte")}>
             {NAV_SECONDARY().map((link) => (
-              <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
+              <a key={link.href} href={link.href} aria-current={isActive(link) ? "page" : undefined} className={`${link.wide || ""} whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-[450] tracking-[-0.01em] transition ${isActive(link) ? "bg-white/[0.06] text-[#FAFAFA] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]" : "text-white/55 hover:text-[#FAFAFA]"}`}>
                 {link.label}
               </a>
             ))}
             {getStoredAccessEmail() && (
-              <button type="button" onClick={signOut} className="rounded-full px-3 py-1.5 text-[14px] font-[450] text-white/55 transition hover:text-[#FAFAFA]">{t("Sign out", "Se déconnecter")}</button>
+              <button type="button" onClick={signOut} className="whitespace-nowrap rounded-full px-3 py-1.5 text-[14px] font-[450] text-white/55 transition hover:text-[#FAFAFA]">{t("Sign out", "Se déconnecter")}</button>
             )}
           </nav>
           {member && !searchOpen && (
@@ -7907,6 +7917,43 @@ function BackgroundTile({ clip, hasAccess }) {
 // gallery's own order (newest first), each linked back to its prompt. The list
 // is built from the markdown at build time (scripts/backgrounds.mjs); only
 // prompts that are on sale contribute.
+// The weekly vote: what the next prompt will be (src/Vote.jsx).
+function VotePage({ known }) {
+  return (
+    <main className="min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
+      <SiteNav />
+      <React.Suspense fallback={<div className="min-h-[90vh]" />}>
+        <Vote t={t} lang={lang} Icon={Icon} apiBase={API_BASE_URL} apiError={apiError} track={track} visitor={visitorId} known={known} lifetimePrice={eur(PRICE_LIFETIME)} />
+      </React.Suspense>
+      <SiteFooter />
+    </main>
+  );
+}
+
+// The way to it, over the gallery and under the plans: a line of its own, with
+// stills of what can be asked for changing in front.
+const VOTE_SHOTS = ["drink", "restaurant", "car", "fashion", "gym", "beauty"].map((id) => voteChoice("for", id).shot);
+function VoteLine({ from, className = "" }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (STILLS_ONLY) return undefined;
+    const id = window.setInterval(() => { if (!document.hidden) setAt((n) => (n + 1) % VOTE_SHOTS.length); }, 2600);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <a href="/vote" data-vote-line onClick={() => track("vote_line_clicked", { from })} className={`group flex items-center gap-3.5 border-y border-white/12 py-4 sm:gap-6 sm:py-5 ${className}`}>
+      <span aria-hidden="true" className="relative block aspect-[16/11] w-[72px] flex-none overflow-hidden rounded-[10px] bg-white/[0.06] sm:w-[112px] sm:rounded-[12px]">
+        {VOTE_SHOTS.map((shot, i) => (i === at || i === (at + 1) % VOTE_SHOTS.length || i === (at + VOTE_SHOTS.length - 1) % VOTE_SHOTS.length ? <img key={shot} src={`/posters/${shot}.webp`} alt="" width="640" height="400" decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i === at ? "opacity-100" : "opacity-0"}`} /> : null))}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16.5px] font-medium leading-[1.2] tracking-[-0.025em] text-[#F5F5F5] [text-wrap:balance] sm:text-[21px]">{t("You choose next week's prompt", "Tu choisis le prompt de la semaine prochaine")}</span>
+        <span className="mt-1 block text-[14px] leading-5 text-white/60 sm:text-[15.5px]">{t("With lifetime access, your vote counts double.", "Avec l'accès à vie, ton vote compte double.")}</span>
+      </span>
+      <span className="inline-flex h-11 flex-none items-center justify-center rounded-full px-5 text-[15px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)] transition group-hover:bg-white group-hover:text-black sm:h-12 sm:px-7">{t("Vote", "Voter")}</span>
+    </a>
+  );
+}
+
 function BackgroundsPage({ hasAccess }) {
   const [query, setQuery] = useState("");
   const clips = useMemo(() => {
@@ -8674,7 +8721,7 @@ const PAYMENT_PROVIDER = (() => {
 // in three short columns, and the legal line under a hairline.
 function SiteFooter({ className = "" }) {
   const columns = [
-    [t("Product", "Produit"), [["/#prompts", t("Prompts", "Prompts")], ["/backgrounds", "Backgrounds"], ["/pricing", t("Pricing", "Tarifs")], ["/prompt-sur-mesure", t("Made-to-order prompt", "Prompt sur mesure")], ["/tiktok", t("Monetize TikTok", "Monétise TikTok")]]],
+    [t("Product", "Produit"), [["/#prompts", t("Prompts", "Prompts")], ["/vote", t("Vote for the next one", "Vote pour le prochain")], ["/backgrounds", "Backgrounds"], ["/pricing", t("Pricing", "Tarifs")], ["/prompt-sur-mesure", t("Made-to-order prompt", "Prompt sur mesure")], ["/tiktok", t("Monetize TikTok", "Monétise TikTok")]]],
     [t("Guides", "Guides"), lang === "fr"
       ? [["/fr/prompt-site-web-3d", "Site web 3D"], ["/fr/site-web-anime-au-scroll", "Site animé au scroll"], ["/fr/prompt-landing-page", "Landing page"], ["/fr/prompt-site-e-commerce", "Site e-commerce"], ["/fr/prompt-lovable", "Prompts Lovable"], ["/fr/", "Tous les guides"]]
       : [["/en/3d-website-prompts", "3D websites"], ["/en/scroll-animation-website-prompts", "Scroll animation"], ["/en/landing-page-prompts", "Landing pages"], ["/en/ecommerce-website-prompts", "E-commerce"], ["/en/lovable-prompts", "Lovable prompts"], ["/en/", "All guides"]]],
@@ -9352,6 +9399,7 @@ function PricingPage({ packUpgrade = null, covered = false, asking = false, solo
               then the prompt made to order. Packs only sell on Mollie, the only checkout they exist on. */}
           {!page.card && solo && <SoloOffer className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
           {!page.card && packsOnSale && <PromptPacks className="mx-auto mt-20 w-full max-w-[712px] gap-8 md:mt-24 md:grid-cols-2 md:gap-10" />}
+          {!page.card && <VoteLine from="pricing" className={`mx-auto mt-10 w-full ${packsOnSale || isSinglePlan ? "max-w-[712px]" : planGridWidth}`} />}
           {/* The prompt made to order (/prompt-sur-mesure), for a visitor
               with one precise site in mind. */}
           <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_pricing")} className={`group mx-auto mt-10 flex w-full flex-col items-start gap-5 border-y border-white/12 py-6 sm:flex-row sm:items-center sm:gap-10 ${packsOnSale || isSinglePlan ? "max-w-[712px]" : planGridWidth}`}>
@@ -9545,6 +9593,49 @@ function AdminCustomPrompts({ token }) {
             ))}
           </ul>
         </div>
+      )}
+    </section>
+  );
+}
+
+// The weekly vote, week by week: what is asked for, and what people wrote.
+function AdminVotes({ token }) {
+  const [state, setState] = useState({ weeks: null, error: "" });
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API_BASE_URL}/api/vote?admin=1`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok || !Array.isArray(d.weeks)) throw new Error(d.error || "Lecture impossible."); setState({ weeks: d.weeks, error: "" }); })
+      .catch((e) => setState({ weeks: null, error: e.message }));
+  }, [token]);
+  const week = state.weeks?.[at];
+  const day = (ms) => new Date(ms).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short" });
+  return (
+    <section data-admin-votes className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-[#FAFAFA]">Vote de la semaine</h2>
+        {state.weeks?.length > 1 && (
+          <select value={at} onChange={(e) => setAt(Number(e.target.value))} aria-label="Semaine" className="rounded-lg border border-white/10 bg-black px-2 py-1 text-xs text-white">
+            {state.weeks.map((w, i) => <option key={w.id} value={i}>{i === 0 ? "En cours" : `${day(w.from)} au ${day(w.to - 1)}`}</option>)}
+          </select>
+        )}
+      </div>
+      {state.error ? <p className="mt-3 text-sm text-red-300">{state.error}</p> : !week ? <p className="mt-3 text-sm text-white/40">Chargement…</p> : (
+        <>
+          <p className="mt-1 text-sm text-white/55">{day(week.from)} au {day(week.to - 1)} · {week.voters} votant{week.voters > 1 ? "s" : ""}, {week.votes} voix, dont {week.lifetimes} accès à vie comptés double</p>
+          <div className="mt-4 grid gap-6 md:grid-cols-3">
+            {VOTE_QUESTIONS.map((q) => (
+              <div key={q.id}>
+                <h3 className="text-sm font-semibold text-white">{q.ask[1]}</h3>
+                <ul className="mt-2 space-y-1.5 text-sm text-white/70">
+                  {week.questions[q.id].ranked.filter((x) => x.votes).map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.id === VOTE_OTHER ? "Autre" : voteChoice(q.id, x.id)?.fr}</span><span className="tabular-nums">{x.votes} · {x.share} %</span></li>)}
+                  {!week.voters && <li className="text-white/40">Aucun vote.</li>}
+                </ul>
+                {week.questions[q.id].written.length > 0 && <p className="mt-2.5 text-sm leading-6 text-white/55 [overflow-wrap:anywhere]">Écrit : {week.questions[q.id].written.map((w) => `« ${w.text} »${w.votes > 1 ? ` (${w.votes})` : ""}`).join(", ")}</p>}
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </section>
   );
@@ -10239,6 +10330,7 @@ function AdminLeadsPage() {
         {state.error && <div className="mt-6 rounded-2xl border border-red-400/25 bg-red-400/[0.08] p-4 text-sm text-red-300">{state.error}</div>}
 
         <React.Suspense fallback={null}><AdminRefs token={token} base={API_BASE_URL} /></React.Suspense>
+        <AdminVotes token={token} />
         <AdminOverview token={token} />
         <React.Suspense fallback={null}><AdminOnboarding token={token} base={API_BASE_URL} /></React.Suspense>
         <React.Suspense fallback={null}><AdminJourney token={token} base={API_BASE_URL} /></React.Suspense>
