@@ -9,7 +9,7 @@
 // is counted twice, and the totals are always added up from the ballots.
 import { createHash } from "node:crypto";
 import { Redis } from "@upstash/redis";
-import { cleanOther, previousVoteWeek, VOTE_OTHER, VOTE_QUESTIONS, VOTE_WEIGHT_LIFETIME, voteChoice, voteWeek } from "../shared/vote.js";
+import { cleanOther, previousVoteWeek, VOTE_OTHER, VOTE_QUESTIONS, voteChoice, voteWeek } from "../shared/vote.js";
 import { getMembershipInfo, LIFETIME_PLANS, redisGetAccessRecord, redisIsBlocked } from "./_shared.js";
 
 const KEEP_SECONDS = 365 * 86400;
@@ -54,9 +54,9 @@ export async function readBallots(week) {
 }
 
 /** A ballot, written over the one this voter had. */
-export async function writeBallot(week, voter, answers, weight) {
+export async function writeBallot(week, voter, answers) {
   const redis = Redis.fromEnv();
-  await redis.hset(keyOf(week), { [voter]: JSON.stringify({ ...answers, w: weight, at: Date.now() }) });
+  await redis.hset(keyOf(week), { [voter]: JSON.stringify({ ...answers, at: Date.now() }) });
   await redis.expire(keyOf(week), KEEP_SECONDS);
 }
 export const dropBallot = (week, voter) => Redis.fromEnv().hdel(keyOf(week), voter);
@@ -70,7 +70,7 @@ export async function mayOpenBallot(week, ip) {
   return n <= BALLOTS_PER_IP;
 }
 
-/** What the ballots add up to: voters, votes, and each question from the most asked for. */
+/** What the ballots add up to: the voters, and each question from the most asked for. */
 export function tally(ballots) {
   const list = [...ballots.values()];
   const questions = {};
@@ -79,10 +79,9 @@ export function tally(ballots) {
     const written = new Map();
     for (const b of list) {
       if (!(b[q.id] in votes)) continue; // a choice taken off since
-      const w = b.w === VOTE_WEIGHT_LIFETIME ? VOTE_WEIGHT_LIFETIME : 1;
-      votes[b[q.id]] += w;
+      votes[b[q.id]] += 1;
       const text = b[q.id] === VOTE_OTHER ? cleanOther(b.other?.[q.id]) : "";
-      if (text) { const same = text.toLowerCase(); const had = written.get(same); written.set(same, { text: had?.text || text, votes: (had?.votes || 0) + w }); }
+      if (text) { const same = text.toLowerCase(); const had = written.get(same); written.set(same, { text: had?.text || text, votes: (had?.votes || 0) + 1 }); }
     }
     const total = Object.values(votes).reduce((a, n) => a + n, 0);
     questions[q.id] = {
@@ -91,7 +90,7 @@ export function tally(ballots) {
       written: [...written.values()].sort((a, b) => b.votes - a.votes),
     };
   }
-  return { voters: list.length, votes: list.reduce((a, b) => a + (b.w === VOTE_WEIGHT_LIFETIME ? VOTE_WEIGHT_LIFETIME : 1), 0), lifetimes: list.filter((b) => b.w === VOTE_WEIGHT_LIFETIME).length, questions };
+  return { voters: list.length, questions };
 }
 
 // The single idea most asked for: a choice of the list, or something several
@@ -111,7 +110,7 @@ export function votesText(result, week, { over = false } = {}) {
   if (!result.voters) return `${title}\n\nAucun vote${over ? "" : " pour le moment"}.`;
   const s = (n) => (n > 1 ? "s" : "");
   const top = Object.fromEntries(VOTE_QUESTIONS.map((q) => [q.id, ((won) => won.text || labelOf(q.id, won.id))(leader(result.questions[q.id]))]));
-  const lines = [title, `${result.voters} votant${s(result.voters)}, ${result.votes} voix${result.lifetimes ? ` (${result.lifetimes} accès à vie, comptés double)` : ""}`, "", `${over ? "Gagnant" : "En tête"} : ${top.site}, pour ${top.for}, avec ${top.with}`];
+  const lines = [title, `${result.voters} votant${s(result.voters)}`, "", `${over ? "Gagnant" : "En tête"} : ${top.site}, pour ${top.for}, avec ${top.with}`];
   for (const q of VOTE_QUESTIONS) {
     const { ranked, written } = result.questions[q.id];
     lines.push("", q.ask[1], ...ranked.filter((r) => r.votes).slice(0, 5).map((r) => `• ${labelOf(q.id, r.id)} : ${r.votes} (${r.share} %)`));

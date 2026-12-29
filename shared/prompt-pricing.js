@@ -84,3 +84,9 @@ export const EMAIL_PROMO = {
   until: Date.parse("2026-12-26T00:00:00+01:00"),
 };
 export const emailPromoActive = (now = Date.now()) => now < EMAIL_PROMO.until;
+
+// Lifetime access comes with one prompt made to order a month: its holder says
+// what site they want, and its prompt is written by hand and delivered on
+// /sur-mesure within this many days (api/_custom.js). A month runs from one
+// request to the next; what is not asked for is not added up.
+export const LIFETIME_PROMPT_DAYS = 7;

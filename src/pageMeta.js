@@ -13,7 +13,7 @@ const PAGES = {
   },
   "/vote": {
     t: ["Vote for the next prompt — Movento", "Vote pour le prochain prompt — Movento"],
-    d: ["Each week you choose the site we release next: what kind, for which business, with what in it. With lifetime access, your vote counts double.", "Chaque semaine, tu choisis le site qu'on sort : quel type, pour quel commerce, avec quoi dedans. Avec l'accès à vie, ton vote compte double."],
+    d: ["Each week you choose the site we release next: what kind, for which business, with what in it. One vote per person.", "Chaque semaine, tu choisis le site qu'on sort : quel type, pour quel commerce, avec quoi dedans. Un vote par personne."],
   },
   "/tiktok": {
     t: ["Get paid to talk about Movento on TikTok", "Sois payé pour parler de Movento sur TikTok"],

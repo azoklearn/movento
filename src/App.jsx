@@ -17,7 +17,7 @@ import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { VOTE_OTHER, VOTE_QUESTIONS, voteChoice } from "../shared/vote.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, OFF_SALE, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
+import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, LIFETIME_PROMPT_DAYS, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, OFF_SALE, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTERS from "./posters.json";
 import { applyPageMeta, isKnownPath } from "./pageMeta.js";
@@ -1347,8 +1347,9 @@ const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 const FEATURE_FAIR_USE = t(`${FAIR_USE_DAILY_COPIES} prompts of your choice a day`, `${FAIR_USE_DAILY_COPIES} prompts au choix par jour`);
 const FEATURE_UNLIMITED = t("Unlimited prompts access", "Accès illimité aux prompts");
 const FEATURE_CLIENT_WORK = t("For personal & client work", "Pour tes projets perso & clients");
-// Lifetime only: its weight in the weekly vote (shared/vote.js, api/vote.js).
-const FEATURE_VOTE = t("Your vote for the next prompts counts double", "Ton vote compte double pour choisir les prochains prompts");
+// Lifetime only: one prompt made to order a month (api/_custom.js), for the site
+// its holder chooses. The card shows it in a panel of its own.
+const FEATURE_MONTHLY = t("1 made-to-order prompt a month: you choose the site", "1 prompt sur mesure par mois : tu choisis le site");
 const CATALOGUE_FEATURES = [
   FEATURE_UNLIMITED,
   FEATURE_APPS,
@@ -1363,7 +1364,7 @@ const CATALOGUE_FEATURES = [
 ];
 // How a feature row is marked on the card: a "new" tag on what was added
 // lately, bold on the line a buyer is looking for before paying.
-const NEW_FEATURES = new Set([FEATURE_VOTE, FEATURE_APPS, FEATURE_BACKGROUNDS, FEATURE_MCP]);
+const NEW_FEATURES = new Set([FEATURE_MONTHLY, FEATURE_APPS, FEATURE_BACKGROUNDS, FEATURE_MCP]);
 // What lifetime + options holds beyond the catalogue, written as rows of the
 // card like everything else it includes (the four options of ADDONS, granted
 // with it; keep the wording in step with them).
@@ -1375,7 +1376,7 @@ const PLUS_FEATURES = [
   t("Freelance kit: quote, contract, messages", "Kit freelance : devis, contrat, messages"),
   t("Agency licence: you + 4 teammates", "Licence agence : toi + 4 personnes"),
 ];
-const STRONG_FEATURES = new Set([FEATURE_VOTE, FEATURE_CLIENT_WORK, ...PLUS_FEATURES]);
+const STRONG_FEATURES = new Set([FEATURE_MONTHLY, FEATURE_CLIENT_WORK, ...PLUS_FEATURES]);
 
 // The subscriptions renew, so they can be stopped. Lifetime is paid once and
 // has nothing to cancel, which is why it does not share this list.
@@ -1492,7 +1493,7 @@ const plans = [
     // api/_shared.js, which would refuse the checkout while this is hidden.
     hidden: LIFETIME_RETIRED,
     name: t("Lifetime access", "Accès à vie"),
-    subtitle: t("Unlimited prompts, for life", "Prompts illimités, à vie"),
+    subtitle: t("Unlimited prompts + 1 made for you a month", "Prompts illimités + 1 sur mesure par mois"),
     price: eur(PRICE_LIFETIME),
     // The price that takes effect when the holiday offer ends.
     nextPrice: LIFETIME_RISES ? eur(PRICE_LIFETIME_STANDARD) : undefined,
@@ -1520,8 +1521,8 @@ const plans = [
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows. The
-    // double vote comes second: no other plan has it.
-    features: [CATALOGUE_FEATURES[0], FEATURE_VOTE, ...CATALOGUE_FEATURES.slice(1)],
+    // prompt of the month comes first: no other plan has it.
+    features: [FEATURE_MONTHLY, ...CATALOGUE_FEATURES],
     extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts before everyone else", "Accès anticipé aux nouveaux prompts avant tout le monde")],
     // Stated plainly rather than buried in the list above. The descriptions the
     // card used to carry are gone: they were most of its height, and beside
@@ -1679,6 +1680,22 @@ function ChristmasDecor() {
   );
 }
 
+// What only lifetime has, on its card: a prompt written for its holder every
+// month, white on the dark card so that it is read before the list. The price
+// is what the same is sold for on its own, on /prompt-sur-mesure.
+function MonthlyPromptPanel({ className = "" }) {
+  return (
+    <div data-monthly-prompt className={`overflow-hidden rounded-[20px] bg-[#F5F5F5] text-black ${className}`}>
+      <VoteShots className="aspect-[16/7] w-full bg-black/10" />
+      <div className="px-5 pb-5 pt-4">
+        <p className="text-[23px] font-bold leading-[1.1] tracking-[-0.035em] [text-wrap:balance]">{t("1 made-to-order prompt a month", "1\u00a0prompt\u00a0sur\u00a0mesure par\u00a0mois")}</p>
+        <p className="mt-2 text-[15px] leading-[1.45] text-black/75">{t("You choose what kind of site. We write its prompt, just for you.", "Tu choisis le type de site. On écrit son prompt, rien que pour toi.")}</p>
+        <p className="mt-2 text-[15px] font-semibold leading-[1.45]">{t(`On its own, a made-to-order prompt is ${eur(CUSTOM_ORDER_PRICE)}.`, `À l'unité, un prompt sur mesure coûte ${eur(CUSTOM_ORDER_PRICE)}.`)}</p>
+      </div>
+    </div>
+  );
+}
+
 // The plan card, laid out on the motionsites.ai pricing card: 24 px padding and
 // radius, a 20 px title, a dashed rule, a 42 px price, a 48 px button and a
 // list of 14 px rows 16 px apart. Flat panels (#262626, the plan put forward a
@@ -1691,7 +1708,8 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = 
   const primary = highlight || isSinglePlan;
   // One list, one tick per row, in the order a buyer reads it: the catalogue,
   // support and the ebook, then what only this plan adds.
-  const rows = [...(plan.features || []), plan.perk, plan.bonus, ...(plan.extras || [])].filter(Boolean);
+  const monthly = Boolean(plan.features?.includes(FEATURE_MONTHLY));
+  const rows = [...(plan.features || []).filter((f) => f !== FEATURE_MONTHLY), plan.perk, plan.bonus, ...(plan.extras || [])].filter(Boolean);
   // The options are rows of the lifetime + options card (PLUS_FEATURES). On
   // the month they are offered after the payment, on /success
   // (PostPurchaseOptions), not here.
@@ -1701,7 +1719,7 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = 
         <h2 className="text-xl font-bold leading-7 text-[#F5F5F5]">{plan.name}</h2>
         {(highlight || pricingPage && plan.badge) && <span className="shrink-0 whitespace-nowrap rounded-full bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-2.5 py-1 text-xs font-semibold text-white xl:px-3">{plan.badge || t("Best deal", "Meilleure offre")}</span>}
       </div>
-      {(plan.subtitle || plan.description) && <p className={`mb-4 text-sm leading-relaxed text-[#ABABAB]`}>{plan.subtitle || plan.description}</p>}
+      {(plan.subtitle || plan.description) && <p className={`mb-4 text-sm leading-relaxed ${monthly ? "font-medium text-[#F5F5F5]" : "text-[#ABABAB]"}`}>{plan.subtitle || plan.description}</p>}
 
       <div className={`mb-6 border-t border-dashed border-[#ABABAB]/20`} />
 
@@ -1730,6 +1748,8 @@ function PlanCard({ plan, onBuy, loading, featured, pricingPage = false, wide = 
       <a href="/remboursement" className="mt-4 inline-flex items-center justify-center gap-1.5 self-center text-xs font-medium text-[#ABABAB] transition hover:text-white">
         <Icon name="shield" className="h-3.5 w-3.5 text-emerald-300" /> {t(`Money back within ${LEGAL.refundDays} days`, `Satisfait ou remboursé ${LEGAL.refundDays} jours`)}
       </a>
+
+      {monthly && <MonthlyPromptPanel className="mt-5" />}
 
       <ul className={`mt-6 flex flex-1 flex-col gap-4 ${wide ? "md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-8" : ""}`}>
         {rows.map((feat) => (
@@ -2445,7 +2465,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
           <h2 className={OFFER_TITLE}>{life ? t("Lifetime access, a little cheaper.", "L'accès à vie, un peu moins cher.") : t("The same plan, a little cheaper.", "La même offre, un peu moins chère.")}</h2>
           <p className={OFFER_TEXT}>
             {life
-              ? t(`All ${availablePrompts.length} prompts and every new one, for good.`, `Les ${availablePrompts.length} prompts et tous ceux à venir, pour toujours.`)
+              ? t(`All ${availablePrompts.length} prompts and every new one, for good. And one made-to-order prompt a month: you choose the site.`, `Les ${availablePrompts.length} prompts et tous ceux à venir, pour toujours. Et un prompt sur mesure par mois : tu choisis le site.`)
               : t(`All ${availablePrompts.length} prompts. You stop whenever you want.`, `Les ${availablePrompts.length} prompts. Tu arrêtes quand tu veux.`)}
           </p>
           <div className="mt-6 flex items-end justify-between gap-4 border-t border-white/[0.09] pt-5">
@@ -2472,7 +2492,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 // server's; one click goes to Mollie.
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
-  { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
+  { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt + 1 made for you a month", "Tous les prompts + 1 sur mesure par mois"], featured: true },
   { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: ["Every prompt, cancel anytime", "Tous les prompts, résiliable"] },
 ];
 function ExitOffer({ blocked = false, closed }) {
@@ -3454,6 +3474,10 @@ function BeforeYouPay() {
       q: t("Is lifetime really paid once?", "L'accès à vie, c'est vraiment un seul paiement ?"),
       a: t("Yes. One payment, no subscription, nothing charged afterwards. Every prompt added later is included.", "Oui. Un seul paiement, sans abonnement, rien n'est prélevé ensuite. Tous les prompts ajoutés plus tard sont inclus."),
     },
+    ...(MONTH_ONLY ? [] : [{
+      q: t("How does the made-to-order prompt work?", "Le prompt sur mesure, comment ça marche ?"),
+      a: t(`With lifetime access, you ask for one a month from your account: you say what site you want, we write its prompt by hand and deliver it within ${LIFETIME_PROMPT_DAYS} days. A month you skip is not carried over.`, `Avec l'accès à vie, tu en demandes un par mois depuis ton compte : tu dis quel site tu veux, on écrit son prompt à la main et on te le livre en ${LIFETIME_PROMPT_DAYS} jours maximum. Un mois sauté ne se cumule pas.`),
+    }]),
     {
       q: t("When do I get access?", "Quand est-ce que j'ai accès ?"),
       a: t("Right after the payment, on the email you paid with: you can copy the prompts straight away, on any device.", "Juste après le paiement, avec l'email utilisé pour payer : tu copies les prompts tout de suite, sur n'importe quel appareil."),
@@ -5668,6 +5692,68 @@ function AiPage() {
 // is written by hand and shows on this page when it is ready. Each purchase
 // gives CUSTOM_PROMPTS_INCLUDED requests.
 const customDate = (iso) => new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+// Lifetime's prompt of the month (api/_custom.js): the holder says what site
+// they want, and finds its prompt under "Your requests" once written.
+const dayMonth = (iso) => new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long" }).format(new Date(iso));
+function MonthlyPromptForm({ email, monthly, onAsked }) {
+  const [asked, setAsked] = useState({ what: "", url: "", notes: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const set = (key) => (e) => setAsked((a) => ({ ...a, [key]: e.target.value }));
+  const enough = asked.what.trim().length >= 8;
+  const send = async (e) => {
+    e.preventDefault();
+    if (busy || !enough) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await fetch(`${API_BASE_URL}/api/addons`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, action: "custom-request", monthly: true, what: asked.what.trim(), url: asked.url.trim(), notes: asked.notes }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(apiError(d, t("Not possible right now. Try again in a moment.", "Impossible pour le moment. Réessaie dans un instant.")));
+      setAsked({ what: "", url: "", notes: "" });
+      track("monthly_prompt_requested");
+      onAsked(d);
+    } catch (err) {
+      setError(err.message);
+    }
+    setBusy(false);
+  };
+  const title = <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your prompt of the month,", "Ton prompt du mois,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>;
+  if (!monthly.left) {
+    return (
+      <div data-monthly="used" className="border-t border-white/12 pt-7">
+        {title}
+        <p className="mt-3 text-[16px] leading-7 text-white/65">{t(`It has been asked for. You can ask for the next one from ${dayMonth(monthly.next)}.`, `Il est demandé. Tu pourras demander le prochain à partir du ${dayMonth(monthly.next)}.`)}</p>
+      </div>
+    );
+  }
+  const field = "mt-2.5 w-full rounded-[14px] border border-white/15 bg-[#0c0c0e] px-4 text-[16px] leading-6 text-[#FAFAFA] outline-none placeholder:text-white/40 focus:border-white/45";
+  const label = "text-[15px] leading-6 text-white/80";
+  const maybe = <span className="text-white/50">{t("(optional)", "(facultatif)")}</span>;
+  return (
+    <form data-monthly="open" onSubmit={send} className="border-t border-white/12 pt-7">
+      {title}
+      <div className="mt-6 space-y-5">
+        <label className="block">
+          <span className={label}>{t("What site do you want?", "Quel site tu veux ?")}</span>
+          <textarea value={asked.what} onChange={set("what")} rows={2} maxLength={200} required placeholder={t("A business site for a hair salon, with a film that plays as you scroll", "Un site vitrine pour un salon de coiffure, avec une vidéo qui avance au scroll")} className={`${field} resize-y py-3`} />
+        </label>
+        <label className="block">
+          <span className={label}>{t("A site that inspires you?", "Un site qui t'inspire ?")} {maybe}</span>
+          <input value={asked.url} onChange={set("url")} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={300} placeholder="https://exemple.com" className={`${field} h-[52px]`} />
+        </label>
+        <label className="block">
+          <span className={label}>{t("Anything to add?", "Une précision ?")} {maybe}</span>
+          <textarea value={asked.notes} onChange={set("notes")} rows={3} maxLength={2000} placeholder={t("The name, the colours, the pages, the mood…", "Le nom, les couleurs, les pages, l'ambiance…")} className={`${field} resize-y py-3`} />
+        </label>
+      </div>
+      <button type="submit" disabled={busy || !enough} className="mt-6 inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">{busy ? t("Sending…", "Envoi…") : t("Ask for my prompt", "Demander mon prompt")}</button>
+      {error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-amber-200">{error}</p>}
+      <p className="mt-4 text-[14.5px] leading-6 text-white/60">{t(`We write it by hand and deliver it on this page within ${LIFETIME_PROMPT_DAYS} days. One request a month; a month you skip is not carried over.`, `On l'écrit à la main et on te le livre sur cette page en ${LIFETIME_PROMPT_DAYS} jours maximum. Une demande par mois ; un mois sauté ne se cumule pas.`)}</p>
+    </form>
+  );
+}
+
 function CustomContent({ email }) {
   const [state, load] = useAddons(email, "custom");
   const [data, setData] = useState(null);
@@ -5710,8 +5796,9 @@ function CustomContent({ email }) {
   const panel = "rounded-[26px] bg-[#0a0a0c] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]";
   const field = "w-full rounded-2xl border border-white/10 bg-black px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35";
   return (
-    <div className="mt-9 space-y-8">
-      <div data-custom-form className={`${panel} p-6 md:p-7`}>
+    <div className="mt-9 space-y-12">
+      {data.monthly && <MonthlyPromptForm email={email} monthly={data.monthly} onAsked={setData} />}
+      {(!data.monthly || data.credits > 0) && <div data-custom-form className={`${panel} p-6 md:p-7`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-semibold text-[#FAFAFA]">{t("Ask for a prompt", "Demander un prompt")}</h2>
           <p data-custom-credits className="text-sm text-white/55">{t(`${many(data.credits, "request")} left`, many(data.credits, "demande restante", "demandes restantes"))}</p>
@@ -5741,7 +5828,7 @@ function CustomContent({ email }) {
             {ADDONS_ON_SALE && <a href={accountUrl(email, "custom")} className="inline-flex flex-none items-center justify-center rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90">{t(`Add ${CUSTOM_PROMPTS_INCLUDED} more`, `En ajouter ${CUSTOM_PROMPTS_INCLUDED}`)} · {eur(ADDONS.find((a) => a.id === "custom").price)}</a>}
           </div>
         )}
-      </div>
+      </div>}
 
       {(data.requests || []).length > 0 && (
         <div>
@@ -5750,7 +5837,9 @@ function CustomContent({ email }) {
             {data.requests.map((req) => (
               <div key={req.id} data-custom-request={req.status} className={`${panel} p-5 md:p-6`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  {/^https?:\/\//.test(req.url)
+                  {req.what
+                    ? <span className="min-w-0 text-[15px] font-semibold leading-6 text-[#FAFAFA] [overflow-wrap:anywhere]">{req.what}</span>
+                    : /^https?:\/\//.test(req.url)
                     ? <a href={req.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 break-all text-sm font-semibold text-[#FAFAFA] underline decoration-white/25 underline-offset-4 transition hover:decoration-white">{req.url}</a>
                     : <span className="min-w-0 break-all text-sm font-semibold text-[#FAFAFA]">{req.url}</span>}
                   <span className={`inline-flex flex-none items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${req.status === "done" ? "bg-emerald-400/10 text-emerald-300" : req.status === "refused" ? "bg-white/[0.06] text-white/55" : "bg-amber-400/10 text-amber-200"}`}>
@@ -5758,7 +5847,8 @@ function CustomContent({ email }) {
                     {req.status === "done" ? t("Ready", "Prêt") : req.status === "refused" ? t("Not done", "Non réalisé") : t("Being written", "En cours d'écriture")}
                   </span>
                 </div>
-                {req.notes && <p className="mt-2 text-xs leading-5 text-white/55">{req.notes}</p>}
+                {req.what && req.url && <p className="mt-2 break-all text-xs leading-5 text-white/55">{t("Inspired by", "Inspiré de")} <a href={req.url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{req.url}</a></p>}
+                {req.notes && <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-white/55 [overflow-wrap:anywhere]">{req.notes}</p>}
                 {req.status === "pending" && <p className="mt-3 text-sm leading-6 text-white/60">{t(`Asked on ${customDate(req.createdAt)}. Your prompt will be here before ${customDate(req.dueAt)}: come back to this page.`, `Demandé le ${customDate(req.createdAt)}. Ton prompt sera ici avant le ${customDate(req.dueAt)} : reviens sur cette page.`)}</p>}
                 {req.status === "refused" && <p className="mt-3 text-sm leading-6 text-white/60">{req.reason} {t("This request was given back to you.", "Cette demande t'a été rendue.")}</p>}
                 {req.status === "done" && (
@@ -5822,7 +5912,7 @@ async function shrinkImage(file) {
 // by itself when the quote asks for it).
 function UpgradePage() {
   return (
-    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. Your packs and the last payment of your subscription come off the price, and the subscription stops.", "Tous les prompts pour toujours, payés une fois. Tes packs et le dernier paiement de ton abonnement sont déduits, et l'abonnement s'arrête.")}>
+    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. Your packs and the last payment of your subscription come off the price, and the subscription stops. And every month, a made-to-order prompt for the site you choose.", "Tous les prompts pour toujours, payés une fois. Tes packs et le dernier paiement de ton abonnement sont déduits, et l'abonnement s'arrête. Et chaque mois, un prompt sur mesure pour le site que tu choisis.")}>
       {(email) => <UpgradeOffer email={email} />}
     </AddonPage>
   );
@@ -6248,7 +6338,7 @@ function CustomOrderStatus({ id, k, left, wallet = false }) {
 
 function CustomPage() {
   return (
-    <AddonPage title={t("Prompts made to order", "Prompts sur mesure")} lede={t(`Give us the address of a site you would like to recreate. We write its prompt by hand and deliver it here in under ${CUSTOM_PROMPT_HOURS} h.`, `Donne-nous l'adresse d'un site que tu aimerais recréer. On écrit son prompt à la main et on te le livre ici en moins de ${CUSTOM_PROMPT_HOURS} h.`)}>
+    <AddonPage title={t("Prompts made to order", "Prompts sur mesure")} lede={t("Tell us what site you want. We write its prompt by hand and deliver it here.", "Dis-nous quel site tu veux. On écrit son prompt à la main et on te le livre ici.")}>
       {(email) => <CustomContent email={email} />}
     </AddonPage>
   );
@@ -6387,6 +6477,18 @@ function AccountContent({ email, pack = false }) {
         </div>
         {(data.hasAccess || pack || held.length > 0) && <PasswordChange />}
       </motion.div>
+
+      {data.monthly && (
+        <motion.div {...rise(1)} data-account-monthly className="max-w-2xl">
+          <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your prompt of the month,", "Ton prompt du mois,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>
+          <p className="mt-3 text-[16px] leading-7 text-white/65">{data.monthly.left
+            ? t("Your lifetime access gives you one made-to-order prompt a month. Tell us what site you want, we write it.", "Ton accès à vie te donne un prompt sur mesure par mois. Dis-nous quel site tu veux, on l'écrit.")
+            : t(`This month's has been asked for. The next one from ${dayMonth(data.monthly.next)}.`, `Celui de ce mois est demandé. Le prochain à partir du ${dayMonth(data.monthly.next)}.`)}</p>
+          {data.monthly.left
+            ? <a href="/sur-mesure" className="mt-5 inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Choose my site", "Choisir mon site")}</a>
+            : <a href="/sur-mesure" className={`${ACCOUNT_LINK} mt-3 inline-flex min-h-11 items-center`}>{t("See my request", "Voir ma demande")}</a>}
+        </motion.div>
+      )}
 
       {held.length > 0 && (
         <motion.div {...rise(1)}>
@@ -7935,7 +8037,7 @@ function VotePage({ known }) {
 // The way to it, over the gallery and under the plans: a line of its own, with
 // stills of what can be asked for changing in front.
 const VOTE_SHOTS = ["drink", "restaurant", "car", "fashion", "gym", "beauty"].map((id) => voteChoice("for", id).shot);
-function VoteLine({ from, className = "" }) {
+function VoteShots({ className = "" }) {
   const [at, setAt] = useState(0);
   useEffect(() => {
     if (STILLS_ONLY) return undefined;
@@ -7943,13 +8045,18 @@ function VoteLine({ from, className = "" }) {
     return () => window.clearInterval(id);
   }, []);
   return (
+    <span aria-hidden="true" className={`relative block overflow-hidden ${className}`}>
+      {VOTE_SHOTS.map((shot, i) => (i === at || i === (at + 1) % VOTE_SHOTS.length || i === (at + VOTE_SHOTS.length - 1) % VOTE_SHOTS.length ? <img key={shot} src={`/posters/${shot}.webp`} alt="" width="640" height="400" decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i === at ? "opacity-100" : "opacity-0"}`} /> : null))}
+    </span>
+  );
+}
+function VoteLine({ from, className = "" }) {
+  return (
     <a href="/vote" data-vote-line onClick={() => track("vote_line_clicked", { from })} className={`group flex items-center gap-3.5 border-y border-white/12 py-4 sm:gap-6 sm:py-5 ${className}`}>
-      <span aria-hidden="true" className="relative block aspect-[16/11] w-[72px] flex-none overflow-hidden rounded-[10px] bg-white/[0.06] sm:w-[112px] sm:rounded-[12px]">
-        {VOTE_SHOTS.map((shot, i) => (i === at || i === (at + 1) % VOTE_SHOTS.length || i === (at + VOTE_SHOTS.length - 1) % VOTE_SHOTS.length ? <img key={shot} src={`/posters/${shot}.webp`} alt="" width="640" height="400" decoding="async" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i === at ? "opacity-100" : "opacity-0"}`} /> : null))}
-      </span>
+      <VoteShots className="aspect-[16/11] w-[72px] flex-none rounded-[10px] bg-white/[0.06] sm:w-[112px] sm:rounded-[12px]" />
       <span className="min-w-0 flex-1">
         <span className="block text-[16.5px] font-medium leading-[1.2] tracking-[-0.025em] text-[#F5F5F5] [text-wrap:balance] sm:text-[21px]">{t("You choose next week's prompt", "Tu choisis le prompt de la semaine prochaine")}</span>
-        <span className="mt-1 block text-[14px] leading-5 text-white/60 sm:text-[15.5px]">{t("With lifetime access, your vote counts double.", "Avec l'accès à vie, ton vote compte double.")}</span>
+        <span className="mt-1 block text-[14px] leading-5 text-white/60 sm:text-[15.5px]">{t("One vote per person, every week.", "Un vote par personne, chaque semaine.")}</span>
       </span>
       <span className="inline-flex h-11 flex-none items-center justify-center rounded-full px-5 text-[15px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)] transition group-hover:bg-white group-hover:text-black sm:h-12 sm:px-7">{t("Vote", "Voter")}</span>
     </a>
@@ -8070,6 +8177,7 @@ function SuccessPage() {
   // Support follows SUPPORT_KINDS, and an unidentified plan does NOT get the
   // contact block — promising support we did not sell is the worse mistake here.
   const [supportEarned, setSupportEarned] = useState(false);
+  const [lifetimeOpen, setLifetimeOpen] = useState(false);
   // The add-ons paid with the access (freelance kit, agency licence).
   const [addons, setAddons] = useState([]);
   const [fairUse, setFairUse] = useState(false);
@@ -8255,6 +8363,7 @@ function SuccessPage() {
           const subData = await sub.json().catch(() => ({}));
           setEbookEarned(earnedEbook(subData));
           setSupportEarned(earnedSupport(subData));
+          setLifetimeOpen(subData?.type === "lifetime");
         } catch { setEbookEarned(true); }
       } else if (Number(data.credits) > 0) {
         // A pack: nothing to unlock here, prompts to pick. Straight to the
@@ -8340,6 +8449,8 @@ function SuccessPage() {
         </div>}
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
+
+        {status.ok && lifetimeOpen && <a href="/sur-mesure" data-success-monthly className="mt-4 flex min-h-[60px] items-center justify-between gap-4 border-y border-white/12 py-3 text-[16px] tracking-[-0.015em] text-white transition hover:text-white/75">{t("Your made-to-order prompt of the month: choose the site", "Ton prompt sur mesure du mois : choisis le site")} <Icon name="arrow" className="h-4 w-4 flex-none" /></a>}
 
         {/* The clients come up by themselves (MemberOffers); the rest is there. */}
         {status.ok && upsellLeft(addons).length > 0 && <a href="/account#options" className="mt-4 flex min-h-[60px] items-center justify-between gap-4 border-y border-white/12 py-3 text-[16px] tracking-[-0.015em] text-white transition hover:text-white/75">{t("The options for your access", "Les options pour ton accès")} <Icon name="arrow" className="h-4 w-4 flex-none" /></a>}
@@ -8811,7 +8922,7 @@ function SiteFooter({ className = "" }) {
 // text is only loaded by whoever opens one.
 function LegalRoute({ page }) {
   const c = {
-    ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE,
+    ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE, LIFETIME_PROMPT_DAYS,
     MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_LIFETIME, pricingTestOn,
     PRICE_MONTH: termOf("m1").price, SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice,
   };
@@ -9593,7 +9704,7 @@ function AdminCustomPrompts({ token }) {
   // Orders bought on their own (/prompt-sur-mesure) are read on their private link.
   const orderLink = (req) => (req.order && req.orderKey ? `https://movento.dev/prompt-sur-mesure?order=${req.id}&k=${req.orderKey}` : "");
   const mailtoOrder = (req) => `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt sur mesure est prêt. Tu le trouves ici :\n${orderLink(req)}\n\nCopie-le et colle-le dans Claude, Cursor ou Lovable.\n\nÀ bientôt,\nMovento`)}`;
-  const mailto = (req) => req.order ? mailtoOrder(req) : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt pour ${req.url} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
+  const mailto = (req) => req.order ? mailtoOrder(req) : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt${req.what ? ` (${req.what})` : ` pour ${req.url}`} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
   const box = "w-full rounded-xl border border-white/10 bg-black px-3 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/35 focus:border-white/35";
   return (
     <section data-admin-custom className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-4">
@@ -9608,10 +9719,11 @@ function AdminCustomPrompts({ token }) {
         return (
           <div key={req.id} data-admin-request className="mt-4 rounded-xl border border-white/[0.08] bg-black/40 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-[#FAFAFA]">{req.email}{req.order && <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Commande payée · {req.kind === "brand" ? "son site" : "inspiration"}</span>}</p>
+              <p className="text-sm font-semibold text-[#FAFAFA]">{req.email}{req.order && <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Commande payée · {req.kind === "brand" ? "son site" : "inspiration"}</span>}{req.monthly && <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/80">Prompt du mois · accès à vie</span>}</p>
               <p className={`text-xs font-semibold ${late ? "text-red-300" : "text-amber-200"}`}>{late ? "En retard, promis pour le" : "À livrer avant le"} {when(req.dueAt)}</p>
             </div>
-            {/^https?:\/\//.test(req.url)
+            {req.what && <p className="mt-1.5 text-[15px] font-semibold leading-6 text-white [overflow-wrap:anywhere]">{req.what}</p>}
+            {!req.url ? null : /^https?:\/\//.test(req.url)
               ? <a href={req.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1.5 block break-all text-sm text-emerald-300 underline underline-offset-4">{req.url}</a>
               : <p className="mt-1.5 break-all text-sm text-white/70">{req.url}</p>}
             {req.notes && <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-white/55">{req.notes}</p>}
@@ -9637,7 +9749,7 @@ function AdminCustomPrompts({ token }) {
           <ul className="mt-2 space-y-1.5">
             {state.recent.map((req) => (
               <li key={req.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-white/55">
-                <span className="min-w-0 break-all">{req.status === "done" ? "Livré" : "Refusé"} le {when(req.deliveredAt)} · {req.email} · {req.url}</span>
+                <span className="min-w-0 break-all">{req.status === "done" ? "Livré" : "Refusé"} le {when(req.deliveredAt)} · {req.email} · {req.what || req.url}</span>
                 {req.status === "done" && <a href={mailto(req)} className="flex-none font-semibold text-emerald-300 underline underline-offset-4">Prévenir par email</a>}
               </li>
             ))}
@@ -9672,7 +9784,7 @@ function AdminVotes({ token }) {
       </div>
       {state.error ? <p className="mt-3 text-sm text-red-300">{state.error}</p> : !week ? <p className="mt-3 text-sm text-white/40">Chargement…</p> : (
         <>
-          <p className="mt-1 text-sm text-white/55">{day(week.from)} au {day(week.to - 1)} · {week.voters} votant{week.voters > 1 ? "s" : ""}, {week.votes} voix, dont {week.lifetimes} accès à vie comptés double</p>
+          <p className="mt-1 text-sm text-white/55">{day(week.from)} au {day(week.to - 1)} · {week.voters} votant{week.voters > 1 ? "s" : ""}</p>
           <div className="mt-4 grid gap-6 md:grid-cols-3">
             {VOTE_QUESTIONS.map((q) => (
               <div key={q.id}>
