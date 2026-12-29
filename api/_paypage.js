@@ -26,7 +26,7 @@ import { MOLLIE_ADDONS, MOLLIE_PACK_SIZES, MOLLIE_PLAN_MONTHS, UPSELL_ADDONS, ch
 import { priceIn } from "../shared/currency.js";
 import { SOLO } from "../shared/prompt-pricing.js";
 import { pricingVariant } from "../shared/pricing-test.js";
-import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, inVariant, listPrice, localeOf, metadataOf, newClaim, openSession, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
+import { CLAIM_TTL, addonName, amountOf, claimEntry, currencyOf, customerFor, descriptionOf, figuresOf, inEnglish, listPrice, localeOf, metadataOf, newClaim, openSession, optionsWith, orderOf, sequenceOf, setsOf, siteOf, walletCustomer } from "./_order.js";
 
 export const PAGE_ACTIONS = new Set(["page", "card", "wallet", "status"]);
 
@@ -81,7 +81,7 @@ const NEXT = { pack2: "pack5", pack5: "pack10", pack10: "lifetime" };
 const SMALL_STEP = 60;
 function biggerThan(order, variant, currency) {
   const next = NEXT[order.plan];
-  if (!next || order.special || RETIRED_PLANS.has(next) || checkoutProviderFor(next) !== "mollie" || !inVariant(next, variant)) return null;
+  if (!next || order.special || RETIRED_PLANS.has(next) || checkoutProviderFor(next) !== "mollie") return null;
   const price = Number(listPrice(next, variant));
   if (!(price - Number(order.base) > 0 && price - Number(order.base) <= SMALL_STEP)) return null;
   const there = priceIn(price, currency);

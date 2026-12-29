@@ -830,6 +830,10 @@ export async function mollieWinbackEligibility(claim, { now = Date.now(), left =
   const price = Object.hasOwn(MOLLIE_WINBACK.prices, plan) ? MOLLIE_WINBACK.prices[plan] : null;
   const regular = MOLLIE_PRICES[plan];
   if (!(Number(price) > 0 && Number(price) < Number(regular)) || RETIRED_PLANS.has(plan)) return { eligible: false, reason: "no reduction" };
+  // Never dearer than what they left: lifetime at 39 € (the pricing test's B, or
+  // a price since gone up) is not won back at 79 €.
+  const leftAt = Number(payment.metadata?.base);
+  if (leftAt > 0 && priceIn(price, payment.amount?.currency) > leftAt) return { eligible: false, reason: "they left a lower price" };
   const age = now - new Date(payment.createdAt || 0).getTime();
   // Only a payment that is over: cancelled, expired or failed, or still open
   // after a quarter of an hour (the tab was closed). A payment open for less
