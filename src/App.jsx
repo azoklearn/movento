@@ -16,7 +16,7 @@ import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/prici
 import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
-import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, OFF_SALE, PRICE_LIFETIME_DOWNSELL, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
+import { SOLO, CHRISTMAS_PROMO_END, LIFETIME_PROMO_END, EMAIL_PROMO, emailPromoActive, LIFETIME_ON_SALE, PACK_PRICES, christmasPromoActive, lifetimePriceRises, lifetimePromptPrice, MONTHLY_DAILY_COPIES, OFF_SALE, UPSELL_IDS, UPSELL_PAIR_PRICE, UPSELL_ALL_PRICE, PRICE_LIFETIME_STANDARD, PRICE_MONTHLY as PROMPT_MONTH_PRICE, PRICE_QUARTER, PRICE_YEARLY as PROMPT_YEAR_PRICE, PROMPT_ADDONS_ON_SALE, MCP_PLANS, MCP_PRICE, MCP_DAILY_PROMPTS } from "../shared/prompt-pricing.js";
 import PROMPT_ADDED from "./prompt-added.json";
 import POSTERS from "./posters.json";
 import { applyPageMeta, isKnownPath } from "./pageMeta.js";
@@ -1170,7 +1170,7 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // reads for RETIRED_PLANS, so the cards and the checkout switch together on
 // the deploy that sets it:
 //   (Historical: the line-up once depended on the processor; it no longer does.)
-// The line-up is the same whoever sells it: lifetime alone. What is off sale is
+// The line-up is the same whoever sells it: the month and lifetime. What is off sale is
 // said once, for here and the checkout (OFF_SALE, shared/prompt-pricing.js).
 // The pricing A/B test (shared/pricing-test.js): drawn from this browser's
 // visitor id, the same way the checkout draws it, so the price on the card is
@@ -2449,8 +2449,8 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 }
 
 // Leaving the paywall without having started a payment: one last offer,
-// the downsell on lifetime (DOWNSELL in api/_shared.js: 149 €, and none while it
-// sells for less, hasExitOffer). It shows once a
+// the downsell on lifetime and on the month (DOWNSELL in api/_shared.js: 79 €
+// during the holiday offer, then 149 €; the month at 24.99 €). It shows once a
 // visit. On /pricing, when the mouse heads out of the window at the top, or on the phone's back button; on the gallery, when the
 // window a locked prompt opens (Unlock) is closed: `closed` counts those times,
 // and nothing else there calls for it. The ticket and its ten minutes are the
@@ -2458,8 +2458,8 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
   { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt, for good", "Tous les prompts, pour toujours"], featured: true },
+  { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: ["Every prompt, cancel anytime", "Tous les prompts, résiliable"] },
 ];
-const hasExitOffer = () => lifetimePromptPrice() > PRICE_LIFETIME_DOWNSELL;
 function ExitOffer({ blocked = false, closed }) {
   const [offer, setOffer] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -2470,7 +2470,7 @@ function ExitOffer({ blocked = false, closed }) {
   useReadyAgain(() => setBusy(""));
 
   useEffect(() => {
-    if (typeof window === "undefined" || closed === 0 || !hasExitOffer()) return undefined;
+    if (typeof window === "undefined" || closed === 0) return undefined;
     try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY)) return undefined; } catch {}
     let done = false;
     const armedAt = Date.now();
@@ -3817,7 +3817,7 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
       design={{ poster: posterFor(item), ratio: posterRatio(item) || PREVIEW_RATIO, position: item.previewPosition, video: isVideoPreview(item.preview) && !STILLS_ONLY ? item.preview : "", image: isImagePreview(item.preview) ? item.preview : "", drawn: <GeneratedPreview item={item} /> }}
       originalPrice={!asking && !upgrade && rises ? eur(PRICE_LIFETIME_STANDARD) : ""}
       price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
-      offers={isSinglePlan && !PROMPT_PACKS_ON_SALE ? null : { href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t("See every offer", "Voir toutes les offres"), onClick: () => track("unlock_other_offers") }}
+      offers={isSinglePlan && !PROMPT_PACKS_ON_SALE ? null : { href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t(`Or ${eur(termOf("m1").price)} a month`, `Ou ${eur(termOf("m1").price)} par mois`), onClick: () => track("unlock_other_offers") }}
       pay={() => (covered ? window.location.assign("/upgrade") : openLifetimeCheckout(upgrade, email))}
       beside={(button) => (upgrade
         ? <UpgradeApplePay email={email} price={upgrade.price} from="unlock_window">{button}</UpgradeApplePay>
@@ -4179,14 +4179,14 @@ function runSelfTests() {
     console.assert(!validatePlanId("lifetime") && visiblePlans.map((plan) => plan.id).join() === "m1,m12", "no lifetime: the month and the year");
     console.assert(PRICING_B_MONTHLY === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the month at its test price, and no Christmas offer shown");
   } else {
-    console.assert(visiblePlans.map((plan) => plan.id).join() === ["lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "lifetime alone is on sale");
+    console.assert(visiblePlans.map((plan) => plan.id).join() === ["m1", "lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "the month and lifetime are on sale, in this order");
     console.assert(!validatePlanId("m3") && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "those who took the 3 months keep their fair use");
-    console.assert(termOf("m1").price === 40 && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the months taken are unlimited");
+    console.assert(termOf("m1").price === 29.99 && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the month at 29.99 €, unlimited");
     console.assert(termOf("m12").price === 179 && plans.find((plan) => plan.id === "m12")?.features.includes(FEATURE_UNLIMITED), "the years taken are unlimited");
     console.assert(visiblePlans.every((plan) => plan.features.includes(FEATURE_MCP) === MCP_PLANS.includes(plan.id === "lifetime_plus" ? "lifetime" : plan.id)), "a card shows the MCP when its plan includes it, and only then");
     console.assert(!PROMPT_PACKS_ON_SALE, "the prompt packs are off sale");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (LIFETIME_RISES ? 39.99 : 399), "lifetime price follows the holiday offer");
+    console.assert(PRICE_LIFETIME === (LIFETIME_RISES ? 89 : 399), "lifetime price follows the holiday offer");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
@@ -8709,7 +8709,7 @@ function LegalRoute({ page }) {
   const c = {
     ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE,
     MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_MONTHLY, PRICING_TEST,
-    SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice,
+    PRICE_MONTH: termOf("m1").price, SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice,
   };
   return (
     <React.Suspense fallback={<div className="min-h-screen bg-black" />}>
@@ -9220,7 +9220,7 @@ function PricingPage({ packUpgrade = null, covered = false, asking = false, solo
             ? soloTerm
               ? t(`All ${availablePrompts.length} premium prompts and every one added next, unlimited. Cancel whenever you like, no commitment.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir, en illimité. Résiliation quand tu veux, sans engagement.`)
               : t(`All ${availablePrompts.length} premium prompts and every one added next. One payment, no subscription, no renewal.`, `Les ${availablePrompts.length} prompts premium et tous ceux à venir. Un seul paiement, pas d'abonnement, pas de renouvellement.`)
-            : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take them by the month, for a year, or keep them for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-les au mois, pour un an, ou garde-les pour toujours.`);
+            : t(`The same ${availablePrompts.length} premium prompts in every plan, and every one added next. Take them by the month, or keep them for good.`, `Les mêmes ${availablePrompts.length} prompts premium dans toutes les offres, et tous ceux à venir. Prends-les au mois, ou garde-les pour toujours.`);
   const scrollToPlans = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
   // Suppressed while the pack has its own card in the grid above: offering the
   // same thing twice on one screen reads as two different deals.

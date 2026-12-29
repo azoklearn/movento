@@ -1,13 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { LIFETIME_PROMO_END, SOLO, holidaySale, lifetimePromptPrice } from "./shared/prompt-pricing.js";
+import { LIFETIME_PROMO_END, PRICE_MONTHLY, SOLO, holidaySale, lifetimePromptPrice } from "./shared/prompt-pricing.js";
 
 // The offers of index.html's structured data ("offers": []), written from the
 // prices the site sells at, on the day it is built.
 const untilThen = holidaySale() ? { priceValidUntil: new Date(LIFETIME_PROMO_END).toISOString().slice(0, 10) } : {};
 const offers = () => [
   { name: "À vie", price: lifetimePromptPrice(), ...untilThen },
+  { name: "Mensuel", price: PRICE_MONTHLY },
   { name: `Prompt ${SOLO.name}`, price: SOLO.price },
 ].map((offer) => ({ "@type": "Offer", ...offer, price: offer.price.toFixed(2), priceCurrency: "EUR", url: "https://movento.dev/pricing", availability: "https://schema.org/InStock" }));
 const writtenOffers = { name: "movento-offers", transformIndexHtml: (html) => html.replace('"offers": []', () => `"offers": ${JSON.stringify(offers())}`) };
