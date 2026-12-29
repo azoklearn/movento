@@ -11,6 +11,10 @@ const PAGES = {
     t: ["Background videos for websites — Movento", "Vidéos de fond pour sites web — Movento"],
     d: ["Looping background videos taken from the Movento prompts, ready to drop into a website: 3D, abstract, products, landscapes.", "Des vidéos de fond en boucle tirées des prompts Movento, prêtes à mettre dans un site : 3D, abstrait, produits, paysages."],
   },
+  "/vote": {
+    t: ["Vote for the next prompt — Movento", "Vote pour le prochain prompt — Movento"],
+    d: ["Each week you choose the site we release next: what kind, for which business, with what in it. With lifetime access, your vote counts double.", "Chaque semaine, tu choisis le site qu'on sort : quel type, pour quel commerce, avec quoi dedans. Avec l'accès à vie, ton vote compte double."],
+  },
   "/tiktok": {
     t: ["Get paid to talk about Movento on TikTok", "Sois payé pour parler de Movento sur TikTok"],
     d: ["Film yourself, post on your own TikTok account and get paid €0.50 per 1,000 views. No audience needed to start.", "Filme-toi, poste sur ton propre compte TikTok et sois payé 0,50 € pour 1 000 vues. Pas besoin d'audience pour commencer."],
