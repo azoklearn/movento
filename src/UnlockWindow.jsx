@@ -17,6 +17,7 @@ const DRAWN = {
   tools: <><path d="m8 7-5 5 5 5" /><path d="m16 7 5 5-5 5" /></>,
   plug: <><path d="M9 3v5M15 3v5" /><path d="M6 8h12v3.2a6 6 0 0 1-12 0Z" /><path d="M12 17.2V21" /></>,
   fresh: <><path d="M20.3 10.5A8.5 8.5 0 0 0 5.2 6.9L3 9.2" /><path d="M3 4.5v4.7h4.7" /><path d="M3.7 13.5a8.5 8.5 0 0 0 15.1 3.6l2.2-2.3" /><path d="M21 19.5v-4.7h-4.7" /></>,
+  vote: <><path d="M4 10.5 12 3l8 7.5" /><path d="M7.5 15 12 10.5l4.5 4.5" /><path d="M12 11v10" /></>,
   book: <><path d="M12 6.6C10.2 5.2 7.7 4.5 4 4.5v13.3c3.7 0 6.2.7 8 2.1 1.8-1.4 4.3-2.1 8-2.1V4.5c-3.7 0-6.2.7-8 2.1Z" /><path d="M12 6.6v13.3" /></>,
   help: <path d="M20.5 11.6a8 8 0 0 1-8.6 8 8.5 8.5 0 0 1-3.9-.9l-4.5 1.5 1.5-4.4a7.9 7.9 0 0 1-1.1-4.1 8 8 0 0 1 8.1-8h.5a8 8 0 0 1 8 7.9Z" />,
 };
@@ -89,6 +90,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
     ["tools", t("For Lovable, Cursor, Claude and Shopify", "Pour Lovable, Cursor, Claude et Shopify")],
     ["plug", t("Movento MCP, included", "Le MCP Movento, offert")],
     ["fresh", t("Every new prompt, included", "Tous les nouveaux prompts, compris")],
+    ["vote", t("Your vote for the next one counts double", "Ton vote pour le prochain compte double")],
     ["book", t("The ebook on selling your sites, free", "L'ebook pour vendre tes sites, offert")],
     ["help", t("Priority support", "Support prioritaire")],
   ];
@@ -143,7 +145,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
           </div>
           <div className="mt-[calc(12px+8*var(--u))] grid grid-cols-[408px_minmax(0,1fr)] gap-6">
             <div>
-              <div data-card className="rounded-[22px] bg-[#232326] px-7 pt-[calc(18px+10*var(--u))]">
+              <div data-card className="rounded-[22px] bg-[#232326] px-7 pt-[calc(15px+13*var(--u))]">
                 <div className="flex items-baseline justify-between gap-4">
                   <p className="text-[17px] font-semibold tracking-[-0.02em]">{t("Lifetime access", "Accès à vie")}</p>
                   <p className="text-[14.5px] text-white/65">{t("paid once", "payé une fois")}</p>
@@ -153,8 +155,8 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
                   <p data-price className={`whitespace-nowrap text-center font-bold leading-[0.95] tracking-[-0.065em] ${long ? "text-[62px]" : originalPrice ? "text-[68px]" : "text-[calc(72px+28*var(--u))]"}`}>{price || <span className="text-white/20">…</span>}</p>
                 </div>
                 <div className="mt-[calc(8px+4*var(--u))] min-h-[20px] text-center text-[14.5px] leading-5 text-white/65 [text-wrap:balance]">{under}</div>
-                <ul className="mt-[calc(13px+9*var(--u))] grid gap-[calc(4px+11*var(--u))]">{list("flex items-center gap-3 text-[15.5px] leading-[21px] tracking-[-0.01em] text-white/90")}</ul>
-                <div data-pay className="sticky bottom-0 z-[1] -mx-7 rounded-b-[22px] bg-[linear-gradient(transparent,#232326_14px)] px-7 pb-[calc(18px+10*var(--u))] pt-[calc(14px+14*var(--u))]">
+                <ul className="mt-[calc(11px+11*var(--u))] grid gap-[calc(3px+11*var(--u))]">{list("flex items-center gap-3 text-[15.5px] leading-[calc(20px+1*var(--u))] tracking-[-0.01em] text-white/90")}</ul>
+                <div data-pay className="sticky bottom-0 z-[1] -mx-7 rounded-b-[22px] bg-[linear-gradient(transparent,#232326_14px)] px-7 pb-[calc(15px+13*var(--u))] pt-[calc(14px+14*var(--u))]">
                   {button("h-[calc(50px+4*var(--u))]")}
                   {oops}
                 </div>

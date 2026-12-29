@@ -115,6 +115,7 @@ page("/pricing", {
 const clips = JSON.parse(readFileSync(join(root, "src/backgrounds.json"), "utf8")).length;
 const PLAIN = [
   ["/backgrounds", "Vidéos de fond pour sites web — Movento", "Des vidéos de fond en boucle tirées des prompts Movento, prêtes à mettre dans un site : 3D, abstrait, produits, paysages.", "Vidéos de fond pour sites web", `Plus de ${Math.floor(clips / 10) * 10} vidéos de fond en boucle, tirées des prompts Movento. Copie le lien d'une vidéo et mets-la dans ton propre site.`],
+  ["/vote", "Vote pour le prochain prompt — Movento", "Chaque semaine, tu choisis le site qu'on sort : quel type, pour quel commerce, avec quoi dedans. Avec l'accès à vie, ton vote compte double.", "Choisis le prochain prompt", "Chaque semaine, les visiteurs de Movento votent pour le site dont le prompt sort ensuite : le type de site, le commerce et ce qu'il y a dedans. Une voix par personne, deux avec l'accès à vie."],
   ["/tiktok", "Sois payé pour parler de Movento sur TikTok", "Filme-toi, poste sur ton propre compte TikTok et sois payé 0,50 € pour 1 000 vues. Pas besoin d'audience pour commencer.", "Sois payé pour parler de Movento sur TikTok", "Tu te filmes face caméra, tu postes sur ton propre compte, et tu es payé 0,50 € pour 1 000 vues."],
   ["/prompt-sur-mesure", "Ton prompt de site web sur mesure — Movento", "Un site qui t'inspire ou ta propre marque : on écrit son prompt à la main, livré en 48 h, prêt pour Lovable, Cursor ou Claude.", "Ton prompt, fait pour ton site", "Un site qui t'inspire, ou ton propre site avec ton logo et ta marque : on écrit son prompt à la main, livré en 48 h maximum, à coller dans Lovable, Cursor ou Claude."],
   ["/cgv", "Conditions générales de vente — Movento", "Les conditions générales de vente de Movento : offres, prix, accès, résiliation, licence.", "Conditions générales de vente", "Les conditions de vente de Movento : offres et prix, commande, accès, abonnement et résiliation, remboursement, licence d'utilisation."],
@@ -154,6 +155,7 @@ const urls = [
   ...guidePages.map((path) => [path, "weekly", "0.9", today, alternates(keyOf(path))]),
   ["/pricing", "monthly", "0.8"],
   ["/backgrounds", "weekly", "0.7"],
+  ["/vote", "weekly", "0.7"],
   ["/prompt-sur-mesure", "monthly", "0.7"],
   ["/tiktok", "monthly", "0.5"],
   ["/cgv", "yearly", "0.1"],

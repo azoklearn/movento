@@ -11,6 +11,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Redis } from "@upstash/redis";
 import { abReport } from "./_onboarding-track.js";
+import { votesReport } from "./_vote.js";
 import { inEuros } from "../shared/currency.js";
 import { formatMinorAmount, methodNotAllowed, MOLLIE_PLAN_LABELS, mollieApi, normalizeEmail, paddleApi, paddlePlanOfItems, paddlePriceIds } from "./_shared.js";
 
@@ -318,6 +319,7 @@ const HELP = [
   "/derniers — les derniers paiements",
   "/abonnes — abonnés actifs et résiliations",
   "/client email — ce qu'un client a payé, son accès et d'où il vient",
+  "/votes — le vote de la semaine : quel site les gens veulent",
   "/abtest — résultats des tests A/B de la page de tarifs",
   "",
   "Tu reçois aussi une notification à chaque paiement.",
@@ -325,6 +327,7 @@ const HELP = [
 
 async function answer(command, arg = "") {
   if (command === "/client") return clientLookup(arg);
+  if (command === "/votes") return votesReport();
   if (command === "/abtest") return abText(await abReport());
   // Whoever sells reports: Mollie when the site sells through it.
   if (String(process.env.CHECKOUT_PROVIDER || "").trim().toLowerCase() === "mollie") {

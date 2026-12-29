@@ -23,7 +23,7 @@
       "status": 404
     },
     {
-      "src": "^/(prompts|pricing|backgrounds|tiktok|prompt-sur-mesure|cgv|remboursement|confidentialite|mentions-legales)/?$",
+      "src": "^/(prompts|pricing|backgrounds|vote|tiktok|prompt-sur-mesure|cgv|remboursement|confidentialite|mentions-legales)/?$",
       "dest": "/$1/index.html"
     },
     {
@@ -64,6 +64,9 @@
       "headers": { "Cache-Control": "public, max-age=604800, stale-while-revalidate=2592000" },
       "continue": true
     }
+  ],
+  "crons": [
+    { "path": "/api/vote?recap=1", "schedule": "17 6 * * 1" }
   ],
   "functions": {
     "api/addons.js": {
