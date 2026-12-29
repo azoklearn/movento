@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, UPSELL_IDS, upsellTotal } from "../shared/prompt-pricing.js";
 import Sheet, { SHOTS, usePageLock } from "./Sheet.jsx";
 import makeLaunches from "./Launches.jsx";
+import { ApplePay } from "./ApplePay.jsx";
 
 // What is offered once someone has an access: the three options paid once
 // (MCP, the AI, the clients), and the full-screen launch of the MCP. Loaded
@@ -10,7 +11,7 @@ import makeLaunches from "./Launches.jsx";
 const EASE = [0.22, 1, 0.36, 1];
 const FILM = "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/waffle-layer-scroll.mp4";
 
-export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, gap, tag, promptCount, aiEdits, prices }) {
+export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, visitorId, lang, currency, gap, tag, promptCount, aiEdits, prices, walletSession }) {
   const priceOf = (id) => (id === "mcp" ? MCP_PRICE : prices[id] || 0);
   const OPTIONS = {
     mcp: {
@@ -82,6 +83,12 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
   const Spinner = () => <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
   const Pay = ({ children, busy, className = "", ...p }) => (
     <button type="button" disabled={busy} {...p} className={`flex h-[54px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-5 text-[16px] font-semibold tracking-[-0.015em] text-black transition-[transform,background-color] duration-200 hover:bg-white/90 active:scale-[0.985] disabled:opacity-70 ${className}`}>{busy ? <Spinner /> : children}</button>
+  );
+
+  // The same options with Apple Pay, beside that button on an iPhone.
+  const BesideApple = ({ email, ids, source, children }) => (
+    <ApplePay lang={lang} off={!email} basket={`${ids.join()} ${currency}`} session={() => walletSession({ plan: "addons", wallet: true, email, addons: ids })}
+      onPaying={() => track("apple_pay", { plan: ids.join(), from: source })}>{children}</ApplePay>
   );
 
   // What each option does, shown rather than drawn: sites passing by, the same
@@ -195,9 +202,9 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
           })}
         </div>
         <div className={source === "popup" || source === "mcp_launch" ? "sticky bottom-0 -mx-1 bg-[linear-gradient(transparent,var(--sheet,#101012)_22px)] px-1 pt-5" : "pt-5"}>
-          <Pay busy={busy} onClick={() => buy(ids, source)}>
+          <BesideApple email={email} ids={ids} source={source}><Pay busy={busy} onClick={() => buy(ids, source)}>
             <span>{card ? t(`Pay ${eur(sum.total)} in 1 click`, `Payer ${eur(sum.total)} en 1 clic`) : every ? t(`Take ${name} · ${eur(sum.total)}`, `Prendre ${name} · ${eur(sum.total)}`) : ids.length > 1 ? t(`Add these ${ids.length} · ${eur(sum.total)}`, `Ajouter les ${ids.length} · ${eur(sum.total)}`) : t(`Add · ${eur(sum.total)}`, `Ajouter · ${eur(sum.total)}`)}</span>
-          </Pay>
+          </Pay></BesideApple>
           <p className="mt-3 text-center text-[13px] leading-5 text-white/50">{hint}{card && <><br />{t(`Charged to your ${card.label}.`, `Débité sur ta ${card.label}.`)}</>}</p>
         </div>
         {error && <p role="alert" className="mt-2 text-center text-[13px] text-rose-300">{error}</p>}
@@ -353,7 +360,7 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
                   <div className="mt-auto pt-6 min-[900px]:mt-0 min-[900px]:max-w-[27rem] min-[900px]:pt-10">
                     <motion.p {...line(3)} className="flex items-end gap-3"><span className="text-[52px] font-medium leading-[0.9] tracking-[-0.06em] tabular-nums">{eur(MCP_PRICE)}</span><span className="text-[14px] leading-[1.35] text-white/55">{t("paid once", "payé une fois")}<br />{fairUse ? t(`${MONTHLY_DAILY_COPIES} prompts a day, as on your plan`, `${MONTHLY_DAILY_COPIES} prompts par jour, comme ton offre`) : t(`up to ${MCP_DAILY_PROMPTS} prompts a day`, `jusqu'à ${MCP_DAILY_PROMPTS} prompts par jour`)}</span></motion.p>
                     <motion.div {...line(4)} className="mt-5">
-                      <Pay busy={busy} onClick={() => buy(["mcp"], "mcp_launch")}>{card ? t(`Pay ${eur(MCP_PRICE)} in 1 click`, `Payer ${eur(MCP_PRICE)} en 1 clic`) : t(`Plug in my AI · ${eur(MCP_PRICE)}`, `Brancher mon IA · ${eur(MCP_PRICE)}`)}</Pay>
+                      <BesideApple email={email} ids={["mcp"]} source="mcp_launch"><Pay busy={busy} onClick={() => buy(["mcp"], "mcp_launch")}>{card ? t(`Pay ${eur(MCP_PRICE)} in 1 click`, `Payer ${eur(MCP_PRICE)} en 1 clic`) : t(`Plug in my AI · ${eur(MCP_PRICE)}`, `Brancher mon IA · ${eur(MCP_PRICE)}`)}</Pay></BesideApple>
                       {card && <p className="mt-2.5 text-center text-[13px] text-white/50">{t(`Charged to your ${card.label}.`, `Débité sur ta ${card.label}.`)}</p>}
                       {error && <p role="alert" className="mt-2.5 text-center text-[13px] text-rose-300">{error}</p>}
                     </motion.div>
@@ -373,5 +380,5 @@ export default function makeUpsell({ t, eur, Icon, track, apiBase, apiError, vis
     );
   }
 
-  return { OptionsPanel, OptionsSheet, McpLaunch, ...makeLaunches({ t, eur, tag, Icon, track, lang, currency, apiBase, apiError, useBuy, Pay, Added, prices, promptCount }) };
+  return { OptionsPanel, OptionsSheet, McpLaunch, ...makeLaunches({ t, eur, tag, Icon, track, lang, currency, apiBase, apiError, useBuy, Pay, BesideApple, walletSession, Added, prices, promptCount }) };
 }
