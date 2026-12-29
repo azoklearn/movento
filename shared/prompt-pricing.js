@@ -1,12 +1,12 @@
-// The prompt library: lifetime (paid once), and one prompt sold on its own (SOLO).
-// The month, the 3 months, the year and the prompt packs are off sale (OFF_SALE);
-// every subscriber keeps renewing at the price they took.
+// The prompt library: the month (PRICE_MONTHLY), lifetime (paid once), and one
+// prompt sold on its own (SOLO). The 3 months, the year and the prompt packs are
+// off sale (OFF_SALE); every subscriber keeps renewing at the price they took.
 // Holiday offer, until 2 January 2027 at 02:00 Paris time (holidaySale): lifetime
-// is 39.99 €, then 399 €. The page and the checkout read the same deadline and the
+// is 89 €, then 399 €. The page and the checkout read the same deadline and the
 // same prices.
 export const LIFETIME_ON_SALE = true;
 export const CHRISTMAS_PROMO_END = Date.parse("2026-12-26T00:00:00+01:00");
-export const PRICE_LIFETIME_CHRISTMAS = 39.99;
+export const PRICE_LIFETIME_CHRISTMAS = 89;
 export const PRICE_LIFETIME_STANDARD = 399;
 // Holiday offer ends 2 January 2027 at 02:00 Paris time.
 export const LIFETIME_PROMO_END = Date.parse("2027-01-02T02:00:00+01:00");
@@ -14,17 +14,19 @@ export const holidaySale = (now = Date.now()) => LIFETIME_ON_SALE && now < LIFET
 // Off sale: no card on the page (src/App.jsx) and no checkout (RETIRED_PLANS in
 // api/_shared.js), both from here, so that what is taken out comes back on both
 // at once. Whoever bought one keeps it, renewals included.
-export const OFF_SALE = ["m1", "m3", "m12", "pack2", "pack5", "pack10"];
+export const OFF_SALE = ["m3", "m12", "pack2", "pack5", "pack10"];
 // The 3 months: its last price, for the figures in /admin. Those taken keep renewing, with fair use (MONTHLY_DAILY_COPIES).
 export const PRICE_QUARTER = 99;
 // What whoever leaves without paying is offered (the downsell, DOWNSELL in
-// api/_shared.js): lifetime at this price, and nothing while it sells for less.
-export const PRICE_LIFETIME_DOWNSELL = 149;
+// api/_shared.js): lifetime and the month at these prices. The month then renews
+// at the price it was taken at, like every subscription.
+export const lifetimeDownsell = (now = Date.now()) => (holidaySale(now) ? 79 : 149);
+export const PRICE_MONTHLY_DOWNSELL = 24.99;
 // An offer ends with the prices it was made on: what its button says is what is
 // charged.
 export const offerEnd = (end, now = Date.now()) => (holidaySale(now) ? Math.min(end, LIFETIME_PROMO_END) : end);
-// The month, renewed every month: unlimited, the MCP included. Its last price.
-export const PRICE_MONTHLY = 40;
+// The month, renewed every month: unlimited, the MCP included. No end date.
+export const PRICE_MONTHLY = 29.99;
 // The year, renewed every year, unlimited like lifetime. Its last price; the years
 // taken before renew at their own price and terms.
 export const PRICE_YEARLY = 179;

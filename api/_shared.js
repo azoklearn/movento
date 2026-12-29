@@ -1,6 +1,6 @@
 import { Redis } from "@upstash/redis";
 import crypto from "node:crypto";
-import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, SOLO, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offerEnd, OFF_SALE, PRICE_LIFETIME_DOWNSELL, PRICE_QUARTER, UPSELL_IDS } from "../shared/prompt-pricing.js";
+import { LIFETIME_ON_SALE, MONTHLY_DAILY_COPIES, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, SOLO, lifetimeDownsell, lifetimePromptPrice, MCP_PLANS, MCP_PRICE, offerEnd, OFF_SALE, PRICE_MONTHLY_DOWNSELL, PRICE_QUARTER, UPSELL_IDS } from "../shared/prompt-pricing.js";
 import { currencyAsked, priceIn } from "../shared/currency.js";
 
 export const PROMPTS_REPO = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/prompts/";
@@ -522,8 +522,9 @@ export async function findPaddleSubscriber(normalizedEmail, opts) {
 //
 //   MOLLIE_API_KEY          test_… to try, live_… to sell
 //   lifetime                One-time catalogue access, priced in shared/prompt-pricing.js.
-//   m1, m3, m12             Off sale (OFF_SALE): only renewals, the 3 months with
-//                           3 prompt copies a day, the others unlimited.
+//   m1                      PRICE_MONTHLY a month, unlimited.
+//   m3, m12                 Off sale (OFF_SALE): only renewals, the 3 months with
+//                           3 prompt copies a day, the year unlimited.
 // (A renewal charges the amount its subscription was made with, so earlier
 // subscribers keep theirs.)
 // The site switches to Mollie with CHECKOUT_PROVIDER=mollie.
@@ -787,15 +788,18 @@ export async function fairUseRefusal(email, file) {
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 399 € → 149 €, and none while it sells for less than that.
+// lifetime: 89 € → 79 € during the holiday offer, then 399 € → 149 €.
+// m1: 29.99 € → 24.99 €, the price it then renews at.
 export const DOWNSELL = {
-  get lifetime() { return Math.max(0, lifetimePromptPrice() - PRICE_LIFETIME_DOWNSELL); },
+  get lifetime() { return Math.max(0, lifetimePromptPrice() - lifetimeDownsell()); },
+  m1: PRICE_MONTHLY - PRICE_MONTHLY_DOWNSELL,
 };
 export const downsellPrice = (plan) => (Object.hasOwn(DOWNSELL, plan) && MOLLIE_PRICES[plan] ? Number((Number(MOLLIE_PRICES[plan]) - DOWNSELL[plan]).toFixed(2)) : null);
 export const MOLLIE_WINBACK = {
   // Left Mollie's page: the same plan, at the downsell price.
   prices: {
     get lifetime() { return downsellPrice("lifetime"); },
+    get m1() { return downsellPrice("m1"); },
   },
   windowHours: 48,
   minutes: 5,
@@ -989,7 +993,7 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: lifetime, and one prompt on its own (SOLO). Off sale: the month, the
+// On sale: the month, lifetime, and one prompt on its own (SOLO). Off sale: the
 // 3 months, the year and the prompt packs (OFF_SALE), the plans of the old Whop
 // shop, and lifetime_plus (lifetime with every option). Whoever is on one keeps
 // their access and their renewals.
