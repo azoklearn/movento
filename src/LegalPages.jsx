@@ -190,6 +190,7 @@ export default function LegalPages({ page, lang, c, nav, footer }) {
           <li>Ton <strong className="text-white/80">adresse email</strong>, pour ouvrir et retrouver ton accès.</li>
           <li>Ton <strong className="text-white/80">mot de passe</strong>, conservé uniquement sous forme d'empreinte chiffrée irréversible : personne, pas même Movento, ne peut le lire. Un cookie de connexion, strictement nécessaire, te garde connecté sur ton navigateur pendant 90 jours.</li>
           <li>Les informations de ton <strong className="text-white/80">achat</strong> (offre, date, statut de l'abonnement), pour gérer ton accès et tes remboursements.</li>
+          <li>Si ton paiement est refusé et que tu demandes de l'aide : ton <strong className="text-white/80">email</strong> et la raison du refus donnée par Mollie, pour te répondre.</li>
           <li>Pour un <strong className="text-white/80">prompt sur mesure</strong> : ton email, la description et les images que tu envoies, pour réaliser et livrer ton prompt. Les images sont conservées 120 jours.</li>
           <li>Ton <strong className="text-white/80">vote de la semaine</strong> : tes réponses et le texte que tu écris, rattachés à une empreinte de ton compte ou d'un identifiant aléatoire gardé par ton navigateur, et une empreinte de ton adresse IP pendant 7 jours, pour ne compter chaque personne qu'une fois. Les votes sont effacés au bout d'un an.</li>
           <li>Des <strong className="text-white/80">statistiques de visite anonymes</strong> (Vercel Web Analytics, sans cookie ni profil).</li>
@@ -237,6 +238,7 @@ export default function LegalPages({ page, lang, c, nav, footer }) {
           <li>Your <strong className="text-white/80">email</strong>, to open your access and find it again.</li>
           <li>Your <strong className="text-white/80">password</strong>, kept only as an irreversible hash: nobody, not even Movento, can read it. A sign-in cookie, strictly necessary, keeps you signed in on your browser for 90 days.</li>
           <li>The details of your <strong className="text-white/80">purchase</strong> (plan, date, subscription status), to manage your access and refunds.</li>
+          <li>If your payment is refused and you ask for help: your <strong className="text-white/80">email</strong> and the reason Mollie gives, to write back to you.</li>
           <li>For a <strong className="text-white/80">made-to-order prompt</strong>: your email, the description and the pictures you send, to write and deliver it. Pictures are kept for 120 days.</li>
           <li>Your <strong className="text-white/80">weekly vote</strong>: your answers and what you write, tied to a fingerprint of your account or of a random identifier kept by your browser, and a fingerprint of your IP address for 7 days, so that each person is counted once. Votes are erased after a year.</li>
           <li><strong className="text-white/80">Anonymous visit statistics</strong> (Vercel Web Analytics, no cookie, no profile).</li>
