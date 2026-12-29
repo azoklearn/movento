@@ -1,7 +1,7 @@
-// The prompt library: lifetime (unlimited, paid once), the 3 months (3 prompt
-// copies a day), the year (PRICE_YEARLY, unlimited) and the prompt packs
-// (PACK_PRICES). The month is off sale. Every subscriber keeps renewing at the
-// price they took.
+// The prompt library: lifetime (unlimited, paid once), the 3 months and the
+// month (PRICE_MONTHLY), which hold the same things (3 prompt copies a day), the
+// year (PRICE_YEARLY, unlimited) and the prompt packs (PACK_PRICES). Every
+// subscriber keeps renewing at the price they took.
 // Holiday offer, until 2 January 2027 at 02:00 Paris time (holidaySale): the
 // prices of 22 to 25 December. Lifetime is 145 €, the 3 months 99 €, and the year,
 // dearer than lifetime, is off sale. Then lifetime is 399 €, the 3 months 129 €,
@@ -24,14 +24,15 @@ export const PRICE_QUARTER_STANDARD = 129;
 export const quarterPrice = (now = Date.now()) => (holidaySale(now) ? PRICE_QUARTER_CHRISTMAS : PRICE_QUARTER_STANDARD);
 // What whoever leaves without paying is offered (the downsell, DOWNSELL in
 // api/_shared.js): lifetime at this price, and the 3 months at theirs, which is
-// then the price of every renewal. The year has no such offer.
+// then the price of every renewal. The month and the year have no such offer.
 export const lifetimeDownsell = (now = Date.now()) => (holidaySale(now) ? 135 : 149);
 export const quarterDownsell = (now = Date.now()) => (holidaySale(now) ? 80 : 99);
 // An offer ends with the prices it was made on: what its button says is what is
 // charged.
 export const offerEnd = (end, now = Date.now()) => (holidaySale(now) ? Math.min(end, LIFETIME_PROMO_END) : end);
-// The month: off sale, last sold on 28 December 2026 at this price.
-export const PRICE_MONTHLY = 39;
+// The month, renewed every month, with all that the 3 months hold: the same fair
+// use, and the MCP. On sale from 29 December 2026, with no end date.
+export const PRICE_MONTHLY = 39.99;
 // The year, renewed every year, unlimited like lifetime. Sold again from
 // 27 December 2026; the years taken before renew at their own price and terms.
 export const PRICE_YEARLY = 179;
@@ -49,12 +50,13 @@ export const lifetimePromptPrice = (now = Date.now()) => now < LIFETIME_PROMO_EN
 export const PROMPT_ADDONS_ON_SALE = false;
 
 // Movento MCP (api/mcp.js): the library inside Lovable, Claude, Cursor, Codex…
-// It comes with these plans from 27 Dec 2026, for those already on one as for
-// new buyers. The monthly subscribers, whose plan is off sale, can still add it
-// for MCP_PRICE, paid once. MCP_DAILY_PROMPTS: the different prompts a member
-// can read through it in a day (Paris time); on the 3 months it shares that
-// plan's own MONTHLY_DAILY_COPIES.
-export const MCP_PLANS = ["lifetime", "m12", "m3", "yearly"];
+// It comes with these plans from 27 Dec 2026 (the month from 29 Dec), for those
+// already on one as for new buyers. Only the month of the old Whop shop
+// ("monthly") is without it, and can add it for MCP_PRICE, paid once.
+// MCP_DAILY_PROMPTS: the different prompts a member can read through it in a day
+// (Paris time); on the month and the 3 months it shares their own
+// MONTHLY_DAILY_COPIES.
+export const MCP_PLANS = ["lifetime", "m12", "m3", "m1", "yearly"];
 export const MCP_PRICE = 49;
 export const MCP_DAILY_PROMPTS = 30;
 

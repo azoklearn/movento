@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MoventoLogo } from "./brand.jsx";
 import { everyBasket, setKey } from "../shared/basket.js";
 import { priceIn } from "../shared/currency.js";
-import { MCP_PLANS, PACK_PRICES, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice, quarterPrice } from "../shared/prompt-pricing.js";
+import { MCP_PLANS, PACK_PRICES, PRICE_MONTHLY, PRICE_YEARLY, UPSELL_IDS, lifetimePromptPrice, quarterPrice } from "../shared/prompt-pricing.js";
 import "./payment-page.css";
 
 // Paying on movento.dev itself (/paiement): the order and its options on the
@@ -15,13 +15,13 @@ import "./payment-page.css";
 // The prices are the server's (api/_paypage.js). Until it answers, the page
 // shows those it works out itself from the same shared files.
 //
-// The address says what is bought: ?plan=lifetime|m12|m3|pack2|pack5|pack10,
+// The address says what is bought: ?plan=lifetime|m12|m3|m1|pack2|pack5|pack10,
 // then &options=leads,ai and the offer held, if any. ?retour=<code> is the way
 // back from the bank.
 
-const PLANS = ["lifetime", "m12", "m3", "pack2", "pack5", "pack10"];
+const PLANS = ["lifetime", "m12", "m3", "m1", "pack2", "pack5", "pack10"];
 const SIZES = { pack2: 2, pack5: 5, pack10: 10 };
-const MONTHS = { m3: 3, m12: 12 };
+const MONTHS = { m1: 1, m3: 3, m12: 12 };
 const HELD = ["offer", "downsell", "welcome", "promo"];
 const CODE = /^[A-Za-z0-9_-]{16,64}$/;
 function readAddress() {
@@ -300,7 +300,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
   const form = useRef(null);
 
   const guess = () => {
-    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: quarterPrice(), ...PACK_PRICES }[plan];
+    const euros = { lifetime: lifetimePromptPrice(), m12: PRICE_YEARLY, m3: quarterPrice(), m1: PRICE_MONTHLY, ...PACK_PRICES }[plan];
     const price = priceIn(euros, currency);
     // The MCP comes with these plans: it is not among their options.
     const options = SIZES[plan] ? [] : UPSELL_IDS.filter((id) => id !== "mcp" || !MCP_PLANS.includes(plan));
@@ -488,6 +488,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
     lifetime: [t("Lifetime access", "Accès à vie"), t(`All ${count} prompts, and every new one`, `Les ${count} prompts et tous les prochains`)],
     m12: [t("Yearly access", "Accès annuel"), t(`All ${count} prompts for a year, and every new one`, `Les ${count} prompts pendant un an, et tous les nouveaux`)],
     m3: [t("3 months", "3 mois"), t(`${daily} prompts of your choice a day, out of ${count}`, `${daily} prompts au choix par jour, parmi les ${count}`)],
+    m1: [t("Monthly", "Mensuel"), t(`${daily} prompts of your choice a day, out of ${count}`, `${daily} prompts au choix par jour, parmi les ${count}`)],
   }[plan] || [`${SIZES[plan]} prompts`, t(`You choose them right after, out of ${count}`, `Tu les choisis juste après, parmi les ${count}`)];
   const OPTIONS = {
     leads: { line: t("We find your clients", "On trouve tes clients"), cover: [t("Your clients", "Tes clients"), "#ff6a35", "#111"], name: t("Yes, find me clients", "Oui, trouve-moi des clients"), text: t("Real businesses in your town to contact, with the message ready to send.", "De vraies entreprises de ta ville à démarcher, avec le message prêt à envoyer.") },
@@ -590,7 +591,7 @@ export default function PaymentPage({ t, lang, currency: theirs, tag, count, dai
                 {card.errors.cardHolder && <p role="alert" className="pay-help">{t("Enter the name written on the card.", "Écris le nom inscrit sur la carte.")}</p>}
               </>
             )}
-            {quote?.renews && <p className="pay-fine" style={{ marginTop: 20 }}>{t(`${money(quote.renews.price)} every ${quote.renews.months} months. You stop whenever you like.`, `${money(quote.renews.price)} tous les ${quote.renews.months} mois. Tu arrêtes quand tu veux.`)}</p>}
+            {quote?.renews && <p className="pay-fine" style={{ marginTop: 20 }}>{quote.renews.months === 1 ? t(`${money(quote.renews.price)} a month.`, `${money(quote.renews.price)} par mois.`) : t(`${money(quote.renews.price)} every ${quote.renews.months} months.`, `${money(quote.renews.price)} tous les ${quote.renews.months} mois.`)} {t("You stop whenever you like.", "Tu arrêtes quand tu veux.")}</p>}
             <button type="submit" className="pay-go" disabled={Boolean(busy) || total == null}>
               {busy ? (busy === "card" ? t("Contacting your bank…", "On contacte ta banque…") : t("Taking you to Mollie…", "Direction Mollie…")) : <><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 7h10v7H3zM5 7V4.7a3 3 0 0 1 6 0V7" /></svg><span>{pay}</span></>}
             </button>

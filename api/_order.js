@@ -79,7 +79,7 @@ export const listPrice = (plan, variant) => (variant === "B" && plan === "m1" ? 
 // the same prices together, as the pop-up after a purchase, less the MCP where
 // the plan comes with it. Sent as `options`, a field of its own, so a request
 // that says nothing of them is never charged for one.
-export const OPTION_PLANS = new Set(["lifetime", "m12", "m3"]);
+export const OPTION_PLANS = new Set(["lifetime", "m12", "m3", "m1"]);
 export const optionsWith = (plan) => (OPTION_PLANS.has(plan) ? UPSELL_ADDONS.filter((a) => !(a === "mcp" && MCP_PLANS.includes(plan))) : []);
 const priceOfAddon = (id) => Number(MOLLIE_ADDONS[id].price);
 
@@ -155,13 +155,10 @@ export async function orderOf(req) {
   }
   const regular = listPrice(plan, variant);
   const base = testCode ? TEST_CODE.price : emailPromo ? EMAIL_PROMO.price.toFixed(2) : downsell ? downsellPrice(plan) : welcome ? Number(MOLLIE_PRICES.lifetime) - 10 : offer ? offer.price : regular;
-  // Options: on the month, at the server's prices, paid once with the first
-  // month; on lifetime, the year and the 3 months, those ticked on /paiement. Lifetime +
-  // options carries them all; the prompts-only lifetime none unless ticked.
-  const addons = plan === "m1" ? parseAddons(req.body?.addons)
-    : plan === "lifetime_plus" ? INCLUDED_ADDONS
-    : optionsWith(plan).filter((a) => parseAddons(req.body?.options).includes(a));
-  const extra = plan === "m1" ? addons.reduce((sum, a) => sum + priceOfAddon(a), 0) : OPTION_PLANS.has(plan) ? upsellTotal(addons, priceOfAddon).total : 0;
+  // Options: those ticked on /paiement, paid once with the plan. Lifetime +
+  // options carries them all; the other plans none unless ticked.
+  const addons = plan === "lifetime_plus" ? INCLUDED_ADDONS : optionsWith(plan).filter((a) => parseAddons(req.body?.options).includes(a));
+  const extra = OPTION_PLANS.has(plan) ? upsellTotal(addons, priceOfAddon).total : 0;
 
   // The variant this visitor was shown, when a test of the page is running.
   const ab = testCode ? "" : await abTag(req.body?.visitor);
