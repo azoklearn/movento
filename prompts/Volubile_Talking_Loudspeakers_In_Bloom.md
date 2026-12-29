@@ -512,7 +512,7 @@ The loudspeakers are three real buttons that follow the horns ("Loudspeaker 1");
 
 ## 15. Before the first picture
 
-Compile, then draw one full frame before the loading screen goes away (black, a small orange ring that turns). If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
+Compile, then draw one full frame and wait until the graphics card has finished it (`fenceSync`, then ask `clientWaitSync` every 25 ms; otherwise the first visit freezes for half a second) before the loading screen goes away (black, a small orange ring that turns). If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
 
 **`js/pace.js`**
 

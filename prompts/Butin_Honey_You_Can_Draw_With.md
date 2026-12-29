@@ -427,7 +427,7 @@ The honeys are buttons, on the first screen the left and right arrow keys work t
 
 ## 16. Before the first picture
 
-Compile, then draw every material once behind the loading screen (a small golden hexagon that breathes). If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
+Compile, then draw every material once behind the loading screen (a small golden hexagon that breathes), and open the page only when the graphics card has finished (`fenceSync`, then ask `clientWaitSync` every 25 ms; otherwise the first visit freezes for half a second). If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
 
 **`js/pace.js`**
 

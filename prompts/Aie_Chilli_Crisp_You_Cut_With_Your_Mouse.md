@@ -10,7 +10,7 @@ What the visitor sees and does:
 6. **Milk. Not water.** Milk runs down the whole window. Silence. Two slices of chilli float in it and look at you.
 7. **Better now?** A slice of cucumber lands on each eye. "No, more milk" pours another one.
 
-It must run at a steady 60 fps on a laptop: 9 to 20 draw calls, at most 390,000 triangles with the shadow (half of that on a phone, where the rings are simpler). Never fake motion with a low frame rate, an image sequence or CSS steps.
+It must run at a steady 60 fps on a laptop: 9 to 20 draw calls, at most 600,000 triangles with the shadow, 380,000 on a phone, where the rings are simpler. Never fake motion with a low frame rate, an image sequence or CSS steps.
 
 ## 1. Stack
 

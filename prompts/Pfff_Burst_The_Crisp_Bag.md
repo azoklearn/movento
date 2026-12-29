@@ -531,7 +531,7 @@ The bag is a button ("Press the bag until it bursts": three presses with the Ent
 
 ## 17. Before the first picture
 
-Draw every material once (bag, clear bag, balloon, crisp, salt, cloud, both render targets) behind the loading screen, then show the page. If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
+Draw every material once (bag, clear bag, balloon, crisp, salt, cloud, both render targets) behind the loading screen, wait until the graphics card has finished (`fenceSync`, then ask `clientWaitSync` every 25 ms; otherwise the first visit freezes for half a second), then show the page. If frames get late, `pace.js` lowers the resolution by steps of 18 %, never below half, and goes back up if it made no difference:
 
 **`js/pace.js`**
 
