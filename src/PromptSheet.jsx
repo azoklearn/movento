@@ -30,6 +30,8 @@ function Card({ item, at, middle, pos, radius, width, height, playing, media, on
       {poster ? <img src={poster} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={place} />
         : isImage ? <img src={item.preview} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={place} /> : fallback}
       {playing && isVideo && !failed && <video ref={clip} src={item.preview} autoPlay loop muted playsInline disablePictureInPicture onPlaying={() => setMoving(true)} onError={() => setFailed(true)} className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${moving || !poster ? "opacity-100" : "opacity-0"}`} style={place} />}
+      {/* The still is a light copy: in front, the picture itself. */}
+      {playing && poster && isImage && <img src={item.preview} alt="" draggable={false} onLoad={() => setMoving(true)} className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`} style={place} />}
       <motion.span aria-hidden="true" className="absolute inset-0 bg-black" style={{ opacity: dark }} />
       <span aria-hidden="true" className="absolute inset-0 rounded-[18px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" />
       {onClick && <button type="button" onClick={onClick} aria-label={label} className="pointer-events-auto absolute inset-0" />}
