@@ -17,7 +17,7 @@ const DRAWN = {
   tools: <><path d="m8 7-5 5 5 5" /><path d="m16 7 5 5-5 5" /></>,
   plug: <><path d="M9 3v5M15 3v5" /><path d="M6 8h12v3.2a6 6 0 0 1-12 0Z" /><path d="M12 17.2V21" /></>,
   fresh: <><path d="M20.3 10.5A8.5 8.5 0 0 0 5.2 6.9L3 9.2" /><path d="M3 4.5v4.7h4.7" /><path d="M3.7 13.5a8.5 8.5 0 0 0 15.1 3.6l2.2-2.3" /><path d="M21 19.5v-4.7h-4.7" /></>,
-  vote: <><path d="M4 10.5 12 3l8 7.5" /><path d="M7.5 15 12 10.5l4.5 4.5" /><path d="M12 11v10" /></>,
+  mine: <><path d="M4 20h4L19.2 8.8a2.4 2.4 0 0 0-3.4-3.4L4.6 16.6Z" /><path d="m14 7.2 3.4 3.4" /></>,
   book: <><path d="M12 6.6C10.2 5.2 7.7 4.5 4 4.5v13.3c3.7 0 6.2.7 8 2.1 1.8-1.4 4.3-2.1 8-2.1V4.5c-3.7 0-6.2.7-8 2.1Z" /><path d="M12 6.6v13.3" /></>,
   help: <path d="M20.5 11.6a8 8 0 0 1-8.6 8 8.5 8.5 0 0 1-3.9-.9l-4.5 1.5 1.5-4.4a7.9 7.9 0 0 1-1.1-4.1 8 8 0 0 1 8.1-8h.5a8 8 0 0 1 8 7.9Z" />,
 };
@@ -84,19 +84,20 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
   const long = Boolean(originalPrice) && String(price).length > 6;
   const title = t(`Unlock ${name} and the ${count - 1} other prompts`, `Débloque ${name} et les ${count - 1} autres prompts`);
   const lines = [
+    // What no other offer has, so it stands out from the rest.
+    ["mine", t("1 prompt made for you every month", "1 prompt sur mesure par mois, au choix")],
     ["all", t(`All ${count} prompts, no limit`, `Les ${count} prompts, sans limite`)],
     ["sites", t("For your sites and your clients' sites", "Pour tes sites et ceux de tes clients")],
     ["film", t("Every animated background", "Tous les fonds animés")],
     ["tools", t("For Lovable, Cursor, Claude and Shopify", "Pour Lovable, Cursor, Claude et Shopify")],
     ["plug", t("Movento MCP, included", "Le MCP Movento, offert")],
     ["fresh", t("Every new prompt, included", "Tous les nouveaux prompts, compris")],
-    ["vote", t("Your vote for the next one counts double", "Ton vote pour le prochain compte double")],
     ["book", t("The ebook on selling your sites, free", "L'ebook pour vendre tes sites, offert")],
     ["help", t("Priority support", "Support prioritaire")],
   ];
 
   const list = (look) => lines.map(([id, text]) => (
-    <li key={id} className={look}><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[19px] w-[19px] flex-none text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
+    <li key={id} className={`${look} ${id === "mine" ? "font-semibold !text-white" : ""}`}><svg viewBox="0 0 24 24" aria-hidden="true" className="h-[19px] w-[19px] flex-none text-white/80" {...LINE}>{DRAWN[id]}</svg>{text}</li>
   ));
   const button = (look) => beside(<button type="button" onClick={go} disabled={busy || !price} className={`flex w-full items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,#FF6535_0%,#415FFF_50%,#D898FF_100%)] px-5 text-[16px] font-semibold tracking-[-0.015em] text-white transition hover:opacity-90 active:scale-[0.985] disabled:opacity-60 ${look}`}>{busy ? t("Taking you to the payment…", "Redirection vers le paiement…") : t("Pay once, enjoy for life", "Paie une fois, profite à vie")}</button>);
   const oops = error && <p role="alert" className="mt-2.5 text-center text-[13.5px] leading-5 text-rose-300">{error}</p>;

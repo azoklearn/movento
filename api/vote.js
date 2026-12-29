@@ -1,6 +1,6 @@
 // The weekly vote (shared/vote.js, api/_vote.js).
 //
-//   GET  ?visitor=<id>   the week, whether this visitor's vote counts double,
+//   GET  ?visitor=<id>   the week, whether this visitor has lifetime access,
 //                        their ballot and, once they voted, how it stands
 //   POST { visitor, site, for, with, other }   votes, or changes one's vote
 //   GET  ?admin=1        every week, with what was written under "other" (/admin)
@@ -9,12 +9,10 @@
 //                        whoever calls, and only to the owner's chat, so it
 //                        needs no secret.
 //
-// One ballot each. Signed in, it is the account's, and weighs two with
-// lifetime access; else it is the browser's. A ballot cast before signing in
-// goes to the account, at the account's weight: buying lifetime after voting
-// doubles the vote already cast.
+// One ballot each, all weighing the same. Signed in, it is the account's; else
+// it is the browser's. A ballot cast before signing in goes to the account.
 import { Redis } from "@upstash/redis";
-import { VOTE_WEIGHT_LIFETIME, previousVoteWeek, voteWeek } from "../shared/vote.js";
+import { previousVoteWeek, voteWeek } from "../shared/vote.js";
 import { isAdminRequest } from "./_admin.js";
 import { sessionEmail } from "./_auth.js";
 import { methodNotAllowed, notifyTelegram } from "./_shared.js";
@@ -23,6 +21,7 @@ import { accountVoter, browserVoter, dropBallot, holdsLifetime, leader, mayOpenB
 // Below this, a week says nothing of what "you" wanted.
 const VOTERS_TO_ANNOUNCE = 5;
 const WEEKS_SHOWN = 8;
+// `w`: what a vote weighed, on the ballots of 29 December 2026.
 const answersOf = ({ w, at, ...answers }) => answers;
 
 export default async function handler(req, res) {
@@ -42,12 +41,11 @@ export default async function handler(req, res) {
 
     const visitor = req.method === "GET" ? req.query?.visitor : req.body?.visitor;
     const email = await sessionEmail(req);
-    const double = await holdsLifetime(email);
-    const weight = double ? VOTE_WEIGHT_LIFETIME : 1;
+    const lifetime = await holdsLifetime(email);
     const browser = browserVoter(visitor);
     const voter = email ? accountVoter(email) : browser;
     const ballots = await readBallots(week.id);
-    const keep = async (answers) => { await writeBallot(week.id, voter, answers, weight); ballots.set(voter, { ...answers, w: weight }); };
+    const keep = async (answers) => { await writeBallot(week.id, voter, answers); ballots.set(voter, answers); };
     const leaveBrowser = async () => { if (voter !== browser && ballots.has(browser)) { await dropBallot(week.id, browser); ballots.delete(browser); } };
 
     if (req.method === "POST") {
@@ -55,21 +53,20 @@ export default async function handler(req, res) {
       if (!answers) return res.status(400).json({ error: "Choisis les trois réponses.", errorEn: "Pick the three answers." });
       if (!voter) return res.status(400).json({ error: "Ton navigateur bloque le vote. Connecte-toi pour voter.", errorEn: "Your browser blocks the vote. Sign in to vote." });
       const ip = String(req.headers?.["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
-      if (!double && !ballots.has(voter) && !(await mayOpenBallot(week.id, ip))) return res.status(429).json({ error: "Trop de votes depuis cette connexion cette semaine.", errorEn: "Too many votes from this connection this week." });
+      if (!lifetime && !ballots.has(voter) && !(await mayOpenBallot(week.id, ip))) return res.status(429).json({ error: "Trop de votes depuis cette connexion cette semaine.", errorEn: "Too many votes from this connection this week." });
       await keep(answers);
       await leaveBrowser();
     } else if (email) {
       const mine = ballots.get(voter);
       const before = ballots.get(browser);
       if (!mine && before) await keep(answersOf(before));
-      else if (mine && weight > mine.w) await keep(answersOf(mine));
       await leaveBrowser();
     }
 
     const mine = voter ? ballots.get(voter) : null;
     const standing = mine ? tally(ballots) : null;
     return res.json({
-      week: week.id, ends: week.to, signedIn: Boolean(email), double,
+      week: week.id, ends: week.to, signedIn: Boolean(email), lifetime,
       mine: mine ? answersOf(mine) : null,
       // Only once they voted: nobody's choice follows the crowd's. What people
       // wrote stays with the owner; the page shows how many wrote something.

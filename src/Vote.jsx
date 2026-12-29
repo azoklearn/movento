@@ -5,7 +5,7 @@ import { cleanOther, VOTE_OTHER, VOTE_OTHER_MAX, VOTE_QUESTIONS, voteChoice, vot
 // The weekly vote (/vote). One sentence with three gaps, filled by picking
 // under it: what site, for whom, with what in it, or anything typed by hand.
 // Each choice is shown by the still of one of our own prompts. The server
-// (api/vote.js) counts, and says whether this account's vote counts double.
+// (api/vote.js) counts, and says whether this account has lifetime access.
 const EASE = [0.22, 1, 0.36, 1];
 // Full rows on a computer, whatever the number of choices.
 const COLUMNS = { 6: "lg:grid-cols-6", 8: "lg:grid-cols-4", 9: "lg:grid-cols-5", 10: "lg:grid-cols-5" };
@@ -35,7 +35,7 @@ export default function Vote({ t, lang, Icon, apiBase, apiError, track, visitor,
   }, []);
 
   const voted = Boolean(data?.mine) && !changing;
-  const double = Boolean(data?.double);
+  const lifetime = Boolean(data?.lifetime);
   const full = VOTE_QUESTIONS.every((q) => picked[q.id]);
   const words = (id) => { const p = picked[id]; return !p ? "" : p.id === VOTE_OTHER ? p.text : voteChoice(id, p.id)?.[lang === "fr" ? "fr" : "en"] || ""; };
 
@@ -60,7 +60,7 @@ export default function Vote({ t, lang, Icon, apiBase, apiError, track, visitor,
       const r = await fetch(`${apiBase}/api/vote`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitor(), ...Object.fromEntries(VOTE_QUESTIONS.map((q) => [q.id, picked[q.id].id])), other }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.mine) throw new Error(apiError(d, t("The vote is not answering. Try again in a moment.", "Le vote ne répond pas. Réessaie dans un instant.")));
-      track("vote_cast", { site: picked.site.id, business: picked.for.id, feature: picked.with.id, double: d.double ? "yes" : "no" });
+      track("vote_cast", { site: picked.site.id, business: picked.for.id, feature: picked.with.id });
       take(d);
       setChanging(false);
       setState({ busy: false, error: "" });
@@ -104,7 +104,7 @@ export default function Vote({ t, lang, Icon, apiBase, apiError, track, visitor,
         {voted ? (
           <motion.div key="results" {...lifted}>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] leading-6 text-white/65">
-              <p>{double ? t("It counts double: you have lifetime access.", "Il compte double : tu as l'accès à vie.") : t("It counts for one.", "Il compte pour un.")} {data.results.voters < FEW ? t("You are among the first to vote this week.", "Tu fais partie des premiers à voter cette semaine.") : t(`${data.results.voters} people voted this week.`, `${data.results.voters} personnes ont voté cette semaine.`)}</p>
+              <p>{data.results.voters < FEW ? t("You are among the first to vote this week.", "Tu fais partie des premiers à voter cette semaine.") : t(`${data.results.voters} people voted this week.`, `${data.results.voters} personnes ont voté cette semaine.`)}</p>
               <button type="button" data-change onClick={() => { setChanging(true); setOpen("site"); track("vote_change"); }} className="min-h-11 text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white">{t("Change my vote", "Changer mon vote")}</button>
             </div>
             <Results t={t} at={at} results={data.results} mine={data.mine} still={still} />
@@ -131,7 +131,7 @@ export default function Vote({ t, lang, Icon, apiBase, apiError, track, visitor,
         ) : (
           <motion.div key="send" {...lifted} className="mt-8 sm:mt-10">
             <button type="button" data-send onClick={send} disabled={!full || state.busy} className="flex h-[56px] w-full items-center justify-center rounded-full bg-white px-9 text-[17px] font-semibold tracking-[-0.02em] text-black transition-[transform,background-color] duration-200 hover:bg-white/90 active:scale-[0.985] disabled:opacity-60 sm:w-auto sm:min-w-[260px]">
-              {state.busy ? t("Counting…", "On compte…") : double ? t("Vote, counted double", "Voter, compté double") : t("Vote", "Voter")}
+              {state.busy ? t("Counting…", "On compte…") : t("Vote", "Voter")}
             </button>
             {state.error && <p role="alert" className="mt-3 text-[14.5px] leading-5 text-rose-300">{state.error}</p>}
             <p className="mt-4 text-[14.5px] leading-6 text-white/60">{t("Tap a word above to change it.", "Touche un mot de la phrase pour le changer.")}</p>
@@ -144,21 +144,21 @@ export default function Vote({ t, lang, Icon, apiBase, apiError, track, visitor,
         {data?.last && <> {t("Last week you chose", "La semaine dernière, vous avez choisi")} {["site", "for", "with"].map((id, i) => `${["", t(" for ", " pour "), t(", with ", ", avec ")][i]}${voteChoice(id, data.last[id])?.[lang === "fr" ? "fr" : "en"] || ""}`).join("")}.</>}
       </p>
 
-      {!double && (
-        <section data-double className="mt-12 border-t border-white/12 pt-10 sm:mt-16 sm:pt-14">
-          <h2 className="text-[clamp(2.35rem,10.4vw,3rem)] font-[420] leading-[1.04] tracking-[-0.052em] sm:text-[clamp(3rem,5.6vw,4.8rem)]">
-            <span className="block text-white/45">{t("Your vote counts for 1.", "Ton vote compte pour 1.")}</span>
-            <span className="block text-white">{t("With lifetime, it counts for 2.", "À vie, il compte pour 2.")}</span>
-          </h2>
-          <p className="mt-5 max-w-[52ch] text-[16px] leading-7 text-white/65">{t("Lifetime access opens every prompt, the ones you voted for included, and your vote counts double every week.", "L'accès à vie ouvre tous les prompts, y compris ceux pour lesquels tu as voté, et ton vote compte double chaque semaine.")}{data?.mine ? t(" The one you just cast too.", " Celui que tu viens de donner aussi.") : ""}</p>
-          <div className="mt-7 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
-            <a href="/pricing#lifetime" data-lifetime onClick={() => track("vote_lifetime_clicked")} className="group inline-flex h-[56px] items-center justify-center gap-2.5 rounded-full bg-white px-8 text-[16.5px] font-semibold tracking-[-0.02em] text-black transition hover:bg-white/90 active:scale-[0.985]">
-              {known ? t("Get lifetime access", "Passer à vie") : t(`Get lifetime access, ${lifetimePrice}`, `Prendre l'accès à vie, ${lifetimePrice}`)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />
-            </a>
-            {!data?.signedIn && <a href="/account" className="inline-flex min-h-11 items-center justify-center text-[14.5px] text-white/65 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Already have it? Sign in", "Tu l'as déjà ? Connecte-toi")}</a>}
-          </div>
-        </section>
-      )}
+      <section data-monthly className="mt-12 border-t border-white/12 pt-10 sm:mt-16 sm:pt-14">
+        <h2 className="text-[clamp(2.35rem,10.4vw,3rem)] font-[420] leading-[1.04] tracking-[-0.052em] sm:text-[clamp(3rem,5.6vw,4.8rem)]">
+          <span className="block text-white/45">{t("Here, everyone chooses.", "Ici, tout le monde choisit.")}</span>
+          <span className="block text-white">{t("With lifetime, you choose.", "À vie, c'est toi.")}</span>
+        </h2>
+        <p className="mt-5 max-w-[52ch] text-[16px] leading-7 text-white/65">{lifetime
+          ? t("Your lifetime access gives you one made-to-order prompt a month: tell us what site you want, we write its prompt for you.", "Ton accès à vie te donne un prompt sur mesure par mois : dis-nous quel site tu veux, on écrit son prompt pour toi.")
+          : t("Lifetime access gives you one made-to-order prompt a month: you tell us what site you want, we write its prompt for you. And every other prompt is included.", "L'accès à vie te donne un prompt sur mesure par mois : tu dis quel site tu veux, on écrit son prompt pour toi. Et tous les autres prompts sont compris.")}</p>
+        <div className="mt-7 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:items-center">
+          <a href={lifetime ? "/sur-mesure" : "/pricing#lifetime"} data-lifetime onClick={() => track(lifetime ? "vote_monthly_clicked" : "vote_lifetime_clicked")} className="group inline-flex h-[56px] items-center justify-center gap-2.5 rounded-full bg-white px-8 text-[16.5px] font-semibold tracking-[-0.02em] text-black transition hover:bg-white/90 active:scale-[0.985]">
+            {lifetime ? t("Choose my site", "Choisir mon site") : known ? t("Get lifetime access", "Passer à vie") : t(`Get lifetime access, ${lifetimePrice}`, `Prendre l'accès à vie, ${lifetimePrice}`)} <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />
+          </a>
+          {!lifetime && !data?.signedIn && <a href="/account" className="inline-flex min-h-11 items-center justify-center text-[14.5px] text-white/65 underline decoration-white/30 underline-offset-4 transition hover:text-white">{t("Already have it? Sign in", "Tu l'as déjà ? Connecte-toi")}</a>}
+        </div>
+      </section>
     </div>
   );
 }

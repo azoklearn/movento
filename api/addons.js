@@ -8,8 +8,11 @@
 //   team-remove   take `member` off the team
 //   leads-form    the questionnaire's choices, past searches, searches left
 //   leads         businesses to contact for { trade, city, country }
-//   custom        prompts made to order: requests left, and those made
-//   custom-request  ask for the prompt of { url }, with optional { notes }
+//   custom        prompts made to order: requests left, lifetime's prompt of
+//                 the month, and the requests made
+//   custom-request  ask for the prompt of { url }, with optional { notes };
+//                 with { monthly: true }, lifetime's prompt of the month, for
+//                 the site described in { what }, { url } then being optional
 //
 // The email is the key, as everywhere on the site: there is no password. An
 // add-on only counts while its buyer still has the catalogue, so a refunded
@@ -18,7 +21,8 @@ import { Redis } from "@upstash/redis";
 import { requireSession } from "./_auth.js";
 import { FREELANCE_KIT } from "./_kit.js";
 import { LEAD_COUNTRIES, LEAD_TRADES, LEADS_MAX, cityKey, findPlace, searchLeads, tradeById } from "./_leads.js";
-import { cleanSiteUrl, createCustomRequest, listCustomRequests, publicRequest } from "./_custom.js";
+import { cleanSiteUrl, createCustomRequest, createMonthlyRequest, listCustomRequests, monthlyPrompt, publicRequest } from "./_custom.js";
+import { holdsLifetime } from "./_vote.js";
 import { CUSTOM_PROMPT_HOURS, LEADS_DAILY_SEARCHES, TEAM_MAX_INVITES, TEAM_SEATS, customerAccessLevel, methodNotAllowed, normalizeEmail, notifyTelegram, redisGetAccessRecord, redisGetAddons, redisGetCustomCredits, teamOwnerFor } from "./_shared.js";
 
 const looksLikeEmail = (email) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
@@ -68,6 +72,7 @@ export default async function handler(req, res) {
         kind: hasAccess ? (await redisGetAccessRecord(email))?.kind || null : null,
         team: addons.includes("team") ? await teamOf(redis, email) : null,
         memberOf: hasAccess ? await teamOwnerFor(email) : null,
+        monthly: hasAccess && (await holdsLifetime(email)) ? await monthlyPrompt(redis, email) : null,
       });
     }
 
@@ -104,18 +109,33 @@ export default async function handler(req, res) {
     }
 
     if (action === "custom" || action === "custom-request") {
-      if (!addons.includes("custom")) return res.status(403).json({ error: "Les prompts sur mesure ne sont pas sur ce compte.", errorEn: "Prompts made to order are not on this account." });
-      const answer = async () => ({ credits: await redisGetCustomCredits(email), hours: CUSTOM_PROMPT_HOURS, requests: (await listCustomRequests(redis, email)).map(publicRequest) });
+      const lifetime = hasAccess && (await holdsLifetime(email));
+      if (!addons.includes("custom") && !lifetime) return res.status(403).json({ error: "Les prompts sur mesure ne sont pas sur ce compte.", errorEn: "Prompts made to order are not on this account." });
+      const answer = async () => ({ credits: addons.includes("custom") ? await redisGetCustomCredits(email) : 0, monthly: lifetime ? await monthlyPrompt(redis, email) : null, hours: CUSTOM_PROMPT_HOURS, requests: (await listCustomRequests(redis, email)).map(publicRequest) });
       if (action === "custom") return res.json(await answer());
 
       const url = cleanSiteUrl(req.body?.url);
+      const host = req.headers["x-forwarded-host"] || req.headers.host;
+      const dueText = (iso) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+      if (req.body?.monthly === true) {
+        if (!lifetime) return res.status(403).json({ error: "Le prompt du mois est réservé à l'accès à vie.", errorEn: "The prompt of the month comes with lifetime access." });
+        const what = String(req.body?.what || "").replace(/\s+/g, " ").trim().slice(0, 200);
+        if (what.length < 8) return res.status(400).json({ error: "Dis-nous en quelques mots quel site tu veux.", errorEn: "Tell us in a few words what site you want." });
+        if (String(req.body?.url || "").trim() && !url) return res.status(400).json({ error: "Cette adresse de site n'est pas valide.", errorEn: "This site address is not valid." });
+        const more = String(req.body?.notes || "").trim().slice(0, 2000);
+        const asked = await createMonthlyRequest(redis, email, { what, url, notes: more });
+        if (!asked) return res.status(409).json({ error: "Tu as déjà demandé ton prompt du mois.", errorEn: "You have already asked for this month's prompt." });
+        await notifyTelegram(`🎁 Prompt du mois à écrire (accès à vie)\n${email}\n\nSite voulu : ${what}${url ? `\nS'inspire de : ${url}` : ""}${more ? `\nPrécisions : ${more}` : ""}\n\nÀ livrer avant le ${dueText(asked.dueAt)} (heure de Paris)\nLivraison : https://${host}/admin`).catch(() => {});
+        return res.json(await answer());
+      }
+
+      if (!addons.includes("custom")) return res.status(403).json({ error: "Les prompts sur mesure ne sont pas sur ce compte.", errorEn: "Prompts made to order are not on this account." });
       if (!url) return res.status(400).json({ error: "Entre l'adresse du site à recréer, par exemple https://exemple.com.", errorEn: "Enter the address of the site to recreate, for example https://example.com." });
       const notes = String(req.body?.notes || "").trim().slice(0, 800);
       const entry = await createCustomRequest(redis, email, url, notes);
       if (!entry) return res.status(409).json({ error: "Tu as utilisé toutes tes demandes. Ajoute 2 prompts sur mesure depuis ton compte.", errorEn: "You have used all your requests. Add 2 prompts made to order from your account.", credits: 0 });
-      const due = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(entry.dueAt));
-      const host = req.headers["x-forwarded-host"] || req.headers.host;
-      await notifyTelegram(`🎯 Prompt sur mesure demandé\n${email}\n${url}${notes ? `\nPrécisions : ${notes}` : ""}\nÀ livrer avant le ${due} (heure de Paris)\nLivraison : https://${host}/admin`);
+      await notifyTelegram(`🎯 Prompt sur mesure demandé\n${email}\n${url}${notes ? `\nPrécisions : ${notes}` : ""}\nÀ livrer avant le ${dueText(entry.dueAt)} (heure de Paris)\nLivraison : https://${host}/admin`);
       return res.json(await answer());
     }
 

@@ -335,8 +335,8 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
     const before = count ? t(count > 1 ? "prompts are yours today" : "prompt is yours today", count > 1 ? "prompts sont à toi aujourd'hui" : "prompt est à toi aujourd'hui")
       : perDay ? t("prompts a day, for now", "prompts par jour, pour l'instant") : t("prompts, as long as you subscribe", "prompts, tant que tu es abonné");
     const text = count
-      ? t(`Unlock all of Movento: the ${promptCount - count} other prompts, and every one added next.`, `Débloque tout Movento : les ${promptCount - count} autres prompts, et tous ceux qui arrivent.`)
-      : t("Unlock all of Movento: copy what you want, when you want. You pay once, no more subscription.", "Débloque tout Movento : copie ce que tu veux, quand tu veux. Tu paies une fois, plus d'abonnement.");
+      ? t(`Unlock the ${promptCount - count} other prompts, every one added next, and a made-to-order prompt every month.`, `Débloque les ${promptCount - count} autres prompts, tous ceux qui arrivent, et un prompt sur mesure par mois.`)
+      : t("Copy what you want, when you want, and get a made-to-order prompt every month. No more subscription.", "Copie ce que tu veux, quand tu veux, et reçois un prompt sur mesure par mois. Plus d'abonnement.");
 
     return (
       <Screen label={t("Lifetime access", "L'accès à vie")} name="lifetime" stage={open ? 2 : lit ? 1 : 0} leaving={leaving} close={close}>

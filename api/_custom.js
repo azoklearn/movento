@@ -4,9 +4,12 @@
 //   custom:credits:<email>   requests the email may still make
 //   custom:req:<id>          one request: who, which site, where it stands
 //   custom:list:<email>      the email's requests, newest first
+//   custom:month:<email>     the request made with lifetime's prompt of the
+//                            month, gone when the next one can be asked for
 //   custom:open              requests waiting for their prompt, oldest first
 //   custom:closed            the last ones delivered or refused, for /admin
 import { randomBytes } from "node:crypto";
+import { LIFETIME_PROMPT_DAYS } from "../shared/prompt-pricing.js";
 import { CUSTOM_ORDER_HOURS, CUSTOM_PROMPT_HOURS } from "./_shared.js";
 
 const asObject = (value) => { if (typeof value !== "string") return value || null; try { return JSON.parse(value); } catch { return null; } };
@@ -30,7 +33,7 @@ export function cleanSiteUrl(value) {
 const readMany = async (redis, ids) => (ids.length ? (await redis.mget(...ids.map((id) => `custom:req:${id}`))).map(asObject).filter(Boolean) : []);
 
 // What the buyer sees of a request: everything but whose it is.
-export const publicRequest = ({ id, url, notes, status, createdAt, dueAt, deliveredAt, prompt, reason, kind, brand, images }) => ({ id, url, notes, status, createdAt, dueAt, deliveredAt: deliveredAt || null, prompt: prompt || "", reason: reason || "", kind: kind || "", brand: brand || "", images: images || 0 });
+export const publicRequest = ({ id, url, what, monthly, notes, status, createdAt, dueAt, deliveredAt, prompt, reason, kind, brand, images }) => ({ id, url, what: what || "", monthly: Boolean(monthly), notes, status, createdAt, dueAt, deliveredAt: deliveredAt || null, prompt: prompt || "", reason: reason || "", kind: kind || "", brand: brand || "", images: images || 0 });
 
 export async function listCustomRequests(redis, email) {
   return readMany(redis, (await redis.lrange(`custom:list:${email}`, 0, 49)).map(String));
@@ -49,6 +52,41 @@ export async function createCustomRequest(redis, email, url, notes, now = Date.n
   await redis.set(`custom:req:${id}`, entry);
   await redis.lpush(`custom:list:${email}`, id);
   await redis.zadd("custom:open", { score: now, member: id });
+  return entry;
+}
+
+// The same day next month, or its last day when it is shorter.
+export function aMonthAfter(ms) {
+  const d = new Date(ms);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d.getTime();
+}
+
+// Lifetime's prompt of the month (LIFETIME_PROMPT_DAYS): whether it can be
+// asked for, and since when again if not.
+export async function monthlyPrompt(redis, email) {
+  const used = asObject(await redis.get(`custom:month:${email}`));
+  return used ? { left: 0, next: used.next } : { left: 1, next: null };
+}
+
+// Asks for it: the site in the buyer's words, with an address it can take after.
+// Null when this month's is already used; taken first, so two tabs get one.
+export async function createMonthlyRequest(redis, email, { what, url, notes }, now = Date.now()) {
+  const id = randomBytes(9).toString("base64url");
+  const next = aMonthAfter(now);
+  if (!(await redis.set(`custom:month:${email}`, { id, next: new Date(next).toISOString() }, { nx: true, ex: Math.ceil((next - now) / 1000) }))) return null;
+  const entry = { id, email, what, url, notes, monthly: true, status: "pending", createdAt: new Date(now).toISOString(), dueAt: new Date(now + LIFETIME_PROMPT_DAYS * 86400 * 1000).toISOString() };
+  try {
+    await redis.set(`custom:req:${id}`, entry);
+    await redis.lpush(`custom:list:${email}`, id);
+    await redis.zadd("custom:open", { score: now, member: id });
+  } catch (error) {
+    await redis.del(`custom:month:${email}`).catch(() => {});
+    throw error;
+  }
   return entry;
 }
 
@@ -74,7 +112,10 @@ export async function closeCustomRequest(redis, id, { prompt = "", reason = "" }
   await redis.ltrim("custom:closed", 0, 49);
   // A refused order (paid on its own, api/custom-order.js) is refunded by
   // hand; only a request taken from an option's credits gives one back.
-  if (!prompt && !entry.order) await redis.incr(`custom:credits:${entry.email}`);
+  // Lifetime's prompt of the month can be asked for again at once.
+  if (!prompt && entry.monthly) {
+    if (asObject(await redis.get(`custom:month:${entry.email}`))?.id === id) await redis.del(`custom:month:${entry.email}`);
+  } else if (!prompt && !entry.order) await redis.incr(`custom:credits:${entry.email}`);
   return closed;
 }
 

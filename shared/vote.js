@@ -59,8 +59,6 @@ export const VOTE_QUESTIONS = [
 ];
 export const VOTE_OTHER = "other";
 export const VOTE_OTHER_MAX = 60;
-// What a vote weighs: one, or two with lifetime access.
-export const VOTE_WEIGHT_LIFETIME = 2;
 
 export const voteChoice = (question, id) => VOTE_QUESTIONS.find((q) => q.id === question)?.choices.find((c) => c.id === id) || null;
 // What was typed under "other", made safe to keep: one line, no control or

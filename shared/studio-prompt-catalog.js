@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Moquette_Night_Race_From_Satellite_To_Seat.md",
+    "title": "Moquette — Night Race From Satellite to Seat",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/moquette/preview.mp4",
+    "tags": [
+      "One Unbroken Camera Move",
+      "Pick Your Stand, Then Your Seat",
+      "13,000 Tiny Lights"
+    ]
+  },
+  {
     "file": "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md",
     "title": "Aïe — Chilli Crisp You Cut With Your Mouse",
     "category": "E-commerce",
