@@ -23,7 +23,7 @@
 //   disc:list           zset email -> answered
 //   disc:counts         hash source -> buyers who said so
 import { Redis } from "@upstash/redis";
-import { PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { PAST_PRICING_TEST, PRICING_TEST, pricingTestOn, pricingVariant } from "../shared/pricing-test.js";
 import { inEuros } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 
@@ -223,11 +223,11 @@ export async function onboardingReport({ limit = 200 } = {}) {
 //   ab:<test>:<v>         hash  sales, cents, and sales per plan (plan:<id>)
 //   ab:sale:<paymentId>         once per payment
 const AB_VARIANTS = ["A", "B"];
-const AB_TESTS = [CARD_TEST.id, PRICING_TEST.id];
+const AB_TESTS = [PRICING_TEST.id, CARD_TEST.id, PAST_PRICING_TEST];
 const abKey = (test, v) => `ab:${test}:${v}`;
 export async function recordAbView(visitor, test = PRICING_TEST.id) {
   if (!VISITOR_RE.test(String(visitor || ""))) return;
-  const variant = test === CARD_TEST.id ? cardTestOn() && cardVariant(visitor) : test === PRICING_TEST.id && PRICING_TEST.active && pricingVariant(visitor);
+  const variant = test === CARD_TEST.id ? cardTestOn() && cardVariant(visitor) : test === PRICING_TEST.id && pricingTestOn() && pricingVariant(visitor);
   if (!variant) return;
   await redis().sadd(`${abKey(test, variant)}:views`, String(visitor));
 }
@@ -235,7 +235,7 @@ export async function recordAbView(visitor, test = PRICING_TEST.id) {
 // or "". The card test only counts those who were shown one of its two pages:
 // the phones, whatever they buy and wherever on the site they buy it.
 export async function abTag(visitor) {
-  if (PRICING_TEST.active) return `${PRICING_TEST.id}:${pricingVariant(visitor)}`;
+  if (pricingTestOn()) return !VISITOR_RE.test(String(visitor || "")) ? "" : `${PRICING_TEST.id}:${pricingVariant(visitor)}`;
   if (!cardTestOn() || !VISITOR_RE.test(String(visitor || ""))) return "";
   try {
     const variant = cardVariant(visitor);
@@ -289,9 +289,10 @@ async function abCounts(test) {
 // Every test, the current one first: what it compares, whether it runs, and
 // its two columns.
 export async function abReport() {
-  const [card, month] = await Promise.all([abCounts(CARD_TEST.id), abCounts(PRICING_TEST.id)]);
+  const [price, card, month] = await Promise.all([abCounts(PRICING_TEST.id), abCounts(CARD_TEST.id), abCounts(PAST_PRICING_TEST)]);
   return [
+    { id: PRICING_TEST.id, title: "Prix de l'accès à vie", labels: { A: "à vie 89 € + mensuel 29,99 €", B: "à vie 39 € seul" }, state: pricingTestOn() ? "en cours depuis le 29 décembre, jusqu'au 2 janvier à 2 h" : "terminé", variants: price },
     { id: CARD_TEST.id, title: "Page de tarifs sur mobile", labels: { A: "page actuelle", B: "carte et tirages" }, state: !CARD_TEST.active ? "arrêté le 23 décembre" : CARD_FOR_ALL ? "la carte pour tous depuis le 22 décembre" : cardTestOn() ? "en cours depuis le 26 décembre" : "commence le 26 décembre à minuit", variants: card },
-    { id: PRICING_TEST.id, title: "Offres du pricing", labels: { A: "à vie + mensuel", B: "mensuel seul 29,99 €" }, state: PRICING_TEST.active ? `en cours depuis le ${PRICING_TEST.started}` : "arrêté le 17 décembre", variants: month },
+    { id: PAST_PRICING_TEST, title: "Offres du pricing", labels: { A: "à vie + mensuel", B: "mensuel seul 29,99 €" }, state: "arrêté le 17 décembre", variants: month },
   ];
 }

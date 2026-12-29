@@ -1,3 +1,4 @@
+import { visitorId } from "./visitor.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePageLock } from "./Sheet.jsx";
@@ -316,7 +317,7 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
       setError("");
       track("lifetime_launch_pay", { price: quote.price });
       try {
-        const r = await fetch(`${apiBase}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency }) });
+        const r = await fetch(`${apiBase}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency, visitor: visitorId() }) });
         const d = await r.json().catch(() => ({}));
         // The quote can be some minutes old: never charged more than the button said.
         if (r.ok && d.price > quote.price) { setQuote({ ...quote, price: d.price, lifetime: quote.lifetime + d.price - quote.price }); setBusy(false); setError(t(`The price has just changed: it is now ${tag(d.price)}.`, `Le prix vient de changer : c'est maintenant ${tag(d.price)}.`)); return; }

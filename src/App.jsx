@@ -12,7 +12,7 @@ import { loadWhop } from "@whop/elements";
 import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
 import { track } from "./analytics.js";
 import { visitorId } from "./visitor.js";
-import { PRICING_B_MONTHLY, PRICING_TEST, pricingVariant } from "../shared/pricing-test.js";
+import { PRICING_B_LIFETIME, PRICING_TEST, lifetimePriceFor, pricingTestOn, pricingVariant } from "../shared/pricing-test.js";
 import { DOLLARS_ON, inUnitedStates, priceIn } from "../shared/currency.js";
 import { CARD_FOR_ALL, CARD_TEST, cardTestOn, cardVariant } from "../shared/card-test.js";
 import { getRef, refProps } from "./affiliate.js";
@@ -1174,16 +1174,23 @@ const freePromptItems = prompts.filter((item) => FREE_PROMPT_FILES.has(item.file
 // said once, for here and the checkout (OFF_SALE, shared/prompt-pricing.js).
 // The pricing A/B test (shared/pricing-test.js): drawn from this browser's
 // visitor id, the same way the checkout draws it, so the price on the card is
-// the price charged. B is offered the month alone, at PRICING_B_MONTHLY.
+// the price charged. B is offered lifetime alone, at PRICING_B_LIFETIME.
 const PRICING_VARIANT = typeof window === "undefined" ? "A" : pricingVariant(visitorId());
-// No lifetime on sale: for variant B while the test ran, and for everyone
-// since lifetime went off sale (LIFETIME_ON_SALE).
-const MONTH_ONLY = PRICING_VARIANT === "B" || !LIFETIME_ON_SALE;
-const offSale = (id) => !MONTH_ONLY && OFF_SALE.includes(id);
+// Counted once a visit, where the price is read: /pricing, or the window a
+// locked prompt opens (api/saas.js "ab-view"). The base of its conversion rate.
+function countPriceSeen() {
+  if (!pricingTestOn()) return;
+  try { const key = `movento_ab_${PRICING_TEST.id}`; if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* counted once server-side anyway */ }
+  fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "ab-view", visitor: visitorId() }) }).catch(() => {});
+  track("pricing_ab_view", { variant: PRICING_VARIANT });
+}
+// No lifetime on sale (LIFETIME_ON_SALE).
+const MONTH_ONLY = !LIFETIME_ON_SALE;
+const offSale = (id) => !MONTH_ONLY && (OFF_SALE.includes(id) || (id === "m1" && PRICING_VARIANT === "B"));
 const PLAN_TERMS = [
   // The month: unlimited copies, renewed every month. The months taken before
   // keep their own price.
-  { id: "m1", price: MONTH_ONLY ? PRICING_B_MONTHLY : PROMPT_MONTH_PRICE, anchor: MONTH_ONLY ? PRICING_B_MONTHLY : PROMPT_MONTH_PRICE, days: 30, retired: offSale("m1"), banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
+  { id: "m1", price: PROMPT_MONTH_PRICE, anchor: PROMPT_MONTH_PRICE, days: 30, retired: offSale("m1"), banner: t("a month", "le mois"), every: t("every month.", "chaque mois.") },
   // The 3 months: off sale, MONTHLY_DAILY_COPIES prompt copies a day for those
   // who have it (api/prompt.js).
   { id: "m3", price: PRICE_QUARTER, anchor: PRICE_QUARTER, days: 90, retired: true, banner: t("for 3 months", "les 3 mois"), every: t("every 3 months.", "tous les 3 mois.") },
@@ -1206,17 +1213,16 @@ const discountOf = (id) => {
 // (api/_shared.js), which is what refuses a checkout on it.
 // On sale with every processor. Off sale, lifetime members
 // keep their access, their ebook and their support.
-// Off sale for variant B of the pricing test only.
 const LIFETIME_RETIRED = MONTH_ONLY;
 // The archived Black Friday campaign also covered the lifetime + options offer.
 const LIFETIME_RISE_AT = "2026-12-01T00:00:00+01:00";
 const LIFETIME_RISEN = Date.now() >= Date.parse(LIFETIME_RISE_AT);
-// The Christmas offer is lifetime's: variant B, without lifetime, has none.
+// The Christmas offer is lifetime's.
 const CHRISTMAS_PROMO = !MONTH_ONLY && christmasPromoActive();
 // Whether lifetime costs more after Christmas. Only then does the page announce
 // a later price and count down to it: no countdown to a price that stays.
 const LIFETIME_RISES = !MONTH_ONLY && lifetimePriceRises();
-const PRICE_LIFETIME = lifetimePromptPrice();
+const PRICE_LIFETIME = PRICING_VARIANT === "B" ? PRICING_B_LIFETIME : lifetimePromptPrice();
 const PRICE_LIFETIME_PLUS = LIFETIME_RISEN ? 199 : 149;
 // The prices they go up to, while the offer runs; null once they have.
 const PRICE_LIFETIME_NEXT = LIFETIME_RISEN ? null : PRICE_LIFETIME;
@@ -2369,7 +2375,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
     // thrown at the page the moment it opens.
     const timer = setTimeout(async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-offer?claim=${encodeURIComponent(candidate)}${cameBack ? "&left=1" : ""}`);
+        const r = await fetch(`${API_BASE_URL}/api/mollie-offer?claim=${encodeURIComponent(candidate)}${cameBack ? "&left=1" : ""}&visitor=${visitorId()}`);
         const d = await r.json().catch(() => ({}));
         if (!alive || !d.eligible || !(Number(d.endsIn) > 0)) return;
         setClaim(candidate);
@@ -2450,7 +2456,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 
 // Leaving the paywall without having started a payment: one last offer,
 // the downsell on lifetime and on the month (DOWNSELL in api/_shared.js: 79 €
-// during the holiday offer, then 149 €; the month at 24.99 €). It shows once a
+// during the holiday offer, then 149 €; the month at 24.99 €; none for variant B of the pricing test). It shows once a
 // visit. On /pricing, when the mouse heads out of the window at the top, or on the phone's back button; on the gallery, when the
 // window a locked prompt opens (Unlock) is closed: `closed` counts those times,
 // and nothing else there calls for it. The ticket and its ten minutes are the
@@ -2470,7 +2476,7 @@ function ExitOffer({ blocked = false, closed }) {
   useReadyAgain(() => setBusy(""));
 
   useEffect(() => {
-    if (typeof window === "undefined" || closed === 0) return undefined;
+    if (typeof window === "undefined" || closed === 0 || PRICING_VARIANT === "B") return undefined;
     try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY)) return undefined; } catch {}
     let done = false;
     const armedAt = Date.now();
@@ -3112,7 +3118,7 @@ const lifetimeOrder = () => {
 async function openLifetimeCheckout(upgrade, email) {
   track("checkout_started", { plan: "lifetime", source: "unlock_window", ...refProps() });
   const order = upgrade
-    ? { action: "upgrade", email, lang, currency: CURRENCY }
+    ? { action: "upgrade", email, lang, currency: CURRENCY, visitor: visitorId() }
     : { lang, currency: CURRENCY, visitor: visitorId(), ...lifetimeOrder(), ...(getRef() ? { ref: getRef() } : {}), ...(testCode() ? { code: testCode() } : {}) };
   const failed = t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
   const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(order) }).catch(() => { throw new Error(failed); });
@@ -3807,6 +3813,7 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
     const timer = window.setTimeout(() => setRises(false), Math.max(0, LIFETIME_PROMO_END - Date.now()));
     return () => window.clearTimeout(timer);
   }, [rises]);
+  useEffect(countPriceSeen, []);
   const under = testCode() && !upgrade ? t("Test code: charged €1 at checkout", "Code de test : 1 € au paiement")
     : upgrade ? t(`${amountTag(upgrade.lifetime)} less the ${amountTag(upgrade.credit)} of ${paidBefore(upgrade.packs).en}`, `${amountTag(upgrade.lifetime)} moins les ${amountTag(upgrade.credit)} de ${paidBefore(upgrade.packs).fr}`)
     : rises ? <>{t(`${eur(PRICE_LIFETIME_STANDARD)} from January 2`, `${eur(PRICE_LIFETIME_STANDARD)} dès le 2 janvier`)}{"\u00a0· "}<span className="whitespace-nowrap">{t("", "encore ")}<span className="text-white"><PromoTimeLeftInline end={LIFETIME_PROMO_END} /></span>{t(" left", "")}</span></>
@@ -3816,12 +3823,12 @@ function Unlock({ item, upgrade, covered, asking, email, onClose }) {
     <UnlockWindow t={t} Icon={Icon} name={item.title.split(" — ")[0]} count={availablePrompts.length} refundDays={LEGAL.refundDays} onClose={onClose}
       design={{ poster: posterFor(item), ratio: posterRatio(item) || PREVIEW_RATIO, position: item.previewPosition, video: isVideoPreview(item.preview) && !STILLS_ONLY ? item.preview : "", image: isImagePreview(item.preview) ? item.preview : "", drawn: <GeneratedPreview item={item} /> }}
       originalPrice={!asking && !upgrade && rises ? eur(PRICE_LIFETIME_STANDARD) : ""}
-      price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePromptPrice())} under={asking ? "" : under}
+      price={asking ? "" : upgrade ? amountTag(upgrade.price) : eur(rises ? PRICE_LIFETIME : lifetimePriceFor(visitorId()))} under={asking ? "" : under}
       offers={isSinglePlan && !PROMPT_PACKS_ON_SALE ? null : { href: `/pricing?from=${encodeURIComponent(slugify(item.title))}#m1`, label: PROMPT_PACKS_ON_SALE ? t(`Or ${eur(termOf("m1").price)} a month, or a pack from ${eur(smallest)}`, `Ou ${eur(termOf("m1").price)} par mois, ou un pack dès ${eur(smallest)}`) : t(`Or ${eur(termOf("m1").price)} a month`, `Ou ${eur(termOf("m1").price)} par mois`), onClick: () => track("unlock_other_offers") }}
       pay={() => (covered ? window.location.assign("/upgrade") : openLifetimeCheckout(upgrade, email))}
       beside={(button) => (upgrade
         ? <UpgradeApplePay email={email} price={upgrade.price} from="unlock_window">{button}</UpgradeApplePay>
-        : <PlanApplePay order={asking || covered || testCode() ? null : lifetimeOrder()} most={priceIn(rises ? PRICE_LIFETIME : lifetimePromptPrice(), CURRENCY)} from="unlock_window">{button}</PlanApplePay>)}
+        : <PlanApplePay order={asking || covered || testCode() ? null : lifetimeOrder()} most={priceIn(rises ? PRICE_LIFETIME : lifetimePriceFor(visitorId()), CURRENCY)} from="unlock_window">{button}</PlanApplePay>)}
       solo={SOLO_ON_SALE && item.file === SOLO.file ? <PaySolo from="unlock_window" label={<><p className="text-[15px] font-semibold leading-5 tracking-[-0.015em]">{t("Just this prompt", "Juste ce prompt")}</p><p className="text-[14px] leading-5 text-white/75">{t(`${eur(SOLO.price)} once`, `${eur(SOLO.price)} une fois`)}</p></>} /> : null} />
   );
 }
@@ -4177,16 +4184,16 @@ function runSelfTests() {
   // mirroring RETIRED_PLANS in api/_shared.js and the checkout's own draw.
   if (MONTH_ONLY) {
     console.assert(!validatePlanId("lifetime") && visiblePlans.map((plan) => plan.id).join() === "m1,m12", "no lifetime: the month and the year");
-    console.assert(PRICING_B_MONTHLY === termOf("m1").price && !CHRISTMAS_PROMO && !LIFETIME_RISES, "the month at its test price, and no Christmas offer shown");
+    console.assert(!CHRISTMAS_PROMO && !LIFETIME_RISES, "no Christmas offer shown");
   } else {
-    console.assert(visiblePlans.map((plan) => plan.id).join() === ["m1", "lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "the month and lifetime are on sale, in this order");
+    console.assert(visiblePlans.map((plan) => plan.id).join() === [...(PRICING_VARIANT === "B" ? [] : ["m1"]), "lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "the month (variant A) and lifetime are on sale, in this order");
     console.assert(!validatePlanId("m3") && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "those who took the 3 months keep their fair use");
     console.assert(termOf("m1").price === 29.99 && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the month at 29.99 €, unlimited");
     console.assert(termOf("m12").price === 179 && plans.find((plan) => plan.id === "m12")?.features.includes(FEATURE_UNLIMITED), "the years taken are unlimited");
     console.assert(visiblePlans.every((plan) => plan.features.includes(FEATURE_MCP) === MCP_PLANS.includes(plan.id === "lifetime_plus" ? "lifetime" : plan.id)), "a card shows the MCP when its plan includes it, and only then");
     console.assert(!PROMPT_PACKS_ON_SALE, "the prompt packs are off sale");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (LIFETIME_RISES ? 89 : 399), "lifetime price follows the holiday offer");
+    console.assert(PRICE_LIFETIME === (PRICING_VARIANT === "B" ? 39 : LIFETIME_RISES ? 89 : 399), "lifetime price follows the holiday offer");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
@@ -5832,7 +5839,7 @@ function useLifetimeQuote(email) {
       setState({ for: email, quote, covered });
       try { window.sessionStorage.setItem(LIFETIME_QUOTE_KEY, JSON.stringify({ id, at: Date.now(), quote, covered })); } catch { /* storage off */ }
     };
-    fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY }) })
+    fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY, visitor: visitorId() }) })
       .then(async (r) => { const d = await r.json().catch(() => ({})); done(r.ok && d.price > 0 && (d.credit > 0 || d.subscription) ? d : null, d.covered === true); })
       .catch(() => { if (live) setState({ for: email, quote: null }); });
     return () => { live = false; };
@@ -5862,7 +5869,7 @@ function UpgradeOffer({ email }) {
     let live = true;
     (async () => {
       try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY }) });
+        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade-quote", email, lang, currency: CURRENCY, visitor: visitorId() }) });
         const d = await r.json().catch(() => ({}));
         if (!live) return;
         if (r.status === 401) return setQuote({ loading: false, signIn: true });
@@ -5878,7 +5885,7 @@ function UpgradeOffer({ email }) {
     if (paying.loading) return;
     setPaying({ loading: true, error: "" });
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency: CURRENCY }) });
+      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upgrade", email, lang, currency: CURRENCY, visitor: visitorId() }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.checkoutUrl) { track("upgrade_checkout", { price: d.price }); window.location.assign(d.checkoutUrl); return; }
       setPaying({ loading: false, error: apiError(d, t("The payment could not start.", "Le paiement n'a pas pu démarrer.")) });
@@ -8708,7 +8715,7 @@ function SiteFooter({ className = "" }) {
 function LegalRoute({ page }) {
   const c = {
     ADDONS, AI_EDITS_INCLUDED, CUSTOM_ORDER_HOURS, CUSTOM_ORDER_PRICE, CUSTOM_PROMPTS_INCLUDED, CUSTOM_PROMPT_HOURS, DOLLARS_ON, LEGAL, LIFETIME_ON_SALE,
-    MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_MONTHLY, PRICING_TEST,
+    MCP_DAILY_PROMPTS, MCP_PRICE, MONTHLY_DAILY_COPIES, PAYMENT_PROVIDER, PRICE_LIFETIME_STANDARD, PRICING_B_LIFETIME, pricingTestOn,
     PRICE_MONTH: termOf("m1").price, SOLO, UPSELL_ALL_PRICE, UPSELL_PAIR_PRICE, eur, lifetimePriceRises, lifetimePromptPrice,
   };
   return (
@@ -9112,14 +9119,8 @@ function PricingPage({ packUpgrade = null, covered = false, asking = false, solo
   // The link to the other offers under a locked prompt (Unlock) leads to the
   // month, with the packs right after: on a phone, lifetime's card comes first.
   useEffect(() => { const id = window.location.hash.slice(1); if (id === "m1" || id === "solo") document.getElementById(id)?.scrollIntoView(); }, []);
-  // The plans were seen: counted once per visitor for their variant of the
-  // pricing test (api/saas.js "ab-view"), the base of its conversion rate.
-  useEffect(() => {
-    if (!PRICING_TEST.active) return;
-    try { if (sessionStorage.getItem("movento_ab_view")) return; sessionStorage.setItem("movento_ab_view", "1"); } catch { /* counted once server-side anyway */ }
-    fetch(`${API_BASE_URL}/api/saas`, { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "ab-view", visitor: visitorId() }) }).catch(() => {});
-    track("pricing_ab_view", { variant: PRICING_VARIANT });
-  }, []);
+  // The plans were seen, for the pricing test.
+  useEffect(countPriceSeen, []);
   async function activateWelcome() {
     const response = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "welcome" }) });
     const data = await response.json().catch(() => ({}));
