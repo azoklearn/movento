@@ -25,7 +25,7 @@ import { VISITOR_RE, recordAbStart } from "./_onboarding-track.js";
 import { requireSession, sessionEmail } from "./_auth.js";
 import { grantPaid } from "./_mollie.js";
 import { Redis } from "@upstash/redis";
-import { christmasPromoActive, offerEnd, PROMPT_ADDONS_ON_SALE, upsellTotal } from "../shared/prompt-pricing.js";
+import { christmasPromoActive, offerEnd, PROMPT_ADDONS_ON_SALE, SOLO, upsellTotal } from "../shared/prompt-pricing.js";
 import { CHECKOUT_PROVIDER, amountIn, openPayment, customerAccessLevel, teamOwnerFor, mollieReady, redisGetAccessRecord, redisGetAddons, checkoutProviderFor, methodNotAllowed, MOLLIE_ADDONS, parseAddons, MOLLIE_PACK_SIZES, MOLLIE_PRICES, strikeText, mollieApi, UPSELL_ADDONS, DOWNSELL, downsellPrice, normalizeEmail, RETIRED_PLANS } from "./_shared.js";
 import { pricingVariant } from "../shared/pricing-test.js";
 import { EUR_USD, priceIn } from "../shared/currency.js";
@@ -354,7 +354,7 @@ export default async function handler(req, res) {
       description: descriptionOf(order, currency, inEnglish(req)),
       customerId,
       sequenceType: sequenceOf(plan),
-      redirectUrl: `${site}/success?provider=mollie&claim=${claim}${knownEmail ? `&email=${encodeURIComponent(knownEmail)}` : ""}`,
+      redirectUrl: `${site}/success?provider=mollie&claim=${claim}${plan === SOLO.plan ? `&plan=${SOLO.plan}` : knownEmail ? `&email=${encodeURIComponent(knownEmail)}` : ""}`,
       // Back on the pricing page with the claim, which is what lets the page
       // offer the year at the win-back price to someone who left.
       cancelUrl: `${site}/pricing?left=${claim}`,
