@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
+    "title": "The Wishing Tree — Glass Christmas Toy Shop",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glass-ornaments.mp4",
+    "tags": [
+      "Ray-Traced Glass Tree",
+      "Snow You Sweep With a Mitten",
+      "3D Ornaments on Scroll"
+    ]
+  },
+  {
     "file": "Moquette_Night_Race_From_Satellite_To_Seat.md",
     "title": "Moquette — Night Race From Satellite to Seat",
     "category": "Landing Page",

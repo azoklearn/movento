@@ -388,5 +388,10 @@
   "url": "https://d8j0ntlcm91z4.cloudfront.net/user_39ca84eAE1ODL9hbR5VhoEj8tBf/hf_20260625_154401_a664f076-b971-4557-8728-40ef9ea4c49b.mp4",
   "file": "prmpt_Archive.md",
   "reason": "visual duplicate of another clip on the page"
+ },
+ {
+  "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e398f44a-d624-413a-be89-04fc90e58141.mp4",
+  "file": "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
+  "reason": "not a background: portrait or square clip, cannot fill a wide screen"
  }
 ]

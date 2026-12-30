@@ -184,6 +184,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "The Wishing Tree — Glass Christmas Toy Shop", category: "E-commerce", type: "Landing", file: "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glass-ornaments.mp4", tags: ["Ray-Traced Glass Tree", "Snow You Sweep With a Mitten", "3D Ornaments on Scroll"], gradient: "from-[#050505] via-[#a3121a] to-[#30fe68]" },
   { title: "Moquette — Night Race From Satellite to Seat", category: "Landing Page", type: "Landing", file: "Moquette_Night_Race_From_Satellite_To_Seat.md", demo: "https://galerie-movento.vercel.app/moquette/", preview: "https://movento.dev/prompt-assets/moquette/preview.mp4", tags: ["One Unbroken Camera Move", "Pick Your Stand, Then Your Seat", "13,000 Tiny Lights"], gradient: "from-[#05060d] via-[#ffb04a] to-[#d3131d]" },
   { title: "Aïe — Chilli Crisp You Cut With Your Mouse", category: "E-commerce", type: "Landing", file: "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md", demo: "https://galerie-movento.vercel.app/aie/", preview: "https://movento.dev/prompt-assets/aie/preview.mp4", tags: ["Slice It With the Pointer", "Letters Filled by Falling Chillies", "A Screen That Sweats"], gradient: "from-[#7fd0e6] via-[#f7ab00] to-[#d2211b]" },
   { title: "Volubile — Talking Loudspeakers in Bloom", category: "Agency", type: "Landing", file: "Volubile_Talking_Loudspeakers_In_Bloom.md", demo: "https://galerie-movento.vercel.app/volubile/", preview: "https://movento.dev/prompt-assets/volubile/preview.mp4", tags: ["Growing 3D Flowers", "A Day in One Scroll", "Speakers That Answer"], gradient: "from-[#1c56c8] via-[#f2541b] to-[#ff6fc0]" },
@@ -622,6 +623,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
   "Moquette_Night_Race_From_Satellite_To_Seat.md",
   "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md",
   "Volubile_Talking_Loudspeakers_In_Bloom.md",
