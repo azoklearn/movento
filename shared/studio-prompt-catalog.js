@@ -1,6 +1,28 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md",
+    "title": "Isolvie — Ray-Traced Perfume Bottle",
+    "category": "E-commerce",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/iris-perfume-turn.mp4",
+    "tags": [
+      "Live Glass Bottle",
+      "Turn It Yourself",
+      "Day to Night Switch"
+    ]
+  },
+  {
+    "file": "Maren_Ostrow_Pulp_Bookshelf_Hero.md",
+    "title": "Maren Ostrow — Pulp Paperback Shelf",
+    "category": "Portfolio",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/night-edition-shelf.mp4",
+    "tags": [
+      "Endless 3D Bookshelf",
+      "Books That Turn Out",
+      "Ink Blot Reveal"
+    ]
+  },
+  {
     "file": "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
     "title": "The Wishing Tree — Glass Christmas Toy Shop",
     "category": "E-commerce",
