@@ -15,7 +15,7 @@
 import { Redis } from "@upstash/redis";
 import { linkBuyer, recordAbSale } from "./_onboarding-track.js";
 import { trackRefPayment } from "./_refs.js";
-import { markOrderPaid } from "./_custom.js";
+import { markOrderPaid, unlockRequest } from "./_custom.js";
 import {
   MOLLIE_PACK_SIZES,
   MOLLIE_PLAN_LABELS,
@@ -249,8 +249,13 @@ export async function grantPaid(payment, email) {
   // Mollie, not a renewal.
   await trackRefPayment(payment, plan, email, plan !== "addons" && plan !== "mcp" && (payment.sequenceType === "recurring" || Boolean(payment.subscriptionId)));
   // A prompt made to order bought on its own: no library access, the brief
-  // joins the requests to deliver (api/_custom.js).
+  // joins the requests to deliver (api/_custom.js). `unlock`: one already
+  // written, opened after its preview (api/addons.js).
   if (plan === "custom_order") {
+    if (payment.metadata?.unlock) {
+      await unlockRequest(redis(), String(payment.metadata.unlock), payment.id);
+      return { plan, renewal: false };
+    }
     await markOrderPaid(redis(), String(payment.metadata?.order || ""), payment.id);
     return { plan, renewal: false };
   }

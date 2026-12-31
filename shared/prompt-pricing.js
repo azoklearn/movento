@@ -85,8 +85,17 @@ export const EMAIL_PROMO = {
 };
 export const emailPromoActive = (now = Date.now()) => now < EMAIL_PROMO.until;
 
-// Lifetime access comes with one prompt made to order a month: its holder says
-// what site they want, and its prompt is written by hand and delivered on
-// /sur-mesure within this many days (api/_custom.js). A month runs from one
-// request to the next; what is not asked for is not added up.
+// With lifetime access, a prompt made to order can be asked for on /sur-mesure
+// (api/_custom.js): its holder says what site they want, and within this many
+// days sees the result there. Asking costs nothing; the prompt itself is opened
+// by paying CUSTOM_ORDER_PRICE (api/_shared.js), or not at all. One request a
+// month, or as soon as the last one is opened.
 export const LIFETIME_PROMPT_DAYS = 7;
+// On December 30 and 31, 2026 the site sold lifetime with that prompt included,
+// one a month: those who bought it then keep it so, for good.
+export const PROMPT_INCLUDED = { from: Date.parse("2026-12-30T00:00:00+01:00"), until: Date.parse("2027-01-01T00:00:00+01:00") };
+/** Whether this access record (lifetime) was bought with a prompt a month. */
+export const promptIncluded = (record) => {
+  const at = Date.parse(record?.grantedAt || "");
+  return at >= PROMPT_INCLUDED.from && at < PROMPT_INCLUDED.until;
+};

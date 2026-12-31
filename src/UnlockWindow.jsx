@@ -85,7 +85,7 @@ export default function UnlockWindow({ t, Icon, name, count, design, price, orig
   const title = t(`Unlock ${name} and the ${count - 1} other prompts`, `Débloque ${name} et les ${count - 1} autres prompts`);
   const lines = [
     // What no other offer has, so it stands out from the rest.
-    ["mine", t("1 prompt made for you every month", "1 prompt sur mesure par mois, au choix")],
+    ["mine", t("Ask for a made-to-order prompt", "Demande un prompt sur mesure")],
     ["all", t(`All ${count} prompts, no limit`, `Les ${count} prompts, sans limite`)],
     ["sites", t("For your sites and your clients' sites", "Pour tes sites et ceux de tes clients")],
     ["film", t("Every animated background", "Tous les fonds animés")],

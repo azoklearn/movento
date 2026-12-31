@@ -35,6 +35,7 @@ const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
 const Vote = React.lazy(() => import("./Vote.jsx"));
 const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
 import { ApplePay } from "./ApplePay.jsx";
+import { PromptPreview, previewIsPage, unlockUrl } from "./ReadyPrompt.jsx";
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -1353,9 +1354,10 @@ const FAIR_USE_DAILY_COPIES = MONTHLY_DAILY_COPIES;
 const FEATURE_FAIR_USE = t(`${FAIR_USE_DAILY_COPIES} prompts of your choice a day`, `${FAIR_USE_DAILY_COPIES} prompts au choix par jour`);
 const FEATURE_UNLIMITED = t("Unlimited prompts access", "Accès illimité aux prompts");
 const FEATURE_CLIENT_WORK = t("For personal & client work", "Pour tes projets perso & clients");
-// Lifetime only: one prompt made to order a month (api/_custom.js), for the site
-// its holder chooses. The card shows it in a panel of its own.
-const FEATURE_MONTHLY = t("1 made-to-order prompt a month: you choose the site", "1 prompt sur mesure par mois : tu choisis le site");
+// Lifetime only: its holder can ask for a prompt made to order (api/_custom.js),
+// for the site they choose. The card shows it in a panel of its own. Never said
+// to be included or free: it is not (LIFETIME_PROMPT_DAYS, shared/prompt-pricing.js).
+const FEATURE_MONTHLY = t("You can ask for a made-to-order prompt", "Tu peux demander un prompt sur mesure");
 const CATALOGUE_FEATURES = [
   FEATURE_UNLIMITED,
   FEATURE_APPS,
@@ -1499,7 +1501,7 @@ const plans = [
     // api/_shared.js, which would refuse the checkout while this is hidden.
     hidden: LIFETIME_RETIRED,
     name: t("Lifetime access", "Accès à vie"),
-    subtitle: t("Unlimited prompts + 1 made for you a month", "Prompts illimités + 1 sur mesure par mois"),
+    subtitle: t("Unlimited prompts + made-to-order on request", "Prompts illimités + sur mesure à la demande"),
     price: eur(PRICE_LIFETIME),
     // The price that takes effect when the holiday offer ends.
     nextPrice: LIFETIME_RISES ? eur(PRICE_LIFETIME_STANDARD) : undefined,
@@ -1527,7 +1529,7 @@ const plans = [
     // Put forward only where lifetime + options is not sold.
     featured: !LIFETIME_PLUS_ON_SALE,
     // Its two extras go after support and the ebook, as the last rows. The
-    // prompt of the month comes first: no other plan has it.
+    // request for a made-to-order prompt comes first: no other plan has it.
     features: [FEATURE_MONTHLY, ...CATALOGUE_FEATURES],
     extras: [t("Lifetime updates", "Mises à jour à vie"), t("Early access to new prompts before everyone else", "Accès anticipé aux nouveaux prompts avant tout le monde")],
     // Stated plainly rather than buried in the list above. The descriptions the
@@ -1686,17 +1688,15 @@ function ChristmasDecor() {
   );
 }
 
-// What only lifetime has, on its card: a prompt written for its holder every
-// month, white on the dark card so that it is read before the list. The price
-// is what the same is sold for on its own, on /prompt-sur-mesure.
+// What only lifetime has, on its card: asking for a prompt made to order, white
+// on the dark card so that it is read before the list.
 function MonthlyPromptPanel({ className = "" }) {
   return (
     <div data-monthly-prompt className={`overflow-hidden rounded-[20px] bg-[#F5F5F5] text-black ${className}`}>
       <VoteShots className="aspect-[16/7] w-full bg-black/10" />
       <div className="px-5 pb-5 pt-4">
-        <p className="text-[23px] font-bold leading-[1.1] tracking-[-0.035em] [text-wrap:balance]">{t("1 made-to-order prompt a month", "1\u00a0prompt\u00a0sur\u00a0mesure par\u00a0mois")}</p>
-        <p className="mt-2 text-[15px] leading-[1.45] text-black/75">{t("You choose what kind of site. We write its prompt, just for you.", "Tu choisis le type de site. On écrit son prompt, rien que pour toi.")}</p>
-        <p className="mt-2 text-[15px] font-semibold leading-[1.45]">{t(`On its own, a made-to-order prompt is ${eur(CUSTOM_ORDER_PRICE)}.`, `À l'unité, un prompt sur mesure coûte ${eur(CUSTOM_ORDER_PRICE)}.`)}</p>
+        <p className="text-[23px] font-bold leading-[1.1] tracking-[-0.035em] [text-wrap:balance]">{t("Ask for a prompt of your own", "Demande ton prompt\u00a0sur\u00a0mesure")}</p>
+        <p className="mt-2 text-[15px] leading-[1.45] text-black/75">{t("A site in mind that is not in the library? Tell us which one: we create it and show you the result.", "Un site en tête qui n'est pas dans la bibliothèque ? Dis-nous lequel : on le crée et on te montre le résultat.")}</p>
       </div>
     </div>
   );
@@ -2471,7 +2471,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
           <h2 className={OFFER_TITLE}>{life ? t("Lifetime access, a little cheaper.", "L'accès à vie, un peu moins cher.") : t("The same plan, a little cheaper.", "La même offre, un peu moins chère.")}</h2>
           <p className={OFFER_TEXT}>
             {life
-              ? t(`All ${availablePrompts.length} prompts and every new one, for good. And one made-to-order prompt a month: you choose the site.`, `Les ${availablePrompts.length} prompts et tous ceux à venir, pour toujours. Et un prompt sur mesure par mois : tu choisis le site.`)
+              ? t(`All ${availablePrompts.length} prompts and every new one, for good. And you can ask for a made-to-order prompt.`, `Les ${availablePrompts.length} prompts et tous ceux à venir, pour toujours. Et tu peux demander un prompt sur mesure.`)
               : t(`All ${availablePrompts.length} prompts. You stop whenever you want.`, `Les ${availablePrompts.length} prompts. Tu arrêtes quand tu veux.`)}
           </p>
           <div className="mt-6 flex items-end justify-between gap-4 border-t border-white/[0.09] pt-5">
@@ -2498,7 +2498,7 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
 // server's; one click goes to Mollie.
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
 const EXIT_PLANS = [
-  { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt + 1 made for you a month", "Tous les prompts + 1 sur mesure par mois"], featured: true },
+  { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt + made-to-order on request", "Tous les prompts + sur mesure à la demande"], featured: true },
   { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: ["Every prompt, cancel anytime", "Tous les prompts, résiliable"] },
 ];
 function ExitOffer({ blocked = false, closed }) {
@@ -2775,9 +2775,12 @@ const OptionsSheet = React.lazy(() => loadUpsell().then((kit) => ({ default: kit
 const McpLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.McpLaunch })));
 const LeadsLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.LeadsLaunch })));
 const LifetimeLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.LifetimeLaunch })));
+const ReadyLaunch = React.lazy(() => loadUpsell().then((kit) => ({ default: kit.ReadyLaunch })));
 const upsellLeft = (held) => UPSELL_IDS.filter((id) => !(held || []).includes(id));
 
 // What who has paid is offered, full screen (src/Launches.jsx):
+//   ready     a prompt they asked for has just been written: before anything
+//             else, at every visit until it is opened (api/_custom.js);
 //   lifetime  to who holds packs or a subscription, not lifetime;
 //   leads     "On trouve tes clients", to who has an access without it.
 // Who can be shown both gets one, then the other at the next visit. The other
@@ -2808,13 +2811,13 @@ let memberOffered = false; // on this page already
 const OPEN_MCP = "movento:open-mcp";
 const MEMBER_TURN_KEY = "movento_member_turn"; // the one shown last
 let mcpReady = 0; // the pages that can open the MCP's launch in place
-function MemberOffers({ email, held = [], fairUse = false, active, lifetime = null, delay = 1200, onBought = () => window.location.reload() }) {
+function MemberOffers({ email, held = [], fairUse = false, active, lifetime = null, ready = null, delay = 1200, onBought = () => window.location.reload() }) {
   const [show, setShow] = useState("");
   const bought = useRef(false);
   const latest = useRef(lifetime);
   latest.current = lifetime;
   const member = Boolean(active && email);
-  const can = [lifetime?.quote ? "lifetime" : "", member && !held.includes("leads") ? "leads" : ""].filter(Boolean).join(" ");
+  const can = [ready ? "ready" : "", lifetime?.quote ? "lifetime" : "", member && !held.includes("leads") ? "leads" : ""].filter(Boolean).join(" ");
   const mcp = member && !held.includes("mcp");
   const options = member && upsellLeft(held).length > 0;
   const waiting = Boolean(lifetime?.pending);
@@ -2837,11 +2840,12 @@ function MemberOffers({ email, held = [], fairUse = false, active, lifetime = nu
       if (invited === "mcp" && mcp) return "mcp";
       if (invited === "1" && options) return mcp ? "all" : "sheet";
       const list = can.split(" ").filter(Boolean);
+      if (list.includes("ready") && !invited) return "ready";
       if (invited === "vie" && list.includes("lifetime")) return "lifetime";
       if (invited === "clients" && list.includes("leads")) return "leads";
       let last = "";
       try { last = window.localStorage.getItem(MEMBER_TURN_KEY) || ""; } catch { /* storage off */ }
-      return list.find((name) => name !== last) || list[0] || "";
+      return list.find((name) => name !== last && name !== "ready") || list[0] || "";
     };
     const offer = (wait) => {
       clearTimeout(timer);
@@ -2874,7 +2878,8 @@ function MemberOffers({ email, held = [], fairUse = false, active, lifetime = nu
   const settled = (how) => { if (how === "added") bought.current = true; };
   return (
     <React.Suspense fallback={null}>
-      {show === "lifetime" ? <LifetimeLaunch email={email} {...lifetime} onClose={close} />
+      {show === "ready" ? <ReadyLaunch email={email} ready={ready} onClose={close} />
+        : show === "lifetime" ? <LifetimeLaunch email={email} {...lifetime} onClose={close} />
         : show === "leads" ? <LeadsLaunch email={email} onClose={close} onSettled={settled} />
         : show === "sheet" ? <OptionsSheet email={email} held={held} onClose={close} onSettled={settled} />
         : <McpLaunch all={show === "all"} email={email} held={held} fairUse={fairUse} onClose={close} onSettled={settled} />}
@@ -3482,7 +3487,7 @@ function BeforeYouPay() {
     },
     ...(MONTH_ONLY ? [] : [{
       q: t("How does the made-to-order prompt work?", "Le prompt sur mesure, comment ça marche ?"),
-      a: t(`With lifetime access, you ask for one a month from your account: you say what site you want, we write its prompt by hand and deliver it within ${LIFETIME_PROMPT_DAYS} days. A month you skip is not carried over.`, `Avec l'accès à vie, tu en demandes un par mois depuis ton compte : tu dis quel site tu veux, on écrit son prompt à la main et on te le livre en ${LIFETIME_PROMPT_DAYS} jours maximum. Un mois sauté ne se cumule pas.`),
+      a: t(`With lifetime access, you make your request from your account: you say what site you want, we create it and show you the result within ${LIFETIME_PROMPT_DAYS} days. You look at it, then you decide whether to unlock its prompt.`, `Avec l'accès à vie, tu fais ta demande depuis ton compte : tu dis quel site tu veux, on le crée et on te montre le résultat en ${LIFETIME_PROMPT_DAYS} jours maximum. Tu regardes, puis tu décides si tu débloques son prompt.`),
     }]),
     {
       q: t("When do I get access?", "Quand est-ce que j'ai accès ?"),
@@ -4449,6 +4454,7 @@ function MoventoPages() {
   const [myAddons, setMyAddons] = useState([]);
   // On a plan with a few prompts a day: said where the MCP is sold (to the
   // monthly subscribers), as it shares that count.
+  const [readyPrompt, setReadyPrompt] = useState(null); // made for them, delivered, not opened yet
   const [subscriber, setSubscriber] = useState(false); // pays by subscription, which lifetime can replace
   const [accessKnown, setAccessKnown] = useState(false);
   const [fairUse, setFairUse] = useState(false);
@@ -4721,6 +4727,7 @@ function MoventoPages() {
       setFairUse(Boolean(data.fairUse));
       setInTeam(Boolean(data.team));
       setSubscriber(Boolean(data.subscriber));
+      setReadyPrompt(data.ready || null);
       setAccessKnown(true);
       setAskDiscovery(data.auth === "ok" && data.discovered === false && (Boolean(data.hasAccess) || (Array.isArray(data.owned) && data.owned.length > 0)));
 
@@ -4946,7 +4953,7 @@ function MoventoPages() {
   if (LEGAL_PATHS.has(legalPath)) return <LegalRoute page={legalPath.slice(1)} />;
   // On every page a member comes to. Not when back from paying for an option
   // (?paid=), nor on /success, which waits for the access to open.
-  const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying} lifetime={lifetimeOffer} />;
+  const memberOffers = <MemberOffers email={accessEmail} held={myAddons} fairUse={fairUse} active={hasPremiumAccess && !trialActive && !inTeam && !backFromPaying && !(readyPrompt && isCustomPage)} lifetime={lifetimeOffer} ready={isCustomPage || backFromPaying ? null : readyPrompt} />;
   const withOffers = (page) => <>{page}{memberOffers}</>;
   if (isPricingPage) return withOffers(<PricingPage packUpgrade={packUpgrade} covered={lifetimeAsk.covered} asking={lifetimeAsk.pending} solo={SOLO_ON_SALE && !hasPremiumAccess && !ownedPrompts.has(SOLO.file)} />);
   if (isCustomOrderPage) return withOffers(<CustomOrderPage />);
@@ -5698,8 +5705,10 @@ function AiPage() {
 // is written by hand and shows on this page when it is ready. Each purchase
 // gives CUSTOM_PROMPTS_INCLUDED requests.
 const customDate = (iso) => new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-// Lifetime's prompt of the month (api/_custom.js): the holder says what site
-// they want, and finds its prompt under "Your requests" once written.
+// Lifetime's request of the month (api/_custom.js): the holder says what site
+// they want. `monthly.included`: bought with a prompt a month, it is theirs once
+// written. Everyone else sees the result first, and opens the prompt for
+// `monthly.price` or leaves it: said here, before they ask.
 const dayMonth = (iso) => new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long" }).format(new Date(iso));
 function MonthlyPromptForm({ email, monthly, onAsked }) {
   const [asked, setAsked] = useState({ what: "", url: "", notes: "" });
@@ -5713,7 +5722,7 @@ function MonthlyPromptForm({ email, monthly, onAsked }) {
     setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/addons`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, action: "custom-request", monthly: true, what: asked.what.trim(), url: asked.url.trim(), notes: asked.notes }) });
+      const r = await fetch(`${API_BASE_URL}/api/addons`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, action: "custom-request", monthly: true, what: asked.what.trim(), url: asked.url.trim(), notes: asked.notes, lang }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(apiError(d, t("Not possible right now. Try again in a moment.", "Impossible pour le moment. Réessaie dans un instant.")));
       setAsked({ what: "", url: "", notes: "" });
@@ -5724,12 +5733,12 @@ function MonthlyPromptForm({ email, monthly, onAsked }) {
     }
     setBusy(false);
   };
-  const title = <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your prompt of the month,", "Ton prompt du mois,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>;
+  const title = <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{monthly.included ? t("Your prompt of the month,", "Ton prompt du mois,") : t("Ask for your own prompt,", "Demande ton prompt sur mesure,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>;
   if (!monthly.left) {
     return (
       <div data-monthly="used" className="border-t border-white/12 pt-7">
         {title}
-        <p className="mt-3 text-[16px] leading-7 text-white/65">{t(`It has been asked for. You can ask for the next one from ${dayMonth(monthly.next)}.`, `Il est demandé. Tu pourras demander le prochain à partir du ${dayMonth(monthly.next)}.`)}</p>
+        <p className="mt-3 text-[16px] leading-7 text-white/65">{t(`It has been asked for. You can ask for the next one from ${dayMonth(monthly.next)}${monthly.included ? "" : ", or as soon as this one is yours"}.`, `Il est demandé. Tu pourras demander le prochain à partir du ${dayMonth(monthly.next)}${monthly.included ? "" : ", ou dès que celui-ci est à toi"}.`)}</p>
       </div>
     );
   }
@@ -5755,8 +5764,48 @@ function MonthlyPromptForm({ email, monthly, onAsked }) {
       </div>
       <button type="submit" disabled={busy || !enough} className="mt-6 inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">{busy ? t("Sending…", "Envoi…") : t("Ask for my prompt", "Demander mon prompt")}</button>
       {error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-amber-200">{error}</p>}
-      <p className="mt-4 text-[14.5px] leading-6 text-white/60">{t(`We write it by hand and deliver it on this page within ${LIFETIME_PROMPT_DAYS} days. One request a month; a month you skip is not carried over.`, `On l'écrit à la main et on te le livre sur cette page en ${LIFETIME_PROMPT_DAYS} jours maximum. Une demande par mois ; un mois sauté ne se cumule pas.`)}</p>
+      <p data-monthly-terms className="mt-4 text-[14.5px] leading-6 text-white/60">{!monthly.included ? t(`Asking is free. Within ${LIFETIME_PROMPT_DAYS} days, you see here what your site looks like. If you like it, you unlock its prompt for ${eur(monthly.price)}. If not, you pay nothing. One request a month.`, `La demande est gratuite. En ${LIFETIME_PROMPT_DAYS} jours maximum, tu vois ici ce que donne ton site. S'il te plaît, tu débloques son prompt pour ${eur(monthly.price)}. Sinon, tu ne paies rien. Une demande par mois.`) : t(`We write it by hand and deliver it on this page within ${LIFETIME_PROMPT_DAYS} days. One request a month; a month you skip is not carried over.`, `On l'écrit à la main et on te le livre sur cette page en ${LIFETIME_PROMPT_DAYS} jours maximum. Une demande par mois ; un mois sauté ne se cumule pas.`)}</p>
     </form>
+  );
+}
+
+// A prompt written for them, to look at before it is paid for.
+function ReadyRequest({ req, email, waiting, failed }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const price = eur(req.price);
+  const pay = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    track("ready_unlock", { from: "page" });
+    try {
+      window.location.assign(await unlockUrl({ apiBase: API_BASE_URL, apiError, failed: t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant."), email, id: req.id, lang, currency: CURRENCY, visitor: visitorId() }));
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+  return (
+    <section data-ready className="border-t border-white/12 pt-7">
+      <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your prompt is ready.", "Ton prompt est prêt.")}</h2>
+      <p className="mt-3 text-[16px] leading-7 text-white/65 [overflow-wrap:anywhere]">{req.what || req.url}</p>
+      <PromptPreview src={req.preview} label={req.what || req.url} className="mt-6 max-h-[70svh] w-full rounded-[16px] object-contain" />
+      {waiting ? <p role="status" className="mt-6 text-[16px] leading-7 text-white/65">{t("We are checking your payment…", "On vérifie ton paiement…")}</p> : (
+        <>
+          {failed && <p role="alert" className="mt-6 text-[15px] leading-6 text-amber-200">{t("Your payment did not go through. You can try again, with another card if needed.", "Ton paiement n'a pas abouti. Tu peux réessayer, avec une autre carte si besoin.")}</p>}
+          <p className="mt-6 max-w-xl text-[16px] leading-7 text-white/65">{t(`You like it? Unlock its prompt for ${price}, paid once. You copy it, paste it into Lovable, Cursor or Claude, and the site is yours.`, `Ça te plaît ? Débloque son prompt pour ${price}, payé une fois. Tu le copies, tu le colles dans Lovable, Cursor ou Claude, et le site est à toi.`)}</p>
+          <div className="mt-5 grid gap-2.5 sm:max-w-[27rem]">
+            {previewIsPage(req.preview) && <a href={req.preview} target="_blank" rel="noopener noreferrer" onClick={() => track("ready_preview_opened")} className="inline-flex h-[52px] items-center justify-center rounded-[14px] px-7 text-[16px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)] transition hover:bg-white/10">{t("See the result", "Voir le résultat")}</a>}
+            <ApplePay lang={lang} off={!email} basket={`${req.id} ${CURRENCY}`} session={() => walletSession({ action: "custom-unlock", wallet: true, email, id: req.id }, 0, "addons")} onPaying={() => track("apple_pay", { plan: "custom_unlock", from: "sur_mesure" })}>
+              <button type="button" onClick={pay} disabled={busy} className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Unlock my prompt · ${price}`, `Débloquer mon prompt · ${price}`)}</button>
+            </ApplePay>
+          </div>
+          {error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-amber-200">{error}</p>}
+          <p className="mt-4 text-[14.5px] leading-6 text-white/60">{t("Secure payment by Mollie.", "Paiement sécurisé par Mollie.")} <a href="/cgv" className="underline underline-offset-4">{t("Terms", "CGV")}</a></p>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -5768,7 +5817,29 @@ function CustomContent({ email }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
-  useEffect(() => { load().then((d) => { if (d) setData(d); }); }, [load]);
+  // Back from the payment of a prompt (?paid=<id>): "" while it settles, then
+  // "open" or "failed".
+  const [paidFor] = useState(() => new URLSearchParams(window.location.search).get("paid") || "");
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    let alive = true;
+    let timer = 0;
+    let tries = 0;
+    const read = async () => {
+      const d = await load(paidFor ? { paid: paidFor } : undefined);
+      if (!alive || !d) return;
+      setData(d);
+      if (!paidFor || d.settled === undefined) return;
+      if (d.settled === "" && tries++ < 15) { timer = setTimeout(read, 3000); return; }
+      setSettled(d.settled || "failed");
+      if (d.settled === "open") track("ready_unlocked");
+      window.history.replaceState(window.history.state, "", "/sur-mesure");
+    };
+    read();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [load, paidFor]);
+  // Just paid: straight to it.
+  useEffect(() => { if (settled === "open") document.querySelector("[data-requests]")?.scrollIntoView({ block: "start" }); }, [settled]);
 
   const send = async (e) => {
     e.preventDefault();
@@ -5803,6 +5874,7 @@ function CustomContent({ email }) {
   const field = "w-full rounded-2xl border border-white/10 bg-black px-4 py-3 text-sm text-[#FAFAFA] outline-none placeholder:text-white/50 focus:border-white/35";
   return (
     <div className="mt-9 space-y-12">
+      {(data.requests || []).filter((r) => r.status === "ready").map((r) => <ReadyRequest key={r.id} req={r} email={email} waiting={paidFor === r.id && !settled} failed={paidFor === r.id && settled === "failed"} />)}
       {data.monthly && <MonthlyPromptForm email={email} monthly={data.monthly} onAsked={setData} />}
       {(!data.monthly || data.credits > 0) && <div data-custom-form className={`${panel} p-6 md:p-7`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -5836,11 +5908,11 @@ function CustomContent({ email }) {
         )}
       </div>}
 
-      {(data.requests || []).length > 0 && (
-        <div>
+      {(data.requests || []).some((r) => r.status !== "ready") && (
+        <div data-requests className="scroll-mt-28">
           <h2 className="text-[22px] font-semibold tracking-[-0.03em] text-[#FAFAFA]">{t("Your requests", "Tes demandes")}</h2>
           <div className="mt-4 space-y-3">
-            {data.requests.map((req) => (
+            {data.requests.filter((r) => r.status !== "ready").map((req) => (
               <div key={req.id} data-custom-request={req.status} className={`${panel} p-5 md:p-6`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {req.what
@@ -5848,14 +5920,14 @@ function CustomContent({ email }) {
                     : /^https?:\/\//.test(req.url)
                     ? <a href={req.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 break-all text-sm font-semibold text-[#FAFAFA] underline decoration-white/25 underline-offset-4 transition hover:decoration-white">{req.url}</a>
                     : <span className="min-w-0 break-all text-sm font-semibold text-[#FAFAFA]">{req.url}</span>}
-                  <span className={`inline-flex flex-none items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${req.status === "done" ? "bg-emerald-400/10 text-emerald-300" : req.status === "refused" ? "bg-white/[0.06] text-white/55" : "bg-amber-400/10 text-amber-200"}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full ${req.status === "done" ? "bg-emerald-400" : req.status === "refused" ? "bg-white/40" : "bg-amber-300"}`} />
-                    {req.status === "done" ? t("Ready", "Prêt") : req.status === "refused" ? t("Not done", "Non réalisé") : t("Being written", "En cours d'écriture")}
+                  <span className={`inline-flex flex-none items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${req.status === "done" ? "bg-emerald-400/10 text-emerald-300" : req.status === "refused" || req.status === "refunded" ? "bg-white/[0.06] text-white/55" : "bg-amber-400/10 text-amber-200"}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${req.status === "done" ? "bg-emerald-400" : req.status === "refused" || req.status === "refunded" ? "bg-white/40" : "bg-amber-300"}`} />
+                    {req.status === "done" ? t("Ready", "Prêt") : req.status === "refused" ? t("Not done", "Non réalisé") : req.status === "refunded" ? t("Refunded", "Remboursé") : t("Being written", "En cours d'écriture")}
                   </span>
                 </div>
                 {req.what && req.url && <p className="mt-2 break-all text-xs leading-5 text-white/55">{t("Inspired by", "Inspiré de")} <a href={req.url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{req.url}</a></p>}
                 {req.notes && <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-white/55 [overflow-wrap:anywhere]">{req.notes}</p>}
-                {req.status === "pending" && <p className="mt-3 text-sm leading-6 text-white/60">{t(`Asked on ${customDate(req.createdAt)}. Your prompt will be here before ${customDate(req.dueAt)}: come back to this page.`, `Demandé le ${customDate(req.createdAt)}. Ton prompt sera ici avant le ${customDate(req.dueAt)} : reviens sur cette page.`)}</p>}
+                {req.status === "pending" && <p className="mt-3 text-sm leading-6 text-white/60">{t(`Asked on ${customDate(req.createdAt)}. ${req.monthly || !data.monthly || data.monthly.included ? "Your prompt" : "The result"} will be here before ${customDate(req.dueAt)}: come back to this page.`, `Demandé le ${customDate(req.createdAt)}. ${req.monthly || !data.monthly || data.monthly.included ? "Ton prompt" : "Le résultat"} sera ici avant le ${customDate(req.dueAt)} : reviens sur cette page.`)}</p>}
                 {req.status === "refused" && <p className="mt-3 text-sm leading-6 text-white/60">{req.reason} {t("This request was given back to you.", "Cette demande t'a été rendue.")}</p>}
                 {req.status === "done" && (
                   <>
@@ -5918,7 +5990,7 @@ async function shrinkImage(file) {
 // by itself when the quote asks for it).
 function UpgradePage() {
   return (
-    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. Your packs and the last payment of your subscription come off the price, and the subscription stops. And every month, a made-to-order prompt for the site you choose.", "Tous les prompts pour toujours, payés une fois. Tes packs et le dernier paiement de ton abonnement sont déduits, et l'abonnement s'arrête. Et chaque mois, un prompt sur mesure pour le site que tu choisis.")}>
+    <AddonPage title={t("Go lifetime.", "Passe à vie.")} lede={t("Every prompt for good, paid once. Your packs and the last payment of your subscription come off the price, and the subscription stops. And you can ask for a made-to-order prompt.", "Tous les prompts pour toujours, payés une fois. Tes packs et le dernier paiement de ton abonnement sont déduits, et l'abonnement s'arrête. Et tu peux demander un prompt sur mesure.")}>
       {(email) => <UpgradeOffer email={email} />}
     </AddonPage>
   );
@@ -6344,7 +6416,7 @@ function CustomOrderStatus({ id, k, left, wallet = false }) {
 
 function CustomPage() {
   return (
-    <AddonPage title={t("Prompts made to order", "Prompts sur mesure")} lede={t("Tell us what site you want. We write its prompt by hand and deliver it here.", "Dis-nous quel site tu veux. On écrit son prompt à la main et on te le livre ici.")}>
+    <AddonPage title={t("Prompts made to order", "Prompts sur mesure")} lede={t("Tell us what site you want. We write its prompt by hand, and you find it here.", "Dis-nous quel site tu veux. On écrit son prompt à la main, et tu le retrouves ici.")}>
       {(email) => <CustomContent email={email} />}
     </AddonPage>
   );
@@ -6486,8 +6558,12 @@ function AccountContent({ email, pack = false }) {
 
       {data.monthly && (
         <motion.div {...rise(1)} data-account-monthly className="max-w-2xl">
-          <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your prompt of the month,", "Ton prompt du mois,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>
-          <p className="mt-3 text-[16px] leading-7 text-white/65">{data.monthly.left
+          <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{data.monthly.included ? t("Your prompt of the month,", "Ton prompt du mois,") : t("Ask for your own prompt,", "Demande ton prompt sur mesure,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>
+          <p className="mt-3 text-[16px] leading-7 text-white/65">{!data.monthly.included
+            ? data.monthly.left
+              ? t("Tell us what site you want. We create it, you see the result, then you decide whether to unlock its prompt.", "Dis-nous quel site tu veux. On le crée, tu vois le résultat, puis tu décides si tu débloques son prompt.")
+              : t("Your request has been received. You will find it on its page.", "Ta demande est bien reçue. Tu la retrouves sur sa page.")
+            : data.monthly.left
             ? t("Your lifetime access gives you one made-to-order prompt a month. Tell us what site you want, we write it.", "Ton accès à vie te donne un prompt sur mesure par mois. Dis-nous quel site tu veux, on l'écrit.")
             : t(`This month's has been asked for. The next one from ${dayMonth(data.monthly.next)}.`, `Celui de ce mois est demandé. Le prochain à partir du ${dayMonth(data.monthly.next)}.`)}</p>
           {data.monthly.left
@@ -8456,7 +8532,7 @@ function SuccessPage() {
 
         {status.ok && <AddonCards addons={addons} email={clean(email)} className="mt-4" />}
 
-        {status.ok && lifetimeOpen && <a href="/sur-mesure" data-success-monthly className="mt-4 flex min-h-[60px] items-center justify-between gap-4 border-y border-white/12 py-3 text-[16px] tracking-[-0.015em] text-white transition hover:text-white/75">{t("Your made-to-order prompt of the month: choose the site", "Ton prompt sur mesure du mois : choisis le site")} <Icon name="arrow" className="h-4 w-4 flex-none" /></a>}
+        {status.ok && lifetimeOpen && <a href="/sur-mesure" data-success-monthly className="mt-4 flex min-h-[60px] items-center justify-between gap-4 border-y border-white/12 py-3 text-[16px] tracking-[-0.015em] text-white transition hover:text-white/75">{t("Ask for a made-to-order prompt", "Demander un prompt sur mesure")} <Icon name="arrow" className="h-4 w-4 flex-none" /></a>}
 
         {/* The clients come up by themselves (MemberOffers); the rest is there. */}
         {status.ok && upsellLeft(addons).length > 0 && <a href="/account#options" className="mt-4 flex min-h-[60px] items-center justify-between gap-4 border-y border-white/12 py-3 text-[16px] tracking-[-0.015em] text-white transition hover:text-white/75">{t("The options for your access", "Les options pour ton accès")} <Icon name="arrow" className="h-4 w-4 flex-none" /></a>}
@@ -9691,7 +9767,7 @@ function AdminCustomPrompts({ token }) {
   if (!token) return null;
 
   const when = (iso) => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-  const draft = (id) => drafts[id] || { prompt: "", reason: "" };
+  const draft = (id) => drafts[id] || { prompt: "", preview: "", free: false, reason: "" };
   const edit = (id, patch) => setDrafts((d) => ({ ...d, [id]: { ...draft(id), ...patch } }));
   const act = async (id, body) => {
     setBusy(id);
@@ -9710,7 +9786,11 @@ function AdminCustomPrompts({ token }) {
   // Orders bought on their own (/prompt-sur-mesure) are read on their private link.
   const orderLink = (req) => (req.order && req.orderKey ? `https://movento.dev/prompt-sur-mesure?order=${req.id}&k=${req.orderKey}` : "");
   const mailtoOrder = (req) => `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt sur mesure est prêt. Tu le trouves ici :\n${orderLink(req)}\n\nCopie-le et colle-le dans Claude, Cursor ou Lovable.\n\nÀ bientôt,\nMovento`)}`;
-  const mailto = (req) => req.order ? mailtoOrder(req) : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt${req.what ? ` (${req.what})` : ` pour ${req.url}`} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
+  // To be paid for after its preview: the message says where to look at it.
+  const mailtoReady = (req) => (req.lang === "en"
+    ? `mailto:${req.email}?subject=${encodeURIComponent("Your prompt is ready")}&body=${encodeURIComponent(`Hello,\n\nThe prompt you asked for${req.what ? ` (${req.what})` : ""} is ready. See what the site looks like here:\nhttps://movento.dev/sur-mesure\n\nIf you like it, you can unlock its prompt on the same page.\n\nThe movento.dev team`)}`
+    : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nLe prompt que tu as demandé${req.what ? ` (${req.what})` : ""} est prêt. Regarde ce que donne le site ici :\nhttps://movento.dev/sur-mesure\n\nS'il te plaît, tu peux débloquer son prompt sur la même page.\n\nL'équipe movento.dev`)}`);
+  const mailto = (req) => req.status === "ready" ? mailtoReady(req) : req.order ? mailtoOrder(req) : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt${req.what ? ` (${req.what})` : ` pour ${req.url}`} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
   const box = "w-full rounded-xl border border-white/10 bg-black px-3 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/35 focus:border-white/35";
   return (
     <section data-admin-custom className="mt-6 rounded-2xl border border-white/10 bg-[#121214] p-4">
@@ -9725,7 +9805,7 @@ function AdminCustomPrompts({ token }) {
         return (
           <div key={req.id} data-admin-request className="mt-4 rounded-xl border border-white/[0.08] bg-black/40 p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-[#FAFAFA]">{req.email}{req.order && <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Commande payée · {req.kind === "brand" ? "son site" : "inspiration"}</span>}{req.monthly && <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/80">Prompt du mois · accès à vie</span>}</p>
+              <p className="text-sm font-semibold text-[#FAFAFA]">{req.email}{req.order && <span className="ml-2 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">Commande payée · {req.kind === "brand" ? "son site" : "inspiration"}</span>}{(req.monthly || req.ask) && <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-white/80">Accès à vie · {req.price ? `${req.price} € après l'aperçu` : "prompt du mois, offert"}</span>}</p>
               <p className={`text-xs font-semibold ${late ? "text-red-300" : "text-amber-200"}`}>{late ? "En retard, promis pour le" : "À livrer avant le"} {when(req.dueAt)}</p>
             </div>
             {req.what && <p className="mt-1.5 text-[15px] font-semibold leading-6 text-white [overflow-wrap:anywhere]">{req.what}</p>}
@@ -9739,9 +9819,20 @@ function AdminCustomPrompts({ token }) {
                 : <button type="button" onClick={() => loadPics(req.id)} disabled={pics[req.id] === "loading"} className="mt-3 rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-white/70 transition hover:text-white">{pics[req.id] === "loading" ? "…" : `Voir les ${req.images} image${req.images > 1 ? "s" : ""}`}</button>
             )}
             <textarea value={draft(req.id).prompt} onChange={(e) => edit(req.id, { prompt: e.target.value })} rows={6} placeholder="Colle ici le prompt écrit pour ce site." className={`mt-3 resize-y ${box}`} />
+            {!req.order && (
+              <>
+                <input data-admin-preview value={draft(req.id).preview} onChange={(e) => edit(req.id, { preview: e.target.value })} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={300} placeholder={`Lien de l'aperçu : vidéo ou image${req.price && !draft(req.id).free ? "" : " (facultatif)"}`} aria-label="Lien de l'aperçu" className={`mt-2 ${box}`} />
+                {req.price > 0 && (
+                  <>
+                    <p className="mt-1.5 text-xs leading-5 text-white/45">Le client voit l'aperçu, puis paie {req.price} € pour avoir le prompt. Mets une vidéo (.mp4) ou une image : avec le lien d'un site en ligne, il pourrait récupérer le code sans payer.</p>
+                    <label className="mt-2 flex min-h-8 w-fit items-center gap-2 text-xs text-white/70"><input type="checkbox" checked={draft(req.id).free} onChange={(e) => edit(req.id, { free: e.target.checked })} className="h-4 w-4 accent-white" /> Lui offrir ce prompt</label>
+                  </>
+                )}
+              </>
+            )}
             {refusing === req.id && <input value={draft(req.id).reason} onChange={(e) => edit(req.id, { reason: e.target.value })} maxLength={400} placeholder="Pourquoi cette demande ne peut pas être faite (le client lira cette phrase)." className={`mt-2 ${box}`} />}
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <button type="button" disabled={busy === req.id || draft(req.id).prompt.trim().length < 200} onClick={() => act(req.id, { action: "deliver", prompt: draft(req.id).prompt })} className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-bold text-[#04150d] transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-40">{busy === req.id ? "…" : "Livrer au client"}</button>
+              <button type="button" disabled={busy === req.id || draft(req.id).prompt.trim().length < 200 || (req.price > 0 && !draft(req.id).free && !draft(req.id).preview.trim())} onClick={() => act(req.id, { action: "deliver", prompt: draft(req.id).prompt, preview: draft(req.id).preview.trim(), free: draft(req.id).free })} className="rounded-full bg-emerald-400 px-4 py-2 text-xs font-bold text-[#04150d] transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-40">{busy === req.id ? "…" : req.price > 0 && !draft(req.id).free ? `Envoyer l'aperçu (${req.price} € pour débloquer)` : "Livrer au client"}</button>
               {refusing === req.id
                 ? <button type="button" disabled={busy === req.id || draft(req.id).reason.trim().length < 5} onClick={() => act(req.id, { action: "refuse", reason: draft(req.id).reason })} className="rounded-full border border-red-400/40 px-4 py-2 text-xs font-bold text-red-300 transition hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-40">Confirmer le refus et rendre la demande</button>
                 : <button type="button" onClick={() => setRefusing(req.id)} className="rounded-full border border-white/15 px-4 py-2 text-xs font-semibold text-white/60 transition hover:text-white">Refuser</button>}
@@ -9755,8 +9846,8 @@ function AdminCustomPrompts({ token }) {
           <ul className="mt-2 space-y-1.5">
             {state.recent.map((req) => (
               <li key={req.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-white/55">
-                <span className="min-w-0 break-all">{req.status === "done" ? "Livré" : "Refusé"} le {when(req.deliveredAt)} · {req.email} · {req.what || req.url}</span>
-                {req.status === "done" && <a href={mailto(req)} className="flex-none font-semibold text-emerald-300 underline underline-offset-4">Prévenir par email</a>}
+                <span className="min-w-0 break-all">{req.status === "ready" ? "Aperçu envoyé" : req.status === "refused" ? "Refusé" : "Livré"} le {when(req.deliveredAt)} · {req.email} · {req.what || req.url}{req.status === "ready" ? ` · pas encore payé (${req.price} €)` : req.status === "refunded" ? " · remboursé" : req.paidAt ? ` · payé le ${when(req.paidAt)}` : ""}</span>
+                {(req.status === "done" || req.status === "ready") && <a href={mailto(req)} className="flex-none font-semibold text-emerald-300 underline underline-offset-4">Prévenir par email</a>}
               </li>
             ))}
           </ul>

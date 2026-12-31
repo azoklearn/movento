@@ -4,8 +4,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePageLock } from "./Sheet.jsx";
 import CITY from "./ville.json";
 import { ApplePay } from "./ApplePay.jsx";
+import { PromptPreview, previewIsPage, unlockUrl } from "./ReadyPrompt.jsx";
 
-// The two full-screen launches shown to who has already paid for something:
+// The full-screen launches shown to who has already paid for something:
+//   ReadyLaunch     the prompt they asked for is ready: what it looks like, and
+//                   the way to open it.
 //   LeadsLaunch     "On trouve tes clients": a town at night, the shops with no
 //                   site light up, one of them gets its message.
 //   LifetimeLaunch  lifetime, for who holds packs or a subscription: the wall
@@ -335,8 +338,8 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
     const before = count ? t(count > 1 ? "prompts are yours today" : "prompt is yours today", count > 1 ? "prompts sont à toi aujourd'hui" : "prompt est à toi aujourd'hui")
       : perDay ? t("prompts a day, for now", "prompts par jour, pour l'instant") : t("prompts, as long as you subscribe", "prompts, tant que tu es abonné");
     const text = count
-      ? t(`Unlock the ${promptCount - count} other prompts, every one added next, and a made-to-order prompt every month.`, `Débloque les ${promptCount - count} autres prompts, tous ceux qui arrivent, et un prompt sur mesure par mois.`)
-      : t("Copy what you want, when you want, and get a made-to-order prompt every month. No more subscription.", "Copie ce que tu veux, quand tu veux, et reçois un prompt sur mesure par mois. Plus d'abonnement.");
+      ? t(`Unlock the ${promptCount - count} other prompts, and every one added next. You can also ask for a made-to-order prompt.`, `Débloque les ${promptCount - count} autres prompts, et tous ceux qui arrivent. Tu peux aussi demander un prompt sur mesure.`)
+      : t("Copy what you want, when you want, and ask for a made-to-order prompt. No more subscription.", "Copie ce que tu veux, quand tu veux, et demande un prompt sur mesure. Plus d'abonnement.");
 
     return (
       <Screen label={t("Lifetime access", "L'accès à vie")} name="lifetime" stage={open ? 2 : lit ? 1 : 0} leaving={leaving} close={close}>
@@ -379,5 +382,64 @@ export default function makeLaunches({ t, eur, tag, Icon, track, lang, currency,
     );
   }
 
-  return { LeadsLaunch, LifetimeLaunch };
+  /* ---------------------------------------------------- their prompt */
+
+  function ReadyLaunch({ email, ready, onClose }) {
+    const still = useReducedMotion();
+    const { wide, short } = useBox();
+    const [leaving, close] = useLeave(onClose, "ready_launch_closed");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    const mine = ready.status === "done";
+    const page = previewIsPage(ready.preview);
+    const price = eur(ready.price || 0);
+    useEffect(() => { track("ready_launch_shown", { paid: !mine }); }, [mine]);
+    const pay = async () => {
+      if (busy) return;
+      setBusy(true);
+      setError("");
+      track("ready_unlock", { from: "launch" });
+      try {
+        window.location.assign(await unlockUrl({ apiBase, apiError, failed: t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant."), email, id: ready.id, lang, currency, visitor: visitorId() }));
+      } catch (e) {
+        setError(e.message);
+        setBusy(false);
+      }
+    };
+    const look = "flex h-[54px] w-full items-center justify-center rounded-full px-5 text-[16px] font-semibold tracking-[-0.015em] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)] transition hover:bg-white/10";
+    const shown = ready.preview && !page;
+    const name = ready.what || ready.url;
+    return (
+      <Screen label={t("Your prompt is ready", "Ton prompt est prêt")} name="ready" stage={1} leaving={leaving} close={close}>
+        <div className="absolute inset-0 overflow-y-auto overscroll-contain">
+          <div className={wide ? `grid min-h-full items-center gap-[clamp(32px,4vw,72px)] px-[clamp(32px,4.4vw,76px)] ${short ? "py-4" : "py-14"} ${shown ? "grid-cols-[minmax(320px,0.62fr)_1fr]" : "max-w-[640px]"}` : "flex min-h-full flex-col justify-end pb-[max(14px,env(safe-area-inset-bottom))] pt-[max(76px,calc(env(safe-area-inset-top)+62px))]"}>
+            {shown && <motion.div {...rise(still, 0)} className={wide ? "order-2" : "mb-8 mt-auto"}><PromptPreview src={ready.preview} label={name} className={`w-full object-contain ${wide ? "max-h-[78svh] rounded-[18px]" : "max-h-[46svh]"}`} /></motion.div>}
+            <div className={wide ? "" : "mt-auto px-5"}>
+              <motion.h2 {...rise(still, 1)} style={short ? { fontSize: 34 } : undefined} className="text-[clamp(2.7rem,12vw,3.4rem)] font-[400] leading-[0.98] tracking-[-0.055em] [text-wrap:balance] min-[900px]:text-[clamp(3rem,4.6vw,5rem)]">{t("Your prompt is ready.", "Ton prompt est prêt.")}</motion.h2>
+              {name && <motion.p {...rise(still, 2)} className="mt-4 text-[17px] leading-[1.45] text-white [overflow-wrap:anywhere]">{name}</motion.p>}
+              <motion.p {...rise(still, 2)} className="mt-2 max-w-[28rem] text-[16px] leading-[1.5] text-white/70">{mine
+                ? t("Copy it and paste it into Lovable, Cursor or Claude.", "Copie-le et colle-le dans Lovable, Cursor ou Claude.")
+                : page
+                  ? t("See what it makes. If you like it, unlock its prompt and build your site.", "Regarde ce que ça donne. Si ça te plaît, débloque son prompt et crée ton site.")
+                  : t("This is what it makes. If you like it, unlock its prompt and build your site.", "Voilà ce que ça donne. Si ça te plaît, débloque son prompt et crée ton site.")}</motion.p>
+              <motion.div {...rise(still, 3)} className={`grid gap-2.5 sm:max-w-[27rem] ${short ? "mt-4" : "mt-7"}`}>
+                {page && <a href={ready.preview} target="_blank" rel="noopener noreferrer" onClick={() => track("ready_preview_opened")} className={look}>{t("See the result", "Voir le résultat")}</a>}
+                {mine
+                  ? <a href="/sur-mesure" className="flex h-[54px] w-full items-center justify-center rounded-full bg-white px-5 text-[16px] font-semibold tracking-[-0.015em] text-black transition hover:bg-white/90">{t("See my prompt", "Voir mon prompt")}</a>
+                  : (
+                    <ApplePay lang={lang} off={!email} basket={`${ready.id} ${currency}`} session={() => walletSession({ action: "custom-unlock", wallet: true, email, id: ready.id }, 0, "addons")} onPaying={() => track("apple_pay", { plan: "custom_unlock", from: "ready_launch" })}>
+                      <Pay busy={busy} onClick={pay}>{t(`Unlock my prompt · ${price}`, `Débloquer mon prompt · ${price}`)}</Pay>
+                    </ApplePay>
+                  )}
+              </motion.div>
+              {error && <p role="alert" className="mt-2.5 text-[13.5px] text-rose-300 sm:max-w-[27rem]">{error}</p>}
+              <button type="button" onClick={() => close("later")} className="mt-1.5 h-11 min-w-11 text-left text-[14.5px] text-white/60 transition hover:text-white">{LATER()}</button>
+            </div>
+          </div>
+        </div>
+      </Screen>
+    );
+  }
+
+  return { LeadsLaunch, LifetimeLaunch, ReadyLaunch };
 }
