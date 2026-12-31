@@ -184,6 +184,8 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Isolvie — Ray-Traced Perfume Bottle", category: "E-commerce", type: "Landing", file: "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/iris-perfume-turn.mp4", tags: ["Live Glass Bottle", "Turn It Yourself", "Day to Night Switch"], gradient: "from-[#efe9dc] via-[#b00a2e] to-[#35102b]" },
+  { title: "Maren Ostrow — Pulp Paperback Shelf", category: "Portfolio", type: "Hero", file: "Maren_Ostrow_Pulp_Bookshelf_Hero.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/night-edition-shelf.mp4", tags: ["Endless 3D Bookshelf", "Books That Turn Out", "Ink Blot Reveal"], gradient: "from-[#141110] via-[#D2372A] to-[#EDE6DC]" },
   { title: "The Wishing Tree — Glass Christmas Toy Shop", category: "E-commerce", type: "Landing", file: "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glass-ornaments.mp4", tags: ["Ray-Traced Glass Tree", "Snow You Sweep With a Mitten", "3D Ornaments on Scroll"], gradient: "from-[#050505] via-[#a3121a] to-[#30fe68]" },
   { title: "Moquette — Night Race From Satellite to Seat", category: "Landing Page", type: "Landing", file: "Moquette_Night_Race_From_Satellite_To_Seat.md", demo: "https://galerie-movento.vercel.app/moquette/", preview: "https://movento.dev/prompt-assets/moquette/preview.mp4", tags: ["One Unbroken Camera Move", "Pick Your Stand, Then Your Seat", "13,000 Tiny Lights"], gradient: "from-[#05060d] via-[#ffb04a] to-[#d3131d]" },
   { title: "Aïe — Chilli Crisp You Cut With Your Mouse", category: "E-commerce", type: "Landing", file: "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md", demo: "https://galerie-movento.vercel.app/aie/", preview: "https://movento.dev/prompt-assets/aie/preview.mp4", tags: ["Slice It With the Pointer", "Letters Filled by Falling Chillies", "A Screen That Sweats"], gradient: "from-[#7fd0e6] via-[#f7ab00] to-[#d2211b]" },
@@ -623,6 +625,8 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md",
+  "Maren_Ostrow_Pulp_Bookshelf_Hero.md",
   "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
   "Moquette_Night_Race_From_Satellite_To_Seat.md",
   "Aie_Chilli_Crisp_You_Cut_With_Your_Mouse.md",
