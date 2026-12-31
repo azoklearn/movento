@@ -4,8 +4,11 @@
 //   custom:credits:<email>   requests the email may still make
 //   custom:req:<id>          one request: who, which site, where it stands
 //   custom:list:<email>      the email's requests, newest first
-//   custom:month:<email>     the request made with lifetime's prompt of the
-//                            month, gone when the next one can be asked for
+//   custom:month:<email>     lifetime's request of the month, gone when the
+//                            next one can be made
+//   custom:ready:<email>     the prompt delivered last and not opened yet: the
+//                            site says so when its owner comes back
+//   custom:unlock:<id>       how a prompt is being paid for: { payment, claim }
 //   custom:open              requests waiting for their prompt, oldest first
 //   custom:closed            the last ones delivered or refused, for /admin
 import { randomBytes } from "node:crypto";
@@ -32,8 +35,10 @@ export function cleanSiteUrl(value) {
 
 const readMany = async (redis, ids) => (ids.length ? (await redis.mget(...ids.map((id) => `custom:req:${id}`))).map(asObject).filter(Boolean) : []);
 
-// What the buyer sees of a request: everything but whose it is.
-export const publicRequest = ({ id, url, what, monthly, notes, status, createdAt, dueAt, deliveredAt, prompt, reason, kind, brand, images }) => ({ id, url, what: what || "", monthly: Boolean(monthly), notes, status, createdAt, dueAt, deliveredAt: deliveredAt || null, prompt: prompt || "", reason: reason || "", kind: kind || "", brand: brand || "", images: images || 0 });
+// What the buyer sees of a request: everything but whose it is. The prompt
+// itself only when it is theirs ("done"): one still to be paid for ("ready")
+// shows its preview, never a word of it.
+export const publicRequest = ({ id, url, what, monthly, notes, status, createdAt, dueAt, deliveredAt, prompt, preview, price, reason, kind, brand, images }) => ({ id, url, what: what || "", monthly: Boolean(monthly), notes, status, createdAt, dueAt, deliveredAt: deliveredAt || null, prompt: status === "done" ? prompt || "" : "", preview: preview || "", ...(status === "ready" ? { price } : {}), reason: reason || "", kind: kind || "", brand: brand || "", images: images || 0 });
 
 export async function listCustomRequests(redis, email) {
   return readMany(redis, (await redis.lrange(`custom:list:${email}`, 0, 49)).map(String));
@@ -65,20 +70,22 @@ export function aMonthAfter(ms) {
   return d.getTime();
 }
 
-// Lifetime's prompt of the month (LIFETIME_PROMPT_DAYS): whether it can be
-// asked for, and since when again if not.
+// Lifetime's request of the month (LIFETIME_PROMPT_DAYS): whether it can be
+// made, and since when again if not.
 export async function monthlyPrompt(redis, email) {
   const used = asObject(await redis.get(`custom:month:${email}`));
   return used ? { left: 0, next: used.next } : { left: 1, next: null };
 }
 
-// Asks for it: the site in the buyer's words, with an address it can take after.
-// Null when this month's is already used; taken first, so two tabs get one.
-export async function createMonthlyRequest(redis, email, { what, url, notes }, now = Date.now()) {
+// Makes it: the site in the buyer's words, with an address it can take after.
+// `included`: the prompt is theirs once written (promptIncluded); otherwise they
+// see the result first. Null when this month's is already used; taken first, so
+// two tabs get one.
+export async function createMonthlyRequest(redis, email, { what, url, notes, included = false, lang = "" }, now = Date.now()) {
   const id = randomBytes(9).toString("base64url");
   const next = aMonthAfter(now);
   if (!(await redis.set(`custom:month:${email}`, { id, next: new Date(next).toISOString() }, { nx: true, ex: Math.ceil((next - now) / 1000) }))) return null;
-  const entry = { id, email, what, url, notes, monthly: true, status: "pending", createdAt: new Date(now).toISOString(), dueAt: new Date(now + LIFETIME_PROMPT_DAYS * 86400 * 1000).toISOString() };
+  const entry = { id, email, what, url, notes, ...(included ? { monthly: true } : { ask: true }), ...(lang === "en" ? { lang } : {}), status: "pending", createdAt: new Date(now).toISOString(), dueAt: new Date(now + LIFETIME_PROMPT_DAYS * 86400 * 1000).toISOString() };
   try {
     await redis.set(`custom:req:${id}`, entry);
     await redis.lpush(`custom:list:${email}`, id);
@@ -96,27 +103,77 @@ export async function adminCustomRequests(redis) {
   return { pending, recent };
 }
 
-// Delivers or refuses a request still waiting. A refusal gives the request
-// back to the buyer. Null when the request is unknown or already closed.
-export async function closeCustomRequest(redis, id, { prompt = "", reason = "" }, now = Date.now()) {
+// Delivers or refuses a request still waiting. With a `price`, the buyer sees
+// `preview` (a film, a picture or a page) and opens the prompt by paying it. A
+// refusal gives the request back. Null when it is unknown or already closed.
+export async function closeCustomRequest(redis, id, { prompt = "", preview = "", price = 0, reason = "" }, now = Date.now()) {
   const entry = asObject(await redis.get(`custom:req:${id}`));
   if (!entry || entry.status !== "pending") return null;
   // Whoever takes it off the waiting list closes it: a double click, or two
   // tabs of /admin, close it once.
   if (!(await redis.zrem("custom:open", id))) return null;
   const closed = prompt
-    ? { ...entry, status: "done", prompt, deliveredAt: new Date(now).toISOString() }
+    ? { ...entry, status: price ? "ready" : "done", prompt, ...(preview ? { preview } : {}), ...(price ? { price } : {}), deliveredAt: new Date(now).toISOString() }
     : { ...entry, status: "refused", reason, deliveredAt: new Date(now).toISOString() };
   await redis.set(`custom:req:${id}`, closed);
   await redis.lpush("custom:closed", id);
   await redis.ltrim("custom:closed", 0, 49);
+  // Said on the site to its owner; an order on its own has its private link.
+  if (prompt && !entry.order) await redis.set(`custom:ready:${entry.email}`, id);
   // A refused order (paid on its own, api/custom-order.js) is refunded by
   // hand; only a request taken from an option's credits gives one back.
-  // Lifetime's prompt of the month can be asked for again at once.
-  if (!prompt && entry.monthly) {
-    if (asObject(await redis.get(`custom:month:${entry.email}`))?.id === id) await redis.del(`custom:month:${entry.email}`);
-  } else if (!prompt && !entry.order) await redis.incr(`custom:credits:${entry.email}`);
+  // Lifetime's request of the month can be made again at once.
+  if (!prompt && (entry.monthly || entry.ask)) await freeMonth(redis, entry);
+  else if (!prompt && !entry.order) await redis.incr(`custom:credits:${entry.email}`);
   return closed;
+}
+
+async function freeMonth(redis, { id, email }) {
+  if (asObject(await redis.get(`custom:month:${email}`))?.id === id) await redis.del(`custom:month:${email}`);
+}
+async function notReady(redis, { id, email }) {
+  if (String((await redis.get(`custom:ready:${email}`)) || "") === id) await redis.del(`custom:ready:${email}`);
+}
+
+/** One request, for the address it belongs to only. */
+export async function ownRequest(redis, id, email) {
+  if (!/^[A-Za-z0-9_-]{8,32}$/.test(String(id || ""))) return null;
+  const entry = asObject(await redis.get(`custom:req:${id}`));
+  return entry?.email === email ? entry : null;
+}
+
+/** The prompt that waits for this address, as the site shows it; null when none. */
+export async function readyPrompt(redis, email) {
+  const entry = await ownRequest(redis, await redis.get(`custom:ready:${email}`), email);
+  return entry && ["ready", "done"].includes(entry.status) ? { ...publicRequest(entry), prompt: "" } : null;
+}
+/** Their page of prompts was opened: one that is theirs needs no telling again. */
+export async function readySeen(redis, email) {
+  const waiting = await readyPrompt(redis, email);
+  if (waiting?.status === "done") await notReady(redis, { id: waiting.id, email });
+}
+
+const unlockKey = (id) => `custom:unlock:${id}`;
+export async function readUnlock(redis, id) { return asObject(await redis.get(unlockKey(id))) || {}; }
+export async function saveUnlock(redis, id, more) { await redis.set(unlockKey(id), { ...(await readUnlock(redis, id)), ...more }, { ex: 30 * 86400 }); }
+
+/** Paid: the prompt is theirs, and another can be asked for. Said again of the
+ *  same payment, or paid twice, it changes nothing more. */
+export async function unlockRequest(redis, id, paymentId, now = Date.now()) {
+  const entry = asObject(await redis.get(`custom:req:${id}`));
+  if (entry?.status !== "ready") return entry;
+  const open = { ...entry, status: "done", payment: paymentId || "", paidAt: new Date(now).toISOString() };
+  await redis.set(`custom:req:${id}`, open);
+  await notReady(redis, entry);
+  await freeMonth(redis, entry);
+  return open;
+}
+/** Its payment given back: the prompt closes. False when it was not opened by it. */
+export async function relockRequest(redis, id, paymentId) {
+  const entry = asObject(await redis.get(`custom:req:${id}`));
+  if (!entry || entry.status !== "done" || !paymentId || entry.payment !== paymentId) return false;
+  await redis.set(`custom:req:${id}`, { ...entry, status: "refunded" });
+  return true;
 }
 
 // A prompt made to order, bought on its own by anyone (api/custom-order.js,

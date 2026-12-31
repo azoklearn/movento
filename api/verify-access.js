@@ -1,6 +1,8 @@
 import { customerAccessLevel, hasFairUse, teamOwnerFor, redisGetAccessRecord, redisGetAddons, methodNotAllowed, normalizeEmail, redisGetOwnedPrompts, redisGetPromptCredits, redisIsBlocked, syncPackCreditsFromWhop, TRIAL_PROMPT_FILES } from "./_shared.js";
 import { authHeaders, hasPassword, sessionEmail } from "./_auth.js";
 import { hasDiscovery } from "./_onboarding-track.js";
+import { Redis } from "@upstash/redis";
+import { readyPrompt } from "./_custom.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return methodNotAllowed(res);
@@ -43,7 +45,9 @@ export default async function handler(req, res) {
       const team = !record && Boolean(await teamOwnerFor(email));
       // `subscriber`: pays this site by subscription, which lifetime can replace.
       const subscriber = record?.provider === "mollie" && record.type === "subscription";
-      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record), team, ...(subscriber ? { subscriber } : {}) });
+      // `ready`: a prompt made for them has just been delivered, the page says so.
+      const ready = await readyPrompt(Redis.fromEnv(), email).catch(() => null);
+      return answer({ hasAccess: true, trial: false, owned: [], credits: 0, addons, fairUse: hasFairUse(record), team, ...(subscriber ? { subscriber } : {}), ...(ready ? { ready } : {}) });
     }
 
     const onTrial = level === "trial";

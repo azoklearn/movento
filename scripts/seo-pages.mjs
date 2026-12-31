@@ -106,7 +106,7 @@ page("/pricing", {
   head: cardFiles.map((f) => `<link rel="${f.endsWith(".js") ? "modulepreload" : 'preload" as="style'}" href="/assets/${f}" media="(max-width: 767px)" crossorigin />`).join("\n"),
   title: "Tarifs — Movento",
   description: "Les tarifs de Movento : l'accès à vie à tous les prompts IA, payé une fois, ou un abonnement au mois sans limite de prompts.",
-  body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement, et un prompt sur mesure par mois pour le site de ton choix. Tu peux aussi t'abonner au mois, sans limite de prompts, et arrêter quand tu veux.</p><p><a href="/prompts">Voir les prompts</a></p>`,
+  body: `<h1>Tarifs Movento</h1><p>L'accès à vie donne tous les prompts Movento et tous ceux à venir, payé une fois, sans abonnement. Il permet aussi de demander un prompt sur mesure. Tu peux aussi t'abonner au mois, sans limite de prompts, et arrêter quand tu veux.</p><p><a href="/prompts">Voir les prompts</a></p>`,
   jsonLd: crumbs([["Movento", "/"], ["Tarifs", "/pricing"]]),
 });
 

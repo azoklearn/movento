@@ -47,6 +47,7 @@ import { grantSaasPayment, revokeSaasPayment } from "./_saas-billing.js";
 import { trackRefPayment, trackRefRefund } from "./_refs.js";
 import { isStudioSeoPayment, rememberStudioSeoPayment } from "./_studio-seo.js";
 import { linkSessionPayment } from "./_order.js";
+import { relockRequest } from "./_custom.js";
 
 const cents = (amount) => Math.round(Number(amount?.value || 0) * 100);
 const money = (amount) => formatMinorAmount(cents(amount), amount?.currency || "EUR");
@@ -126,7 +127,7 @@ export default async function handler(req, res) {
   await linkSessionPayment(payment).catch((error) => console.error("Session payment not linked:", id, error?.message || error));
   const email = await emailForPayment(payment);
   const test = mollieTestMode() || payment.mode === "test" ? "🧪 TEST · " : "";
-  const label = `${MOLLIE_PLAN_LABELS[plan]}${payment.metadata?.upgrade === "1" ? ` (${[payment.metadata?.subscription ? "passage depuis l'abonnement, qui s'arrête" : "passage depuis les packs", Number(payment.metadata?.credit) > 0 ? `${payment.metadata.credit}${payment.amount?.currency === "USD" ? " $" : "€"} déduits` : ""].filter(Boolean).join(", ")})` : payment.metadata?.offer === "noel-email" ? " (offre de Noël email)" : payment.metadata?.offer ? " (offre de relance)" : ""}${parseAddons(payment.metadata?.addons).map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("")}`;
+  const label = `${MOLLIE_PLAN_LABELS[plan]}${payment.metadata?.upgrade === "1" ? ` (${[payment.metadata?.subscription ? "passage depuis l'abonnement, qui s'arrête" : "passage depuis les packs", Number(payment.metadata?.credit) > 0 ? `${payment.metadata.credit}${payment.amount?.currency === "USD" ? " $" : "€"} déduits` : ""].filter(Boolean).join(", ")})` : payment.metadata?.offer === "noel-email" ? " (offre de Noël email)" : payment.metadata?.offer ? " (offre de relance)" : payment.metadata?.unlock ? " (débloqué après l'aperçu)" : ""}${parseAddons(payment.metadata?.addons).map((a) => ` + ${MOLLIE_ADDONS[a].label}`).join("")}`;
   const who = email || "email pas encore donné par le client";
 
   try {
@@ -167,6 +168,12 @@ export default async function handler(req, res) {
         const gone = email ? await redisTakePrompt(email, payment.id) : false;
         const sent = await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${test}${chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement"} Mollie — ${label}\n${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}\n${who}${gone ? "\nPrompt retiré." : ""}`);
         return done(200, gone ? "remboursé : prompt retiré" : "remboursé : aucun prompt à retirer", sent ? "envoyé" : "non envoyé");
+      }
+      // A prompt opened after its preview: it closes, the access stays.
+      if (plan === "custom_order" && payment.metadata?.unlock) {
+        const closed = await relockRequest(Redis.fromEnv(), String(payment.metadata.unlock), payment.id);
+        const sent = await notifyTelegramOnce(`mollie:${payment.id}:${chargedBack ? "chargeback" : "refund"}`, `${test}${chargedBack ? "⚠️ Litige bancaire (chargeback)" : "↩️ Remboursement"} Mollie — ${label}\n${money(chargedBack ? payment.amountChargedBack : payment.amountRefunded)}\n${who}${closed ? "\nPrompt retiré." : ""}`);
+        return done(200, closed ? "remboursé : prompt sur mesure retiré" : "remboursé : aucun prompt à retirer", sent ? "envoyé" : "non envoyé");
       }
       const previous = email ? await redisGetAccessRecord(email) : null;
       const ours = previous?.provider === "mollie" && (previous.transactionId === payment.id || (plan !== "lifetime" && plan !== "lifetime_plus" && previous.kind === plan));
