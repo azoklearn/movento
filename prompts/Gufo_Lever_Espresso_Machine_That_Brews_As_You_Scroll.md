@@ -932,10 +932,11 @@ footer button{pointer-events:auto}
 .mark svg{width:calc(2.9*var(--u));fill:currentColor}.mark::before,.mark::after{content:"";width:calc(4.3*var(--u));height:1px;background:currentColor;opacity:.55}
 body:not([data-s="0"]):not([data-s="6"]) .mark{opacity:.9}
 .pager{position:absolute;right:0;bottom:max(5.8vh,52px);display:flex;align-items:center;gap:calc(.55*var(--u))}
-.pager p{font:calc(.8*var(--u))/1 "Gufo Mono";letter-spacing:.02em;margin-right:calc(1.1*var(--u));white-space:pre;opacity:.8}.pager b{font-weight:400}.pager i{font-style:normal;opacity:.5;margin:0 .5em}
-.pager button{width:calc(3.55*var(--u));height:calc(3.55*var(--u));border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:50%;display:grid;place-items:center;transition:background .3s}
+.pager p{font:calc(.8*var(--u))/1 "Gufo Mono";letter-spacing:.02em;margin-right:calc(.3*var(--u));padding:.75em 1em;border-radius:99px;white-space:pre;opacity:.8;transition:background .5s,opacity .5s}.pager b{font-weight:400}.pager i{font-style:normal;opacity:.5;margin:0 .5em}
+.pager button{width:calc(3.55*var(--u));height:calc(3.55*var(--u));border:1px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:50%;display:grid;place-items:center;transition:background .4s}
 .pager svg{width:calc(1.5*var(--u));fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-@media(hover:hover){.pager button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}}
+[data-s="2"] .pager>*,[data-s="3"] .pager>*,[data-s="4"] .pager>*{background:color-mix(in srgb,var(--page) 82%,transparent);opacity:1}   /* where the machine passes under the arrows */
+@media(hover:hover){.pager button:hover{background:color-mix(in srgb,var(--ink) 14%,var(--page))}}
 /* ---- opening: paper first, then the machine */
 .wait main,.wait footer,.wait header,.wait .word{opacity:0}footer,header{transition:opacity .9s .5s}
 
