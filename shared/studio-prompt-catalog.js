@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Gufo_Lever_Espresso_Machine_That_Brews_As_You_Scroll.md",
+    "title": "Gufo — Lever Espresso Machine That Brews as You Scroll",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/gufo/preview.mp4",
+    "tags": [
+      "Photoreal 3D Machine",
+      "Seven Pictures, One Movement",
+      "An Owl That Watches You"
+    ]
+  },
+  {
     "file": "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md",
     "title": "Isolvie — Ray-Traced Perfume Bottle",
     "category": "E-commerce",

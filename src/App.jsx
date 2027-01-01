@@ -185,6 +185,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Gufo — Lever Espresso Machine That Brews as You Scroll", category: "E-commerce", type: "Landing", file: "Gufo_Lever_Espresso_Machine_That_Brews_As_You_Scroll.md", demo: "https://galerie-movento.vercel.app/gufo/", preview: "https://movento.dev/prompt-assets/gufo/preview.mp4", tags: ["Photoreal 3D Machine", "Seven Pictures, One Movement", "An Owl That Watches You"], gradient: "from-[#ca2b1d] via-[#efe0c4] to-[#2b5439]" },
   { title: "Isolvie — Ray-Traced Perfume Bottle", category: "E-commerce", type: "Landing", file: "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/iris-perfume-turn.mp4", tags: ["Live Glass Bottle", "Turn It Yourself", "Day to Night Switch"], gradient: "from-[#efe9dc] via-[#b00a2e] to-[#35102b]" },
   { title: "Maren Ostrow — Pulp Paperback Shelf", category: "Portfolio", type: "Hero", file: "Maren_Ostrow_Pulp_Bookshelf_Hero.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/night-edition-shelf.mp4", tags: ["Endless 3D Bookshelf", "Books That Turn Out", "Ink Blot Reveal"], gradient: "from-[#141110] via-[#D2372A] to-[#EDE6DC]" },
   { title: "The Wishing Tree — Glass Christmas Toy Shop", category: "E-commerce", type: "Landing", file: "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/glass-ornaments.mp4", tags: ["Ray-Traced Glass Tree", "Snow You Sweep With a Mitten", "3D Ornaments on Scroll"], gradient: "from-[#050505] via-[#a3121a] to-[#30fe68]" },
@@ -626,6 +627,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Gufo_Lever_Espresso_Machine_That_Brews_As_You_Scroll.md",
   "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md",
   "Maren_Ostrow_Pulp_Bookshelf_Hero.md",
   "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
