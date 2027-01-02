@@ -393,5 +393,10 @@
   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/e398f44a-d624-413a-be89-04fc90e58141.mp4",
   "file": "The_Wishing_Tree_Glass_Christmas_Toy_Shop.md",
   "reason": "not a background: portrait or square clip, cannot fill a wide screen"
+ },
+ {
+  "url": "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261231_155846_7dd674c2-84d7-499b-b08f-773a12bb0aa0.mp4",
+  "file": "Eveee_Mascot_Preloader_Hero.md",
+  "reason": "not a background: chroma-key source on flat green or magenta"
  }
 ]

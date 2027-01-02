@@ -1,6 +1,39 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Eveee_Mascot_Preloader_Hero.md",
+    "title": "Eveee — Furry Cat That Opens the Page",
+    "category": "SaaS",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/mascot-preloader-hero.mp4",
+    "tags": [
+      "Giant Cat Preloader",
+      "Letter-by-Letter Headline",
+      "Head That Turns in the Phone"
+    ]
+  },
+  {
+    "file": "Bellacorte_Tennis_Club_Scroll_Driven_Film.md",
+    "title": "Bellacorte — Tennis to Padel in One Scroll",
+    "category": "Landing Page",
+    "preview": "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/tennis-club.mp4",
+    "tags": [
+      "Ball You Serve by Scrolling",
+      "Titles Written by a Pen",
+      "Book a Court on the Plan"
+    ]
+  },
+  {
+    "file": "Gufo_Lever_Espresso_Machine_That_Brews_As_You_Scroll.md",
+    "title": "Gufo — Lever Espresso Machine That Brews as You Scroll",
+    "category": "E-commerce",
+    "preview": "https://movento.dev/prompt-assets/gufo/preview.mp4",
+    "tags": [
+      "Photoreal 3D Machine",
+      "Seven Pictures, One Movement",
+      "An Owl That Watches You"
+    ]
+  },
+  {
     "file": "Isolvie_Iris_Ray_Traced_Perfume_Bottle.md",
     "title": "Isolvie — Ray-Traced Perfume Bottle",
     "category": "E-commerce",
