@@ -185,6 +185,7 @@ function LangSwitch({ className = "" }) {
 const makePreview = (name, ext = "mp4") => `${VIDEO_ASSETS}${name}_0.${ext}`;
 
 const prompts = [
+  { title: "Fanal — Astronaut Space Landing With Pixel Glitch Scroll", category: "Landing Page", type: "Landing", file: "Fanal_Astronaut_Space_Landing_With_Pixel_Glitch_Scroll.md", demo: "https://galerie-movento.vercel.app/fanal/", preview: "https://movento.dev/prompt-assets/fanal/preview.mp4", tags: ["Seven Skies, One Astronaut", "He Falls Into Pixels and Back", "Your Name on His Suit"], gradient: "from-[#0a2462] via-[#7e2358] to-[#196c70]" },
   { title: "Eveee — Furry Cat That Opens the Page", category: "SaaS", type: "Hero", file: "Eveee_Mascot_Preloader_Hero.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/mascot-preloader-hero.mp4", tags: ["Giant Cat Preloader", "Letter-by-Letter Headline", "Head That Turns in the Phone"], gradient: "from-[#ececee] via-[#f88584] to-[#20363f]" },
   { title: "Bellacorte — Tennis to Padel in One Scroll", category: "Landing Page", type: "Landing", file: "Bellacorte_Tennis_Club_Scroll_Driven_Film.md", preview: "https://pub-86dc5b5484314368ac5436a674b0d919.r2.dev/aaaf/tennis-club.mp4", tags: ["Ball You Serve by Scrolling", "Titles Written by a Pen", "Book a Court on the Plan"], gradient: "from-[#1b3a28] via-[#2b5c8a] to-[#d8e34a]" },
   { title: "Gufo — Lever Espresso Machine That Brews as You Scroll", category: "E-commerce", type: "Landing", file: "Gufo_Lever_Espresso_Machine_That_Brews_As_You_Scroll.md", demo: "https://galerie-movento.vercel.app/gufo/", preview: "https://movento.dev/prompt-assets/gufo/preview.mp4", tags: ["Photoreal 3D Machine", "Seven Pictures, One Movement", "An Owl That Watches You"], gradient: "from-[#ca2b1d] via-[#efe0c4] to-[#2b5439]" },
@@ -629,6 +630,7 @@ const prompts = [
 // motionsites.ai, cdn.jiro.build, image.mux.com, one R2 file) were taken off
 // the gallery; their files and entries stay, to come back with a new preview.
 const AVAILABLE_FILES = new Set([
+  "Fanal_Astronaut_Space_Landing_With_Pixel_Glitch_Scroll.md",
   "Eveee_Mascot_Preloader_Hero.md",
   "Bellacorte_Tennis_Club_Scroll_Driven_Film.md",
   "Gufo_Lever_Espresso_Machine_That_Brews_As_You_Scroll.md",

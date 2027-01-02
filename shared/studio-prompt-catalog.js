@@ -1,6 +1,17 @@
 // Generated from src/App.jsx by scripts/studio-prompt-catalog.mjs.
 export const STUDIO_PROMPT_CATALOG = [
   {
+    "file": "Fanal_Astronaut_Space_Landing_With_Pixel_Glitch_Scroll.md",
+    "title": "Fanal — Astronaut Space Landing With Pixel Glitch Scroll",
+    "category": "Landing Page",
+    "preview": "https://movento.dev/prompt-assets/fanal/preview.mp4",
+    "tags": [
+      "Seven Skies, One Astronaut",
+      "He Falls Into Pixels and Back",
+      "Your Name on His Suit"
+    ]
+  },
+  {
     "file": "Eveee_Mascot_Preloader_Hero.md",
     "title": "Eveee — Furry Cat That Opens the Page",
     "category": "SaaS",
