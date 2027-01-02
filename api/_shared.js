@@ -788,8 +788,8 @@ export async function fairUseRefusal(email, file) {
 // The downsell: what comes off a plan's price when its buyer leaves, the
 // paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
 // win-back below). Real reductions on the price charged today.
-// lifetime: 89 € → 79 € during the holiday offer, then 399 € → 149 €.
-// m1: 29.99 € → 24.99 €, the price it then renews at.
+// Nothing off lifetime since 2 January 2027, and the month is off sale: no offer
+// is made while it is so.
 export const DOWNSELL = {
   get lifetime() { return Math.max(0, lifetimePromptPrice() - lifetimeDownsell()); },
   m1: PRICE_MONTHLY - PRICE_MONTHLY_DOWNSELL,
@@ -997,7 +997,7 @@ export function bestCheckoutUrl(plan) {
 // This mirrors `hidden: true` in the front-end plan list; the button is gone
 // there, and this is what stops a hand-made request from reaching the old one.
 //
-// On sale: the month, lifetime, and one prompt on its own (SOLO). Off sale: the
+// On sale: lifetime, and one prompt on its own (SOLO). Off sale: the
 // 3 months, the year and the prompt packs (OFF_SALE), the plans of the old Whop
 // shop, and lifetime_plus (lifetime with every option). Whoever is on one keeps
 // their access and their renewals.

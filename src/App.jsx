@@ -2495,49 +2495,43 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
   );
 }
 
-// Leaving the paywall without having started a payment: one last offer,
-// the downsell on lifetime and on the month (DOWNSELL in api/_shared.js: 79 €
-// during the holiday offer, then 149 €; the month at 24.99 €; none for variant B of the pricing test). It shows once a
-// visit. On /pricing, when the mouse heads out of the window at the top, or on the phone's back button; on the gallery, when the
-// window a locked prompt opens (Unlock) is closed: `closed` counts those times,
-// and nothing else there calls for it. The ticket and its ten minutes are the
-// server's; one click goes to Mollie.
+// Leaving the paywall without having started a payment: a free prompt for an
+// email, and never a reduction: everyone pays the same price. It is the prompt
+// already given away on /free (shared/drops.js), handed over by api/drop.js. It
+// shows once a visit, and no more once taken. On /pricing, when the mouse heads
+// out of the window at the top, or on the phone's back button; on the gallery,
+// when the window a locked prompt opens (Unlock) is closed: `closed` counts those
+// times, and nothing else there calls for it.
 const EXIT_OFFER_KEY = "movento_exit_offer_seen";
-const EXIT_PLANS = [
-  { id: "lifetime", name: ["Lifetime access", "Accès à vie"], per: ["once", "une fois"], what: ["Every prompt + made-to-order on request", "Tous les prompts + sur mesure à la demande"], featured: true },
-  { id: "m1", name: ["Monthly", "Mensuel"], per: ["a month", "par mois"], what: ["Every prompt, cancel anytime", "Tous les prompts, résiliable"] },
-];
+const EXIT_PROMPT_KEY = "movento_exit_prompt_taken";
+const EXIT_PROMPT = "salterne";
 function ExitOffer({ blocked = false, closed }) {
-  const [offer, setOffer] = useState(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [busy, setBusy] = useState("");
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState(() => cleanEmail(getStoredLeadEmail() || getStoredAccessEmail()));
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [gift, setGift] = useState(null);
+  const [copied, setCopied] = useState(false);
   const blockedRef = useRef(blocked);
   blockedRef.current = blocked;
-  useReadyAgain(() => setBusy(""));
 
   useEffect(() => {
-    if (typeof window === "undefined" || closed === 0 || PRICING_VARIANT === "B") return undefined;
-    try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY)) return undefined; } catch {}
+    if (typeof window === "undefined" || closed === 0) return undefined;
+    try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY) || window.localStorage.getItem(EXIT_PROMPT_KEY)) return undefined; } catch {}
     let done = false;
     const armedAt = Date.now();
     async function show(source) {
       // Not over another offer, a checkout, or in the first seconds.
       if (done || blockedRef.current || document.querySelector("[data-winback]") || (closed ? winbackShown : Date.now() - armedAt < 4000)) return;
       done = true;
+      // Closed by its cross, the window is still leaving the history: after it.
+      if (closed && window.history.state?.unlock) await new Promise((gone) => window.addEventListener("popstate", gone, { once: true }));
+      // Opened again meanwhile: for the next time it is closed.
+      if (closed && blockedRef.current) return;
       try { window.sessionStorage.setItem(EXIT_OFFER_KEY, "1"); } catch {}
-      try {
-        const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visitor: visitorId(), action: "downsell" }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.token || !d.prices) return;
-        // Opened again meanwhile: for the next time it is closed.
-        if (closed && blockedRef.current) { try { window.sessionStorage.removeItem(EXIT_OFFER_KEY); } catch {} return; }
-        // Closed by its cross, the window is still leaving the history: after it.
-        if (closed && window.history.state?.unlock) await new Promise((gone) => window.addEventListener("popstate", gone, { once: true }));
-        setOffer({ token: d.token, until: Number(d.until), prices: d.prices });
-        setNow(Date.now());
-        track("exit_offer_shown", { source });
-      } catch {}
+      setOpen(true);
+      track("exit_prompt_shown", { source });
     }
     if (closed) { show("unlock"); return undefined; }
     const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 0) show("mouse"); };
@@ -2554,86 +2548,59 @@ function ExitOffer({ blocked = false, closed }) {
     return () => { document.removeEventListener("mouseout", onOut); window.removeEventListener("popstate", onPop); };
   }, [closed]);
 
-  useEffect(() => {
-    if (!offer) return undefined;
-    const id = setInterval(() => {
-      const t0 = Date.now();
-      setNow(t0);
-      if (t0 >= offer.until) { setOffer(null); track("exit_offer_expired"); }
-    }, 250);
-    return () => clearInterval(id);
-  }, [offer]);
+  const close = () => { setOpen(false); if (!gift) track("exit_prompt_dismissed"); };
+  useBackCloses(open && closed > 0, close);
+  if (!open) return null;
 
-  const close = () => { setOffer(null); track("exit_offer_dismissed"); };
-  useBackCloses(Boolean(offer) && closed > 0, close);
-  if (!offer) return null;
-  const left = Math.max(0, Math.ceil((offer.until - now) / 1000));
-  const plans = EXIT_PLANS.filter((p) => offer.prices[p.id]);
-  const known = cleanEmail(getStoredLeadEmail() || getStoredAccessEmail());
-
-  async function take(plan) {
+  async function take(e) {
+    e.preventDefault();
+    const to = cleanEmail(email);
     if (busy) return;
-    setBusy(plan);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(to)) { setError(t("Enter a valid email.", "Entre un email valide.")); return; }
+    setBusy(true);
     setError("");
     try {
-      const r = await fetch(`${API_BASE_URL}/api/mollie-checkout`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, currency: CURRENCY, visitor: visitorId(), ...(getRef() ? { ref: getRef() } : {}), plan, downsell: offer.token, ...(known ? { email: known } : {}) }) });
+      const r = await fetch(`${API_BASE_URL}/api/drop`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: EXIT_PROMPT, from: "exit", email: to, consent, ...(getRef() ? { ref: getRef() } : {}) }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.checkoutUrl) throw new Error(apiError(d, t("The payment could not start. Try again in a moment.", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.")));
-      track("exit_offer_taken", { plan });
-      rememberStartedPayment(d.claim, plan);
-      window.location.assign(d.checkoutUrl);
-    } catch (err) {
-      setError(err.message);
-      setBusy("");
+      if (!r.ok || !d.prompt) throw new Error("drop");
+      try { window.localStorage.setItem("movento_lead_email", to); window.localStorage.setItem(EXIT_PROMPT_KEY, "1"); } catch {}
+      track("exit_prompt_taken", { consent });
+      setGift(d);
+    } catch {
+      setError(t("The prompt could not be loaded. Try again in a moment.", "Le prompt n'a pas pu être chargé. Réessaie dans un instant."));
+    } finally {
+      setBusy(false);
     }
   }
+  const copy = async () => {
+    if (await copyTextToClipboard(gift.prompt)) { setCopied(true); track("exit_prompt_copied"); }
+  };
 
   return (
-    <Sheet data-exit-offer onClose={close} label={t("A last offer", "Une dernière offre")} shots={[4, 9, 0]}>
-      {(leave) => (
-        <div className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7">
-          <div className="flex items-start justify-between gap-5">
-            <h2 className={OFFER_TITLE}>{t("Before you go.", "Avant de partir.")}</h2>
-            <OfferClock left={left} />
-          </div>
-          <p className={OFFER_TEXT}>{t(`All ${availablePrompts.length} prompts, a little cheaper for the next minutes.`, `Les ${availablePrompts.length} prompts, un peu moins cher pendant quelques minutes.`)}</p>
-          <div className="mt-5 border-t border-white/[0.09]">
-            {plans.map((p) => {
-              const { price, regular } = offer.prices[p.id];
-              const what = (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[17px] font-semibold tracking-[-0.02em]">{t(...p.name)}</span>
-                    <span className="mt-0.5 block text-[13.5px] leading-[1.42] text-white/55">{t(...p.what)}</span>
-                  </span>
-                  <span className="flex-none text-right">
-                    <span className="flex items-baseline justify-end gap-1.5"><s className="text-[14px] text-white/55">{eur(regular)}</s><span className="text-[26px] font-medium leading-none tracking-[-0.05em] tabular-nums">{eur(price)}</span></span>
-                    <span className="mt-1 block whitespace-nowrap text-[12.5px] text-white/50">{t(...p.per)}</span>
-                  </span>
-                </>
-              );
-              return (
-                <PlanApplePay key={p.id} order={{ plan: p.id, downsell: offer.token, ...(known ? { email: known } : {}) }} from="exit_offer">{(apple) => (apple ? (
-                <div className="border-b border-white/[0.09] py-4">
-                  <div className="flex items-center gap-4 text-left">{what}</div>
-                  <div className="pay-pair mt-4">
-                    <button type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className={OFFER_CTA}>{busy ? t("Loading…", "Chargement…") : t(`Take it at ${eur(price)}`, `Prendre à ${eur(price)}`)}</button>
-                    {apple}
-                  </div>
-                </div>
-                ) : (
-                <button type="button" disabled={Boolean(busy)} onClick={() => take(p.id)} className="group flex w-full items-center gap-4 border-b border-white/[0.09] py-4 text-left transition-opacity active:opacity-70 disabled:opacity-60">
-                  {what}
-                  <span aria-hidden="true" className={`grid h-10 w-10 flex-none place-items-center rounded-full transition ${p.featured ? "bg-white text-black" : "bg-white/[0.08] text-white group-hover:bg-white/[0.14]"}`}>{busy === p.id ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Icon name="arrow" className="h-4 w-4 transition group-hover:translate-x-0.5" />}</span>
-                </button>
-                ))}</PlanApplePay>
-              );
-            })}
-          </div>
-          {error && <p role="alert" className="mt-3 text-center text-[13px] text-rose-300">{error}</p>}
-          <button type="button" onClick={() => leave()} className={`${OFFER_NO} mt-2`}>{t("No thanks", "Non merci")}</button>
+    <Sheet data-exit-offer onClose={close} label={t("A free prompt", "Un prompt gratuit")} shots={[4, 9, 0]}>
+      {(leave) => (gift ? (
+        <div className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7" data-exit-gift>
+          <h2 className={OFFER_TITLE}>{t("It's yours.", "Il est à toi.")}</h2>
+          <p className={OFFER_TEXT}>{t("Copy the prompt, paste it into Claude, Lovable or Cursor, and see the site for yourself.", "Copie le prompt, colle-le dans Claude, Lovable ou Cursor, et vois le site par toi-même.")}</p>
+          <textarea readOnly value={gift.prompt} aria-label={t("The prompt", "Le prompt")} onFocus={(e) => e.target.select()} className="mt-5 block h-[132px] w-full resize-none rounded-[14px] bg-white/[0.05] p-4 font-mono text-[12.5px] leading-[1.55] text-white/70 outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" />
+          <button type="button" onClick={copy} className={`${OFFER_CTA} mt-4`}>{copied ? <><Icon name="check" className="h-4 w-4" /> {t("Copied", "Copié")}</> : t("Copy the prompt", "Copier le prompt")}</button>
+          {gift.live && <a href={gift.live} target="_blank" rel="noopener noreferrer" className="mx-auto mt-3 block w-fit px-5 py-2 text-[14px] text-white/70 underline underline-offset-4 transition hover:text-white">{t("See the site it builds", "Voir le site qu'il crée")}</a>}
+          <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("Close", "Fermer")}</button>
         </div>
-      )}
+      ) : (
+        <form onSubmit={take} noValidate className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7">
+          <h2 className={OFFER_TITLE}>{t("Don't leave empty-handed.", "Pars pas les mains vides.")}</h2>
+          <p className={OFFER_TEXT}>{t("Leave your email and take a full prompt, free. Paste it into Claude and see the result for yourself.", "Laisse ton email et prends un prompt complet, gratuit. Tu le colles dans Claude et tu vois le résultat par toi-même.")}</p>
+          <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} autoComplete="email" inputMode="email" placeholder={t("you@email.com", "toi@email.com")} aria-label={t("Your email", "Ton email")} className={`${OFFER_FIELD} mt-6`} />
+          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13.5px] leading-[1.45] text-white/60">
+            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-[17px] w-[17px] flex-none accent-white" />
+            <span>{t("Send me Movento's new prompts and offers too. I can unsubscribe anytime.", "Envoie-moi aussi les nouveaux prompts et les offres de Movento. Je me désinscris quand je veux.")}</span>
+          </label>
+          {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
+          <button type="submit" disabled={busy} className={`${OFFER_CTA} mt-5`}>{busy ? t("Loading…", "Chargement…") : t("Get my free prompt", "Recevoir mon prompt gratuit")}</button>
+          <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("No thanks", "Non merci")}</button>
+        </form>
+      ))}
     </Sheet>
   );
 }
@@ -4236,14 +4203,14 @@ function runSelfTests() {
     console.assert(!validatePlanId("lifetime") && visiblePlans.map((plan) => plan.id).join() === "m1,m12", "no lifetime: the month and the year");
     console.assert(!CHRISTMAS_PROMO && !LIFETIME_RISES, "no Christmas offer shown");
   } else {
-    console.assert(visiblePlans.map((plan) => plan.id).join() === [...(PRICING_VARIANT === "B" ? [] : ["m1"]), "lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "the month (variant A) and lifetime are on sale, in this order");
+    console.assert(visiblePlans.map((plan) => plan.id).join() === ["lifetime", ...(LIFETIME_PLUS_ON_SALE ? ["lifetime_plus"] : [])].join(), "lifetime is the one offer on sale");
     console.assert(!validatePlanId("m3") && plans.find((plan) => plan.id === "m3")?.subtitle === FEATURE_FAIR_USE, "those who took the 3 months keep their fair use");
-    console.assert(termOf("m1").price === 29.99 && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the month at 29.99 €, unlimited");
+    console.assert(!validatePlanId("m1") && plans.find((plan) => plan.id === "m1").features.includes(FEATURE_UNLIMITED), "the month is off sale; those taken are unlimited");
     console.assert(termOf("m12").price === 179 && plans.find((plan) => plan.id === "m12")?.features.includes(FEATURE_UNLIMITED), "the years taken are unlimited");
     console.assert(visiblePlans.every((plan) => plan.features.includes(FEATURE_MCP) === MCP_PLANS.includes(plan.id === "lifetime_plus" ? "lifetime" : plan.id)), "a card shows the MCP when its plan includes it, and only then");
     console.assert(!PROMPT_PACKS_ON_SALE, "the prompt packs are off sale");
     console.assert(FEATURED_TERM === null && FEATURED_OFFER.price === PRICE_LIFETIME, "while lifetime is the offer pushed, the bar and the anchor quote it, not the month");
-    console.assert(PRICE_LIFETIME === (PRICING_VARIANT === "B" ? 39 : LIFETIME_RISES ? 89 : 399), "lifetime price follows the holiday offer");
+    console.assert(PRICE_LIFETIME === (PRICING_VARIANT === "B" ? 39 : 89) && !LIFETIME_RISES, "lifetime is 89 €, with no later price announced");
     console.assert(visiblePlans.some((plan) => plan.id === "lifetime"), "lifetime is on sale");
   }
   console.assert(["monthly", "yearly"].every((id) => !validatePlanId(id)), "every other plan is retired and none should be purchasable");
