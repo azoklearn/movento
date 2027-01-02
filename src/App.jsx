@@ -2374,7 +2374,6 @@ function useBackCloses(open, close) {
     };
   }, [open]);
 }
-let winbackShown = false; // on this page, since it opened
 // back: "back" closes it (the gallery, where it can lie over other windows).
 function WinbackOffer({ claim: explicit = "", back = false }) {
   const [offer, setOffer] = useState(null);
@@ -2423,7 +2422,6 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
         // The end, on this device's clock: the server says how long is left.
         setOffer({ plan: d.plan, price: d.price, regular: d.regular, endsAt: Date.now() + Number(d.endsIn) * 1000 });
         setNow(Date.now());
-        winbackShown = true;
         track("winback_shown", { plan: d.plan });
       } catch {}
     }, 900);
@@ -2491,116 +2489,6 @@ function WinbackOffer({ claim: explicit = "", back = false }) {
           <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("No thanks", "Non merci")}</button>
         </div>
       )}
-    </Sheet>
-  );
-}
-
-// Leaving the paywall without having started a payment: a free prompt for an
-// email, and never a reduction: everyone pays the same price. It is the prompt
-// already given away on /free (shared/drops.js), handed over by api/drop.js. It
-// shows once a visit, and no more once taken. On /pricing, when the mouse heads
-// out of the window at the top, or on the phone's back button; on the gallery,
-// when the window a locked prompt opens (Unlock) is closed: `closed` counts those
-// times, and nothing else there calls for it.
-const EXIT_OFFER_KEY = "movento_exit_offer_seen";
-const EXIT_PROMPT_KEY = "movento_exit_prompt_taken";
-const EXIT_PROMPT = "salterne";
-function ExitOffer({ blocked = false, closed }) {
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState(() => cleanEmail(getStoredLeadEmail() || getStoredAccessEmail()));
-  const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [gift, setGift] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const blockedRef = useRef(blocked);
-  blockedRef.current = blocked;
-
-  useEffect(() => {
-    if (typeof window === "undefined" || closed === 0) return undefined;
-    try { if (window.sessionStorage.getItem(EXIT_OFFER_KEY) || window.localStorage.getItem(EXIT_PROMPT_KEY)) return undefined; } catch {}
-    let done = false;
-    const armedAt = Date.now();
-    async function show(source) {
-      // Not over another offer, a checkout, or in the first seconds.
-      if (done || blockedRef.current || document.querySelector("[data-winback]") || (closed ? winbackShown : Date.now() - armedAt < 4000)) return;
-      done = true;
-      // Closed by its cross, the window is still leaving the history: after it.
-      if (closed && window.history.state?.unlock) await new Promise((gone) => window.addEventListener("popstate", gone, { once: true }));
-      // Opened again meanwhile: for the next time it is closed.
-      if (closed && blockedRef.current) return;
-      try { window.sessionStorage.setItem(EXIT_OFFER_KEY, "1"); } catch {}
-      setOpen(true);
-      track("exit_prompt_shown", { source });
-    }
-    if (closed) { show("unlock"); return undefined; }
-    const onOut = (e) => { if (!e.relatedTarget && e.clientY <= 0) show("mouse"); };
-    // The phone's back button: one entry pushed on arrival; going back to it
-    // shows the offer instead of leaving, and a second back leaves. In the first
-    // seconds, when there is no offer yet, the first one leaves.
-    let pushed = false;
-    if (window.matchMedia?.("(pointer: coarse)").matches) {
-      try { window.history.pushState({ exitOffer: true }, ""); pushed = true; } catch {}
-    }
-    const onPop = () => { if (!pushed) return; pushed = false; if (Date.now() - armedAt < 4000) window.history.back(); else show("back"); };
-    document.addEventListener("mouseout", onOut);
-    window.addEventListener("popstate", onPop);
-    return () => { document.removeEventListener("mouseout", onOut); window.removeEventListener("popstate", onPop); };
-  }, [closed]);
-
-  const close = () => { setOpen(false); if (!gift) track("exit_prompt_dismissed"); };
-  useBackCloses(open && closed > 0, close);
-  if (!open) return null;
-
-  async function take(e) {
-    e.preventDefault();
-    const to = cleanEmail(email);
-    if (busy) return;
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(to)) { setError(t("Enter a valid email.", "Entre un email valide.")); return; }
-    setBusy(true);
-    setError("");
-    try {
-      const r = await fetch(`${API_BASE_URL}/api/drop`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: EXIT_PROMPT, from: "exit", email: to, consent, ...(getRef() ? { ref: getRef() } : {}) }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || !d.prompt) throw new Error("drop");
-      try { window.localStorage.setItem("movento_lead_email", to); window.localStorage.setItem(EXIT_PROMPT_KEY, "1"); } catch {}
-      track("exit_prompt_taken", { consent });
-      setGift(d);
-    } catch {
-      setError(t("The prompt could not be loaded. Try again in a moment.", "Le prompt n'a pas pu être chargé. Réessaie dans un instant."));
-    } finally {
-      setBusy(false);
-    }
-  }
-  const copy = async () => {
-    if (await copyTextToClipboard(gift.prompt)) { setCopied(true); track("exit_prompt_copied"); }
-  };
-
-  return (
-    <Sheet data-exit-offer onClose={close} label={t("A free prompt", "Un prompt gratuit")} shots={[4, 9, 0]}>
-      {(leave) => (gift ? (
-        <div className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7" data-exit-gift>
-          <h2 className={OFFER_TITLE}>{t("It's yours.", "Il est à toi.")}</h2>
-          <p className={OFFER_TEXT}>{t("Copy the prompt, paste it into Claude, Lovable or Cursor, and see the site for yourself.", "Copie le prompt, colle-le dans Claude, Lovable ou Cursor, et vois le site par toi-même.")}</p>
-          <textarea readOnly value={gift.prompt} aria-label={t("The prompt", "Le prompt")} onFocus={(e) => e.target.select()} className="mt-5 block h-[132px] w-full resize-none rounded-[14px] bg-white/[0.05] p-4 font-mono text-[12.5px] leading-[1.55] text-white/70 outline-none shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" />
-          <button type="button" onClick={copy} className={`${OFFER_CTA} mt-4`}>{copied ? <><Icon name="check" className="h-4 w-4" /> {t("Copied", "Copié")}</> : t("Copy the prompt", "Copier le prompt")}</button>
-          {gift.live && <a href={gift.live} target="_blank" rel="noopener noreferrer" className="mx-auto mt-3 block w-fit px-5 py-2 text-[14px] text-white/70 underline underline-offset-4 transition hover:text-white">{t("See the site it builds", "Voir le site qu'il crée")}</a>}
-          <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("Close", "Fermer")}</button>
-        </div>
-      ) : (
-        <form onSubmit={take} noValidate className="px-5 pt-3 sm:px-7 sm:pb-4 sm:pt-7">
-          <h2 className={OFFER_TITLE}>{t("Don't leave empty-handed.", "Pars pas les mains vides.")}</h2>
-          <p className={OFFER_TEXT}>{t("Leave your email and take a full prompt, free. Paste it into Claude and see the result for yourself.", "Laisse ton email et prends un prompt complet, gratuit. Tu le colles dans Claude et tu vois le résultat par toi-même.")}</p>
-          <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(""); }} autoComplete="email" inputMode="email" placeholder={t("you@email.com", "toi@email.com")} aria-label={t("Your email", "Ton email")} className={`${OFFER_FIELD} mt-6`} />
-          <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-[13.5px] leading-[1.45] text-white/60">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-[17px] w-[17px] flex-none accent-white" />
-            <span>{t("Send me Movento's new prompts and offers too. I can unsubscribe anytime.", "Envoie-moi aussi les nouveaux prompts et les offres de Movento. Je me désinscris quand je veux.")}</span>
-          </label>
-          {error && <p role="alert" className="mt-3 text-[13px] text-rose-300">{error}</p>}
-          <button type="submit" disabled={busy} className={`${OFFER_CTA} mt-5`}>{busy ? t("Loading…", "Chargement…") : t("Get my free prompt", "Recevoir mon prompt gratuit")}</button>
-          <button type="button" onClick={() => leave()} className={OFFER_NO}>{t("No thanks", "Non merci")}</button>
-        </form>
-      ))}
     </Sheet>
   );
 }
@@ -3734,7 +3622,7 @@ function PromptWindow({ item, onClose, onCopy, copied, access, live, aiEmail, ai
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
     // While a window is open over this one, Escape closes that one.
-    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel], [data-unlock], [data-exit-offer], [data-winback]")) onClose(); };
+    const onKey = (e) => { if (e.key === "Escape" && !document.querySelector("[data-ai-panel], [data-unlock], [data-winback]")) onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -4459,14 +4347,6 @@ function MoventoPages() {
     setUnlockItem(null);
     if (window.history.state?.unlock) window.history.back();
   };
-  // The times it was closed, by its cross as by "back": ExitOffer's cue.
-  const [unlockClosed, setUnlockClosed] = useState(0);
-  const unlockWas = useRef(null);
-  useEffect(() => {
-    if (unlockWas.current && !unlockItem) setUnlockClosed((n) => n + 1);
-    unlockWas.current = unlockItem;
-  }, [unlockItem]);
-
   // Each prompt still has its own /prompt/<slug> address, so the URL bar can be
   // shared even without a copy button. Opening the popup pushes that URL and
   // closing it puts the gallery back, so the back button closes the popup
@@ -5261,7 +5141,6 @@ function MoventoPages() {
       {!hasPremiumAccess && <StickyOffer hidden={Boolean(previewItem)} />}
       {unlockItem && !hasPremiumAccess && !ownedPrompts.has(unlockItem.file) && !(promptCredits > 0) && <Unlock item={unlockItem} upgrade={packUpgrade} covered={lifetimeAsk.covered} asking={lifetimeAsk.pending} email={packEmail} onClose={closeUnlock} />}
       {/* Whoever paid for packs has a better price of their own (packUpgrade). */}
-      {!hasPremiumAccess && !packEmail && <ExitOffer closed={unlockClosed} blocked={Boolean(unlockItem)} />}
       <SiteFooter className="pb-24" />
     </main>
   );
@@ -9493,9 +9372,7 @@ function PricingPage({ packUpgrade = null, covered = false, asking = false, solo
   return (
     <main className="pricing-page relative min-h-screen overflow-x-clip bg-black text-[#FAFAFA]">
       <WinbackOffer />
-      {/* Leaving the paywall: the exit offer (the email is asked after the
-          payment, on /success). */}
-      <ExitOffer blocked={Boolean(checkoutPlan || packUpgrade)} />
+      {/* The email is asked after the payment, on /success. */}
       <AnimatePresence>
         {checkoutPlan && (
           <CheckoutOverlay

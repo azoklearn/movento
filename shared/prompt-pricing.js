@@ -20,7 +20,7 @@ export const PRICE_QUARTER = 99;
 // What whoever leaves without paying is offered (the downsell, DOWNSELL in
 // api/_shared.js): nothing off. At the price itself there is no reduction, so
 // the server makes no offer, neither on the paywall nor on the way back from
-// Mollie. The exit window gives a free prompt instead (src/App.jsx ExitOffer).
+// Mollie, and no window opens when someone leaves.
 export const lifetimeDownsell = (now = Date.now()) => lifetimePromptPrice(now);
 export const PRICE_MONTHLY_DOWNSELL = 24.99;
 // An offer ends with the prices it was made on: what its button says is what is

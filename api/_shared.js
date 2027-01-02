@@ -785,9 +785,8 @@ export async function fairUseRefusal(email, file) {
 // left, and from that moment it stands for `minutes`, counted here and not on
 // the page: the timer the buyer sees is a real one. Never on a payment that
 // was itself the offer. A plan with no price here gets no offer.
-// The downsell: what comes off a plan's price when its buyer leaves, the
-// paywall (an exit offer, src/App.jsx ExitOffer) or Mollie's page (the
-// win-back below). Real reductions on the price charged today.
+// The downsell: what comes off a plan's price when its buyer leaves Mollie's
+// page (the win-back below). Real reductions on the price charged today.
 // Nothing off lifetime since 2 January 2027, and the month is off sale: no offer
 // is made while it is so.
 export const DOWNSELL = {
