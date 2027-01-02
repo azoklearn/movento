@@ -88,10 +88,10 @@ export const EMAIL_PROMO = {
 export const emailPromoActive = (now = Date.now()) => now < EMAIL_PROMO.until;
 
 // With lifetime access, a prompt made to order can be asked for on /sur-mesure
-// (api/_custom.js): its holder says what site they want, and within this many
-// days sees the result there. Asking costs nothing; the prompt itself is opened
-// by paying CUSTOM_ORDER_PRICE (api/_shared.js), or not at all. One request a
-// month, or as soon as the last one is opened.
+// (api/_custom.js). Since January 2, 2027 it is paid for first, like anyone's
+// order (/prompt-sur-mesure, CUSTOM_ORDER_PRICE): nothing is written for a
+// request that is not. Those made before then are still written within this many
+// days and opened by paying, after a blurred preview.
 export const LIFETIME_PROMPT_DAYS = 7;
 // On December 30 and 31, 2026 the site sold lifetime with that prompt included,
 // one a month: those who bought it then keep it so, for good.

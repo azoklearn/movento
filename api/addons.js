@@ -11,7 +11,8 @@
 //   custom        prompts made to order: requests left, lifetime's prompt of
 //                 the month, and the requests made
 //   custom-request  ask for the prompt of { url }, with optional { notes };
-//                 with { monthly: true }, lifetime's request of the month, for
+//                 with { monthly: true }, the request of the month of a lifetime
+//                 bought with it (promptIncluded; the others order theirs), for
 //                 the site described in { what }, { url } then being optional
 //   custom-unlock   pay for a prompt after its preview: { id } → { checkoutUrl },
 //                 with { wallet: true } → { token, claim, total } (Apple Pay)
@@ -191,9 +192,12 @@ export default async function handler(req, res) {
         if (String(req.body?.url || "").trim() && !url) return res.status(400).json({ error: "Cette adresse de site n'est pas valide.", errorEn: "This site address is not valid." });
         const more = String(req.body?.notes || "").trim().slice(0, 2000);
         const included = promptIncluded(await redisGetAccessRecord(email));
+        // Paid first for everyone else: nothing is written for a request that
+        // is not (api/custom-order.js).
+        if (!included) return res.status(402).json({ error: "Un prompt sur mesure se commande maintenant avant d'être écrit : va sur movento.dev/prompt-sur-mesure.", errorEn: "A made-to-order prompt is now ordered before it is written: go to movento.dev/prompt-sur-mesure.", order: "/prompt-sur-mesure" });
         const asked = await createMonthlyRequest(redis, email, { what, url, notes: more, included, lang: req.body?.lang });
         if (!asked) return res.status(409).json({ error: "Tu as déjà fait ta demande du mois.", errorEn: "You have already made this month's request." });
-        await notifyTelegram(`${included ? "🎁 Prompt du mois à écrire (offert, accès à vie)" : `🎯 Demande de prompt sur mesure (accès à vie, ${CUSTOM_ORDER_PRICE} € après l'aperçu)`}\n${email}\n\nSite voulu : ${what}${url ? `\nS'inspire de : ${url}` : ""}${more ? `\nPrécisions : ${more}` : ""}\n\nÀ livrer avant le ${dueText(asked.dueAt)} (heure de Paris)\nLivraison : https://${host}/admin`).catch(() => {});
+        await notifyTelegram(`🎁 Prompt du mois à écrire (offert, accès à vie)\n${email}\n\nSite voulu : ${what}${url ? `\nS'inspire de : ${url}` : ""}${more ? `\nPrécisions : ${more}` : ""}\n\nÀ livrer avant le ${dueText(asked.dueAt)} (heure de Paris)\nLivraison : https://${host}/admin`).catch(() => {});
         return res.json(await answer());
       }
 

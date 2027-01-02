@@ -35,7 +35,7 @@ const LegalPages = React.lazy(() => import("./LegalPages.jsx"));
 const Vote = React.lazy(() => import("./Vote.jsx"));
 const PaymentPage = React.lazy(() => import("./PaymentPage.jsx"));
 import { ApplePay } from "./ApplePay.jsx";
-import { PromptPreview, previewIsPage, unlockUrl } from "./ReadyPrompt.jsx";
+import { LockedPreview, PromptPreview, previewIsPage, unlockUrl } from "./ReadyPrompt.jsx";
 const LEGAL_PATHS = new Set(["/cgv", "/remboursement", "/confidentialite", "/mentions-legales"]);
 
 const VIDEO_ASSETS = "https://raw.githubusercontent.com/aayushsoam/motionsites.ai/main/assets/videos/";
@@ -1702,7 +1702,7 @@ function MonthlyPromptPanel({ className = "" }) {
       <VoteShots className="aspect-[16/7] w-full bg-black/10" />
       <div className="px-5 pb-5 pt-4">
         <p className="text-[23px] font-bold leading-[1.1] tracking-[-0.035em] [text-wrap:balance]">{t("Ask for a prompt of your own", "Demande ton prompt\u00a0sur\u00a0mesure")}</p>
-        <p className="mt-2 text-[15px] leading-[1.45] text-black/75">{t("A site in mind that is not in the library? Tell us which one: we create it and show you the result.", "Un site en tête qui n'est pas dans la bibliothèque ? Dis-nous lequel : on le crée et on te montre le résultat.")}</p>
+        <p className="mt-2 text-[15px] leading-[1.45] text-black/75">{t("A site in mind that is not in the library? Tell us which one: we write its prompt for you.", "Un site en tête qui n'est pas dans la bibliothèque ? Dis-nous lequel : on écrit son prompt pour toi.")}</p>
       </div>
     </div>
   );
@@ -3348,7 +3348,7 @@ function BeforeYouPay() {
     },
     ...(MONTH_ONLY ? [] : [{
       q: t("How does the made-to-order prompt work?", "Le prompt sur mesure, comment ça marche ?"),
-      a: t(`With lifetime access, you make your request from your account: you say what site you want, we create it and show you the result within ${LIFETIME_PROMPT_DAYS} days. You look at it, then you decide whether to unlock its prompt.`, `Avec l'accès à vie, tu fais ta demande depuis ton compte : tu dis quel site tu veux, on le crée et on te montre le résultat en ${LIFETIME_PROMPT_DAYS} jours maximum. Tu regardes, puis tu décides si tu débloques son prompt.`),
+      a: t(`You describe the site you want and pay ${eur(CUSTOM_ORDER_PRICE)} once. We write its prompt by hand and deliver it within ${CUSTOM_ORDER_HOURS} h.`, `Tu décris le site que tu veux et tu paies ${eur(CUSTOM_ORDER_PRICE)} une seule fois. On écrit son prompt à la main et on te le livre en ${CUSTOM_ORDER_HOURS} h maximum.`),
     }]),
     {
       q: t("When do I get access?", "Quand est-ce que j'ai accès ?"),
@@ -5586,11 +5586,21 @@ function MonthlyPromptForm({ email, monthly, onAsked }) {
     setBusy(false);
   };
   const title = <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{monthly.included ? t("Your prompt of the month,", "Ton prompt du mois,") : t("Ask for your own prompt,", "Demande ton prompt sur mesure,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>;
+  // Everyone else orders it: paid first, then written (/prompt-sur-mesure).
+  if (!monthly.included) {
+    return (
+      <div data-monthly="order" className="border-t border-white/12 pt-7">
+        {title}
+        <p className="mt-3 max-w-xl text-[16px] leading-7 text-white/65">{t(`Describe the site, pay ${eur(monthly.price)} once, and we write its prompt by hand within ${CUSTOM_ORDER_HOURS} h. You find it here.`, `Décris le site, paie ${eur(monthly.price)} une seule fois, et on écrit son prompt à la main en ${CUSTOM_ORDER_HOURS} h maximum. Tu le retrouves ici.`)}</p>
+        <a href="/prompt-sur-mesure" onClick={() => track("custom_order_from_member")} className="mt-6 inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 sm:w-auto">{t("Order my prompt", "Commander mon prompt")}</a>
+      </div>
+    );
+  }
   if (!monthly.left) {
     return (
       <div data-monthly="used" className="border-t border-white/12 pt-7">
         {title}
-        <p className="mt-3 text-[16px] leading-7 text-white/65">{t(`It has been asked for. You can ask for the next one from ${dayMonth(monthly.next)}${monthly.included ? "" : ", or as soon as this one is yours"}.`, `Il est demandé. Tu pourras demander le prochain à partir du ${dayMonth(monthly.next)}${monthly.included ? "" : ", ou dès que celui-ci est à toi"}.`)}</p>
+        <p className="mt-3 text-[16px] leading-7 text-white/65">{t(`It has been asked for. You can ask for the next one from ${dayMonth(monthly.next)}.`, `Il est demandé. Tu pourras demander le prochain à partir du ${dayMonth(monthly.next)}.`)}</p>
       </div>
     );
   }
@@ -5616,12 +5626,23 @@ function MonthlyPromptForm({ email, monthly, onAsked }) {
       </div>
       <button type="submit" disabled={busy || !enough} className="mt-6 inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">{busy ? t("Sending…", "Envoi…") : t("Ask for my prompt", "Demander mon prompt")}</button>
       {error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-amber-200">{error}</p>}
-      <p data-monthly-terms className="mt-4 text-[14.5px] leading-6 text-white/60">{!monthly.included ? t(`Asking is free. Within ${LIFETIME_PROMPT_DAYS} days, you see here what your site looks like. If you like it, you unlock its prompt for ${eur(monthly.price)}. If not, you pay nothing. One request a month.`, `La demande est gratuite. En ${LIFETIME_PROMPT_DAYS} jours maximum, tu vois ici ce que donne ton site. S'il te plaît, tu débloques son prompt pour ${eur(monthly.price)}. Sinon, tu ne paies rien. Une demande par mois.`) : t(`We write it by hand and deliver it on this page within ${LIFETIME_PROMPT_DAYS} days. One request a month; a month you skip is not carried over.`, `On l'écrit à la main et on te le livre sur cette page en ${LIFETIME_PROMPT_DAYS} jours maximum. Une demande par mois ; un mois sauté ne se cumule pas.`)}</p>
+      <p data-monthly-terms className="mt-4 text-[14.5px] leading-6 text-white/60">{t(`We write it by hand and deliver it on this page within ${LIFETIME_PROMPT_DAYS} days. One request a month; a month you skip is not carried over.`, `On l'écrit à la main et on te le livre sur cette page en ${LIFETIME_PROMPT_DAYS} jours maximum. Une demande par mois ; un mois sauté ne se cumule pas.`)}</p>
     </form>
   );
 }
 
-// A prompt written for them, to look at before it is paid for.
+// What to do with a prompt made to order, from its copy to their own site.
+function PromptSteps({ className = "" }) {
+  return (
+    <ol className={`list-decimal space-y-1.5 pl-5 text-[15px] leading-6 text-white/75 ${className}`}>
+      <li>{t("Copy the prompt and paste it into Claude, Cursor or Lovable.", "Copie le prompt et colle-le dans Claude, Cursor ou Lovable.")}</li>
+      <li>{t("The AI builds the site. Change nothing before it is done.", "L'IA crée le site. Ne change rien avant qu'elle ait fini.")}</li>
+      <li>{t("Then ask it to put in your name, address, prices and photos.", "Demande-lui ensuite d'y mettre ton nom, ton adresse, tes prix et tes photos.")}</li>
+    </ol>
+  );
+}
+
+// A prompt written for them, behind its padlock until it is paid for.
 function ReadyRequest({ req, email, waiting, failed }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -5638,20 +5659,26 @@ function ReadyRequest({ req, email, waiting, failed }) {
       setBusy(false);
     }
   };
+  // A film or a picture is shown blurred; a page has its own link.
+  const locked = Boolean(req.preview) && !previewIsPage(req.preview);
+  const opens = (
+      <ApplePay lang={lang} off={!email} basket={`${req.id} ${CURRENCY}`} session={() => walletSession({ action: "custom-unlock", wallet: true, email, id: req.id }, 0, "addons")} onPaying={() => track("apple_pay", { plan: "custom_unlock", from: "sur_mesure" })}>
+        <button type="button" onClick={pay} disabled={busy} className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Unlock my site · ${price}`, `Débloquer mon site · ${price}`)}</button>
+      </ApplePay>
+  );
   return (
     <section data-ready className="border-t border-white/12 pt-7">
-      <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your prompt is ready.", "Ton prompt est prêt.")}</h2>
+      <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{t("Your site is ready.", "Ton site est prêt.")}</h2>
       <p className="mt-3 text-[16px] leading-7 text-white/65 [overflow-wrap:anywhere]">{req.what || req.url}</p>
-      <PromptPreview src={req.preview} label={req.what || req.url} className="mt-6 max-h-[70svh] w-full rounded-[16px] object-contain" />
+      {locked && <LockedPreview src={req.preview} label={req.what || req.url} title={waiting ? t("We are checking your payment…", "On vérifie ton paiement…") : t("Your site is behind", "Ton site est derrière")} className="mt-6 min-h-[340px] sm:min-h-[430px]">{waiting ? null : opens}</LockedPreview>}
       {waiting ? <p role="status" className="mt-6 text-[16px] leading-7 text-white/65">{t("We are checking your payment…", "On vérifie ton paiement…")}</p> : (
         <>
           {failed && <p role="alert" className="mt-6 text-[15px] leading-6 text-amber-200">{t("Your payment did not go through. You can try again, with another card if needed.", "Ton paiement n'a pas abouti. Tu peux réessayer, avec une autre carte si besoin.")}</p>}
-          <p className="mt-6 max-w-xl text-[16px] leading-7 text-white/65">{t(`You like it? Unlock its prompt for ${price}, paid once. You copy it, paste it into Lovable, Cursor or Claude, and the site is yours.`, `Ça te plaît ? Débloque son prompt pour ${price}, payé une fois. Tu le copies, tu le colles dans Lovable, Cursor ou Claude, et le site est à toi.`)}</p>
-          <div className="mt-5 grid gap-2.5 sm:max-w-[27rem]">
+          <p className="mt-6 max-w-xl text-[16px] leading-7 text-white/65">{t(`${price}, paid once. You get the prompt of this site on this page:`, `${price}, payé une fois. Tu reçois le prompt de ce site sur cette page :`)}</p>
+          <PromptSteps className="mt-4" />
+          <div className={`mt-5 grid gap-2.5 sm:max-w-[27rem] ${locked ? "hidden" : ""}`}>
             {previewIsPage(req.preview) && <a href={req.preview} target="_blank" rel="noopener noreferrer" onClick={() => track("ready_preview_opened")} className="inline-flex h-[52px] items-center justify-center rounded-[14px] px-7 text-[16px] font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.28)] transition hover:bg-white/10">{t("See the result", "Voir le résultat")}</a>}
-            <ApplePay lang={lang} off={!email} basket={`${req.id} ${CURRENCY}`} session={() => walletSession({ action: "custom-unlock", wallet: true, email, id: req.id }, 0, "addons")} onPaying={() => track("apple_pay", { plan: "custom_unlock", from: "sur_mesure" })}>
-              <button type="button" onClick={pay} disabled={busy} className="inline-flex h-[52px] w-full items-center justify-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90 disabled:opacity-60">{busy ? t("Loading…", "Chargement…") : t(`Unlock my prompt · ${price}`, `Débloquer mon prompt · ${price}`)}</button>
-            </ApplePay>
+            {!locked && opens}
           </div>
           {error && <p role="alert" className="mt-3 text-[14.5px] leading-6 text-amber-200">{error}</p>}
           <p className="mt-4 text-[14.5px] leading-6 text-white/60">{t("Secure payment by Mollie.", "Paiement sécurisé par Mollie.")} <a href="/cgv" className="underline underline-offset-4">{t("Terms", "CGV")}</a></p>
@@ -5789,6 +5816,7 @@ function CustomContent({ email }) {
                         <Icon name={copied === req.id ? "check" : "copy"} className="h-3.5 w-3.5" /> {copied === req.id ? t("Copied", "Copié") : t("Copy the prompt", "Copier le prompt")}
                       </button>
                     </div>
+                    <PromptSteps className="mt-4" />
                     <pre className="mt-3 max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-2xl bg-black p-4 font-sans text-[13px] leading-6 text-white/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">{req.prompt}</pre>
                   </>
                 )}
@@ -6413,13 +6441,13 @@ function AccountContent({ email, pack = false }) {
           <h2 className="text-[clamp(1.7rem,3.4vw,2.2rem)] font-[380] leading-[1.05] tracking-[-0.045em] text-[#FAFAFA]">{data.monthly.included ? t("Your prompt of the month,", "Ton prompt du mois,") : t("Ask for your own prompt,", "Demande ton prompt sur mesure,")} <span className="text-white/50">{t("you choose the site.", "tu choisis le site.")}</span></h2>
           <p className="mt-3 text-[16px] leading-7 text-white/65">{!data.monthly.included
             ? data.monthly.left
-              ? t("Tell us what site you want. We create it, you see the result, then you decide whether to unlock its prompt.", "Dis-nous quel site tu veux. On le crée, tu vois le résultat, puis tu décides si tu débloques son prompt.")
+              ? t(`Describe your site, pay ${eur(CUSTOM_ORDER_PRICE)} once, and we write its prompt within ${CUSTOM_ORDER_HOURS} h.`, `Décris ton site, paie ${eur(CUSTOM_ORDER_PRICE)} une seule fois, et on écrit son prompt en ${CUSTOM_ORDER_HOURS} h maximum.`)
               : t("Your request has been received. You will find it on its page.", "Ta demande est bien reçue. Tu la retrouves sur sa page.")
             : data.monthly.left
             ? t("Your lifetime access gives you one made-to-order prompt a month. Tell us what site you want, we write it.", "Ton accès à vie te donne un prompt sur mesure par mois. Dis-nous quel site tu veux, on l'écrit.")
             : t(`This month's has been asked for. The next one from ${dayMonth(data.monthly.next)}.`, `Celui de ce mois est demandé. Le prochain à partir du ${dayMonth(data.monthly.next)}.`)}</p>
           {data.monthly.left
-            ? <a href="/sur-mesure" className="mt-5 inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Choose my site", "Choisir mon site")}</a>
+            ? <a href={data.monthly.included ? "/sur-mesure" : "/prompt-sur-mesure"} className="mt-5 inline-flex h-[52px] items-center rounded-[14px] bg-white px-7 text-[16px] font-semibold text-black transition hover:bg-white/90">{t("Choose my site", "Choisir mon site")}</a>
             : <a href="/sur-mesure" className={`${ACCOUNT_LINK} mt-3 inline-flex min-h-11 items-center`}>{t("See my request", "Voir ma demande")}</a>}
         </motion.div>
       )}
@@ -9638,8 +9666,8 @@ function AdminCustomPrompts({ token }) {
   const mailtoOrder = (req) => `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt sur mesure est prêt. Tu le trouves ici :\n${orderLink(req)}\n\nCopie-le et colle-le dans Claude, Cursor ou Lovable.\n\nÀ bientôt,\nMovento`)}`;
   // To be paid for after its preview: the message says where to look at it.
   const mailtoReady = (req) => (req.lang === "en"
-    ? `mailto:${req.email}?subject=${encodeURIComponent("Your prompt is ready")}&body=${encodeURIComponent(`Hello,\n\nThe prompt you asked for${req.what ? ` (${req.what})` : ""} is ready. See what the site looks like here:\nhttps://movento.dev/sur-mesure\n\nIf you like it, you can unlock its prompt on the same page.\n\nThe movento.dev team`)}`
-    : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nLe prompt que tu as demandé${req.what ? ` (${req.what})` : ""} est prêt. Regarde ce que donne le site ici :\nhttps://movento.dev/sur-mesure\n\nS'il te plaît, tu peux débloquer son prompt sur la même page.\n\nL'équipe movento.dev`)}`);
+    ? `mailto:${req.email}?subject=${encodeURIComponent("Your prompt is ready")}&body=${encodeURIComponent(`Hello,\n\nThe prompt you asked for${req.what ? ` (${req.what})` : ""} is ready. Your site is waiting for you here:\nhttps://movento.dev/sur-mesure\n\nUnlock it to get its prompt.\n\nThe movento.dev team`)}`
+    : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nLe prompt que tu as demandé${req.what ? ` (${req.what})` : ""} est prêt. Ton site t'attend ici :\nhttps://movento.dev/sur-mesure\n\nDébloque-le pour recevoir son prompt.\n\nL'équipe movento.dev`)}`);
   const mailto = (req) => req.status === "ready" ? mailtoReady(req) : req.order ? mailtoOrder(req) : `mailto:${req.email}?subject=${encodeURIComponent("Ton prompt sur mesure est prêt")}&body=${encodeURIComponent(`Bonjour,\n\nTon prompt${req.what ? ` (${req.what})` : ` pour ${req.url}`} est prêt. Tu le trouves ici :\nhttps://movento.dev/sur-mesure\n\nL'équipe movento.dev`)}`;
   const box = "w-full rounded-xl border border-white/10 bg-black px-3 py-2.5 text-sm text-[#FAFAFA] outline-none placeholder:text-white/35 focus:border-white/35";
   return (
@@ -9674,7 +9702,7 @@ function AdminCustomPrompts({ token }) {
                 <input data-admin-preview value={draft(req.id).preview} onChange={(e) => edit(req.id, { preview: e.target.value })} type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={300} placeholder={`Lien de l'aperçu : vidéo ou image${req.price && !draft(req.id).free ? "" : " (facultatif)"}`} aria-label="Lien de l'aperçu" className={`mt-2 ${box}`} />
                 {req.price > 0 && (
                   <>
-                    <p className="mt-1.5 text-xs leading-5 text-white/45">Le client voit l'aperçu, puis paie {req.price} € pour avoir le prompt. Mets une vidéo (.mp4) ou une image : avec le lien d'un site en ligne, il pourrait récupérer le code sans payer.</p>
+                    <p className="mt-1.5 text-xs leading-5 text-white/45">Le client voit l'aperçu flouté derrière un cadenas, puis paie {req.price} € pour avoir le prompt. Mets une vidéo (.mp4) ou une image déjà floutée, avec un nom qui finit par « -blur » : sinon il pourrait retrouver l'original. Pas de lien vers un site en ligne.</p>
                     <label className="mt-2 flex min-h-8 w-fit items-center gap-2 text-xs text-white/70"><input type="checkbox" checked={draft(req.id).free} onChange={(e) => edit(req.id, { free: e.target.checked })} className="h-4 w-4 accent-white" /> Lui offrir ce prompt</label>
                   </>
                 )}
